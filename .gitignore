@@ -5,7 +5,8 @@ Intermediate/
 Saved/
 Content/
 .vs/
-.vsconfig/
+.vsconfig
 *.sln
 *.slnx
 __pycache__/
+*.pyc
