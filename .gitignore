@@ -4,3 +4,8 @@ DerivedDataCache/
 Intermediate/
 Saved/
 Content/
+.vs/
+.vsconfig/
+*.sln
+*.slnx
+__pycache__/
