@@ -10,3 +10,125 @@ struct FSimSystem
     int32_t Id;
     std::string Name;
 };
+
+// Ressourcenbestand eines Simulationssystems (Design §2.2).
+struct FSimResourceStock
+{
+    int32_t Energy = 0;
+    int32_t Alloys = 0;
+    int32_t Influence = 0;
+    int32_t ResearchPoints = 0;
+};
+
+// Bevölkerung eines Simulationssystems (Design §2.2).
+struct FSimPopulation
+{
+    int32_t Habitats = 0;
+    int32_t Capacity = 0;
+    int32_t Assigned = 0;
+};
+
+// Gebäude eines Simulationssystems (Design §2.2).
+struct FSimBuilding
+{
+    int32_t TypeId = 0;
+    int32_t Level = 0;
+};
+
+// Definiertes Gebäude (Bauleiste, Design §2.2).
+struct FSimBuildingType
+{
+    int32_t Id = 0;
+    int32_t EnergyCost = 0;
+    int32_t InfluenceCost = 0;
+    int32_t ResearchCost = 0;
+};
+
+// Modul (Rumpf) eines Schiffs (Design §2.3).
+struct FSimModule
+{
+    int32_t Id = 0;
+    int32_t EnergyCost = 0;
+    int32_t Band = 0;
+    float Strength = 0.0f;
+    float Weakness = 0.0f;
+    bool bRegeneratesShield = false;
+};
+
+// Rumpfklasse (Design §2.3).
+struct FSimHullClass
+{
+    int32_t Id = 0;
+    int32_t ModuleSlots = 0;
+    int32_t EnergyBudget = 0;
+    int32_t HullStrength = 0;
+    float Tempo = 0.0f;
+};
+
+// Schiffsdesign (Rumpf + Modulplaetze, Design §2.4).
+struct FSimDesign
+{
+    int32_t Id = 0;
+    int32_t HullClassId = 0;
+    std::vector<int32_t> ModuleIds;
+};
+
+// Flotte (Schiff) (Design §2.3).
+struct FSimFleet
+{
+    int32_t Id = 0;
+    int32_t FactionId = 0;
+    int32_t HullClassId = 0;
+    int32_t DesignId = 0;
+    int32_t HullStrength = 0;
+    int32_t ShieldStrength = 0;
+
+    // Task 3: Modul-Ids des Designs (Design §2.4).
+    std::vector<int32_t> Modules;
+
+    // Task 3: Schiffsdesign-Regeln (Design §2.3/§2.4) – reine Funktionen auf Rumpf + Modul.
+    bool CanMountModule(int32_t ModuleId) const;
+    int32_t ComputeDesignCost(int32_t HullClassId) const;
+};
+
+// Macht / Fraktion (Design §2.7).
+struct FSimFaction
+{
+    int32_t Id = 0;
+    // 0 = Flux, 1 = Aegis
+    int32_t School = 0;
+    // 0 = keine, 1 = Edikt (Concordia)
+    int32_t Edict = 0;
+    // 0 = Frieden, 1 = Krieg
+    int32_t War = 0;
+    int32_t WarGoalSectorId = 0;
+    // Task 6: Kriegsbereitschaft (Design §2.7) – steigt im Krieg (+25), faellt im Frieden (-10, Min 0).
+    int32_t WarReadiness = 0;
+    // Task 6: Angriffsbonus aus der Kriegsbereitschaft (Design §2.7) – 1.0 = normal, 1.15 = +15 %, 1.30 = +30 %.
+    float AttackBonus = 1.0f;
+};
+
+// Diplomatie (Beziehung zwischen zwei Fraktionen, Design §2.8).
+struct FSimDiplomacy
+{
+    int32_t FactionIdA = 0;
+    int32_t FactionIdB = 0;
+    int32_t Relation = 0;
+};
+
+// Forschungsstand (zwei Pfade, Design §2.6).
+struct FSimResearchState
+{
+    int32_t PathAStage = 0;
+    int32_t PathBStage = 0;
+    int32_t PathADecision = 0;
+    int32_t PathBDecision = 0;
+};
+
+// Task 4: Taktikkarten (Design §2.5) – Halten (Fernband), Durchbruch (Nahband), Schirm.
+enum class ETacticCard : int32_t
+{
+    Hold = 0,
+    Breakthrough = 1,
+    Shield = 2,
+};
