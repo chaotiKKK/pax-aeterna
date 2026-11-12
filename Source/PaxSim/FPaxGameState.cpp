@@ -154,9 +154,9 @@ bool FSimFleet::CanMountModule(int32_t ModuleId) const
     return TotalEnergy <= HullClass->EnergyBudget;
 }
 
-int32_t FSimFleet::ComputeDesignCost(int32_t HullClassId) const
+int32_t FSimFleet::ComputeDesignCost(int32_t InHullClassId) const
 {
-    const FSimHullClass* HullClass = FindHullClassById(HullClassId);
+    const FSimHullClass* HullClass = FindHullClassById(InHullClassId);
     if (HullClass == nullptr)
     {
         // Unbekannte Rumpfklassen verursachen keinen Designpreis.
