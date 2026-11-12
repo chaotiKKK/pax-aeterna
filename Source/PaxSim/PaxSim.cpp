@@ -3,3 +3,5 @@
 
 void FPaxSimModule::StartupModule() {}
 void FPaxSimModule::ShutdownModule() {}
+
+IMPLEMENT_MODULE(FPaxSimModule, PaxSim);

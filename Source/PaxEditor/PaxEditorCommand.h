@@ -1,8 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Containers/TArray.h"
-#include "Engine/Actor.h"
+#include "Containers/Array.h"
+#include "GameFramework/Actor.h"
+#include "Math/UnrealMathUtility.h"
 
 class UWorld;
 

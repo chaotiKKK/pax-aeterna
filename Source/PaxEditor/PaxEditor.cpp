@@ -3,3 +3,5 @@
 
 void FPaxEditorModule::StartupModule() {}
 void FPaxEditorModule::ShutdownModule() {}
+
+IMPLEMENT_MODULE(FPaxEditorModule, PaxEditor);

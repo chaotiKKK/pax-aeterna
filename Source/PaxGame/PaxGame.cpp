@@ -3,3 +3,5 @@
 
 void FPaxGameModule::StartupModule() {}
 void FPaxGameModule::ShutdownModule() {}
+
+IMPLEMENT_MODULE(FPaxGameModule, PaxGame);

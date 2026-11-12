@@ -1,12 +1,9 @@
 #include "PaxEditorCommand.h"
 
-#include "Engine/Actor.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
-#include "GameFramework/GameplayStatics.h"
-#include "Logging/LogTemp.h"
-
-DECLARE_LOG_CATEGORY_EXTERN(LogPaxEditor, Log, All);
+#include "Kismet/GameplayStatics.h"
+#include "Logging/LogMacros.h"
 
 namespace
 {
@@ -18,7 +15,7 @@ namespace
 
 bool FPaxEditorCommand::Bootstrap()
 {
-	UE_LOG(LogPaxEditor, Log, TEXT("PaxEditor Bootstrap: Graubild-Szene wird initialisiert"));
+	UE_LOG(LogTemp, Log, TEXT("PaxEditor Bootstrap: Graubild-Szene wird initialisiert"));
 
 	// Idempotenz: Stern-Platzhalter des vorherigen Bootstrap-Laufs entfernen.
 	for (AActor* Star : SpawnedStars)
@@ -33,11 +30,11 @@ bool FPaxEditorCommand::Bootstrap()
 	UWorld* World = GWorld;
 	if (World == nullptr)
 	{
-		UE_LOG(LogPaxEditor, Error, TEXT("PaxEditor Bootstrap: keine World verfuegbar - Bootstrap abgebrochen"));
+		UE_LOG(LogTemp, Error, TEXT("PaxEditor Bootstrap: keine World verfuegbar - Bootstrap abgebrochen"));
 		return false;
 	}
 
-	UE_LOG(LogPaxEditor, Log, TEXT("PaxEditor Bootstrap: World '%s' fuer Graubild-Szene bereitgestellt"), *World->GetName());
+	UE_LOG(LogTemp, Log, TEXT("PaxEditor Bootstrap: World '%s' fuer Graubild-Szene bereitgestellt"), *World->GetName());
 
 	const float TwoPi = 6.283185307179586f;
 	int32 SpawnedCount = 0;
@@ -48,7 +45,7 @@ bool FPaxEditorCommand::Bootstrap()
 		const float Y = StarFieldRadius * static_cast<float>(FMath::Sin(Angle));
 		const FVector Location(X, Y, 0.0f);
 
-		AActor* Star = UGameplayStatics::SpawnActor<AActor>(World, AActor::StaticClass(), Location, FRotator(0.0f, 0.0f, Angle), FActorSpawnParameters());
+		AActor* Star = World->SpawnActor<AActor>(AActor::StaticClass(), Location, FRotator(0.0f, 0.0f, Angle), FActorSpawnParameters());
 		if (Star != nullptr)
 		{
 			SpawnedStars.Add(Star);
@@ -56,7 +53,7 @@ bool FPaxEditorCommand::Bootstrap()
 		}
 	}
 
-	UE_LOG(LogPaxEditor, Log, TEXT("PaxEditor Bootstrap: %d Stern-Platzhalter angelegt"), SpawnedCount);
+	UE_LOG(LogTemp, Log, TEXT("PaxEditor Bootstrap: %d Stern-Platzhalter angelegt"), SpawnedCount);
 
 	return SpawnedCount > 0;
 }

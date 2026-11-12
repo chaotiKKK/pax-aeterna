@@ -3,3 +3,5 @@
 
 void FPaxTestsModule::StartupModule() {}
 void FPaxTestsModule::ShutdownModule() {}
+
+IMPLEMENT_MODULE(FPaxTestsModule, PaxTests);

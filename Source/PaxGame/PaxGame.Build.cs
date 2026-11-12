@@ -4,6 +4,6 @@ public class PaxGame : ModuleRules
 {
 	public PaxGame(ReadOnlyTargetRules Target) : base(Target)
 	{
-		PrivateDependencyModuleNames.AddRange(new string[] { "Core" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "Launch" });
 	}
 }
