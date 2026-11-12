@@ -8,6 +8,7 @@
 #include "Camera/CameraComponent.h"
 #include "PaxGalaxyMapActor.h"
 #include "PaxOrbitCamera.h"
+#include "PaxGalaxyPlayerController.h"
 
 #include "FPaxSimTypes.h"      // aus PaxSim
 #include "FGalaxyGenerator.h"  // aus PaxSim
@@ -142,5 +143,22 @@ bool FPaxOrbitCameraTest::RunTest(const FString& Parameters)
         FMath::IsNearlyEqual(FVector::Dist(CameraLocation, Orbit->GetTarget()), Orbit->GetDistance(), 0.5f));
     const FVector LookDirection = (Orbit->GetTarget() - CameraLocation).GetSafeNormal();
     TestTrue(TEXT("Blick aufs Ziel"), LookDirection.Equals(Camera->GetForwardVector(), 0.01f));
+    return true;
+}
+
+// Task 5 (M3): Eingabe-Bindings auf dem Player-Controller (Maus + Touch, Legacy-Bindings).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxGalaxyInputTest, "Pax.Input.Bindings",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxGalaxyInputTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+    APaxGalaxyPlayerController* Controller = World->SpawnActor<APaxGalaxyPlayerController>(
+        APaxGalaxyPlayerController::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    if (Controller == nullptr) { AddError(TEXT("Controller nicht gespawnt")); return false; }
+    Controller->SetupInputComponent(); // explizit (ohne Spieler-Pawn)
+    TestTrue(TEXT("InputComponent vorhanden"), Controller->GetInputComponent() != nullptr);
+    TestTrue(TEXT("Bindings registriert"), Controller->GetBoundInputCount() >= 5);
     return true;
 }
