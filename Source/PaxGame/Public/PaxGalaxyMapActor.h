@@ -8,6 +8,7 @@
 class UInstancedStaticMeshComponent;
 class UMaterialInterface;
 class USceneComponent;
+class USplineMeshComponent;
 
 /**
  * Galaxiekarte: Stern-Instanzen aus den PaxSim-Positionen (Task 2, M3).
@@ -39,6 +40,19 @@ public:
 	/** Weltposition des Sterns mit dieser Sim-Id, oder FVector::ZeroVector falls unbekannt. */
 	FVector FindStarPositionById(int32 SystemId) const;
 
+	/**
+	 * Baut (idempotent) die Sprungrouten aus FGalaxyGenerator::GenerateRoutes(GalaxySeed)
+	 * auf: eine USplineMeshComponent pro Kante (Cylinder-Mesh, Forward-Axis X,
+	 * Start/End an den Sternpositionen, Emissive-Instanz in kühlem Blau).
+	 */
+	void BuildRoutes();
+
+	/** Entfernt alle Routen-Spline-Meshes. */
+	void ClearRoutes();
+
+	/** Spline-Meshes der Routen, eine Komponente pro Kante. */
+	const TArray<TObjectPtr<USplineMeshComponent>>& GetRouteSplineMeshes() const { return RouteSplineMeshes; }
+
 	/** Skala: 1 normalisierte Sim-Einheit = 50000 UE-cm. */
 	static constexpr float MapScale = 50000.0f;
 
@@ -53,6 +67,13 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> StarMaterial;
+
+	/** Emissive-Instanz der Sprungrouten (kühles Blau, BuildRoutes). */
+	UPROPERTY()
+	TObjectPtr<UMaterialInterface> RouteMaterial;
+
+	UPROPERTY()
+	TArray<TObjectPtr<USplineMeshComponent>> RouteSplineMeshes;
 
 	UPROPERTY()
 	TArray<FVector> StarPositions;

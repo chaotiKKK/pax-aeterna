@@ -2,9 +2,11 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "Components/SplineMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Logging/LogMacros.h"
 #include "UObject/ConstructorHelpers.h"
+#include "UObject/UObjectGlobals.h" // LoadObject (Laufzeit-Asset-Lookup ohne Konstruktor-Kontext)
 
 #include "FPaxSimTypes.h"      // aus PaxSim
 #include "FGalaxyGenerator.h"  // aus PaxSim
@@ -77,4 +79,57 @@ FVector APaxGalaxyMapActor::FindStarPositionById(int32 SystemId) const
 		return FVector::ZeroVector;
 	}
 	return StarPositions[Index];
+}
+
+void APaxGalaxyMapActor::BuildRoutes()
+{
+	// Idempotenz: alte Routen verwerfen.
+	ClearRoutes();
+
+	// Einzige Asset-Abhaengigkeit: Engine-Basis-Form per LoadObject
+	// (kein ConstructorHelpers – kein Konstruktor-Kontext).
+	UStaticMesh* CylinderMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	if (CylinderMesh == nullptr)
+	{
+		UE_LOG(LogTemp, Error, TEXT("PaxGalaxyMap: Cylinder-Mesh nicht gefunden"));
+		return;
+	}
+
+	// Kuehles Blau als Emissive-Instanz des Stern-Materials (Farbe bleibt rein visuell).
+	RouteMaterial = UPaxMaterialLibrary::CreateEmissiveInstance(this, StarMaterial, FLinearColor(0.2f, 0.5f, 1.0f), TEXT("StarColor"));
+
+	// Dasselbe deterministische Generatormuster wie BuildGalaxy -> Ids decken sich mit StarSystemIds.
+	const std::vector<FSimSystem> Systems = FGalaxyGenerator::Generate(GalaxySeed, StarSystemIds.Num());
+	const std::vector<FSimRoute> Routes = FGalaxyGenerator::GenerateRoutes(Systems);
+	for (const FSimRoute& Route : Routes)
+	{
+		const FVector FromPos = FindStarPositionById(Route.FromSystemId); // linearer Lookup ueber StarSystemIds
+		const FVector ToPos = FindStarPositionById(Route.ToSystemId);
+		USplineMeshComponent* SplineMesh = NewObject<USplineMeshComponent>(this);
+		SplineMesh->SetMobility(EComponentMobility::Static);
+		SplineMesh->SetupAttachment(MapRoot);
+		SplineMesh->RegisterComponent();
+		SplineMesh->SetStaticMesh(CylinderMesh);
+		SplineMesh->SetForwardAxis(ESplineMeshAxis::X);
+		const FVector Direction = (ToPos - FromPos).GetSafeNormal();
+		const float Length = FVector::Dist(FromPos, ToPos);
+		const FVector Tangent = Direction * Length * 0.33f;
+		SplineMesh->SetStartAndEnd(FromPos, Tangent, ToPos, -Tangent);
+		SplineMesh->SetStartScale(FVector2D(0.15f, 0.15f));
+		SplineMesh->SetEndScale(FVector2D(0.15f, 0.15f));
+		SplineMesh->SetMaterial(0, RouteMaterial);
+		RouteSplineMeshes.Add(SplineMesh);
+	}
+}
+
+void APaxGalaxyMapActor::ClearRoutes()
+{
+	for (USplineMeshComponent* SplineMesh : RouteSplineMeshes)
+	{
+		if (IsValid(SplineMesh))
+		{
+			SplineMesh->DestroyComponent();
+		}
+	}
+	RouteSplineMeshes.Reset();
 }
