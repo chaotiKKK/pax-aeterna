@@ -5,7 +5,9 @@
 #include "Tests/AutomationEditorCommon.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SplineMeshComponent.h"
+#include "Camera/CameraComponent.h"
 #include "PaxGalaxyMapActor.h"
+#include "PaxOrbitCamera.h"
 
 #include "FPaxSimTypes.h"      // aus PaxSim
 #include "FGalaxyGenerator.h"  // aus PaxSim
@@ -91,5 +93,54 @@ bool FPaxGalaxyMapRoutesTest::RunTest(const FString& Parameters)
 
     Map->BuildRoutes(); // Idempotenz
     TestEqual(TEXT("Idempotenz"), Map->GetRouteSplineMeshes().Num(), static_cast<int32>(Routes.size()));
+    return true;
+}
+
+// Task 4 (M3): Orbit-Kamera – Orbit/Pan/Zoom mit Klemmen, Apply setzt Kamera auf die Orbit-Sphaere.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxOrbitCameraTest, "Pax.Camera.Orbit",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxOrbitCameraTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+    APaxGalaxyCameraRig* Rig = World->SpawnActor<APaxGalaxyCameraRig>(APaxGalaxyCameraRig::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    if (Rig == nullptr) { AddError(TEXT("Rig nicht gespawnt")); return false; }
+    UPaxOrbitCameraComponent* Orbit = Rig->FindComponentByClass<UPaxOrbitCameraComponent>();
+    UCameraComponent* Camera = Rig->FindComponentByClass<UCameraComponent>();
+    if (Orbit == nullptr || Camera == nullptr) { AddError(TEXT("Komponenten fehlen")); return false; }
+
+    // Orbit: Yaw +90.
+    const float YawBefore = Orbit->GetYaw();
+    Orbit->Orbit(90.0f, 0.0f);
+    TestEqual(TEXT("Yaw"), Orbit->GetYaw(), YawBefore + 90.0f);
+
+    // Zoom: -10 Noten vergroessert die Distanz (Faktor 0.9^-10), Klemmen greifen.
+    const float DistanceBefore = Orbit->GetDistance();
+    Orbit->Zoom(-10.0f);
+    TestTrue(TEXT("Zoom raus"), Orbit->GetDistance() > DistanceBefore * 1.5f);
+    Orbit->Zoom(-1000.0f);
+    TestEqual(TEXT("MaxDistance-Klemme"), Orbit->GetDistance(), UPaxOrbitCameraComponent::MaxDistance);
+    Orbit->Zoom(1000.0f);
+    TestEqual(TEXT("MinDistance-Klemme"), Orbit->GetDistance(), UPaxOrbitCameraComponent::MinDistance);
+
+    // Pitch-Klemme.
+    Orbit->Orbit(0.0f, 500.0f);
+    TestEqual(TEXT("MaxPitch-Klemme"), Orbit->GetPitch(), UPaxOrbitCameraComponent::MaxPitch);
+
+    // Pan verschiebt das Ziel.
+    const FVector TargetBefore = Orbit->GetTarget();
+    Orbit->Pan(1000.0f, 0.0f);
+    TestTrue(TEXT("Pan verschiebt Ziel"), !Orbit->GetTarget().Equals(TargetBefore, 1.0f));
+
+    // Apply positioniert die Kamera exakt auf der Orbit-Sphaere und blickt aufs Ziel.
+    Orbit->Orbit(0.0f, 0.0f);
+    Orbit->Apply();
+    const FVector CameraLocation = Camera->GetComponentLocation();
+    TestTrue(TEXT("Kamera auf Sphaere"),
+        FMath::IsNearlyEqual(FVector::Dist(CameraLocation, Orbit->GetTarget()), Orbit->GetDistance(), 0.5f));
+    const FVector LookDirection = (Orbit->GetTarget() - CameraLocation).GetSafeNormal();
+    TestTrue(TEXT("Blick aufs Ziel"), LookDirection.Equals(Camera->GetForwardVector(), 0.01f));
     return true;
 }
