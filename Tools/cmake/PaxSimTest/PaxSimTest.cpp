@@ -946,6 +946,107 @@ int main()
             static_cast<double>(TotalFleetsA) / GameCount, static_cast<double>(TotalFleetsB) / GameCount);
     }
 
+    // Task 1 (M3): Galaxie-Geometrie – Positionen deterministisch in [-1,1], Mindestabstand.
+    {
+        std::vector<FSimSystem> GeoA = FGalaxyGenerator::Generate(42, 8);
+        std::vector<FSimSystem> GeoB = FGalaxyGenerator::Generate(42, 8);
+        if (GeoA.size() != 8u)
+        {
+            std::printf("FAIL: Generate(42, 8) must return 8 systems\n");
+            return 1;
+        }
+        for (std::size_t Index = 0; Index < 8u; ++Index)
+        {
+            if (GeoA[Index].PositionX != GeoB[Index].PositionX || GeoA[Index].PositionY != GeoB[Index].PositionY)
+            {
+                std::printf("FAIL: Generate must be deterministic for the same seed\n");
+                return 1;
+            }
+            if (GeoA[Index].PositionX < -1.0f || GeoA[Index].PositionX > 1.0f ||
+                GeoA[Index].PositionY < -1.0f || GeoA[Index].PositionY > 1.0f)
+            {
+                std::printf("FAIL: positions must be normalized to [-1, 1]\n");
+                return 1;
+            }
+        }
+        for (std::size_t I = 0; I < 8u; ++I)
+        {
+            for (std::size_t J = I + 1; J < 8u; ++J)
+            {
+                const float Dx = GeoA[I].PositionX - GeoA[J].PositionX;
+                const float Dy = GeoA[I].PositionY - GeoA[J].PositionY;
+                if (Dx * Dx + Dy * Dy < 0.09f) // Mindestabstand 0.3 normalisiert
+                {
+                    std::printf("FAIL: systems must keep a minimum normalized distance of 0.3\n");
+                    return 1;
+                }
+            }
+        }
+    }
+
+    // Task 1 (M3): Sprungrouten – zusammenhängend, keine Selbstkanten/Duplikate, deterministisch.
+    {
+        std::vector<FSimSystem> Systems = FGalaxyGenerator::Generate(42, 8);
+        const std::vector<FSimRoute> RoutesA = FGalaxyGenerator::GenerateRoutes(Systems);
+        const std::vector<FSimRoute> RoutesB = FGalaxyGenerator::GenerateRoutes(Systems);
+        if (RoutesA != RoutesB || RoutesA.size() < Systems.size() - 1)
+        {
+            std::printf("FAIL: GenerateRoutes must be deterministic and produce at least N-1 edges\n");
+            return 1;
+        }
+        // Id -> Index Abbildung (Ids sind fortlaufend, aber nicht garantiert 0-basiert).
+        std::vector<std::vector<std::size_t>> Adjacency(Systems.size());
+        std::vector<int> IdToIndex;
+        for (std::size_t Index = 0; Index < Systems.size(); ++Index)
+        {
+            IdToIndex.resize(static_cast<std::size_t>(Systems[Index].Id) + 1, -1);
+            IdToIndex[static_cast<std::size_t>(Systems[Index].Id)] = static_cast<int>(Index);
+        }
+        for (const FSimRoute& Route : RoutesA)
+        {
+            if (Route.FromSystemId == Route.ToSystemId || Route.FromSystemId > Route.ToSystemId)
+            {
+                std::printf("FAIL: routes must be normalized (From < To, no self loops)\n");
+                return 1;
+            }
+            const int FromIndex = IdToIndex[static_cast<std::size_t>(Route.FromSystemId)];
+            const int ToIndex = IdToIndex[static_cast<std::size_t>(Route.ToSystemId)];
+            if (FromIndex < 0 || ToIndex < 0)
+            {
+                std::printf("FAIL: route endpoints must reference existing systems\n");
+                return 1;
+            }
+            Adjacency[static_cast<std::size_t>(FromIndex)].push_back(ToIndex);
+            Adjacency[static_cast<std::size_t>(ToIndex)].push_back(FromIndex);
+        }
+        // BFS-Erreichbarkeit von System 0 aus.
+        std::vector<bool> Visited(Systems.size(), false);
+        std::vector<std::size_t> Queue;
+        Queue.push_back(0);
+        Visited[0] = true;
+        while (!Queue.empty())
+        {
+            const std::size_t Current = Queue.back();
+            Queue.pop_back();
+            for (std::size_t Neighbor : Adjacency[Current])
+            {
+                if (!Visited[Neighbor])
+                {
+                    Visited[Neighbor] = true;
+                    Queue.push_back(Neighbor);
+                }
+            }
+        }
+        for (bool VisitedFlag : Visited)
+        {
+            if (!VisitedFlag)
+            {
+                std::printf("FAIL: route graph must be connected\n");
+                return 1;
+            }
+        }
+    }
+
     std::printf("PaxSimTest: ALL CHECKS PASSED\n");
     return 0;
 }

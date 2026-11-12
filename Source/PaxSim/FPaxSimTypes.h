@@ -9,6 +9,28 @@ struct FSimSystem
 {
     int32_t Id;
     std::string Name;
+
+    // Task 1 (M3): normalisierte Position in [-1, 1] (Galaxie-Geometrie).
+    float PositionX = 0.0f;
+    float PositionY = 0.0f;
+};
+
+// Task 1 (M3): Sprungroute zwischen zwei Systemen (ungerichtet, FromSystemId < ToSystemId).
+struct FSimRoute
+{
+    int32_t FromSystemId = 0;
+    int32_t ToSystemId = 0;
+
+    // Vergleich fuer Duplikatpruefung und Test-Vektorvergleich (std::vector::operator==).
+    bool operator==(const FSimRoute& Other) const
+    {
+        return FromSystemId == Other.FromSystemId && ToSystemId == Other.ToSystemId;
+    }
+
+    bool operator!=(const FSimRoute& Other) const
+    {
+        return !(*this == Other);
+    }
 };
 
 // Ressourcenbestand eines Simulationssystems (Design §2.2).
