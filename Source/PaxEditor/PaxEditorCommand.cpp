@@ -2,8 +2,10 @@
 
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
-#include "Kismet/GameplayStatics.h"
 #include "Logging/LogMacros.h"
+#include "Misc/Paths.h"
+
+#include "PaxScreenshotLibrary.h"
 
 namespace
 {
@@ -13,7 +15,9 @@ namespace
 	const float StarFieldRadius = 5000.0f;
 }
 
-bool FPaxEditorCommand::Bootstrap()
+TArray<AActor*> FPaxEditorCommand::SpawnedStars;
+
+void FPaxEditorCommand::Bootstrap()
 {
 	UE_LOG(LogTemp, Log, TEXT("PaxEditor Bootstrap: Graubild-Szene wird initialisiert"));
 
@@ -31,7 +35,7 @@ bool FPaxEditorCommand::Bootstrap()
 	if (World == nullptr)
 	{
 		UE_LOG(LogTemp, Error, TEXT("PaxEditor Bootstrap: keine World verfuegbar - Bootstrap abgebrochen"));
-		return false;
+		return;
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("PaxEditor Bootstrap: World '%s' fuer Graubild-Szene bereitgestellt"), *World->GetName());
@@ -54,6 +58,30 @@ bool FPaxEditorCommand::Bootstrap()
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("PaxEditor Bootstrap: %d Stern-Platzhalter angelegt"), SpawnedCount);
+}
 
-	return SpawnedCount > 0;
+void FPaxEditorCommand::ScreenshotMap(const TArray<FString>& Args, UWorld* World)
+{
+	if (World == nullptr)
+	{
+		UE_LOG(LogTemp, Error, TEXT("PaxEditor MapScreenshot: keine World verfuegbar"));
+		return;
+	}
+
+	FString Filename = FPaths::ProjectSavedDir();
+	Filename += TEXT("Screenshots/Map.png");
+	if (Args.Num() > 0 && Args[0].Len() > 0)
+	{
+		Filename = Args[0];
+	}
+
+	const bool bSaved = UPaxScreenshotLibrary::CaptureViewToPng(World, FVector(0.0f, 0.0f, 5000.0f), FRotator(90.0f, 0.0f, 0.0f), Filename);
+	if (bSaved)
+	{
+		UE_LOG(LogTemp, Log, TEXT("PaxEditor MapScreenshot: Screenshot gespeichert: %s"), *Filename);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("PaxEditor MapScreenshot: Screenshot fehlgeschlagen"));
+	}
 }

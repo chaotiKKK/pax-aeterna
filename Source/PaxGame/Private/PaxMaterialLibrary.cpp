@@ -17,7 +17,10 @@ UMaterialInterface* UPaxMaterialLibrary::CreateEmissiveMaterial(UObject* Outer, 
 	UMaterialExpressionVectorParameter* ColorParam = NewObject<UMaterialExpressionVectorParameter>(Material);
 	ColorParam->ParameterName = ColorParamName;
 	ColorParam->DefaultValue = FLinearColor::White;
+#if WITH_EDITOR
+	// GetExpressionCollection ist Editor-only (UE 5.8): ohne WITH_EDITOR bleibt der Parameter ungenutzt.
 	Material->GetExpressionCollection().AddExpression(ColorParam);
+#endif
 
 #if WITH_EDITOR
 	// UE 5.8 (MIR): Die Root-Eingaenge haengen nicht mehr an

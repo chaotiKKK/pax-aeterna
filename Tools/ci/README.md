@@ -1,6 +1,6 @@
 # PaxAeterna – CI- und Build-Skripte
 
-Reproduzierbare Build-Einstiegspunkte für das PaxAeterna Remake (Meilenstein 1).
+Reproduzierbare Build-Einstiegspunkte für das PaxAeterna Remake (Meilenstein 1, M3).
 
 Alle Skripte verwenden absolute Pfade unter `F:\PaxAeterna` und damit Aufrufe, die
 unabhängig vom aktuellen Arbeitsverzeichnis funktionieren.
@@ -9,7 +9,7 @@ unabhängig vom aktuellen Arbeitsverzeichnis funktionieren.
 
 | Bereich | Pfad | Zweck |
 | --- | --- | --- |
-| Windows-Build | `Tools\ci\build_windows.ps1` (Kurzform: `Tools\ci\BuildWindows.bat`) | Unreal Editor-Build (UBT) des `PaxAeterna`-Game-Targets |
+| Windows-Build | `Tools\ci\build_windows.ps1` (Kurzform: `Tools\ci\BuildWindows.bat`) | Unreal Build (UBT) des `PaxAeterna`-Game-Targets (Win64) |
 | Android-APK | `Tools\ci\build_android.ps1` | Unreal Automation Tool (`BuildCookRun`) für Android |
 | Bootstrap | `Tools\unreal\Bootstrap\bootstrap.py` | Graubild-Szene per Editor-Skript (`UnrealEditor-Cmd -ExecCmds`) |
 | PaxSimTest | `Tools\cmake\PaxSimTest` | Eigenständiges C++-Testprogramm des PaxSim-Kerns (CMake, ohne Engine-Abhängigkeit) |
@@ -42,8 +42,8 @@ F:\PaxAeterna\Tools\ci\BuildWindows.bat
 powershell -ExecutionPolicy Bypass -File "F:\PaxAeterna\Tools\ci\build_android.ps1"
 ```
 
-Das Skript setzt vor dem Build die Android-Umgebungsvariablen (Android SDK/NDK/JDK,
-.NET-Runtime) und führt anschließend den Unreal Automation Tool aus:
+Das Skript setzt vor dem Build die Android-Umgebung (SDK/NDK/JDK, .NET-Runtime) und
+führt anschließend den Unreal Automation Tool aus:
 
 ```text
 BuildCookRun -project=F:\PaxAeterna\PaxAeterna.uproject -clientconfig=Development -platform=Android -noP4 -build -cook -stage -pak -archive -archivedirectory=F:\PaxAeterna\Saved\Staged
@@ -65,6 +65,31 @@ Alternativer Smoke-Test ohne Level-Operationen:
 ```text
 UnrealEditor-Cmd.exe -ExecCmds="help"
 ```
+
+## Headless-Screenshot und Console-Commands (M3, Task 8)
+
+Das Modul `PaxGame` stellt `UPaxScreenshotLibrary::CaptureViewToPng` bereit
+(SceneCapture2D → `UTextureRenderTarget2D` → `FImage` → PNG). Damit lassen sich
+Bilder der Galaxiekarte ohne sichtbaren Game-Viewport erzeugen – für Automation-Tests,
+Build-Beweise und Android-QA.
+
+Das Editor-Modul `PaxEditor` registriert dafür zwei Console-Commands
+(verfügbar in Editor-Play-In-Editor sowie in `-ExecCmds`-Läufen):
+
+| Command | Wirkung |
+| --- | --- |
+| `Pax.Bootstrap` | Initialisiert die Graubild-Szene (Stern-Platzhalter, Idempotenz über `FPaxEditorCommand::SpawnedStars`) |
+| `Pax.MapScreenshot [Dateipfad]` | Erstellt ein Headless-PNG der Galaxiekarte; ohne Argument unter `Saved\Screenshots\Map.png` |
+
+Beispiel:
+
+```text
+UnrealEditor-Cmd.exe -Project="F:\PaxAeterna\PaxAeterna.uproject" -ExecCmds="Pax.Bootstrap; Pax.MapScreenshot; Quit" -nosplash -nosession -unattended -nopause -nop4
+```
+
+Der zugehörige Automation-Test `Pax.Screenshot.Capture` erzeugt
+`F:\PaxAeterna\Saved\Screenshots\PaxScreenshotTest.png` (1280×720) und prüft,
+dass die Datei existiert.
 
 ## PaxSimTest
 
@@ -89,7 +114,7 @@ F:\PaxAeterna\Tools\
 ├── unreal\
 │   └── Bootstrap\
 │       ├── bootstrap.py
-│       └── __pycache\
+│       └── __pycache__\
 ├── blender\
 └── cmake\
     └── PaxSimTest\
@@ -99,6 +124,9 @@ F:\PaxAeterna\Tools\
 
 ## Aktueller Stand
 
-- Windows-Build (Task 5) und Android-APK (Task 6) waren zum Zeitpunkt der Dokumentation am
-  UBT (UnrealBuildTool) blockiert; die Befehle und Umgebungsvariablen sind hier als
-  reproduzierbare Referenz festgehalten.
+- Windows-Build: erfolgreich (`PaxAeterna.exe`, geprüft in M3 Task 8).
+- Automation-Suite: 8/8 grün (`Pax.Camera.Orbit`, `Pax.Editor.Commands`,
+  `Pax.GalaxyMap.Routes`, `Pax.GalaxyMap.Stars`, `Pax.Input.Bindings`,
+  `Pax.Planets.Zoom`, `Pax.Screenshot.Capture`, `Pax.Selection.Trace`).
+- Android: `BuildCookRun` erfolgreich (ExitCode 0), Cook ohne Fehler; Ergebnis liegt
+  unter `Saved\Staged\Android\PaxAeterna-arm64.apk` (inkl. `PaxAeterna-Android.pak`).

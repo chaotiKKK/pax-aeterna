@@ -11,9 +11,13 @@
 #include "PaxGalaxyPlayerController.h"
 #include "PaxSelection.h"
 #include "PaxSystemDetail.h"
+#include "PaxScreenshotLibrary.h"
 
 #include "FPaxSimTypes.h"      // aus PaxSim
 #include "FGalaxyGenerator.h"  // aus PaxSim
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 
 void FPaxTestsModule::StartupModule() {}
 void FPaxTestsModule::ShutdownModule() {}
@@ -250,5 +254,41 @@ bool FPaxSystemDetailTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Detailstufe aktiv"), Map->GetSystemDetail() != nullptr);
     Map->UpdateSystemDetail(SelectedId, 60000.0f);
     TestTrue(TEXT("Detailstufe inaktiv"), Map->GetSystemDetail() == nullptr);
+    return true;
+}
+
+// Task 8 (M3): Headless-Screenshot via SceneCapture2D -> RenderTarget -> PNG.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxScreenshotTest, "Pax.Screenshot.Capture",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxScreenshotTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxGalaxyMapActor* Map = World->SpawnActor<APaxGalaxyMapActor>(APaxGalaxyMapActor::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    if (Map == nullptr) { AddError(TEXT("Map-Actor nicht gespawnt")); return false; }
+    Map->BuildGalaxy(42, 8);
+
+    FString ScreenshotPath = FPaths::ProjectSavedDir();
+    ScreenshotPath += TEXT("Screenshots/PaxScreenshotTest.png");
+    const bool bCaptured = UPaxScreenshotLibrary::CaptureViewToPng(World, FVector(0.0f, 0.0f, 5000.0f), FRotator(90.0f, 0.0f, 0.0f), ScreenshotPath);
+    TestTrue(TEXT("Screenshot erstellt"), bCaptured);
+    TestTrue(TEXT("Screenshot-Datei existiert"), IFileManager::Get().FileExists(*ScreenshotPath));
+
+    Map->Destroy();
+    return true;
+}
+
+// Task 8 (M3): Die Pax-Console-Commands sind registriert (PaxEditor-Modul).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxEditorCommandsTest, "Pax.Editor.Commands",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxEditorCommandsTest::RunTest(const FString& Parameters)
+{
+    IConsoleManager& ConsoleManager = IConsoleManager::Get();
+    TestTrue(TEXT("Pax.Bootstrap registriert"), ConsoleManager.FindConsoleObject(TEXT("Pax.Bootstrap")) != nullptr);
+    TestTrue(TEXT("Pax.MapScreenshot registriert"), ConsoleManager.FindConsoleObject(TEXT("Pax.MapScreenshot")) != nullptr);
     return true;
 }
