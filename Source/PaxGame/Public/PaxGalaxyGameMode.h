@@ -65,6 +65,9 @@ protected:
 	/** Spawn-Parameter: Kollision ignorieren (Karte liegt frei im Raum). */
 	static FActorSpawnParameters MakeSpawnParameters();
 
+	/** Key- und Ambient-Licht fuer die Szene (sonst schwarze Karte). */
+	static void SpawnLighting(UWorld* World);
+
 	UPROPERTY()
 	TObjectPtr<APaxGalaxyMapActor> GalaxyMap;
 };

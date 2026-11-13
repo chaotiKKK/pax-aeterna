@@ -3,6 +3,10 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/CameraComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/SkyLight.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
 #include "Logging/LogMacros.h"
 
 #include "PaxGalaxyMapActor.h"
@@ -81,9 +85,46 @@ APaxGalaxyMapActor* APaxGalaxyGameMode::SpawnGalaxy(UWorld* World, int32 Seed, i
 	OutRig = Rig;
 	OutSelection = Selection;
 
+	SpawnLighting(World);
+
 	UE_LOG(LogTemp, Log, TEXT("PaxGalaxyGameMode: Galaxie mit %d Systemen (Seed %d) aufgebaut"),
 		SystemCount, Seed);
 	return Map;
+}
+
+void APaxGalaxyGameMode::SpawnLighting(UWorld* World)
+{
+	if (World == nullptr)
+	{
+		return;
+	}
+	const FActorSpawnParameters Params = MakeSpawnParameters();
+
+	// Key-Licht: schmael einfallendes Kunstlicht, damit das Default-Material der
+	// Stern-Instanzen (ISM ohne Usage-Flag) nicht schwarz bleibt.
+	ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(ADirectionalLight::StaticClass(),
+		FVector(0.0f, 0.0f, 20000.0f), FRotator(-50.0f, 35.0f, 0.0f), Params);
+	if (Sun != nullptr)
+	{
+		if (UDirectionalLightComponent* SunLight = Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
+		{
+			SunLight->SetIntensity(6.0f);
+			SunLight->SetLightColor(FLinearColor(1.0f, 0.96f, 0.90f));
+		}
+	}
+
+	// Ambient: SkyLight verhindert, dass die Schattenseite komplett schwarz ist.
+	ASkyLight* Sky = World->SpawnActor<ASkyLight>(ASkyLight::StaticClass(),
+		FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	if (Sky != nullptr)
+	{
+		if (USkyLightComponent* SkyLight = Sky->GetLightComponent())
+		{
+			SkyLight->SetIntensity(0.6f);
+			SkyLight->SetLightColor(FLinearColor(0.35f, 0.45f, 0.65f));
+			SkyLight->RecaptureSky();
+		}
+	}
 }
 
 void APaxGalaxyGameMode::StartPlay()

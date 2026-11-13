@@ -81,7 +81,11 @@ UMaterialInstanceDynamic* UPaxMaterialLibrary::CreateEmissiveInstance(UObject* O
 	UMaterialInstanceDynamic* Instance = UMaterialInstanceDynamic::Create(ValidParent, Outer);
 	if (Instance != nullptr)
 	{
+		// Das Engine-Emissive-Material nutzt den Parameter "Color"; der eigene
+		// Fallback nutzt den uebergebenen Namen. Beide setzen, damit die Farbe
+		// unabhaengig vom Elternmaterial greift.
 		Instance->SetVectorParameterValue(ColorParamName, Color);
+		Instance->SetVectorParameterValue(TEXT("Color"), Color);
 	}
 	return Instance;
 }

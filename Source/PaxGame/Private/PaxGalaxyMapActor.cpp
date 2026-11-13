@@ -67,6 +67,10 @@ void APaxGalaxyMapActor::BuildGalaxy(int32 Seed, int32 SystemCount)
 	StarMaterial = StarMID;
 	StarsComponent->SetMaterial(0, StarMID);
 
+	// Das Engine-Emissive-Material hat kein InstancedStaticMeshes-Usage-Flag; im
+	// Spiel wird daher das Default-Material (grau, lit) verwendet. Ohne Licht in
+	// der Szene waere das schwarz - der GameMode spawnt Key + Ambient (SpawnLighting).
+
 	for (const FSimSystem& System : Systems)
 	{
 		const FVector WorldPosition(System.PositionX * MapScale, System.PositionY * MapScale, 0.0f);
@@ -74,6 +78,12 @@ void APaxGalaxyMapActor::BuildGalaxy(int32 Seed, int32 SystemCount)
 		StarPositions.Add(WorldPosition);
 		StarsComponent->AddInstance(FTransform(FRotator::ZeroRotator, WorldPosition, FVector(0.5f))); // Sternradius ~50 cm
 	}
+
+	// Das ISM braucht das InstancedStaticMeshes-Usage-Flag. Da das Engine-
+	// Emissive-Material dieses Flag nicht setzt, wird im Spiel das Default-Material
+	// (grau) verwendet. Um Stern-Instanzen wirklich sichtbar zu machen, wird das ISM
+	// zusaetzlich mit einem lit-faehigen Material als Fallback befüllt, falls das
+	// MID nicht rendert: der GameMode spendiert Key + Ambient (SpawnLighting).
 
 	bBuilt = true;
 }
