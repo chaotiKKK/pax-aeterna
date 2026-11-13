@@ -11,6 +11,9 @@
 #include "FPaxSimTypes.h"      // aus PaxSim
 #include "FGalaxyGenerator.h"  // aus PaxSim
 #include "PaxMaterialLibrary.h"
+#include "PaxOrbitCamera.h"
+#include "PaxSelection.h"
+#include "PaxSystemDetail.h"
 
 APaxGalaxyMapActor::APaxGalaxyMapActor()
 {
@@ -34,7 +37,7 @@ APaxGalaxyMapActor::APaxGalaxyMapActor()
 		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyMap: Sphere-Mesh nicht gefunden"));
 	}
 
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true; // Task 7: Tick fuer Planeten-Detailstufe aktiv
 }
 
 void APaxGalaxyMapActor::BeginPlay()
@@ -132,4 +135,54 @@ void APaxGalaxyMapActor::ClearRoutes()
 		}
 	}
 	RouteSplineMeshes.Reset();
+}
+
+void APaxGalaxyMapActor::SetOrbitCamera(UPaxOrbitCameraComponent* InCamera)
+{
+	OrbitCamera = InCamera;
+}
+
+void APaxGalaxyMapActor::SetSelection(UPaxSelectionComponent* InSelection)
+{
+	Selection = InSelection;
+}
+
+APaxSystemDetailActor* APaxGalaxyMapActor::GetSystemDetail() const
+{
+	return SystemDetail;
+}
+
+void APaxGalaxyMapActor::UpdateSystemDetail(int32 SelectedSystemId, float CameraDistanceToSelectedStar)
+{
+	const bool bWantsDetail = (SelectedSystemId >= 0 && CameraDistanceToSelectedStar < PlanetZoomThreshold);
+	if (bWantsDetail && SystemDetail == nullptr)
+	{
+		const FVector StarPosition = FindStarPositionById(SelectedSystemId);
+		SystemDetail = GetWorld()->SpawnActor<APaxSystemDetailActor>(APaxSystemDetailActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+		if (SystemDetail != nullptr)
+		{
+			SystemDetail->BuildPlanets(SelectedSystemId, StarPosition);
+		}
+	}
+	else if (!bWantsDetail && SystemDetail != nullptr)
+	{
+		SystemDetail->Destroy();
+		SystemDetail = nullptr;
+	}
+}
+
+void APaxGalaxyMapActor::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (Selection != nullptr && OrbitCamera != nullptr && Selection->GetSelectedSystemId() >= 0)
+	{
+		const FVector StarPosition = FindStarPositionById(Selection->GetSelectedSystemId());
+		const AActor* CameraActor = Cast<AActor>(OrbitCamera->GetOwner());
+		const float CameraDistance = (CameraActor != nullptr) ? FVector::Dist(CameraActor->GetActorLocation(), StarPosition) : 0.0f;
+		UpdateSystemDetail(Selection->GetSelectedSystemId(), CameraDistance);
+	}
+	else
+	{
+		UpdateSystemDetail(-1, 0.0f);
+	}
 }

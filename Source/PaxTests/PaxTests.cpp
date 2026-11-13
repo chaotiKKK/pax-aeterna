@@ -10,6 +10,7 @@
 #include "PaxOrbitCamera.h"
 #include "PaxGalaxyPlayerController.h"
 #include "PaxSelection.h"
+#include "PaxSystemDetail.h"
 
 #include "FPaxSimTypes.h"      // aus PaxSim
 #include "FGalaxyGenerator.h"  // aus PaxSim
@@ -203,5 +204,51 @@ bool FPaxSelectionTest::RunTest(const FString& Parameters)
     const FVector RayOrigin = FirstStar + FVector(0.0f, 0.0f, 5000.0f);
     TestTrue(TEXT("Ray-Auswahl"), Selection->SelectAtWorldRay(RayOrigin, FVector(0.0f, 0.0f, -1.0f)));
     TestEqual(TEXT("Ray-System-Id"), Selection->GetSelectedSystemId(), Map->GetStarSystemIds()[0]);
+    return true;
+}
+
+// Task 7 (M3): Planeten beim Hineinzoomen mit Welttyp-Palette und Detail-Kopplung.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxSystemDetailTest, "Pax.Planets.Zoom",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxSystemDetailTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxSystemDetailActor* Detail = World->SpawnActor<APaxSystemDetailActor>(APaxSystemDetailActor::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    const FVector StarPosition(1000.0f, -2000.0f, 0.0f);
+    Detail->BuildPlanets(7, StarPosition);
+
+    TestEqual(TEXT("Planetenzahl"), Detail->GetPlanetPositions().Num(), APaxSystemDetailActor::PlanetCount);
+    TestEqual(TEXT("Bahnradien"), Detail->GetPlanetOrbitRadii().Num(), APaxSystemDetailActor::PlanetCount);
+    for (int32 Index = 0; Index < APaxSystemDetailActor::PlanetCount; ++Index)
+    {
+        const float ExpectedRadius = APaxSystemDetailActor::BaseOrbitRadius * (Index + 1);
+        TestEqual(FString::Printf(TEXT("Radius %d"), Index), Detail->GetPlanetOrbitRadii()[Index], ExpectedRadius);
+        TestTrue(FString::Printf(TEXT("Auf Bahn %d"), Index),
+            FMath::IsNearlyEqual(FVector::Dist2D(Detail->GetPlanetPositions()[Index], StarPosition), ExpectedRadius, 1.0f));
+    }
+
+    // Welttyp-Farbe: SystemId 7 % 3 = 1 -> Lava.
+    UMaterialInstanceDynamic* FirstPlanetMaterial = Detail->GetPlanetMaterial(0);
+    if (FirstPlanetMaterial == nullptr) { AddError(TEXT("Planet-Material fehlt")); return false; }
+    FLinearColor PlanetColor = FirstPlanetMaterial->K2_GetVectorParameterValue(TEXT("StarColor"));
+    if (!PlanetColor.Equals(FLinearColor(0.85f, 0.25f, 0.10f), 0.001f))
+    {
+        AddError(FString::Printf(TEXT("Welttyp-Farbe falsch: %s"), *PlanetColor.ToString()));
+        return false;
+    }
+
+    // Kopplung: nah an einem ausgewaehlten Stern -> Detail-Actor aktiv.
+    APaxGalaxyMapActor* Map = World->SpawnActor<APaxGalaxyMapActor>(APaxGalaxyMapActor::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    Map->BuildGalaxy(42, 8);
+    const int32 SelectedId = Map->GetStarSystemIds()[2];
+    Map->UpdateSystemDetail(SelectedId, 3000.0f);
+    TestTrue(TEXT("Detailstufe aktiv"), Map->GetSystemDetail() != nullptr);
+    Map->UpdateSystemDetail(SelectedId, 60000.0f);
+    TestTrue(TEXT("Detailstufe inaktiv"), Map->GetSystemDetail() == nullptr);
     return true;
 }

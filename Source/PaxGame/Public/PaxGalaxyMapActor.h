@@ -9,6 +9,9 @@ class UInstancedStaticMeshComponent;
 class UMaterialInterface;
 class USceneComponent;
 class USplineMeshComponent;
+class UPaxOrbitCameraComponent;
+class UPaxSelectionComponent;
+class APaxSystemDetailActor;
 
 /**
  * Galaxiekarte: Stern-Instanzen aus den PaxSim-Positionen (Task 2, M3).
@@ -53,11 +56,34 @@ public:
 	/** Spline-Meshes der Routen, eine Komponente pro Kante. */
 	const TArray<TObjectPtr<USplineMeshComponent>>& GetRouteSplineMeshes() const { return RouteSplineMeshes; }
 
-	/** Skala: 1 normalisierte Sim-Einheit = 50000 UE-cm. */
+	/**
+	 * Setzt die Orbit-Kamera, die die Planeten-Detailstufe steuert (Task 7).
+	 */
+	void SetOrbitCamera(UPaxOrbitCameraComponent* InCamera);
+
+	/**
+	 * Setzt die Auswahlkomponente, die die Detailstufe ueber Tick steuert (Task 7).
+	 */
+	void SetSelection(UPaxSelectionComponent* InSelection);
+
+	/**
+	 * Aktueller Planeten-Detail-Actor (null, wenn keine Detailstufe aktiv).
+	 */
+	APaxSystemDetailActor* GetSystemDetail() const;
+
+	/**
+	 * Koellt die Planeten-Detailstufe anhand des Abstands zur ausgewaehlten Sonne
+	 * (nah < PlanetZoomThreshold -> Detail aktiv).
+	 */
+	void UpdateSystemDetail(int32 SelectedSystemId, float CameraDistanceToSelectedStar);
+
+	/** Skala: 1 normale Sim-Einheit = 50000 UE-cm. */
 	static constexpr float MapScale = 50000.0f;
 
 protected:
 	virtual void BeginPlay() override;
+
+	virtual void Tick(float DeltaSeconds) override;
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USceneComponent> MapRoot;
@@ -86,4 +112,19 @@ protected:
 
 	/** Idempotenz: verhindert Doppelbau (BuildGalaxy/BeginPlay). */
 	bool bBuilt = false;
+
+	/** Orbit-Kamera, die die Planeten-Detailstufe ueber Tick steuert (Task 7). */
+	UPROPERTY()
+	TObjectPtr<UPaxOrbitCameraComponent> OrbitCamera;
+
+	/** Auswahlkomponente, die die Detailstufe ueber Tick steuert (Task 7). */
+	UPROPERTY()
+	TObjectPtr<UPaxSelectionComponent> Selection;
+
+	/** Aktueller Planeten-Detail-Actor (Task 7). */
+	UPROPERTY()
+	TObjectPtr<APaxSystemDetailActor> SystemDetail;
+
+	/** Planeten-Detailstufe aktiv, wenn die Kamera nahe genug an den Stern ran (Task 7). */
+	static constexpr float PlanetZoomThreshold = 6000.0f;
 };
