@@ -6,6 +6,7 @@
 #include "PaxGalaxyMapActor.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class USceneComponent;
 class USplineMeshComponent;
@@ -94,7 +95,11 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> StarMaterial;
 
-	/** Emissive-Instanz der Sprungrouten (kühles Blau, BuildRoutes). */
+	/** MID der Sterne (Emissive-Farbe, von BuildGalaxy gesetzt). */
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> StarMID;
+
+	/** Emissive-Instanz der Sprungrouten (kuehles Blau, BuildRoutes). */
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> RouteMaterial;
 

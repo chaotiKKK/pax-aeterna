@@ -15,7 +15,7 @@ APaxSelectionRingActor::APaxSelectionRingActor()
 {
 	RingMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RingMesh"));
 	SetRootComponent(RingMesh);
-	RingMesh->SetMobility(EComponentMobility::Static);
+	RingMesh->SetMobility(EComponentMobility::Movable);
 	RingMesh->bUseDefaultCollision = false;
 	// Einzige Asset-Abhaengigkeit: Engine-BasicShape-Mesh.
 	RingMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere")));
@@ -144,13 +144,11 @@ void UPaxSelectionComponent::UpdateSelectionRing(const FVector& StarPosition)
 	}
 	Ring->SetRingScale(1.2f, 0.06f);
 
-	// Emissive-Farbe ueber PaxMaterialLibrary (Parameter "StarColor") setzen.
-	UMaterialInterface* RingMaterialParent = UPaxMaterialLibrary::CreateEmissiveMaterial(this, TEXT("StarColor"));
-	UMaterialInstanceDynamic* RingMaterial = UPaxMaterialLibrary::CreateEmissiveInstance(this, RingMaterialParent, FLinearColor(0.1f, 0.9f, 1.0f), TEXT("StarColor"));
+	// Emissive-Farbe ueber PaxMaterialLibrary (Parameter "StarColor").
+	UMaterialInstanceDynamic* RingMaterial = UPaxMaterialLibrary::CreateEmissiveMID(this, FLinearColor(0.1f, 0.9f, 1.0f), TEXT("StarColor"));
 	if (RingMaterial != nullptr)
 	{
 		Ring->RingMesh->SetMaterial(0, RingMaterial);
-		RingMaterial->SetVectorParameterValue(TEXT("StarColor"), FLinearColor(0.1f, 0.9f, 1.0f));
 	}
 
 	SelectionRing = Ring;

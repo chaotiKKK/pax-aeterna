@@ -62,8 +62,10 @@ void APaxGalaxyMapActor::BuildGalaxy(int32 Seed, int32 SystemCount)
 	GalaxySeed = Seed;
 
 	const std::vector<FSimSystem> Systems = FGalaxyGenerator::Generate(Seed, SystemCount);
-	StarMaterial = UPaxMaterialLibrary::CreateEmissiveMaterial(this, TEXT("StarColor"));
-	StarsComponent->SetMaterial(0, UPaxMaterialLibrary::CreateEmissiveInstance(this, StarMaterial, FLinearColor(1.0f, 0.9f, 0.7f), TEXT("StarColor")));
+	// MID mit Emissive-Farbe (Engine-Material, funktioniert in jedem Build).
+	StarMID = UPaxMaterialLibrary::CreateEmissiveMID(this, FLinearColor(1.0f, 0.9f, 0.7f), TEXT("StarColor"));
+	StarMaterial = StarMID;
+	StarsComponent->SetMaterial(0, StarMID);
 
 	for (const FSimSystem& System : Systems)
 	{
@@ -101,8 +103,8 @@ void APaxGalaxyMapActor::BuildRoutes()
 		return;
 	}
 
-	// Kuehles Blau als Emissive-Instanz des Stern-Materials (Farbe bleibt rein visuell).
-	RouteMaterial = UPaxMaterialLibrary::CreateEmissiveInstance(this, StarMaterial, FLinearColor(0.2f, 0.5f, 1.0f), TEXT("StarColor"));
+	// Kuehles Blau als eigenstaendige MID (unlit, in jedem Build sichtbar).
+	RouteMaterial = UPaxMaterialLibrary::CreateEmissiveMID(this, FLinearColor(0.2f, 0.5f, 1.0f), TEXT("StarColor"));
 
 	// Dasselbe deterministische Generatormuster wie BuildGalaxy -> Ids decken sich mit StarSystemIds.
 	const std::vector<FSimSystem> Systems = FGalaxyGenerator::Generate(GalaxySeed, StarSystemIds.Num());

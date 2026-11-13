@@ -1,15 +1,24 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UObject/Object.h"
 
 #include "PaxMaterialLibrary.generated.h"
 
-class UMaterialInterface;
 class UMaterialInstanceDynamic;
+class UMaterialInterface;
 
 /**
- * Materialbibliothek: Unlit-Emissive-Materialien zur Laufzeit erzeugt (keine Asset-Abhaengigkeiten).
- * Farbe steuert ein Vektor-Parameter ("StarColor"), der mit dem Root-Eingang EmissiveColor verbunden ist.
+ * Materialbibliothek (M3): Emissive-Farbmaterial fuer Sterne, Routen und Planeten.
+ *
+ * Zwei Modi:
+ * 1. Bevorzugt eine zur Laufzeit erzeugte MID des Engine-Emissive-Materials
+ *    (`/Engine/EngineMaterials/EmissiveMeshMaterial`): unlit, in jedem Build korrekt,
+ *    enthaelt den Parameter "Color".
+ * 2. Fallback (falls das Engine-Material nicht ladbar ist): ein eigenes UMaterial mit
+ *    Vektor-Parameter und Emissive-Anbindung (nur WITH_EDITOR, sonst weiss).
+ *
+ * Der Farbparameter ist in beiden Faellen "StarColor".
  */
 UCLASS()
 class PAXGAME_API UPaxMaterialLibrary : public UObject
@@ -17,13 +26,12 @@ class PAXGAME_API UPaxMaterialLibrary : public UObject
 	GENERATED_BODY()
 
 public:
-	/**
-	 * Unlit-Oberflaechenmaterial mit einem Vektor-Parameter, der mit dem Root-Eingang
-	 * EmissiveColor verbunden ist. Ohne Emissive-Anbindung (API-Drift/ohne Editor)
-	 * bleibt die Farbe weiss (Warnung im Log, Tests haengen nicht an der Farbe).
-	 */
+	/** Bevorzugt MID des Engine-Emissive-Materials, sonst Fallback (siehe Klassenkommentar). */
 	static UMaterialInterface* CreateEmissiveMaterial(UObject* Outer, FName ColorParamName);
 
 	/** Materialinstanz des Elternteils mit gesetztem Farb-Parameter. */
 	static UMaterialInstanceDynamic* CreateEmissiveInstance(UObject* Outer, UMaterialInterface* Parent, const FLinearColor& Color, FName ColorParamName);
+
+	/** Vollstaendiger Ein-Schritt-Aufruf: Elternmaterial + Instanz mit Farbe. */
+	static UMaterialInstanceDynamic* CreateEmissiveMID(UObject* Outer, const FLinearColor& Color, FName ColorParamName);
 };

@@ -16,7 +16,8 @@ APaxSystemDetailActor::APaxSystemDetailActor()
 	SetRootComponent(Root);
 	PlanetsComponent = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Planets"));
 	PlanetsComponent->SetupAttachment(Root);
-	PlanetsComponent->SetMobility(EComponentMobility::Static);
+	// Movable: Planeten entstehen zur Laufzeit (BuildPlanets).
+	PlanetsComponent->SetMobility(EComponentMobility::Movable);
 	PlanetsComponent->bUseDefaultCollision = true;
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -53,7 +54,7 @@ void APaxSystemDetailActor::BuildPlanets(int32 SystemId, const FVector& StarPosi
 	};
 	const int32 PaletteIndex = SystemId % 3;
 
-	PlanetMaterial = UPaxMaterialLibrary::CreateEmissiveInstance(this, UPaxMaterialLibrary::CreateEmissiveMaterial(this, TEXT("StarColor")), Palette[PaletteIndex], TEXT("StarColor"));
+	PlanetMaterial = UPaxMaterialLibrary::CreateEmissiveMID(this, Palette[PaletteIndex], TEXT("StarColor"));
 	PlanetsComponent->SetMaterial(0, PlanetMaterial);
 	PlanetMaterials.Add(PlanetMaterial);
 
