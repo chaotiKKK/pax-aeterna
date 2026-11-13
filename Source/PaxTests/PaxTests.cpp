@@ -9,6 +9,7 @@
 #include "PaxGalaxyMapActor.h"
 #include "PaxOrbitCamera.h"
 #include "PaxGalaxyPlayerController.h"
+#include "PaxSelection.h"
 
 #include "FPaxSimTypes.h"      // aus PaxSim
 #include "FGalaxyGenerator.h"  // aus PaxSim
@@ -160,5 +161,47 @@ bool FPaxGalaxyInputTest::RunTest(const FString& Parameters)
     Controller->SetupInputComponent(); // explizit (ohne Spieler-Pawn)
     TestTrue(TEXT("InputComponent vorhanden"), Controller->GetInputComponent() != nullptr);
     TestTrue(TEXT("Bindings registriert"), Controller->GetBoundInputCount() >= 5);
+    return true;
+}
+
+// Task 6 (M3): Auswahl per Positionsauswahl / Line Trace mit Auswahlring und Delegate.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxSelectionTest, "Pax.Selection.Trace",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxSelectionTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    FActorSpawnParameters Params;
+    APaxGalaxyMapActor* Map = World->SpawnActor<APaxGalaxyMapActor>(APaxGalaxyMapActor::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, Params);
+    if (Map == nullptr) { AddError(TEXT("Map-Actor nicht gespawnt")); return false; }
+    Map->BuildGalaxy(42, 8);
+
+    UPaxSelectionComponent* Selection = NewObject<UPaxSelectionComponent>(Map);
+    Selection->RegisterComponent();
+    Selection->Initialize(Map);
+
+    int32 LastSelected = -1;
+    Selection->OnSystemSelected.AddLambda([&LastSelected](int32 SystemId) { LastSelected = SystemId; });
+
+    // Direkte Positionsauswahl (kein Kamera-Setup noetig).
+    const FVector StarPosition = Map->GetStarPositions()[3];
+    TestTrue(TEXT("Auswahl am Stern"), Selection->SelectAtWorldPosition(StarPosition));
+    TestEqual(TEXT("System-Id"), Selection->GetSelectedSystemId(), Map->GetStarSystemIds()[3]);
+    TestEqual(TEXT("Delegate"), LastSelected, Map->GetStarSystemIds()[3]);
+    TestTrue(TEXT("Ring vorhanden"), Selection->GetSelectionRing() != nullptr);
+
+    // Leere Gegend hebt die Auswahl auf.
+    TestFalse(TEXT("Leerer Raum"), Selection->SelectAtWorldPosition(FVector(300000.0f, 300000.0f, 0.0f)));
+    TestEqual(TEXT("Auswahl geleert"), Selection->GetSelectedSystemId(), -1);
+    TestFalse(TEXT("Ring nach Leeren"), Selection->GetSelectionRing() != nullptr);
+
+    // Ray-Auswahl trifft Instanz-Mesh (ECC_Visibility, von oben auf den ersten Stern).
+    const FVector& FirstStar = Map->GetStarPositions()[0];
+    const FVector RayOrigin = FirstStar + FVector(0.0f, 0.0f, 5000.0f);
+    TestTrue(TEXT("Ray-Auswahl"), Selection->SelectAtWorldRay(RayOrigin, FVector(0.0f, 0.0f, -1.0f)));
+    TestEqual(TEXT("Ray-System-Id"), Selection->GetSelectedSystemId(), Map->GetStarSystemIds()[0]);
     return true;
 }

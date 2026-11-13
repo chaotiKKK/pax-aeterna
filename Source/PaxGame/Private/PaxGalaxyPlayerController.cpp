@@ -5,6 +5,7 @@
 #include "Math/UnrealMathUtility.h"
 #include "PaxGalaxyMapActor.h"
 #include "PaxOrbitCamera.h"
+#include "PaxSelection.h"
 
 APaxGalaxyPlayerController::APaxGalaxyPlayerController()
 {
@@ -49,6 +50,16 @@ void APaxGalaxyPlayerController::SetOrbitCamera(UPaxOrbitCameraComponent* InOrbi
 	OrbitCamera = InOrbit;
 }
 
+void APaxGalaxyPlayerController::SetSelection(UPaxSelectionComponent* InSelection)
+{
+	Selection = InSelection;
+}
+
+UPaxSelectionComponent* APaxGalaxyPlayerController::GetSelection() const
+{
+	return Selection;
+}
+
 void APaxGalaxyPlayerController::OnOrbitPressed()
 {
 	bOrbitHeld = true;
@@ -71,9 +82,15 @@ void APaxGalaxyPlayerController::OnPanReleased()
 
 void APaxGalaxyPlayerController::OnSelectPressed()
 {
-	// TODO(Task 6): ersetzt den Stub – DeprojectMousePositionToWorld ->
-	// UPaxSelectionComponent::SelectAtWorldRay (Auswahl per Line Trace).
-	UE_LOG(LogTemp, Log, TEXT("PaxSelect: (Implementierung folgt in Task 6)"));
+	if (Selection != nullptr)
+	{
+		FVector RayOrigin, RayDirection;
+		if (!DeprojectMousePositionToWorld(RayOrigin, RayDirection))
+		{
+			return;
+		}
+		Selection->SelectAtWorldRay(RayOrigin, RayDirection);
+	}
 }
 
 void APaxGalaxyPlayerController::OnScrollUp()
@@ -134,6 +151,7 @@ void APaxGalaxyPlayerController::OnTouchPressed(ETouchIndex::Type FingerIndex, F
 {
 	const uint64 TouchId = static_cast<uint64>(FingerIndex);
 	const FVector2D TouchPos(Location.X, Location.Y);
+	bTouchMoved = false; // neuer Touch-Zyklus: Tap-Tracking zuruecksetzen
 	ActiveTouchIndices.Add(TouchId);
 	TouchPositions.Add(TouchId, TouchPos);
 	LastTouchPos = TouchPos;
@@ -192,6 +210,10 @@ void APaxGalaxyPlayerController::OnTouchMoved(ETouchIndex::Type FingerIndex, FVe
 		// Ein aktiver Finger: Bewegungs-Delta -> Orbit (Ziehen dreht die Kamera).
 		const FVector2D Delta = TouchPos - *PreviousPos;
 		OrbitCamera->Orbit(Delta.X * OrbitSensitivity, Delta.Y * OrbitSensitivity);
+		if (Delta.SizeSquared() > 25.0f) // Schwellwert: Drag erkannt -> kein Tap.
+		{
+			bTouchMoved = true;
+		}
 	}
 
 	*PreviousPos = TouchPos;
@@ -201,8 +223,19 @@ void APaxGalaxyPlayerController::OnTouchMoved(ETouchIndex::Type FingerIndex, FVe
 void APaxGalaxyPlayerController::OnTouchReleased(ETouchIndex::Type FingerIndex, FVector Location)
 {
 	const uint64 TouchId = static_cast<uint64>(FingerIndex);
+	const bool bWasMoved = bTouchMoved;
+	const bool bPinchInProgress = (LastTwoFingerDistance > 0.0f);
+	bTouchMoved = false;
 	ActiveTouchIndices.Remove(TouchId);
 	TouchPositions.Remove(TouchId);
+	if (ActiveTouchIndices.Num() == 0 && !bPinchInProgress && !bWasMoved)
+	{
+		// Tap (Press + Release ohne Ziehung) -> Auswahl ueber Positionsauswahl.
+		if (Selection != nullptr)
+		{
+			Selection->SelectAtWorldPosition(Location);
+		}
+	}
 	LastTwoFingerDistance = 0.0f; // Pinch abgebrochen: Zoom-Delta-Referenz zuruecksetzen
 	// Touch-Zustand leeren: der naechste Move/Press mit verbleibenden Fingern
 	// seedet neu und vermeidet Spruenge (kein Orbit-Delta aus veralteter Position).

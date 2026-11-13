@@ -11,13 +11,15 @@
 
 class APaxGalaxyMapActor;
 class UPaxOrbitCameraComponent;
+class UPaxSelectionComponent;
 
 /**
  * Galaxie-Player-Controller (Task 5, M3): Legacy-Eingabe (Maus + Touch) auf der
  * Galaxiekarte. Maus: Orbit bei gehaltener RMB (PaxOrbitHold), Pan bei gehaltener
  * MMB (PaxPanHold), Zoom ueber Mausrad (PaxScrollUp/PaxScrollDown), Auswahl per
- * LMB (PaxSelect – Stub, wird von Task 6 ersetzt). Touch: 1 Finger = Orbit ueber
- * Bewegungs-Delta, 2 Finger = Zoom ueber Distanz-Delta (Pinch).
+ * LMB (PaxSelect -> UPaxSelectionComponent, Task 6). Touch: 1 Finger = Orbit ueber
+ * Bewegungs-Delta, 2 Finger = Zoom ueber Distanz-Delta (Pinch); Tap (Press+Release
+ * ohne Ziehung) = Auswahl.
  * Bindings: 7 Actions + 2 Axes + 3 Touch-Ereignisse = 12.
  */
 UCLASS()
@@ -46,6 +48,12 @@ public:
 
 	/** Setzt die Orbit-Kamera, auf die alle Bewegungen wirken. */
 	void SetOrbitCamera(UPaxOrbitCameraComponent* InOrbit);
+
+	/** Setzt die Auswahlkomponente (fuer LMB-Auswahl aus Task 6). */
+	void SetSelection(UPaxSelectionComponent* InSelection);
+
+	/** Auswahlkomponente der Galaxiekarte. */
+	UPaxSelectionComponent* GetSelection() const;
 
 	/** Anzahl der angelegten Eingabe-Bindings (fuer Automatiktests). */
 	int32 GetBoundInputCount() const { return BoundInputCount; }
@@ -80,12 +88,19 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UPaxOrbitCameraComponent> OrbitCamera;
 
+	/** Auswahlkomponente (Map + Selection, Task 6). */
+	UPROPERTY()
+	TObjectPtr<UPaxSelectionComponent> Selection;
+
 	/** Anzahl Bindings (7 Actions + 2 Axes + 3 Touch = 12). */
 	int32 BoundInputCount = 0;
 
 	/** Halte-Zustaende: RMB = Orbit, MMB = Pan (Maus-Achsen wirken nur bei gehaltener Taste). */
 	bool bOrbitHeld = false;
 	bool bPanHeld = false;
+
+	/** Touch: Ziehung erkannt? (Tap = Press+Release ohne Ziehung -> Auswahl). */
+	bool bTouchMoved = false;
 
 	/**
 	 * Touch-Zustand (nur Laufzeit): letzter Position-Cache, aktive Finger und
