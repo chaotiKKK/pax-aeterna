@@ -5,6 +5,7 @@
 #include "MaterialExpressionIO.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionVectorParameter.h"
+#include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "SceneTypes.h"
@@ -12,24 +13,20 @@
 
 namespace
 {
-	// Engine-Ressource: unlit, unfaechernd, in jedem Build (auch ohne Editor) da.
+	// Engine-Ressource: unlit, in jedem Build (auch ohne Editor) vorhanden.
 	const TCHAR* EngineEmissiveMaterialPath = TEXT("/Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial");
 }
 
 UMaterialInterface* UPaxMaterialLibrary::CreateEmissiveMaterial(UObject* Outer, FName ColorParamName)
 {
-	// 1. Bevorzugt: MID des Engine-Emissive-Materials. Das Material ist unlit und
-	//    funktioniert in Development/Shipping (kein WITH_EDITOR noetig).
+	// 1. Bevorzugt: Engine-Emissive-Material als Elternmaterial. Es ist unlit und
+	//    enthaelt den Vektor-Parameter "Color"; funktioniert in Development/Shipping.
 	if (UMaterialInterface* EngineParent = LoadObject<UMaterialInterface>(nullptr, EngineEmissiveMaterialPath))
 	{
-		if (UMaterialInstanceDynamic* EngineMID = UMaterialInstanceDynamic::Create(EngineParent, Outer))
-		{
-			EngineMID->SetVectorParameterValue(ColorParamName, FLinearColor::White);
-			return EngineMID;
-		}
+		return EngineParent;
 	}
 
-	// 2. Fallback: eigenes Material (nur im Editor vollstaendig angebunden).
+	// 2. Fallback: eigenes UMaterial (nur WITH_EDITOR vollstaendig angebunden).
 	UMaterial* Material = NewObject<UMaterial>(Outer);
 	if (Material == nullptr)
 	{
@@ -68,7 +65,20 @@ UMaterialInstanceDynamic* UPaxMaterialLibrary::CreateEmissiveInstance(UObject* O
 		return nullptr;
 	}
 
-	UMaterialInstanceDynamic* Instance = UMaterialInstanceDynamic::Create(Parent, Outer);
+	// Parent muss ein echtes UMaterial oder eine UMaterialInstanceConstant sein;
+	// eine MID als Parent ist ungueltig (LogMaterial-Warnung, kein Material).
+	UMaterialInterface* ValidParent = Cast<UMaterial>(Parent);
+	if (ValidParent == nullptr)
+	{
+		ValidParent = Cast<UMaterialInstanceConstant>(Parent);
+	}
+	if (ValidParent == nullptr)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PaxMaterialLibrary: Parent ist kein gueltiges Elternmaterial (MID?)"));
+		return nullptr;
+	}
+
+	UMaterialInstanceDynamic* Instance = UMaterialInstanceDynamic::Create(ValidParent, Outer);
 	if (Instance != nullptr)
 	{
 		Instance->SetVectorParameterValue(ColorParamName, Color);

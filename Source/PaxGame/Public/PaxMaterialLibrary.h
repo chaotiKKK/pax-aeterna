@@ -11,14 +11,14 @@ class UMaterialInterface;
 /**
  * Materialbibliothek (M3): Emissive-Farbmaterial fuer Sterne, Routen und Planeten.
  *
- * Zwei Modi:
- * 1. Bevorzugt eine zur Laufzeit erzeugte MID des Engine-Emissive-Materials
- *    (`/Engine/EngineMaterials/EmissiveMeshMaterial`): unlit, in jedem Build korrekt,
- *    enthaelt den Parameter "Color".
- * 2. Fallback (falls das Engine-Material nicht ladbar ist): ein eigenes UMaterial mit
- *    Vektor-Parameter und Emissive-Anbindung (nur WITH_EDITOR, sonst weiss).
+ * Elternmaterial ist das Engine-Emissive-Material
+ * (`/Engine/EngineMaterials/EmissiveMeshMaterial`): unlit, in jedem Build (auch
+ * ohne Editor) vorhanden und mit dem Vektor-Parameter "Color" versehen.
+ * Ist es nicht ladbar, wird ein eigenes UMaterial erzeugt (nur WITH_EDITOR
+ * vollstaendig angebunden, sonst weiss).
  *
- * Der Farbparameter ist in beiden Faellen "StarColor".
+ * Wichtig: CreateEmissiveMaterial liefert ein *Elternmaterial* (UMaterial oder
+ * UMaterialInstanceConstant), CreateEmissiveInstance erzeugt daraus eine MID.
  */
 UCLASS()
 class PAXGAME_API UPaxMaterialLibrary : public UObject
@@ -26,12 +26,12 @@ class PAXGAME_API UPaxMaterialLibrary : public UObject
 	GENERATED_BODY()
 
 public:
-	/** Bevorzugt MID des Engine-Emissive-Materials, sonst Fallback (siehe Klassenkommentar). */
+	/** Elternmaterial: Engine-Emissive-Material, sonst Fallback (siehe Klassenkommentar). */
 	static UMaterialInterface* CreateEmissiveMaterial(UObject* Outer, FName ColorParamName);
 
-	/** Materialinstanz des Elternteils mit gesetztem Farb-Parameter. */
+	/** MID des Elternmaterials mit gesetztem Farb-Parameter. */
 	static UMaterialInstanceDynamic* CreateEmissiveInstance(UObject* Outer, UMaterialInterface* Parent, const FLinearColor& Color, FName ColorParamName);
 
-	/** Vollstaendiger Ein-Schritt-Aufruf: Elternmaterial + Instanz mit Farbe. */
+	/** Ein-Schritt-Aufruf: Elternmaterial + MID mit Farbe. */
 	static UMaterialInstanceDynamic* CreateEmissiveMID(UObject* Outer, const FLinearColor& Color, FName ColorParamName);
 };
