@@ -2,6 +2,7 @@
 
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Camera/CameraComponent.h"
 #include "Logging/LogMacros.h"
 
 #include "PaxGalaxyMapActor.h"
@@ -25,7 +26,8 @@ FActorSpawnParameters APaxGalaxyGameMode::MakeSpawnParameters()
 }
 
 APaxGalaxyMapActor* APaxGalaxyGameMode::SpawnGalaxy(UWorld* World, int32 Seed, int32 SystemCount,
-	APaxGalaxyCameraRig*& OutRig, UPaxSelectionComponent*& OutSelection)
+	APaxGalaxyCameraRig*& OutRig, UPaxSelectionComponent*& OutSelection,
+	float StartDistance, float StartPitch)
 {
 	OutRig = nullptr;
 	OutSelection = nullptr;
@@ -67,6 +69,15 @@ APaxGalaxyMapActor* APaxGalaxyGameMode::SpawnGalaxy(UWorld* World, int32 Seed, i
 	Map->SetOrbitCamera(Rig != nullptr ? Rig->GetOrbitComponent() : nullptr);
 	Map->SetSelection(Selection);
 
+	// Kamerapose sofort anwenden: BeginPlay des Rigs ist noch nicht gelaufen.
+	if (Rig != nullptr && Rig->GetOrbitComponent() != nullptr)
+	{
+		UPaxOrbitCameraComponent* Orbit = Rig->GetOrbitComponent();
+		Orbit->Zoom(FMath::Loge(StartDistance / Orbit->GetDistance()) / FMath::Loge(0.9f));
+		Orbit->Orbit(0.0f, StartPitch - Orbit->GetPitch());
+		Orbit->Apply();
+	}
+
 	OutRig = Rig;
 	OutSelection = Selection;
 
@@ -99,6 +110,16 @@ void APaxGalaxyGameMode::StartPlay()
 
 	if (Rig != nullptr)
 	{
+		// View-Target setzen und Auto-Manage aus: sonst ueberschreibt
+		// APlayerController::AutoManageActiveCameraTarget das Rig beim Pawn-Reset.
+		PC->bAutoManageActiveCameraTarget = false;
 		PC->SetViewTarget(Rig);
 	}
+
+	// Diagnose (Task 9): View-Target und Kamerapose nach dem Setzen pruefen.
+	UE_LOG(LogTemp, Log, TEXT("PaxGalaxyGameMode: ViewTarget=%s AutoManage=%d CamLoc=%s"),
+		*GetNameSafe(PC->GetViewTarget()), PC->bAutoManageActiveCameraTarget ? 1 : 0,
+		Rig != nullptr && Rig->GetCameraComponent() != nullptr
+			? *Rig->GetCameraComponent()->GetComponentLocation().ToString()
+			: TEXT("kein Cam"));
 }

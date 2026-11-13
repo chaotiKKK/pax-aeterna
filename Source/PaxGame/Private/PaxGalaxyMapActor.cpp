@@ -18,12 +18,15 @@
 APaxGalaxyMapActor::APaxGalaxyMapActor()
 {
 	MapRoot = CreateDefaultSubobject<USceneComponent>(TEXT("MapRoot"));
-	MapRoot->SetMobility(EComponentMobility::Static); // Karte ist statisch (keine Mobility-Mismatch-Warnung beim Ankoppeln der Stern-Instanzen)
+	// Movable: die Karte wird zur Laufzeit (GameMode/Tests) befuellt und verschoben.
+	MapRoot->SetMobility(EComponentMobility::Movable);
 	SetRootComponent(MapRoot);
 
 	StarsComponent = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Stars"));
 	StarsComponent->SetupAttachment(MapRoot);
-	StarsComponent->SetMobility(EComponentMobility::Static);
+	// Movable: die Karte wird zur Laufzeit (GameMode/Tests) befuellt; Static wuerde
+	// SetStaticMesh/Instanz-Aufbau im Spiel mit Warnungen quittieren.
+	StarsComponent->SetMobility(EComponentMobility::Movable);
 	StarsComponent->bUseDefaultCollision = true;
 
 	// Einzige Asset-Abhaengigkeit: Engine-Basis-Form (Regel: keine eigenen Assets).
@@ -109,7 +112,9 @@ void APaxGalaxyMapActor::BuildRoutes()
 		const FVector FromPos = FindStarPositionById(Route.FromSystemId); // linearer Lookup ueber StarSystemIds
 		const FVector ToPos = FindStarPositionById(Route.ToSystemId);
 		USplineMeshComponent* SplineMesh = NewObject<USplineMeshComponent>(this);
-		SplineMesh->SetMobility(EComponentMobility::Static);
+		// Movable: Routen entstehen zur Laufzeit (BuildRoutes) - Static wuerde
+		// SetStaticMesh im Spiel mit Warnungen quittieren.
+		SplineMesh->SetMobility(EComponentMobility::Movable);
 		SplineMesh->SetupAttachment(MapRoot);
 		SplineMesh->RegisterComponent();
 		SplineMesh->SetStaticMesh(CylinderMesh);

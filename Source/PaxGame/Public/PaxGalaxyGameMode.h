@@ -37,7 +37,8 @@ public:
 	 * @return Galaxie-Map-Actor (oder null).
 	 */
 	static APaxGalaxyMapActor* SpawnGalaxy(UWorld* World, int32 Seed, int32 SystemCount,
-		APaxGalaxyCameraRig*& OutRig, UPaxSelectionComponent*& OutSelection);
+		APaxGalaxyCameraRig*& OutRig, UPaxSelectionComponent*& OutSelection,
+		float StartDistance = 90000.0f, float StartPitch = -55.0f);
 
 	/** Simulations-Seed des Starts. */
 	int32 GetGalaxySeed() const { return GalaxySeed; }
@@ -50,9 +51,16 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Pax|Galaxie")
 	int32 GalaxySeed = 42;
 
-	/** Anzahl Systeme (Slice: 8). */
 	UPROPERTY(EditAnywhere, Category = "Pax|Galaxie")
 	int32 GalaxySystemCount = 8;
+
+	/** Startabstand der Kamera (cm) - sieht die komplette Karte. */
+	UPROPERTY(EditAnywhere, Category = "Pax|Galaxie")
+	float StartDistance = 90000.0f;
+
+	/** Start-Pitch der Kamera (Grad, negativ = von oben). */
+	UPROPERTY(EditAnywhere, Category = "Pax|Galaxie")
+	float StartPitch = -55.0f;
 
 	/** Spawn-Parameter: Kollision ignorieren (Karte liegt frei im Raum). */
 	static FActorSpawnParameters MakeSpawnParameters();
