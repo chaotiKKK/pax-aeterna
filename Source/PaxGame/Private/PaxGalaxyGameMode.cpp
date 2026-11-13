@@ -1,0 +1,104 @@
+#include "PaxGalaxyGameMode.h"
+
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "Logging/LogMacros.h"
+
+#include "PaxGalaxyMapActor.h"
+#include "PaxGalaxyPlayerController.h"
+#include "PaxOrbitCamera.h"
+#include "PaxSelection.h"
+
+APaxGalaxyGameMode::APaxGalaxyGameMode()
+{
+	// Eigener Controller (Legacy-Eingabe aus Task 5), kein Pawn: die Kamera
+	// kommt aus dem Orbit-Rig, der Spieler steuert nur die Karte.
+	PlayerControllerClass = APaxGalaxyPlayerController::StaticClass();
+	DefaultPawnClass = nullptr;
+}
+
+FActorSpawnParameters APaxGalaxyGameMode::MakeSpawnParameters()
+{
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	return Params;
+}
+
+APaxGalaxyMapActor* APaxGalaxyGameMode::SpawnGalaxy(UWorld* World, int32 Seed, int32 SystemCount,
+	APaxGalaxyCameraRig*& OutRig, UPaxSelectionComponent*& OutSelection)
+{
+	OutRig = nullptr;
+	OutSelection = nullptr;
+
+	if (World == nullptr)
+	{
+		UE_LOG(LogTemp, Error, TEXT("PaxGalaxyGameMode: SpawnGalaxy ohne World"));
+		return nullptr;
+	}
+
+	const FActorSpawnParameters Params = MakeSpawnParameters();
+
+	APaxGalaxyMapActor* Map = World->SpawnActor<APaxGalaxyMapActor>(APaxGalaxyMapActor::StaticClass(),
+		FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	if (Map == nullptr)
+	{
+		UE_LOG(LogTemp, Error, TEXT("PaxGalaxyGameMode: Galaxie-Map konnte nicht gespawnt werden"));
+		return nullptr;
+	}
+
+	Map->BuildGalaxy(Seed, SystemCount);
+	Map->BuildRoutes();
+
+	APaxGalaxyCameraRig* Rig = World->SpawnActor<APaxGalaxyCameraRig>(APaxGalaxyCameraRig::StaticClass(),
+		FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	if (Rig == nullptr)
+	{
+		UE_LOG(LogTemp, Error, TEXT("PaxGalaxyGameMode: Kamera-Rig konnte nicht gespawnt werden"));
+	}
+
+	UPaxSelectionComponent* Selection = NewObject<UPaxSelectionComponent>(Map);
+	if (Selection != nullptr)
+	{
+		Selection->RegisterComponent();
+		Selection->Initialize(Map);
+	}
+
+	// Verdrahtung: Karte steuert Detailstufe ueber Kamera + Auswahl.
+	Map->SetOrbitCamera(Rig != nullptr ? Rig->GetOrbitComponent() : nullptr);
+	Map->SetSelection(Selection);
+
+	OutRig = Rig;
+	OutSelection = Selection;
+
+	UE_LOG(LogTemp, Log, TEXT("PaxGalaxyGameMode: Galaxie mit %d Systemen (Seed %d) aufgebaut"),
+		SystemCount, Seed);
+	return Map;
+}
+
+void APaxGalaxyGameMode::StartPlay()
+{
+	Super::StartPlay();
+
+	APaxGalaxyCameraRig* Rig = nullptr;
+	UPaxSelectionComponent* Selection = nullptr;
+	GalaxyMap = SpawnGalaxy(GetWorld(), GalaxySeed, GalaxySystemCount, Rig, Selection);
+
+	APlayerController* PC = GetWorld() != nullptr ? GetWorld()->GetFirstPlayerController() : nullptr;
+	if (PC == nullptr)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: kein PlayerController - nur Galaxie aufgebaut"));
+		return;
+	}
+
+	if (APaxGalaxyPlayerController* PaxPC = Cast<APaxGalaxyPlayerController>(PC))
+	{
+		PaxPC->SetMapActor(GalaxyMap);
+		PaxPC->SetOrbitCamera(Rig != nullptr ? Rig->GetOrbitComponent() : nullptr);
+		PaxPC->SetSelection(Selection);
+	}
+
+	if (Rig != nullptr)
+	{
+		PC->SetViewTarget(Rig);
+	}
+}

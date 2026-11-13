@@ -12,6 +12,7 @@
 #include "PaxSelection.h"
 #include "PaxSystemDetail.h"
 #include "PaxScreenshotLibrary.h"
+#include "PaxGalaxyGameMode.h"
 
 #include "FPaxSimTypes.h"      // aus PaxSim
 #include "FGalaxyGenerator.h"  // aus PaxSim
@@ -290,5 +291,40 @@ bool FPaxEditorCommandsTest::RunTest(const FString& Parameters)
     IConsoleManager& ConsoleManager = IConsoleManager::Get();
     TestTrue(TEXT("Pax.Bootstrap registriert"), ConsoleManager.FindConsoleObject(TEXT("Pax.Bootstrap")) != nullptr);
     TestTrue(TEXT("Pax.MapScreenshot registriert"), ConsoleManager.FindConsoleObject(TEXT("Pax.MapScreenshot")) != nullptr);
+    return true;
+}
+
+// Task 9 (M3): Spielbarer Einstieg - GameMode spawnt Galaxie, Kamera-Rig und Auswahl.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxGameBootstrapTest, "Pax.Game.Bootstrap",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxGameBootstrapTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxGalaxyCameraRig* Rig = nullptr;
+    UPaxSelectionComponent* Selection = nullptr;
+    APaxGalaxyMapActor* Map = APaxGalaxyGameMode::SpawnGalaxy(World, 42, 8, Rig, Selection);
+
+    TestTrue(TEXT("Galaxie erzeugt"), Map != nullptr);
+    if (Map == nullptr) { return false; }
+    TestEqual(TEXT("Sterne"), Map->GetStarsComponent()->GetInstanceCount(), 8);
+    TestTrue(TEXT("Routen gebaut"), Map->GetRouteSplineMeshes().Num() > 0);
+
+    TestTrue(TEXT("Kamera-Rig"), Rig != nullptr);
+    TestTrue(TEXT("Kamera-Komponente"), Rig != nullptr && Rig->GetCameraComponent() != nullptr);
+    TestTrue(TEXT("Orbit-Komponente"), Rig != nullptr && Rig->GetOrbitComponent() != nullptr);
+
+    TestTrue(TEXT("Auswahlkomponente"), Selection != nullptr);
+    TestTrue(TEXT("Auswahl nutzt die Karte"), Selection != nullptr && Selection->SelectAtWorldPosition(Map->GetStarPositions()[0]));
+    TestEqual(TEXT("Auswahl-System"), Selection != nullptr ? Selection->GetSelectedSystemId() : -1, Map->GetStarSystemIds()[0]);
+    TestTrue(TEXT("Keine Detailstufe im Startzustand"), Map->GetSystemDetail() == nullptr);
+
+    // GameMode-Konfiguration: eigener PlayerController, kein Pawn (Kamera kommt vom Rig).
+    const APaxGalaxyGameMode* CDO = APaxGalaxyGameMode::StaticClass()->GetDefaultObject<APaxGalaxyGameMode>();
+    TestTrue(TEXT("GameMode-CDO"), CDO != nullptr);
+    TestTrue(TEXT("PlayerControllerClass"), CDO != nullptr && CDO->PlayerControllerClass == APaxGalaxyPlayerController::StaticClass());
+    TestTrue(TEXT("Kein Default-Pawn"), CDO != nullptr && CDO->DefaultPawnClass == nullptr);
     return true;
 }
