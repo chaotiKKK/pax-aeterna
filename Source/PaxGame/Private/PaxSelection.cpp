@@ -142,7 +142,7 @@ void UPaxSelectionComponent::UpdateSelectionRing(const FVector& StarPosition)
 	{
 		return;
 	}
-	Ring->SetRingScale(1.2f, 0.06f);
+	Ring->SetRingScale(30.0f, 1.0f);
 
 	// Emissive-Farbe ueber PaxMaterialLibrary (Parameter "StarColor").
 	UMaterialInstanceDynamic* RingMaterial = UPaxMaterialLibrary::CreateEmissiveMID(this, FLinearColor(0.1f, 0.9f, 1.0f), TEXT("StarColor"));

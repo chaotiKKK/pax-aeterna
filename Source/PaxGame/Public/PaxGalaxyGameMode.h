@@ -38,7 +38,7 @@ public:
 	 */
 	static APaxGalaxyMapActor* SpawnGalaxy(UWorld* World, int32 Seed, int32 SystemCount,
 		APaxGalaxyCameraRig*& OutRig, UPaxSelectionComponent*& OutSelection,
-		float StartDistance = 90000.0f, float StartPitch = -55.0f);
+		float StartDistance = 30000.0f, float StartPitch = -55.0f);
 
 	/** Simulations-Seed des Starts. */
 	int32 GetGalaxySeed() const { return GalaxySeed; }
@@ -56,7 +56,7 @@ protected:
 
 	/** Startabstand der Kamera (cm) - sieht die komplette Karte. */
 	UPROPERTY(EditAnywhere, Category = "Pax|Galaxie")
-	float StartDistance = 90000.0f;
+	float StartDistance = 30000.0f;
 
 	/** Start-Pitch der Kamera (Grad, negativ = von oben). */
 	UPROPERTY(EditAnywhere, Category = "Pax|Galaxie")

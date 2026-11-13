@@ -76,14 +76,10 @@ void APaxGalaxyMapActor::BuildGalaxy(int32 Seed, int32 SystemCount)
 		const FVector WorldPosition(System.PositionX * MapScale, System.PositionY * MapScale, 0.0f);
 		StarSystemIds.Add(System.Id);
 		StarPositions.Add(WorldPosition);
-		StarsComponent->AddInstance(FTransform(FRotator::ZeroRotator, WorldPosition, FVector(0.5f))); // Sternradius ~50 cm
+		// Sternradius ~20 m: bei 50000 cm Kartenradius und ~30000 cm Kameraabstand
+		// bleibt ein Stern mehrere Pixel gross (sonst sub-pixel und unsichtbar).
+		StarsComponent->AddInstance(FTransform(FRotator::ZeroRotator, WorldPosition, FVector(40.0f)));
 	}
-
-	// Das ISM braucht das InstancedStaticMeshes-Usage-Flag. Da das Engine-
-	// Emissive-Material dieses Flag nicht setzt, wird im Spiel das Default-Material
-	// (grau) verwendet. Um Stern-Instanzen wirklich sichtbar zu machen, wird das ISM
-	// zusaetzlich mit einem lit-faehigen Material als Fallback befüllt, falls das
-	// MID nicht rendert: der GameMode spendiert Key + Ambient (SpawnLighting).
 
 	bBuilt = true;
 }
@@ -135,8 +131,8 @@ void APaxGalaxyMapActor::BuildRoutes()
 		const float Length = FVector::Dist(FromPos, ToPos);
 		const FVector Tangent = Direction * Length * 0.33f;
 		SplineMesh->SetStartAndEnd(FromPos, Tangent, ToPos, -Tangent);
-		SplineMesh->SetStartScale(FVector2D(0.15f, 0.15f));
-		SplineMesh->SetEndScale(FVector2D(0.15f, 0.15f));
+		SplineMesh->SetStartScale(FVector2D(3.0f, 3.0f));
+		SplineMesh->SetEndScale(FVector2D(3.0f, 3.0f));
 		SplineMesh->SetMaterial(0, RouteMaterial);
 		RouteSplineMeshes.Add(SplineMesh);
 	}

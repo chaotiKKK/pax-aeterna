@@ -68,7 +68,8 @@ void APaxSystemDetailActor::BuildPlanets(int32 SystemId, const FVector& StarPosi
 		                         StarPosition.Z);
 		PlanetOrbitRadii.Add(OrbitRadius);
 		PlanetPositions.Add(PlanetPosition);
-		PlanetsComponent->AddInstance(FTransform(FRotator::ZeroRotator, PlanetPosition, FVector(0.2f))); // Planetenradius ~20 cm
+		// Planetenradius ~6 m: bei nahem Kameraabstand deutlich sichtbar.
+		PlanetsComponent->AddInstance(FTransform(FRotator::ZeroRotator, PlanetPosition, FVector(6.0f)));
 	}
 }
 
