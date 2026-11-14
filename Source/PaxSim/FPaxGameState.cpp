@@ -641,7 +641,7 @@ int32_t FPaxGameState::SimulateGame(int32_t Seed, int32_t MaxCycles, const std::
     }
 
     int32_t CyclesExecuted = 0;
-    for (int32_t Cycle = 0; Cycle < MaxCycles; ++Cycle)
+    for (int32_t CycleIndex = 0; CycleIndex < MaxCycles; ++CycleIndex)
     {
         // Task 7: Zyklus-Tick – globales Forschungseinkommen (Design §2.6: Punkte werden geteilt).
         Resources.ResearchPoints += 1;
