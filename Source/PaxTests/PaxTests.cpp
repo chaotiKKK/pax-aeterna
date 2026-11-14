@@ -14,6 +14,8 @@
 #include "PaxScreenshotLibrary.h"
 #include "PaxGalaxyGameMode.h"
 #include "PaxSession.h"
+#include "PaxHudWidget.h"
+#include "Components/TextBlock.h"
 
 #include "FPaxSimTypes.h"      // aus PaxSim
 #include "FGalaxyGenerator.h"  // aus PaxSim
@@ -364,5 +366,36 @@ bool FPaxSessionTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Design gespeichert"), static_cast<int32>(Session->GetState().Designs.size()), 1);
 
     TestTrue(TEXT("Diplomatie ok"), Session->DiplomacyAction(0, 1, 10));
+    return true;
+}
+
+// Task 3 (M4): HUD-Fabrik baut Widget-Baum in C++.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxHudTest, "Pax.Hud.Factory",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxHudTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage(), UGameInstance::StaticClass());
+    UPaxSessionSubsystem* Session = NewObject<UPaxSessionSubsystem>(GameInstance);
+    Session->StartNewGame(42, 0);
+
+    UPaxHudWidget* Hud = CreateWidget<UPaxHudWidget>(GameInstance, UPaxHudWidget::StaticClass());
+    if (Hud == nullptr) { AddError(TEXT("HUD nicht erzeugt")); return false; }
+
+    Hud->BindSession(Session);
+    Hud->EnsureBuilt();
+    Hud->Refresh();
+
+    TestTrue(TEXT("Root vorhanden"), Hud->GetRoot() != nullptr);
+    TestTrue(TEXT("Ressourcentext"), Hud->GetResourceText() != nullptr);
+    TestTrue(TEXT("Zyklustext"), Hud->GetCycleText() != nullptr);
+    TestTrue(TEXT("EndTurn-Button"), Hud->GetEndTurnButton() != nullptr);
+    TestTrue(TEXT("Zyklus im Text"), Hud->GetCycleText() != nullptr && Hud->GetCycleText()->GetText().ToString().Contains(TEXT("1")));
+
+    Hud->HandleEndTurn();
+    TestEqual(TEXT("Zyklus nach EndTurn"), Session->GetCycle(), 2);
     return true;
 }
