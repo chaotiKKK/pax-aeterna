@@ -68,6 +68,15 @@ public:
     void AIUpdate(int32_t FactionId);
     int32_t SimulateGame(int32_t Seed, int32_t MaxCycles, const std::vector<int32_t>& FactionIds);
 
+    // Task 1 (M4): Zyklus (Design §2.1) – 1-basiert, wird von EndCycle inkrementiert.
+    int32_t Cycle = 1;
+    FSimCycleReport LastCycleReport;
+
+    /** Task 1 (M4): 6 Gebäude laut Design §2.2; nullptr bei unbekannter Id. */
+    static const FSimBuildingType* GetBuildingType(int32_t TypeId);
+    /** Task 1 (M4): voller Zyklus (Einkommen, Unterhalt, Zähne, Forschung, KI, Sieg). */
+    void EndCycle(int32_t PlayerFactionId);
+
 private:
     // Task 7: interne Hilfsfunktionen fuer KI und Self-Play (deterministisch).
     int32_t ComputeNextFleetId();

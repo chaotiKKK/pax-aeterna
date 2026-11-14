@@ -2,10 +2,20 @@
 
 const FSimBuildingType* FPaxGameState::FindBuildingType(int32_t TypeId)
 {
-    // Task 2: Beispiel-Bauleiste; unbekannte Typen verursachen keinen Unterhalt.
+    return GetBuildingType(TypeId);
+}
+
+const FSimBuildingType* FPaxGameState::GetBuildingType(int32_t TypeId)
+{
+    // Task 1 (M4): sechs Gebäude laut Design §2.2 (Id, Energie, Einfluss, Forschung).
     static const FSimBuildingType BuildingTypes[] =
     {
-        { 1, 5, 1, 0 }, // Beispiel: Energiewirtschaft (Energie 5, Einfluss 1)
+        { 1, 5, 1, 0 },   // Energieanlage
+        { 2, 8, 2, 0 },   // Legierungswerk
+        { 3, 3, 4, 0 },   // Handelsstation
+        { 4, 4, 3, 2 },   // Forschungslabor
+        { 5, 6, 2, 1 },   // Werft
+        { 6, 10, 5, 0 },  // Habitat
     };
     const std::size_t BuildingTypeCount = sizeof(BuildingTypes) / sizeof(BuildingTypes[0]);
     for (std::size_t Index = 0; Index < BuildingTypeCount; ++Index)
@@ -120,6 +130,64 @@ void FPaxGameState::ApplyEnergyTeeth(int32_t TreasuryAfterTurn)
 {
     // Task 2: "Energie hat Zähne" - bei negativer Kasse (Flottenangriff -25%) bis Kasse wieder positiv.
     EnergyToothAttackPenalty = (TreasuryAfterTurn < 0) ? 0.25f : 0.0f;
+}
+
+void FPaxGameState::EndCycle(int32_t PlayerFactionId)
+{
+    // Task 1 (M4): Zyklus (Design §2.1) – Einkommen, Unterhalt, Zähne, Forschung, KI, Sieg.
+    FSimCycleReport Report;
+    Report.Cycle = Cycle;
+    Report.EnergyIncome = 10;
+    Report.AlloyIncome = 4;
+    Report.InfluenceIncome = 2;
+    Report.ResearchIncome = 0;
+
+    for (const FSimBuilding& Building : Buildings)
+    {
+        const FSimBuildingType* Type = GetBuildingType(Building.TypeId);
+        if (Type == nullptr)
+        {
+            continue;
+        }
+        Report.EnergyIncome += Type->EnergyCost * Building.Level;
+        if (Type->Id == 2) { Report.AlloyIncome += 3 * Building.Level; }      // Legierungswerk
+        if (Type->Id == 3) { Report.InfluenceIncome += 2 * Building.Level; }  // Handelsstation
+        Report.ResearchIncome += Type->ResearchCost * Building.Level;
+    }
+
+    Resources.Energy += Report.EnergyIncome;
+    Resources.Alloys += Report.AlloyIncome;
+    Resources.Influence += Report.InfluenceIncome;
+
+    Report.Upkeep = ComputeMaintenanceCost();
+    const int32_t TreasuryAfterTurn = Resources.Energy - Report.Upkeep;
+    Report.bEnergyShort = TreasuryAfterTurn <= 0;
+    ApplyEnergyTeeth(TreasuryAfterTurn);
+    Resources.Energy = (TreasuryAfterTurn > 0) ? TreasuryAfterTurn : 0;
+
+    // Forschungspunkte fliessen in den gemeinsamen Topf (Design §2.6).
+    Resources.ResearchPoints += Report.ResearchIncome;
+
+    // Kriegsbereitschaft aller Fraktionen (Design §2.7).
+    for (const FSimFaction& Faction : Factions)
+    {
+        UpdateWarReadiness(Faction.Id);
+    }
+
+    // KI-Zug fuer Nicht-Spieler (Design §2.10).
+    for (const FSimFaction& Faction : Factions)
+    {
+        if (Faction.Id != PlayerFactionId)
+        {
+            AIUpdate(Faction.Id);
+        }
+    }
+
+    // Siegpruefung (Design §2.9).
+    CheckVictoryCondition(PlayerFactionId, 0);
+
+    LastCycleReport = Report;
+    Cycle += 1;
 }
 
 bool FSimFleet::CanMountModule(int32_t ModuleId) const

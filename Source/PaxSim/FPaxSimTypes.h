@@ -154,3 +154,15 @@ enum class ETacticCard : int32_t
     Breakthrough = 1,
     Shield = 2,
 };
+
+// Task 1 (M4): Zyklusbericht (Design §2.1) – reine Daten fuer HUD/Log.
+struct FSimCycleReport
+{
+    int32_t Cycle = 0;
+    int32_t EnergyIncome = 0;
+    int32_t AlloyIncome = 0;
+    int32_t InfluenceIncome = 0;
+    int32_t ResearchIncome = 0;
+    int32_t Upkeep = 0;
+    bool bEnergyShort = false;
+};

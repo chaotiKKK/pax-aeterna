@@ -1047,6 +1047,66 @@ int main()
         }
     }
 
+    // Task 1 (M4): Sechs Gebäude laut Design §2.2 (Id, Energie, Einfluss, Forschung).
+    {
+        const int Expected[6][4] = {
+            {1, 5, 1, 0},   // Energieanlage
+            {2, 8, 2, 0},   // Legierungswerk
+            {3, 3, 4, 0},   // Handelsstation
+            {4, 4, 3, 2},   // Forschungslabor
+            {5, 6, 2, 1},   // Werft
+            {6, 10, 5, 0},  // Habitat
+        };
+        for (const auto& Row : Expected)
+        {
+            const FSimBuildingType* Type = FPaxGameState::GetBuildingType(Row[0]);
+            if (Type == nullptr)
+            {
+                std::printf("FAIL: building type %d missing\n", Row[0]);
+                return 1;
+            }
+            if (Type->EnergyCost != Row[1] || Type->InfluenceCost != Row[2] || Type->ResearchCost != Row[3])
+            {
+                std::printf("FAIL: building type %d wrong costs\n", Row[0]);
+                return 1;
+            }
+        }
+    }
+
+    // Task 1 (M4): EndCycle rechnet Einkommen, Unterhalt, Energie-Zähne und Forschung.
+    {
+        FPaxGameState State(1, "Test");
+        State.Resources.Energy = 100;
+        State.Resources.Alloys = 10;
+        State.Resources.Influence = 10;
+        State.Resources.ResearchPoints = 0;
+        State.Population.Assigned = 4;
+        State.Cycle = 1;
+
+        // Forschungslabor (Typ 4) spendet 2 Forschungspunkte pro Zyklus.
+        FSimBuilding Lab;
+        Lab.TypeId = 4;
+        Lab.Level = 1;
+        State.Buildings.push_back(Lab);
+
+        State.EndCycle(0);
+
+        if (State.Cycle != 2) { std::printf("FAIL: cycle must advance to 2\n"); return 1; }
+        if (State.LastCycleReport.Cycle != 1) { std::printf("FAIL: report cycle must be 1\n"); return 1; }
+        if (State.Resources.ResearchPoints <= 0) { std::printf("FAIL: research income must be positive\n"); return 1; }
+        if (State.Resources.Energy <= 0) { std::printf("FAIL: energy stock must survive the cycle\n"); return 1; }
+    }
+
+    // Task 1 (M4): Energie hat Zähne - Defizit senkt die Flottenattacke.
+    {
+        FPaxGameState State(2, "Broke");
+        State.Resources.Energy = 0;   // Einkommen 10, Unterhalt 20*2 = 40 -> Defizit
+        State.Population.Assigned = 20;
+        State.EndCycle(0);
+        if (!State.LastCycleReport.bEnergyShort) { std::printf("FAIL: energy shortage must be reported\n"); return 1; }
+        if (State.EnergyToothAttackPenalty <= 0.0f) { std::printf("FAIL: energy teeth must apply a penalty\n"); return 1; }
+    }
+
     std::printf("PaxSimTest: ALL CHECKS PASSED\n");
     return 0;
 }
