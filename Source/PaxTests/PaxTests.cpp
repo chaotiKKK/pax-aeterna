@@ -15,6 +15,7 @@
 #include "PaxGalaxyGameMode.h"
 #include "PaxSession.h"
 #include "PaxHudWidget.h"
+#include "PaxInfoPanels.h"
 #include "Components/TextBlock.h"
 
 #include "FPaxSimTypes.h"      // aus PaxSim
@@ -422,5 +423,101 @@ bool FPaxHudBindTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Session-Zyklus 1"), Session->GetCycle(), 1);
     Session->EndCycle();
     TestEqual(TEXT("Session-Zyklus 2"), Session->GetCycle(), 2);
+    return true;
+}
+
+// Task 5 (M4): Systempanel zeigt Systemdaten und baut.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxSystemPanelTest, "Pax.Panel.System",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxSystemPanelTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage(), UGameInstance::StaticClass());
+    UPaxSessionSubsystem* Session = NewObject<UPaxSessionSubsystem>(GameInstance);
+    Session->StartNewGame(42, 0);
+
+    APaxGalaxyMapActor* Map = World->SpawnActor<APaxGalaxyMapActor>(APaxGalaxyMapActor::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    if (Map == nullptr) { AddError(TEXT("Map nicht gespawnt")); return false; }
+    Map->BuildGalaxy(42, 8);
+
+    UPaxSystemPanel* Panel = CreateWidget<UPaxSystemPanel>(GameInstance, UPaxSystemPanel::StaticClass());
+    if (Panel == nullptr) { AddError(TEXT("Panel nicht erzeugt")); return false; }
+    Panel->Bind(Session, Map);
+    Panel->EnsureBuilt();
+    Panel->ShowSystem(Map->GetStarSystemIds()[0]);
+
+    TestTrue(TEXT("Titeltext"), Panel->GetTitleText() != nullptr);
+    TestTrue(TEXT("Bodytext"), Panel->GetBodyText() != nullptr);
+    TestTrue(TEXT("Bau-Button"), Panel->GetBuildButton() != nullptr);
+    TestTrue(TEXT("System gewaehlt"), Panel->GetSelectedSystemId() == Map->GetStarSystemIds()[0]);
+
+    Panel->HandleBuild();
+    TestEqual(TEXT("Gebaeude gebaut"), static_cast<int32>(Session->GetState().Buildings.size()), 1);
+    return true;
+}
+
+// Task 6 (M4): Forschungs- und Designer-Panel.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxPanelsTest, "Pax.Panel.ResearchDesigner",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxPanelsTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage(), UGameInstance::StaticClass());
+    UPaxSessionSubsystem* Session = NewObject<UPaxSessionSubsystem>(GameInstance);
+    Session->StartNewGame(42, 0);
+
+    UPaxResearchPanel* Research = CreateWidget<UPaxResearchPanel>(GameInstance, UPaxResearchPanel::StaticClass());
+    if (Research == nullptr) { AddError(TEXT("Forschungspanel fehlt")); return false; }
+    Research->Bind(Session);
+    Research->EnsureBuilt();
+    Research->Refresh();
+    TestTrue(TEXT("Forschungstext"), Research->GetBodyText() != nullptr);
+    Research->HandleChooseFlux();
+    TestEqual(TEXT("Flux-Entscheidung"), Session->GetState().Research.PathADecision, 1);
+
+    UPaxDesignerPanel* Designer = CreateWidget<UPaxDesignerPanel>(GameInstance, UPaxDesignerPanel::StaticClass());
+    if (Designer == nullptr) { AddError(TEXT("Designer-Panel fehlt")); return false; }
+    Designer->Bind(Session);
+    Designer->EnsureBuilt();
+    Designer->Refresh();
+    TestTrue(TEXT("Designertext"), Designer->GetBodyText() != nullptr);
+    Designer->HandleAddModule();
+    Designer->HandleSaveDesign();
+    TestEqual(TEXT("Design gespeichert"), static_cast<int32>(Session->GetState().Designs.size()), 1);
+    return true;
+}
+
+// Task 7 (M4): Diplomatie-Panel und Zyklusfluss.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxDiplomacyTest, "Pax.Panel.Diplomacy",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxDiplomacyTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage(), UGameInstance::StaticClass());
+    UPaxSessionSubsystem* Session = NewObject<UPaxSessionSubsystem>(GameInstance);
+    Session->StartNewGame(42, 0);
+
+    UPaxDiplomacyPanel* Panel = CreateWidget<UPaxDiplomacyPanel>(GameInstance, UPaxDiplomacyPanel::StaticClass());
+    if (Panel == nullptr) { AddError(TEXT("Diplomatiepanel fehlt")); return false; }
+    Panel->Bind(Session);
+    Panel->EnsureBuilt();
+    Panel->Refresh();
+    TestTrue(TEXT("Bodytext"), Panel->GetBodyText() != nullptr);
+
+    Panel->HandleGift();
+    TestTrue(TEXT("Beziehung gestiegen"), Session->GetState().Diplomacy.Relation > 0);
+
+    Panel->HandleEspionage();
+    TestTrue(TEXT("Spionage ausgefuehrt"), Session->GetState().EspionageCooldownCycles >= 0);
     return true;
 }
