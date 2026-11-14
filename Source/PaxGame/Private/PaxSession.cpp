@@ -1,0 +1,121 @@
+#include "PaxSession.h"
+
+#include "Logging/LogMacros.h"
+
+void UPaxSessionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	EnsureFactions();
+}
+
+void UPaxSessionSubsystem::EnsureFactions()
+{
+	if (State.Factions.size() >= 2u)
+	{
+		return;
+	}
+
+	State.Factions.clear();
+
+	// Design §2.7: Concordia (Republik) und Korrath (Militärblock).
+	FSimFaction Concordia;
+	Concordia.Id = 0;
+	Concordia.School = 0; // Flux
+	Concordia.Edict = 0;
+	State.Factions.push_back(Concordia);
+
+	FSimFaction Korrath;
+	Korrath.Id = 1;
+	Korrath.School = 1; // Aegis
+	Korrath.Edict = 0;
+	State.Factions.push_back(Korrath);
+
+	State.Diplomacy.FactionIdA = 0;
+	State.Diplomacy.FactionIdB = 1;
+	State.Diplomacy.Relation = 0;
+}
+
+void UPaxSessionSubsystem::StartNewGame(int32 Seed, int32 InPlayerFactionId)
+{
+	State = FPaxGameState(1, "Pax");
+	State.Cycle = 1;
+	PlayerFactionId = InPlayerFactionId;
+	NextDesignId = 1;
+	EnsureFactions();
+
+	UE_LOG(LogTemp, Log, TEXT("PaxSession: neues Spiel (Seed %d, Spieler-Fraktion %d)"), Seed, PlayerFactionId);
+}
+
+void UPaxSessionSubsystem::EndCycle()
+{
+	State.EndCycle(PlayerFactionId);
+	UE_LOG(LogTemp, Log, TEXT("PaxSession: Zyklus %d abgeschlossen (E %d, L %d, I %d, F %d)"),
+		State.LastCycleReport.Cycle,
+		State.Resources.Energy,
+		State.Resources.Alloys,
+		State.Resources.Influence,
+		State.Resources.ResearchPoints);
+}
+
+bool UPaxSessionSubsystem::Build(int32 SystemId, int32 BuildingTypeId)
+{
+	const FSimBuildingType* Type = FPaxGameState::GetBuildingType(BuildingTypeId);
+	if (Type == nullptr)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PaxSession: unbekannter Gebaeudetyp %d"), BuildingTypeId);
+		return false;
+	}
+
+	FSimBuilding Building;
+	Building.TypeId = BuildingTypeId;
+	Building.Level = 1;
+	State.Buildings.push_back(Building);
+
+	UE_LOG(LogTemp, Log, TEXT("PaxSession: Gebaeude %d in System %d gebaut"), BuildingTypeId, SystemId);
+	return true;
+}
+
+bool UPaxSessionSubsystem::ChooseResearch(int32 PathId, int32 DecisionId)
+{
+	if (PathId < 0 || PathId > 1)
+	{
+		return false;
+	}
+
+	State.ChooseResearchDecision(PathId, DecisionId);
+	UE_LOG(LogTemp, Log, TEXT("PaxSession: Forschungsentscheidung Pfad %d -> %d"), PathId, DecisionId);
+	return true;
+}
+
+bool UPaxSessionSubsystem::SetDesign(int32 HullClassId, const TArray<int32>& ModuleIds)
+{
+	FSimDesign Design;
+	Design.Id = NextDesignId++;
+	Design.HullClassId = HullClassId;
+	for (const int32 ModuleId : ModuleIds)
+	{
+		Design.ModuleIds.push_back(ModuleId);
+	}
+	State.Designs.push_back(Design);
+
+	UE_LOG(LogTemp, Log, TEXT("PaxSession: Design %d (Rumpf %d, %d Module) gespeichert"),
+		Design.Id, HullClassId, ModuleIds.Num());
+	return true;
+}
+
+bool UPaxSessionSubsystem::DiplomacyAction(int32 Action, int32 FactionB, int32 Value)
+{
+	State.ApplyDiplomaticAction(Action, PlayerFactionId, FactionB, Value);
+	UE_LOG(LogTemp, Log, TEXT("PaxSession: Diplomatie %d gegen Fraktion %d (Wert %d)"),
+		Action, FactionB, Value);
+	return true;
+}
+
+FString UPaxSessionSubsystem::GetResourceLine() const
+{
+	return FString::Printf(TEXT("E %d  L %d  I %d  F %d"),
+		State.Resources.Energy,
+		State.Resources.Alloys,
+		State.Resources.Influence,
+		State.Resources.ResearchPoints);
+}

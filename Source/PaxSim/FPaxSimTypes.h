@@ -4,6 +4,11 @@
 #include <string>
 #include <vector>
 
+// Fallback fuer Nicht-UBT-Builds (CMake PaxSimTest): UBT definiert PAXSIM_API.
+#ifndef PAXSIM_API
+#define PAXSIM_API
+#endif
+
 // Reine Simulationsdaten ohne Engine-Abhängigkeit (Milestone 1, Task 3).
 struct FSimSystem
 {
@@ -96,7 +101,7 @@ struct FSimDesign
 };
 
 // Flotte (Schiff) (Design §2.3).
-struct FSimFleet
+struct PAXSIM_API FSimFleet
 {
     int32_t Id = 0;
     int32_t FactionId = 0;

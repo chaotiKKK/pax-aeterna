@@ -13,6 +13,7 @@
 #include "PaxSystemDetail.h"
 #include "PaxScreenshotLibrary.h"
 #include "PaxGalaxyGameMode.h"
+#include "PaxSession.h"
 
 #include "FPaxSimTypes.h"      // aus PaxSim
 #include "FGalaxyGenerator.h"  // aus PaxSim
@@ -326,5 +327,42 @@ bool FPaxGameBootstrapTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("GameMode-CDO"), CDO != nullptr);
     TestTrue(TEXT("PlayerControllerClass"), CDO != nullptr && CDO->PlayerControllerClass == APaxGalaxyPlayerController::StaticClass());
     TestTrue(TEXT("Kein Default-Pawn"), CDO != nullptr && CDO->DefaultPawnClass == nullptr);
+    return true;
+}
+
+// Task 2 (M4): Session-Subsystem kapselt FPaxGameState als Fassade.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxSessionTest, "Pax.Session.Facade",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxSessionTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage(), UGameInstance::StaticClass());
+    UPaxSessionSubsystem* Session = NewObject<UPaxSessionSubsystem>(GameInstance);
+
+    Session->StartNewGame(42, 0);
+    TestEqual(TEXT("Zyklus 1"), Session->GetCycle(), 1);
+    TestTrue(TEXT("Ressourcenleiste"), Session->GetResourceLine().Len() > 0);
+    TestEqual(TEXT("Fraktionen"), static_cast<int32>(Session->GetState().Factions.size()), 2);
+
+    Session->EndCycle();
+    TestEqual(TEXT("Zyklus 2"), Session->GetCycle(), 2);
+
+    TestTrue(TEXT("Bau ok"), Session->Build(0, 1));
+    TestEqual(TEXT("Gebaeude gebaut"), static_cast<int32>(Session->GetState().Buildings.size()), 1);
+    TestFalse(TEXT("Unbekannter Typ"), Session->Build(0, 99));
+
+    TestTrue(TEXT("Forschung ok"), Session->ChooseResearch(0, 1));
+    TestEqual(TEXT("Forschungsentscheidung"), Session->GetState().Research.PathADecision, 1);
+
+    TArray<int32> Modules;
+    Modules.Add(1);
+    Modules.Add(2);
+    TestTrue(TEXT("Design ok"), Session->SetDesign(2, Modules));
+    TestEqual(TEXT("Design gespeichert"), static_cast<int32>(Session->GetState().Designs.size()), 1);
+
+    TestTrue(TEXT("Diplomatie ok"), Session->DiplomacyAction(0, 1, 10));
     return true;
 }

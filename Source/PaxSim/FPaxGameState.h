@@ -4,10 +4,16 @@
 #include <string>
 #include <vector>
 
+// Fallback fuer Nicht-UBT-Builds (CMake PaxSimTest): UBT definiert PAXSIM_API.
+#ifndef PAXSIM_API
+#define PAXSIM_API
+#endif
+
 #include "FPaxSimTypes.h"
 
 // Reiner Game-State ohne Engine-Typen (UObject/Actor/UStruct) - nur Daten.
-class FPaxGameState
+// PAXSIM_API: Methoden werden aus UnrealEditor-PaxSim.dll exportiert (PaxGame/PaxTests).
+class PAXSIM_API FPaxGameState
 {
 public:
     int32_t Id;
