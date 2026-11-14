@@ -9,6 +9,10 @@ class UPaxSessionSubsystem;
 class UPanelWidget;
 class UTextBlock;
 class UButton;
+class UPaxSystemPanel;
+class UPaxResearchPanel;
+class UPaxDesignerPanel;
+class UPaxDiplomacyPanel;
 
 /**
  * HUD (Task 3/M4): Ressourcenleiste, Zyklustext und "Zyklus beenden"-Button.
@@ -36,6 +40,13 @@ public:
 	UTextBlock* GetCycleText() const { return CycleText; }
 	UButton* GetEndTurnButton() const { return EndTurnButton; }
 
+	/** Panels (Task 7/M4) – vom GameMode gesetzt, Refresh aktualisiert sie mit. */
+	void SetPanels(UPaxSystemPanel* InSystem, UPaxResearchPanel* InResearch,
+		UPaxDesignerPanel* InDesigner, UPaxDiplomacyPanel* InDiplomacy);
+
+	/** Blendet das Systempanel ein (Auswahl aus M3). */
+	void ShowSystemPanel(int32 SystemId);
+
 	/** Callback des "Zyklus beenden"-Buttons. */
 	UFUNCTION()
 	void HandleEndTurn();
@@ -55,4 +66,17 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<UPaxSessionSubsystem> Session;
+
+	/** Panels (Task 7/M4), gesetzt vom GameMode. */
+	UPROPERTY()
+	TObjectPtr<UPaxSystemPanel> SystemPanel;
+
+	UPROPERTY()
+	TObjectPtr<UPaxResearchPanel> ResearchPanel;
+
+	UPROPERTY()
+	TObjectPtr<UPaxDesignerPanel> DesignerPanel;
+
+	UPROPERTY()
+	TObjectPtr<UPaxDiplomacyPanel> DiplomacyPanel;
 };

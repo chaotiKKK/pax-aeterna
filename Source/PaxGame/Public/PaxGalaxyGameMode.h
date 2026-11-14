@@ -10,6 +10,10 @@ class APaxGalaxyCameraRig;
 class UPaxSelectionComponent;
 class UPaxSessionSubsystem;
 class UPaxHudWidget;
+class UPaxSystemPanel;
+class UPaxResearchPanel;
+class UPaxDesignerPanel;
+class UPaxDiplomacyPanel;
 
 /**
  * Galaxie-GameMode (Task 9/M3, Task 4/M4): spielbarer Einstieg.
@@ -92,4 +96,17 @@ protected:
 	/** HUD (Task 4/M4). */
 	UPROPERTY()
 	TObjectPtr<UPaxHudWidget> Hud;
+
+	/** Info-Panels (Task 5-7/M4). */
+	UPROPERTY()
+	TObjectPtr<UPaxSystemPanel> SystemPanel;
+
+	UPROPERTY()
+	TObjectPtr<UPaxResearchPanel> ResearchPanel;
+
+	UPROPERTY()
+	TObjectPtr<UPaxDesignerPanel> DesignerPanel;
+
+	UPROPERTY()
+	TObjectPtr<UPaxDiplomacyPanel> DiplomacyPanel;
 };

@@ -2,6 +2,7 @@
 
 #include "PaxHudFactory.h"
 #include "PaxSession.h"
+#include "PaxInfoPanels.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
@@ -89,6 +90,23 @@ void UPaxHudWidget::EnsureBuilt()
 	}
 }
 
+void UPaxHudWidget::SetPanels(UPaxSystemPanel* InSystem, UPaxResearchPanel* InResearch,
+	UPaxDesignerPanel* InDesigner, UPaxDiplomacyPanel* InDiplomacy)
+{
+	SystemPanel = InSystem;
+	ResearchPanel = InResearch;
+	DesignerPanel = InDesigner;
+	DiplomacyPanel = InDiplomacy;
+}
+
+void UPaxHudWidget::ShowSystemPanel(int32 SystemId)
+{
+	if (SystemPanel != nullptr)
+	{
+		SystemPanel->ShowSystem(SystemId);
+	}
+}
+
 void UPaxHudWidget::Refresh()
 {
 	if (Session == nullptr)
@@ -104,6 +122,12 @@ void UPaxHudWidget::Refresh()
 	{
 		CycleText->SetText(FText::FromString(FString::Printf(TEXT("Zyklus %d"), Session->GetCycle())));
 	}
+
+	// Panels mit aktualisieren (Task 7/M4).
+	if (SystemPanel != nullptr) { SystemPanel->Refresh(); }
+	if (ResearchPanel != nullptr) { ResearchPanel->Refresh(); }
+	if (DesignerPanel != nullptr) { DesignerPanel->Refresh(); }
+	if (DiplomacyPanel != nullptr) { DiplomacyPanel->Refresh(); }
 }
 
 void UPaxHudWidget::HandleEndTurn()

@@ -15,6 +15,7 @@
 #include "PaxSelection.h"
 #include "PaxSession.h"
 #include "PaxHudWidget.h"
+#include "PaxInfoPanels.h"
 
 #include "Blueprint/UserWidget.h"
 #include "Engine/GameInstance.h"
@@ -169,6 +170,39 @@ void APaxGalaxyGameMode::BeginPlay()
 	{
 		Hud->BindSession(Session);
 		Hud->AddToViewport(10);
+
+		// Info-Panels (Task 5-7/M4) erzeugen, an Viewport haengen und ans HUD binden.
+		SystemPanel = CreateWidget<UPaxSystemPanel>(PC, UPaxSystemPanel::StaticClass());
+		ResearchPanel = CreateWidget<UPaxResearchPanel>(PC, UPaxResearchPanel::StaticClass());
+		DesignerPanel = CreateWidget<UPaxDesignerPanel>(PC, UPaxDesignerPanel::StaticClass());
+		DiplomacyPanel = CreateWidget<UPaxDiplomacyPanel>(PC, UPaxDiplomacyPanel::StaticClass());
+
+		if (SystemPanel != nullptr)
+		{
+			SystemPanel->Bind(Session, GalaxyMap);
+			SystemPanel->EnsureBuilt();
+			SystemPanel->AddToViewport(11);
+		}
+		if (ResearchPanel != nullptr)
+		{
+			ResearchPanel->Bind(Session);
+			ResearchPanel->EnsureBuilt();
+			ResearchPanel->AddToViewport(11);
+		}
+		if (DesignerPanel != nullptr)
+		{
+			DesignerPanel->Bind(Session);
+			DesignerPanel->EnsureBuilt();
+			DesignerPanel->AddToViewport(11);
+		}
+		if (DiplomacyPanel != nullptr)
+		{
+			DiplomacyPanel->Bind(Session);
+			DiplomacyPanel->EnsureBuilt();
+			DiplomacyPanel->AddToViewport(11);
+		}
+
+		Hud->SetPanels(SystemPanel, ResearchPanel, DesignerPanel, DiplomacyPanel);
 		Hud->Refresh();
 	}
 
