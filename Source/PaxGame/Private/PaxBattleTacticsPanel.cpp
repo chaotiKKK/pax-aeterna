@@ -1,0 +1,174 @@
+#include "PaxBattleTacticsPanel.h"
+
+#include "PaxHudFactory.h"
+#include "PaxSession.h"
+
+#include "Blueprint/WidgetTree.h"
+#include "Components/Button.h"
+#include "Components/CanvasPanel.h"
+#include "Components/TextBlock.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
+#include "Logging/LogMacros.h"
+
+#include "FPaxSimTypes.h"
+
+TSharedRef<SWidget> UPaxBattleTacticsPanel::RebuildWidget()
+{
+	if (WidgetTree == nullptr)
+	{
+		return Super::RebuildWidget();
+	}
+
+	if (WidgetTree->RootWidget == nullptr)
+	{
+		UCanvasPanel* Canvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("TacticsRoot"));
+		WidgetTree->RootWidget = Canvas;
+
+		// Panel rechts (x 1000..1400, y 120..640).
+		UPanelWidget* Panel = PaxHudFactory::MakeVertical(WidgetTree);
+		Canvas->AddChild(Panel);
+		PaxHudFactory::Place(Panel, 1000.0f, 120.0f, 400.0f, 520.0f);
+		Root = Panel;
+
+		if (UVerticalBox* Box = Cast<UVerticalBox>(Panel))
+		{
+			if (UTextBlock* Title = PaxHudFactory::MakeText(WidgetTree, TEXT("Taktik-Karten"), 22, FLinearColor(0.85f, 0.9f, 1.0f)))
+			{
+				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(Title))
+				{
+					VSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 8.0f));
+				}
+			}
+
+			BodyText = PaxHudFactory::MakeText(WidgetTree,
+				TEXT("Gegner: unbekannte Taktik\n\nHalten  – Fernband: Raketen x2\nDurchbruch – Nahband: Ionen x2\nSchirm  – Kapitalschiffe ab 4. Rumpf absorbieren"),
+				17, FLinearColor(0.85f, 0.9f, 0.95f));
+			if (BodyText != nullptr)
+			{
+				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(BodyText))
+				{
+					VSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 10.0f));
+				}
+			}
+
+			HoldButton = PaxHudFactory::MakeButton(WidgetTree, TEXT("Halten"));
+			if (HoldButton != nullptr)
+			{
+				HoldButton->OnClicked.AddDynamic(this, &UPaxBattleTacticsPanel::HandleHold);
+				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(HoldButton))
+				{
+					VSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 6.0f));
+				}
+			}
+
+			BreakButton = PaxHudFactory::MakeButton(WidgetTree, TEXT("Durchbruch"));
+			if (BreakButton != nullptr)
+			{
+				BreakButton->OnClicked.AddDynamic(this, &UPaxBattleTacticsPanel::HandleBreak);
+				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(BreakButton))
+				{
+					VSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 6.0f));
+				}
+			}
+
+			ShieldButton = PaxHudFactory::MakeButton(WidgetTree, TEXT("Schirm"));
+			if (ShieldButton != nullptr)
+			{
+				ShieldButton->OnClicked.AddDynamic(this, &UPaxBattleTacticsPanel::HandleShield);
+				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(ShieldButton))
+				{
+					VSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 10.0f));
+				}
+			}
+
+			ResultText = PaxHudFactory::MakeText(WidgetTree, TEXT("Bereit."), 18, FLinearColor(1.0f, 0.85f, 0.4f));
+			if (ResultText != nullptr)
+			{
+				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(ResultText))
+				{
+					VSlot->SetPadding(FMargin(0.0f, 8.0f, 0.0f, 0.0f));
+				}
+			}
+		}
+	}
+
+	return Super::RebuildWidget();
+}
+
+void UPaxBattleTacticsPanel::EnsureBuilt()
+{
+	if (WidgetTree != nullptr && WidgetTree->RootWidget == nullptr)
+	{
+		RebuildWidget();
+	}
+}
+
+void UPaxBattleTacticsPanel::Refresh()
+{
+	if (Session == nullptr || ResultText == nullptr)
+	{
+		return;
+	}
+
+	const FPaxGameState& State = Session->GetState();
+	const int32_t PlayerFleets = static_cast<int32_t>(State.Fleets.size());
+	ResultText->SetText(FText::FromString(FString::Printf(
+		TEXT("Zyklus %d  |  Flotten %d  |  Relation %d\nGewaehlt: %s"),
+		Session->GetCycle(), PlayerFleets, State.Diplomacy.Relation,
+		SelectedTactic == 0 ? TEXT("Halten") : (SelectedTactic == 1 ? TEXT("Durchbruch") : TEXT("Schirm")))));
+}
+
+void UPaxBattleTacticsPanel::HandleHold()
+{
+	StartBattle(0);
+}
+
+void UPaxBattleTacticsPanel::HandleBreak()
+{
+	StartBattle(1);
+}
+
+void UPaxBattleTacticsPanel::HandleShield()
+{
+	StartBattle(2);
+}
+
+void UPaxBattleTacticsPanel::StartBattle(int32 PlayerTactic)
+{
+	SelectedTactic = PlayerTactic;
+	if (Session == nullptr)
+	{
+		return;
+	}
+
+	FPaxGameState& State = Session->GetMutableState();
+	if (State.Factions.size() < 2 || State.Fleets.size() < 2)
+	{
+		if (ResultText != nullptr)
+		{
+			ResultText->SetText(FText::FromString(TEXT("Gefecht nicht moeglich: zu wenige Flotten.")));
+		}
+		return;
+	}
+
+	// Gegenpartei = erste andere Fraktion; Verteidiger-Taktik fuer den Slice: Schirm.
+	const int32_t PlayerFaction = State.Factions[0].Id;
+	const int32_t EnemyFaction = State.Factions[1].Id;
+	const int32_t EnemyTactic = 2; // Schirm (deterministisch, Slice-Vorgabe)
+
+	const FSimCombatResult Result = State.ResolveBattle(0, PlayerFaction, EnemyFaction, PlayerTactic, EnemyTactic);
+	LastResult = Result;
+
+	if (ResultText != nullptr)
+	{
+		ResultText->SetText(FText::FromString(FString::Printf(
+			TEXT("Gefecht: %d Runden\nEigene Huelle %d  |  Gegner %d\n%s"),
+			static_cast<int32>(Result.Rounds.size()),
+			Result.AttackerHullRemaining,
+			Result.DefenderHullRemaining,
+			Result.bAttackerWon ? TEXT("Sieg") : TEXT("Niederlage"))));
+	}
+
+	Refresh();
+}

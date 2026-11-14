@@ -16,6 +16,8 @@
 #include "PaxSession.h"
 #include "PaxHudWidget.h"
 #include "PaxInfoPanels.h"
+#include "PaxBattleSequence.h"
+#include "PaxBattleTacticsPanel.h"
 
 #include "Blueprint/UserWidget.h"
 #include "Engine/GameInstance.h"
@@ -202,6 +204,15 @@ void APaxGalaxyGameMode::BeginPlay()
 			DiplomacyPanel->AddToViewport(11);
 		}
 
+		// Taktik-Panel (M5): Kartenwahl + Gefechtsstart.
+		TacticsPanel = CreateWidget<UPaxBattleTacticsPanel>(PC, UPaxBattleTacticsPanel::StaticClass());
+		if (TacticsPanel != nullptr)
+		{
+			TacticsPanel->Bind(Session);
+			TacticsPanel->EnsureBuilt();
+			TacticsPanel->AddToViewport(12);
+		}
+
 		Hud->SetPanels(SystemPanel, ResearchPanel, DesignerPanel, DiplomacyPanel);
 		Hud->Refresh();
 	}
@@ -236,6 +247,75 @@ void APaxGalaxyGameMode::EndCycle()
 
 	Session->EndCycle();
 	RefreshHud();
+}
+
+void APaxGalaxyGameMode::StartBattle(int32 PlayerTactic)
+{
+	if (Session == nullptr || GetWorld() == nullptr)
+	{
+		return;
+	}
+
+	FPaxGameState& State = Session->GetMutableState();
+	if (State.Factions.size() < 2u || State.Fleets.size() < 2u)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: Gefecht ohne zwei Flotten moeglich"));
+		return;
+	}
+
+	const int32_t PlayerFaction = State.Factions[0].Id;
+	const int32_t EnemyFaction = State.Factions[1].Id;
+	const int32_t EnemyTactic = 2; // Schirm (Slice-Vorgabe)
+
+	// Altbestand entfernen (idempotent).
+	if (BattleSequence != nullptr)
+	{
+		BattleSequence->Destroy();
+		BattleSequence = nullptr;
+	}
+
+	const FSimCombatResult Result = State.ResolveBattle(0, PlayerFaction, EnemyFaction, PlayerTactic, EnemyTactic);
+	if (!Result.bValid || Result.Rounds.size() == 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: kein Gefechtsprotokoll"));
+		return;
+	}
+
+	// Protokoll in die Zeitachse uebersetzen.
+	TArray<int32> AttackerHull;
+	TArray<int32> DefenderHull;
+	TArray<int32> AttackerShield;
+	TArray<int32> DefenderShield;
+	TArray<bool> Retreated;
+	for (const FSimCombatRound& Round : Result.Rounds)
+	{
+		AttackerHull.Add(Round.AttackerHullAfter);
+		DefenderHull.Add(Round.DefenderHullAfter);
+		AttackerShield.Add(Round.AttackerShieldAfter);
+		DefenderShield.Add(Round.DefenderShieldAfter);
+		Retreated.Add(Round.bAttackerRetreated || Round.bDefenderRetreated);
+	}
+
+	// Sequenz ueber dem Geschehen spawnen (Karte liegt im Ursprung).
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	BattleSequence = GetWorld()->SpawnActor<APaxBattleSequenceActor>(APaxBattleSequenceActor::StaticClass(),
+		FVector(0.0f, 0.0f, 2000.0f), FRotator::ZeroRotator, Params);
+	if (BattleSequence != nullptr)
+	{
+		BattleSequence->BuildFromRounds(AttackerHull, DefenderHull, AttackerShield, DefenderShield, Retreated);
+		BattleSequence->Play();
+	}
+
+	// Missionserfolg anzeigen.
+	if (TacticsPanel != nullptr)
+	{
+		TacticsPanel->Refresh();
+	}
+	RefreshHud();
+
+	UE_LOG(LogTemp, Log, TEXT("PaxGalaxyGameMode: Gefecht gestartet (Taktik %d, %d Runden)"),
+		PlayerTactic, static_cast<int32>(Result.Rounds.size()));
 }
 
 void APaxGalaxyGameMode::StartPlay()

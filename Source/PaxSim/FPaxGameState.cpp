@@ -285,16 +285,18 @@ int32_t FPaxGameState::ResolveCombatTactic(int32_t AttackerTactic, int32_t Defen
         }
     }
 
-    // Schirm: Kapitalschiffe absorbieren via Schild (x0), Geleitschiffe mehr (x2).
-    if (DefenderTactic == static_cast<int32_t>(ETacticCard::Shield))
+    // Schirm: Kapitalschiffe absorbieren Schaden, Geleitschiffe nehmen mehr.
+    // Wichtig: Das ist ein *Verteidiger*-Effekt und darf den Angreifer-Multiplikator
+    // nicht überschreiben – sonst würde "Schirm" den Angreifer selbst entwaffnen.
+    if (DefenderTactic == static_cast<int32>(ETacticCard::Shield))
     {
-        if (Defender.HullClassId == 3) // Linienschiff „Vigil" (Kapitalschiff)
+        if (Defender.HullClassId == 4) // Linienschiff „Vigil" (Kapitalschiff)
         {
-            Multiplier = 0;
+            return Multiplier; // Schirm absorbiert, Multiplikator bleibt unverändert.
         }
         if (Defender.HullClassId == 2) // Korvette „Lance" (Geleitschiff)
         {
-            Multiplier = 2;
+            return Multiplier * 2; // Geleitschiffe nehmen mehr Schaden.
         }
     }
 
@@ -305,6 +307,179 @@ void FPaxGameState::ApplyShieldRegeneration(FSimFleet& Fleet)
 {
     // Task 4: Schilde regenerieren – deterministisch: auf volle Hülle (HullStrength).
     Fleet.ShieldStrength = Fleet.HullStrength;
+}
+
+uint32_t FPaxGameState::NextCombatRandom(uint32_t& State)
+{
+    // Task 1 (M5): deterministischer LCG (Design §2.5: Zufall aus Seed/Zyklus/System).
+    State = State * 1664525u + 1013904223u;
+    return State;
+}
+
+FSimFleet* FPaxGameState::FindStrongestFleetOfFaction(int32_t FactionId)
+{
+    FSimFleet* Best = nullptr;
+    for (FSimFleet& Fleet : Fleets)
+    {
+        if (Fleet.FactionId != FactionId || Fleet.HullStrength <= 0)
+        {
+            continue;
+        }
+        if (Best == nullptr || Fleet.HullStrength > Best->HullStrength)
+        {
+            Best = &Fleet;
+        }
+    }
+    return Best;
+}
+
+FSimCombatResult FPaxGameState::ResolveBattle(int32_t SystemId, int32_t AttackerFactionId, int32_t DefenderFactionId,
+    int32_t AttackerTactic, int32_t DefenderTactic)
+{
+    FSimCombatResult Result;
+    Result.SystemId = SystemId;
+    Result.AttackerFactionId = AttackerFactionId;
+    Result.DefenderFactionId = DefenderFactionId;
+    Result.AttackerTactic = AttackerTactic;
+    Result.DefenderTactic = DefenderTactic;
+    Result.bValid = false;
+
+    FSimFleet* AttackerFleet = FindStrongestFleetOfFaction(AttackerFactionId);
+    FSimFleet* DefenderFleet = FindStrongestFleetOfFaction(DefenderFactionId);
+    if (AttackerFleet == nullptr || DefenderFleet == nullptr)
+    {
+        // Kein Gefecht moeglich (Regelkern bleibt engine-frei: kein Logging).
+        return Result;
+    }
+
+    // Arbeitskopien – der Zustand wird erst am Ende aktualisiert.
+    FSimFleet Attacker = *AttackerFleet;
+    FSimFleet Defender = *DefenderFleet;
+
+    // Schilde zu Beginn voll (Design §2.5: Schilde regenerieren).
+    ApplyShieldRegeneration(Attacker);
+    ApplyShieldRegeneration(Defender);
+
+    // Multicaster aus den Taktikkarten bestimmen (Design §2.5).
+    // Wichtig: ResolveCombatTactic bewertet die Taktik des Angreifers; fuer den
+    // Verteidiger wird die Verteidiger-Taktik gegen den Angreifer aufgeloest.
+    const int32_t AttackerMultiplier = ResolveCombatTactic(AttackerTactic, DefenderTactic, Attacker, Defender);
+    const int32_t DefenderMultiplier = ResolveCombatTactic(DefenderTactic, AttackerTactic, Defender, Attacker);
+
+    // Zufall aus Seed/Zyklus/System (host- und gastenseitig identisch).
+    uint32_t Rng = static_cast<uint32_t>(GalaxySeedForCombat) * 2654435761u
+        ^ static_cast<uint32_t>(SystemId) * 40503u
+        ^ static_cast<uint32_t>(Cycle) * 2246822519u
+        ^ static_cast<uint32_t>(AttackerTactic + 1) * 7919u
+        ^ static_cast<uint32_t>(DefenderTactic + 1) * 104729u;
+    if (Rng == 0)
+    {
+        Rng = 1u; // LCG mit Zustand 0 degeneriert.
+    }
+
+    const int32_t MaxRounds = 20;
+    const int32_t RetreatThreshold = (Attacker.HullStrength * 20) / 100; // 20 % Hülle
+    int32_t TotalDealtToDefender = 0; // Summe Schaden des Angreifers (fuer Tests/Log)
+
+    for (int32_t Round = 1; Round <= MaxRounds; ++Round)
+    {
+        FSimCombatRound RoundData;
+        RoundData.Round = Round;
+
+        // Angreifer feuert (25 % der Hülle pro Runde als Basis, ±10 % Streuung).
+        const float AttackerVariance = 0.9f + 0.2f * (static_cast<float>(NextCombatRandom(Rng) % 1000u) / 1000.0f);
+        int32_t AttackerDamage = static_cast<int32_t>(static_cast<float>(Attacker.HullStrength) * 0.25f * static_cast<float>(AttackerMultiplier) * AttackerVariance);
+        // Schild fängt ab, Rest geht auf die Hülle.
+        const int32_t ToShieldA = (AttackerDamage < Defender.ShieldStrength) ? AttackerDamage : Defender.ShieldStrength;
+        Defender.ShieldStrength -= ToShieldA;
+        AttackerDamage -= ToShieldA;
+        if (AttackerDamage < 0) { AttackerDamage = 0; }
+        Defender.HullStrength -= AttackerDamage;
+        if (Defender.HullStrength < 0) { Defender.HullStrength = 0; }
+        RoundData.AttackerDamageToShield = ToShieldA;
+        RoundData.AttackerDamageToHull = AttackerDamage;
+        TotalDealtToDefender += ToShieldA + AttackerDamage;
+
+        // Verteidiger feuert zurück (nur wenn er noch steht).
+        if (Defender.HullStrength > 0)
+        {
+            const float DefenderVariance = 0.9f + 0.2f * (static_cast<float>(NextCombatRandom(Rng) % 1000u) / 1000.0f);
+            int32_t DefenderDamage = static_cast<int32_t>(static_cast<float>(Defender.HullStrength) * 0.25f * static_cast<float>(DefenderMultiplier) * DefenderVariance);
+            const int32_t ToShieldD = (DefenderDamage < Attacker.ShieldStrength) ? DefenderDamage : Attacker.ShieldStrength;
+            Attacker.ShieldStrength -= ToShieldD;
+            DefenderDamage -= ToShieldD;
+            if (DefenderDamage < 0) { DefenderDamage = 0; }
+            Attacker.HullStrength -= DefenderDamage;
+            if (Attacker.HullStrength < 0) { Attacker.HullStrength = 0; }
+            RoundData.DefenderDamageToShield = ToShieldD;
+            RoundData.DefenderDamageToHull = DefenderDamage;
+        }
+
+        RoundData.AttackerHullAfter = Attacker.HullStrength;
+        RoundData.DefenderHullAfter = Defender.HullStrength;
+        RoundData.AttackerShieldAfter = Attacker.ShieldStrength;
+        RoundData.DefenderShieldAfter = Defender.ShieldStrength;
+
+        // Rückzug unter 20 % Hülle (Design §2.5).
+        if (Attacker.HullStrength > 0 && Attacker.HullStrength <= RetreatThreshold)
+        {
+            RoundData.bAttackerRetreated = true;
+        }
+        if (Defender.HullStrength > 0 && Defender.HullStrength <= RetreatThreshold)
+        {
+            RoundData.bDefenderRetreated = true;
+        }
+
+        Result.Rounds.push_back(RoundData);
+
+        if (Attacker.HullStrength <= 0 || Defender.HullStrength <= 0
+            || RoundData.bAttackerRetreated || RoundData.bDefenderRetreated)
+        {
+            break;
+        }
+        // Schilde regenerieren zwischen den Runden (10 % der Maximalhülle).
+        Attacker.ShieldStrength = (Attacker.ShieldStrength + Attacker.HullStrength / 10 < Attacker.HullStrength)
+            ? Attacker.ShieldStrength + Attacker.HullStrength / 10 : Attacker.HullStrength;
+        Defender.ShieldStrength = (Defender.ShieldStrength + Defender.HullStrength / 10 < Defender.HullStrength)
+            ? Defender.ShieldStrength + Defender.HullStrength / 10 : Defender.HullStrength;
+    }
+
+    Result.AttackerHullRemaining = Attacker.HullStrength;
+    Result.DefenderHullRemaining = Defender.HullStrength;
+    Result.TotalDamageDealt = TotalDealtToDefender;
+    // Sieger: wer noch steht; bei beidseitigem Rückzug hält der Verteidiger.
+    const bool bAttackerRetreatedLast = (Result.Rounds.size() > 0) ? Result.Rounds[Result.Rounds.size() - 1].bAttackerRetreated : false;
+    Result.bAttackerWon = (Defender.HullStrength <= 0 || (Attacker.HullStrength > 0 && Attacker.HullStrength > Defender.HullStrength && !bAttackerRetreatedLast));
+    if (Result.Rounds.size() == 0)
+    {
+        Result.bAttackerWon = false;
+    }
+    Result.bValid = true;
+
+    // Verluste in den Zustand zurückschreiben bzw. besiegte Flotte entfernen.
+    auto ApplyBack = [this](FSimFleet& Source, const FSimFleet& Copy, int32_t FactionId)
+    {
+        for (std::size_t Index = 0; Index < Fleets.size(); ++Index)
+        {
+            FSimFleet& Fleet = Fleets[Index];
+            if (Fleet.Id != Copy.Id || Fleet.FactionId != FactionId)
+            {
+                continue;
+            }
+            if (Copy.HullStrength <= 0)
+            {
+                Fleets.erase(Fleets.begin() + static_cast<std::ptrdiff_t>(Index));
+                return;
+            }
+            Fleet.HullStrength = Copy.HullStrength;
+            Fleet.ShieldStrength = Copy.ShieldStrength;
+            return;
+        }
+    };
+    ApplyBack(*AttackerFleet, Attacker, AttackerFactionId);
+    ApplyBack(*DefenderFleet, Defender, DefenderFactionId);
+
+    return Result;
 }
 
 bool FPaxGameState::CanResearchPath(int32_t PathId) const

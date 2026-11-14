@@ -160,6 +160,39 @@ enum class ETacticCard : int32_t
     Shield = 2,
 };
 
+// Task 1 (M5): eine Runde im Gefechtsprotokoll (Design §2.5) – reine Daten.
+struct FSimCombatRound
+{
+    int32_t Round = 0;
+    int32_t AttackerDamageToShield = 0;
+    int32_t AttackerDamageToHull = 0;
+    int32_t DefenderDamageToShield = 0;
+    int32_t DefenderDamageToHull = 0;
+    int32_t AttackerHullAfter = 0;
+    int32_t DefenderHullAfter = 0;
+    int32_t AttackerShieldAfter = 0;
+    int32_t DefenderShieldAfter = 0;
+    bool bAttackerRetreated = false;
+    bool bDefenderRetreated = false;
+};
+
+// Task 1 (M5): Ergebnis eines Gefechts (Design §2.5) – speist die 3D-Sequenz.
+struct FSimCombatResult
+{
+    int32_t SystemId = -1;
+    int32_t AttackerFactionId = -1;
+    int32_t DefenderFactionId = -1;
+    int32_t AttackerTactic = 0;
+    int32_t DefenderTactic = 0;
+    std::vector<FSimCombatRound> Rounds;
+    int32_t AttackerHullRemaining = 0;
+    int32_t DefenderHullRemaining = 0;
+    /** Summe des vom Angreifer zugefuegten Schadens (Hülle + Schild). */
+    int32_t TotalDamageDealt = 0;
+    bool bAttackerWon = false;
+    bool bValid = false;
+};
+
 // Task 1 (M4): Zyklusbericht (Design §2.1) – reine Daten fuer HUD/Log.
 struct FSimCycleReport
 {

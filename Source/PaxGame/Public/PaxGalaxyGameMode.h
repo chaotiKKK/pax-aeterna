@@ -14,6 +14,8 @@ class UPaxSystemPanel;
 class UPaxResearchPanel;
 class UPaxDesignerPanel;
 class UPaxDiplomacyPanel;
+class UPaxBattleTacticsPanel;
+class APaxBattleSequenceActor;
 
 /**
  * Galaxie-GameMode (Task 9/M3, Task 4/M4): spielbarer Einstieg.
@@ -64,6 +66,15 @@ public:
 	/** HUD-Texte aktualisieren. */
 	void RefreshHud();
 
+	/** Taktik-Panel (M5). */
+	UPaxBattleTacticsPanel* GetTacticsPanel() const { return TacticsPanel; }
+
+	/** Aktuelle 3D-Sequenz (null, wenn kein Gefecht laeuft). */
+	APaxBattleSequenceActor* GetBattleSequence() const { return BattleSequence; }
+
+	/** Startet ein Gefecht am aktuellen System (Taktik 0/1/2) und spielt die Sequenz. */
+	void StartBattle(int32 PlayerTactic);
+
 protected:
 	/** Simulations-Seed (deterministisch, Default 42). */
 	UPROPERTY(EditAnywhere, Category = "Pax|Galaxie")
@@ -109,4 +120,12 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<UPaxDiplomacyPanel> DiplomacyPanel;
+
+	/** Taktik-Panel (M5). */
+	UPROPERTY()
+	TObjectPtr<UPaxBattleTacticsPanel> TacticsPanel;
+
+	/** 3D-Sequenz (M5), wird pro Gefecht neu erzeugt. */
+	UPROPERTY()
+	TObjectPtr<APaxBattleSequenceActor> BattleSequence;
 };

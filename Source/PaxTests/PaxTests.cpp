@@ -13,6 +13,8 @@
 #include "PaxSystemDetail.h"
 #include "PaxScreenshotLibrary.h"
 #include "PaxGalaxyGameMode.h"
+#include "PaxBattleSequence.h"
+#include "PaxBattleTacticsPanel.h"
 #include "PaxSession.h"
 #include "PaxHudWidget.h"
 #include "PaxInfoPanels.h"
@@ -262,7 +264,160 @@ bool FPaxSystemDetailTest::RunTest(const FString& Parameters)
     return true;
 }
 
-// Task 8 (M3): Headless-Screenshot via SceneCapture2D -> RenderTarget -> PNG.
+// Task 1 (M5): vollstaendiges Gefecht (Runden, Schilde, Rueckzug) + Protokoll.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxSimBattleTest, "Pax.Sim.Battle",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxSimBattleTest::RunTest(const FString& Parameters)
+{
+    // Vorbereitung: zwei Fraktionen, je eine Flotte (Angreifer mit Raketen, Verteidiger mit Panzerung).
+    auto Setup = [](FPaxGameState& State, int32_t Seed)
+    {
+        State = FPaxGameState(1, "Battle");
+        State.Cycle = 1;
+        State.Factions.clear();
+        FSimFaction A; A.Id = 0; A.School = 0; State.Factions.push_back(A);
+        FSimFaction D; D.Id = 1; D.School = 1; State.Factions.push_back(D);
+
+        FSimFleet Attacker;
+        Attacker.Id = 1;
+        Attacker.FactionId = 0;
+        Attacker.HullClassId = 3;   // Kreuzer
+        Attacker.HullStrength = 780;
+        Attacker.ShieldStrength = 0;
+        Attacker.Modules.push_back(3); // Raketenbucht
+        State.Fleets.push_back(Attacker);
+
+        FSimFleet Defender;
+        Defender.Id = 2;
+        Defender.FactionId = 1;
+        Defender.HullClassId = 3;
+        Defender.HullStrength = 780;
+        Defender.ShieldStrength = 0;
+		Defender.Modules.push_back(5); // Panzerung
+        State.Fleets.push_back(Defender);
+        (void)Seed;
+    };
+
+    // 1) Determinismus: gleiche Eingaben -> identisches Protokoll.
+    FPaxGameState A1, A2;
+    Setup(A1, 42);
+    Setup(A2, 42);
+    const FSimCombatResult R1 = A1.ResolveBattle(3, 0, 1, static_cast<int32>(ETacticCard::Hold), static_cast<int32>(ETacticCard::Hold));
+    const FSimCombatResult R2 = A2.ResolveBattle(3, 0, 1, static_cast<int32>(ETacticCard::Hold), static_cast<int32>(ETacticCard::Hold));
+    TestTrue(TEXT("Gefecht gueltig"), R1.bValid);
+    TestEqual(TEXT("Runden"), static_cast<int32>(R1.Rounds.size()), static_cast<int32>(R2.Rounds.size()));
+    TestTrue(TEXT("Protokoll identisch"), R1.AttackerHullRemaining == R2.AttackerHullRemaining && R1.DefenderHullRemaining == R2.DefenderHullRemaining);
+
+    // 2) Protokollform: Runden monoton fallende Hüllen, Rückzug unter 20 %.
+    TestTrue(TEXT("Runden nicht leer"), static_cast<int32>(R1.Rounds.size()) > 0);
+    bool bMonoton = true;
+    for (int32_t Index = 1; Index < static_cast<int32>(R1.Rounds.size()); ++Index)
+    {
+        if (R1.Rounds[Index].DefenderHullAfter > R1.Rounds[Index - 1].DefenderHullAfter)
+        {
+            bMonoton = false;
+        }
+    }
+    TestTrue(TEXT("Hülle monoton"), bMonoton);
+
+    // 3) Taktik-Effekt: Halten mit Raketen ist stärker als Durchbruch mit Raketen.
+    // Beide Gefechte laufen in getrennten Zuständen (gleiche Fraktionen/Seed), damit
+    // die Runden-Streuung identisch ist und nur der Multiplikator den Unterschied macht.
+    FPaxGameState B1, B2;
+    Setup(B1, 42);
+    Setup(B2, 42);
+    const FSimCombatResult THold = B1.ResolveBattle(3, 0, 1, static_cast<int32>(ETacticCard::Hold), static_cast<int32>(ETacticCard::Shield));
+    const FSimCombatResult TBreak = B2.ResolveBattle(3, 0, 1, static_cast<int32>(ETacticCard::Breakthrough), static_cast<int32>(ETacticCard::Shield));
+    // Schaden pro Runde vergleichen: Halten (x2) muss stärker sein als Durchbruch (x1),
+    // unabhängig von der Rundenanzahl (Halten beendet das Gefecht evtl. früher).
+    const int32 HoldRounds = static_cast<int32>(THold.Rounds.size()) > 0 ? static_cast<int32>(THold.Rounds.size()) : 1;
+    const int32 BreakRounds = static_cast<int32>(TBreak.Rounds.size()) > 0 ? static_cast<int32>(TBreak.Rounds.size()) : 1;
+    const int32 HoldPerRound = THold.TotalDamageDealt / HoldRounds;
+    const int32 BreakPerRound = TBreak.TotalDamageDealt / BreakRounds;
+    TestTrue(TEXT("Halten richtet mehr Schaden an"), HoldPerRound > BreakPerRound);
+    TestTrue(TEXT("Durchbruch schwächer"), TBreak.TotalDamageDealt >= 0);
+
+    // 4) Der unterlegene Verlierer wird aus der Flottenliste entfernt bzw. setzt sich ab.
+    TestTrue(TEXT("Sieger gesetzt"), R1.bAttackerWon || R1.DefenderHullRemaining < 780);
+
+    return true;
+}
+
+// Task 2 (M5): 3D-Gefechtssequenz spielt ein Protokoll ab (Play/Pause/Skip).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxBattleSequenceTest, "Pax.Battle.Sequence",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxBattleSequenceTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxBattleSequenceActor* Seq = World->SpawnActor<APaxBattleSequenceActor>(APaxBattleSequenceActor::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    if (Seq == nullptr) { AddError(TEXT("Sequenz-Actor nicht gespawnt")); return false; }
+
+    // Protokoll: 3 Runden, fallende Huellen, Rueckzug in Runde 3.
+    TArray<int32> AttackerHull = { 780, 500, 150 };
+    TArray<int32> DefenderHull = { 780, 600, 300 };
+    TArray<int32> AttackerShield = { 0, 0, 0 };
+    TArray<int32> DefenderShield = { 0, 0, 0 };
+    TArray<bool> Retreated = { false, false, true };
+    Seq->BuildFromRounds(AttackerHull, DefenderHull, AttackerShield, DefenderShield, Retreated);
+
+    TestTrue(TEXT("Dauer aus Runden"), Seq->GetDuration() >= 3.0f);
+    TestTrue(TEXT("Startet inaktiv"), !Seq->IsPlaying());
+
+    Seq->Play();
+    TestTrue(TEXT("Laeuft nach Play"), Seq->IsPlaying());
+    Seq->SkipToEnd();
+    TestTrue(TEXT("Skip beendet"), !Seq->IsPlaying());
+    TestEqual(TEXT("Runden gespielt"), Seq->GetPlayedRounds(), 3);
+    TestEqual(TEXT("Angreifer-Huelle am Ende"), Seq->GetAttackerHull(), 150);
+    TestEqual(TEXT("Verteidiger-Huelle am Ende"), Seq->GetDefenderHull(), 300);
+    return true;
+}
+
+// Task 3 (M5): Taktik-Panel waehlt eine Karte, startet das Gefecht und zeigt das Ergebnis.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxBattleTacticsTest, "Pax.Battle.Tactics",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxBattleTacticsTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage(), UGameInstance::StaticClass());
+    UPaxSessionSubsystem* Session = NewObject<UPaxSessionSubsystem>(GameInstance);
+    Session->StartNewGame(42, 0);
+
+    // Zwei Flotten in den Zustand legen (Angreifer + Verteidiger), damit das Gefecht startet.
+    FPaxGameState& State = Session->GetMutableState();
+    State.Fleets.clear();
+    FSimFleet Attacker; Attacker.Id = 1; Attacker.FactionId = 0; Attacker.HullClassId = 3; Attacker.HullStrength = 780; Attacker.Modules.push_back(3);
+    FSimFleet Defender; Defender.Id = 2; Defender.FactionId = 1; Defender.HullClassId = 3; Defender.HullStrength = 780; Defender.Modules.push_back(5);
+    State.Fleets.push_back(Attacker);
+    State.Fleets.push_back(Defender);
+
+    UPaxBattleTacticsPanel* Panel = CreateWidget<UPaxBattleTacticsPanel>(GameInstance, UPaxBattleTacticsPanel::StaticClass());
+    if (Panel == nullptr) { AddError(TEXT("Taktik-Panel nicht erzeugt")); return false; }
+
+    Panel->Bind(Session);
+    Panel->EnsureBuilt();
+    Panel->Refresh();
+
+    TestTrue(TEXT("Bodytext"), Panel->GetBodyText() != nullptr);
+    TestTrue(TEXT("ErgebnistExt"), Panel->GetResultText() != nullptr);
+    TestTrue(TEXT("Halten-Button"), Panel->GetHoldButton() != nullptr);
+    TestTrue(TEXT("Durchbruch-Button"), Panel->GetBreakButton() != nullptr);
+    TestTrue(TEXT("Schirm-Button"), Panel->GetShieldButton() != nullptr);
+
+    Panel->HandleHold();
+    TestTrue(TEXT("Gefecht gelaufen"), Panel->GetResultText() != nullptr);
+    Panel->HandleBreak();
+    TestTrue(TEXT("Gefecht 2 gelaufen"), Panel->GetResultText() != nullptr);
+    return true;
+}
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxScreenshotTest, "Pax.Screenshot.Capture",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

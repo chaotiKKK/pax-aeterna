@@ -53,6 +53,13 @@ public:
     int32_t ResolveCombatTactic(int32_t AttackerTactic, int32_t DefenderTactic, const FSimFleet& Attacker, const FSimFleet& Defender) const;
     void ApplyShieldRegeneration(FSimFleet& Fleet);
 
+    // Task 1 (M5): vollstaendiges Gefecht (Runden, Schilde, Rueckzug) + Protokoll.
+    FSimCombatResult ResolveBattle(int32_t SystemId, int32_t AttackerFactionId, int32_t DefenderFactionId,
+        int32_t AttackerTactic, int32_t DefenderTactic);
+
+    /** Task 1 (M5): Seed fuer die Gefechts-Zufaellszahlen (Design §2.5). */
+    int32_t GalaxySeedForCombat = 42;
+
     // Task 5: Forschung (zwei Pfade, drei Stufen, exklusive Entscheidungen) (Design §2.6) – reine Regelfunktionen.
     bool CanResearchPath(int32_t PathId) const;
     void ChooseResearchDecision(int32_t PathId, int32_t DecisionId);
@@ -90,6 +97,8 @@ private:
     int32_t SumEnemyFleetHullStrength(int32_t FactionId) const;
     FSimFleet* FindStrongestFleet(int32_t FactionId);
     FSimFleet* FindStrongestEnemyFleet(int32_t FactionId);
+    FSimFleet* FindStrongestFleetOfFaction(int32_t FactionId);
+    static uint32_t NextCombatRandom(uint32_t& State);
 
     // Task 2: interne Bauleistensuche; unbekannte Typen liefern keinen Eintrag.
     static const FSimBuildingType* FindBuildingType(int32_t TypeId);
