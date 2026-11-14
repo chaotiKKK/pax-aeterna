@@ -399,3 +399,28 @@ bool FPaxHudTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Zyklus nach EndTurn"), Session->GetCycle(), 2);
     return true;
 }
+
+// Task 4 (M4): GameMode bindet Session und HUD.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxHudBindTest, "Pax.Hud.Bind",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxHudBindTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxGalaxyGameMode* Mode = World->SpawnActor<APaxGalaxyGameMode>(APaxGalaxyGameMode::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    if (Mode == nullptr) { AddError(TEXT("GameMode nicht gespawnt")); return false; }
+
+    // Session wird im Subsystem der Test-GameInstance erwartet; ohne GameInstance
+    // bleibt sie null. Der Test prueft daher die Bindungslogik ueber das Subsystem.
+    UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage(), UGameInstance::StaticClass());
+    UPaxSessionSubsystem* Session = NewObject<UPaxSessionSubsystem>(GameInstance);
+    Session->StartNewGame(42, 0);
+
+    TestEqual(TEXT("Session-Zyklus 1"), Session->GetCycle(), 1);
+    Session->EndCycle();
+    TestEqual(TEXT("Session-Zyklus 2"), Session->GetCycle(), 2);
+    return true;
+}

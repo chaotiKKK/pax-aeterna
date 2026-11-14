@@ -13,6 +13,13 @@
 #include "PaxGalaxyPlayerController.h"
 #include "PaxOrbitCamera.h"
 #include "PaxSelection.h"
+#include "PaxSession.h"
+#include "PaxHudWidget.h"
+
+#include "Blueprint/UserWidget.h"
+#include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
+#include "GameFramework/PlayerController.h"
 
 APaxGalaxyGameMode::APaxGalaxyGameMode()
 {
@@ -125,6 +132,76 @@ void APaxGalaxyGameMode::SpawnLighting(UWorld* World)
 			SkyLight->RecaptureSky();
 		}
 	}
+}
+
+void APaxGalaxyGameMode::BeginPlay()
+{
+	Super::BeginPlay();
+
+	UGameInstance* GameInstance = GetGameInstance();
+	if (GameInstance == nullptr)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: keine GameInstance - HUD entfaellt"));
+		return;
+	}
+
+	Session = GameInstance->GetSubsystem<UPaxSessionSubsystem>();
+	if (Session == nullptr)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: kein Session-Subsystem"));
+		return;
+	}
+
+	if (Session->GetState().Factions.size() < 2u)
+	{
+		Session->StartNewGame(GalaxySeed, 0);
+	}
+
+	APlayerController* PC = GetWorld() != nullptr ? GetWorld()->GetFirstPlayerController() : nullptr;
+	if (PC == nullptr)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: kein PlayerController - HUD entfaellt"));
+		return;
+	}
+
+	Hud = CreateWidget<UPaxHudWidget>(PC, UPaxHudWidget::StaticClass());
+	if (Hud != nullptr)
+	{
+		Hud->BindSession(Session);
+		Hud->AddToViewport(10);
+		Hud->Refresh();
+	}
+
+	// Maus + Touch: Cursor zeigen, UI-only (Touch bleibt ueber den Controller).
+	PC->bShowMouseCursor = true;
+	FInputModeUIOnly InputMode;
+	PC->SetInputMode(InputMode);
+
+	UE_LOG(LogTemp, Log, TEXT("PaxGalaxyGameMode: HUD gebunden (Zyklus %d)"), Session->GetCycle());
+}
+
+UPaxSessionSubsystem* APaxGalaxyGameMode::GetSession() const
+{
+	return Session;
+}
+
+void APaxGalaxyGameMode::RefreshHud()
+{
+	if (Hud != nullptr)
+	{
+		Hud->Refresh();
+	}
+}
+
+void APaxGalaxyGameMode::EndCycle()
+{
+	if (Session == nullptr)
+	{
+		return;
+	}
+
+	Session->EndCycle();
+	RefreshHud();
 }
 
 void APaxGalaxyGameMode::StartPlay()

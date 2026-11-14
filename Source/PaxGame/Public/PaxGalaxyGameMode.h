@@ -8,12 +8,13 @@
 class APaxGalaxyMapActor;
 class APaxGalaxyCameraRig;
 class UPaxSelectionComponent;
+class UPaxSessionSubsystem;
+class UPaxHudWidget;
 
 /**
- * Galaxie-GameMode (Task 9, M3): spielbarer Einstieg.
- * StartPlay spawnt Galaxiekarte (Sterne + Routen), Orbit-Kamera-Rig und Auswahl und
- * setzt das Kamera-Rig als View-Target des PlayerControllers. Der Pawn entfaellt,
- * die Kamera kommt vollstaendig aus dem Rig.
+ * Galaxie-GameMode (Task 9/M3, Task 4/M4): spielbarer Einstieg.
+ * StartPlay/BeginPlay spawnen Galaxiekarte (Sterne + Routen), Orbit-Kamera-Rig und
+ * Auswahl, setzen das Kamera-Rig als View-Target und binden Session + HUD ein.
  */
 UCLASS()
 class PAXGAME_API APaxGalaxyGameMode : public AGameModeBase
@@ -24,6 +25,7 @@ public:
 	APaxGalaxyGameMode();
 
 	virtual void StartPlay() override;
+	virtual void BeginPlay() override;
 
 	/**
 	 * Baut Galaxie, Kamera-Rig und Auswahl in die Welt (idempotent).
@@ -45,6 +47,18 @@ public:
 
 	/** Systemanzahl des Starts. */
 	int32 GetGalaxySystemCount() const { return GalaxySystemCount; }
+
+	/** Session-Subsystem (FPaxGameState-Fassade). */
+	UPaxSessionSubsystem* GetSession() const;
+
+	/** HUD-Widget (null, solange kein PlayerController existiert). */
+	UPaxHudWidget* GetHud() const { return Hud; }
+
+	/** Zyklus beenden (Session + HUD-Refresh). */
+	void EndCycle();
+
+	/** HUD-Texte aktualisieren. */
+	void RefreshHud();
 
 protected:
 	/** Simulations-Seed (deterministisch, Default 42). */
@@ -70,4 +84,12 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<APaxGalaxyMapActor> GalaxyMap;
+
+	/** Session (Task 4/M4). */
+	UPROPERTY()
+	TObjectPtr<UPaxSessionSubsystem> Session;
+
+	/** HUD (Task 4/M4). */
+	UPROPERTY()
+	TObjectPtr<UPaxHudWidget> Hud;
 };
