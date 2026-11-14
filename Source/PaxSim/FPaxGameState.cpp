@@ -288,7 +288,7 @@ int32_t FPaxGameState::ResolveCombatTactic(int32_t AttackerTactic, int32_t Defen
     // Schirm: Kapitalschiffe absorbieren Schaden, Geleitschiffe nehmen mehr.
     // Wichtig: Das ist ein *Verteidiger*-Effekt und darf den Angreifer-Multiplikator
     // nicht überschreiben – sonst würde "Schirm" den Angreifer selbst entwaffnen.
-    if (DefenderTactic == static_cast<int32>(ETacticCard::Shield))
+    if (DefenderTactic == static_cast<int32_t>(ETacticCard::Shield))
     {
         if (Defender.HullClassId == 4) // Linienschiff „Vigil" (Kapitalschiff)
         {
@@ -307,6 +307,49 @@ void FPaxGameState::ApplyShieldRegeneration(FSimFleet& Fleet)
 {
     // Task 4: Schilde regenerieren – deterministisch: auf volle Hülle (HullStrength).
     Fleet.ShieldStrength = Fleet.HullStrength;
+}
+
+void FPaxGameState::SpawnStartingFleets()
+{
+    // Task 1 (M5): Startflotten des Slice (Design §2.3/§2.5).
+    // Jede Fraktion erhaelt einen Kreuzer (Rumpf 3) und eine Korvette (Rumpf 2);
+    // Fraktionen mit bestehenden Flotten werden nicht veraendert (idempotent).
+    for (std::size_t FactionIndex = 0; FactionIndex < Factions.size(); ++FactionIndex)
+    {
+        const int32_t FactionId = Factions[FactionIndex].Id;
+
+        bool bHasFleet = false;
+        for (const FSimFleet& Fleet : Fleets)
+        {
+            if (Fleet.FactionId == FactionId && Fleet.HullStrength > 0)
+            {
+                bHasFleet = true;
+                break;
+            }
+        }
+        if (bHasFleet)
+        {
+            continue;
+        }
+
+        FSimFleet Cruiser;
+        Cruiser.Id = ComputeNextFleetId();
+        Cruiser.FactionId = FactionId;
+        Cruiser.HullClassId = 3; // Kreuzer „Vigil“ (Kapitalschiff)
+        Cruiser.HullStrength = (FactionId == 0) ? 420 : 440;
+        Cruiser.ShieldStrength = 0;
+        Cruiser.Modules.push_back((FactionId == 0) ? 3 : 5); // Raketenbucht / Panzerung
+        Fleets.push_back(Cruiser);
+
+        FSimFleet Corvette;
+        Corvette.Id = ComputeNextFleetId();
+        Corvette.FactionId = FactionId;
+        Corvette.HullClassId = 2; // Korvette „Lance“ (Geleitschiff)
+        Corvette.HullStrength = (FactionId == 0) ? 180 : 190;
+        Corvette.ShieldStrength = 0;
+        Corvette.Modules.push_back((FactionId == 0) ? 2 : 1); // Ionenlanze / Kinetik
+        Fleets.push_back(Corvette);
+    }
 }
 
 uint32_t FPaxGameState::NextCombatRandom(uint32_t& State)

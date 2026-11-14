@@ -2,6 +2,7 @@
 
 #include "PaxHudFactory.h"
 #include "PaxSession.h"
+#include "PaxGalaxyGameMode.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
@@ -90,6 +91,16 @@ TSharedRef<SWidget> UPaxBattleTacticsPanel::RebuildWidget()
 					VSlot->SetPadding(FMargin(0.0f, 8.0f, 0.0f, 0.0f));
 				}
 			}
+
+			// Statuszeile (Zyklus/Flotten/Relation), damit das Ergebnis nicht ueberschrieben wird.
+			StatusText = PaxHudFactory::MakeText(WidgetTree, TEXT("") , 15, FLinearColor(0.7f, 0.8f, 0.9f));
+			if (StatusText != nullptr)
+			{
+				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(StatusText))
+				{
+					VSlot->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
+				}
+			}
 		}
 	}
 
@@ -106,14 +117,21 @@ void UPaxBattleTacticsPanel::EnsureBuilt()
 
 void UPaxBattleTacticsPanel::Refresh()
 {
-	if (Session == nullptr || ResultText == nullptr)
+	if (Session == nullptr)
+	{
+		return;
+	}
+
+	// Statuszeile schreiben – das Gefechtsergebnis (ResultText) bleibt erhalten.
+	UTextBlock* Target = (StatusText != nullptr) ? StatusText : ResultText;
+	if (Target == nullptr)
 	{
 		return;
 	}
 
 	const FPaxGameState& State = Session->GetState();
 	const int32_t PlayerFleets = static_cast<int32_t>(State.Fleets.size());
-	ResultText->SetText(FText::FromString(FString::Printf(
+	Target->SetText(FText::FromString(FString::Printf(
 		TEXT("Zyklus %d  |  Flotten %d  |  Relation %d\nGewaehlt: %s"),
 		Session->GetCycle(), PlayerFleets, State.Diplomacy.Relation,
 		SelectedTactic == 0 ? TEXT("Halten") : (SelectedTactic == 1 ? TEXT("Durchbruch") : TEXT("Schirm")))));
@@ -142,33 +160,52 @@ void UPaxBattleTacticsPanel::StartBattle(int32 PlayerTactic)
 		return;
 	}
 
+	// Im Spiel: der GameMode rechnet das Gefecht, spawnt die 3D-Sequenz und meldet
+	// das Ergebnis ueber ShowResult zurueck. So gibt es nur einen Codeweg.
+	if (UWorld* World = GetWorld())
+	{
+		if (APaxGalaxyGameMode* Mode = Cast<APaxGalaxyGameMode>(World->GetAuthGameMode()))
+		{
+			Mode->StartBattle(PlayerTactic);
+			return;
+		}
+	}
+
+	// Fallback (Tests ohne GameMode): Regeln direkt rechnen.
 	FPaxGameState& State = Session->GetMutableState();
 	if (State.Factions.size() < 2 || State.Fleets.size() < 2)
 	{
-		if (ResultText != nullptr)
-		{
-			ResultText->SetText(FText::FromString(TEXT("Gefecht nicht moeglich: zu wenige Flotten.")));
-		}
+		ShowResult(FSimCombatResult());
 		return;
 	}
 
-	// Gegenpartei = erste andere Fraktion; Verteidiger-Taktik fuer den Slice: Schirm.
 	const int32_t PlayerFaction = State.Factions[0].Id;
 	const int32_t EnemyFaction = State.Factions[1].Id;
 	const int32_t EnemyTactic = 2; // Schirm (deterministisch, Slice-Vorgabe)
 
-	const FSimCombatResult Result = State.ResolveBattle(0, PlayerFaction, EnemyFaction, PlayerTactic, EnemyTactic);
-	LastResult = Result;
+	ShowResult(State.ResolveBattle(0, PlayerFaction, EnemyFaction, PlayerTactic, EnemyTactic));
+	Refresh();
+}
 
-	if (ResultText != nullptr)
+void UPaxBattleTacticsPanel::ShowResult(const FSimCombatResult& InResult)
+{
+	LastResult = InResult;
+
+	if (ResultText == nullptr)
 	{
-		ResultText->SetText(FText::FromString(FString::Printf(
-			TEXT("Gefecht: %d Runden\nEigene Huelle %d  |  Gegner %d\n%s"),
-			static_cast<int32>(Result.Rounds.size()),
-			Result.AttackerHullRemaining,
-			Result.DefenderHullRemaining,
-			Result.bAttackerWon ? TEXT("Sieg") : TEXT("Niederlage"))));
+		return;
 	}
 
-	Refresh();
+	if (!InResult.bValid || InResult.Rounds.size() == 0)
+	{
+		ResultText->SetText(FText::FromString(TEXT("Gefecht nicht moeglich: zu wenige Flotten.")));
+		return;
+	}
+
+	ResultText->SetText(FText::FromString(FString::Printf(
+		TEXT("Gefecht: %d Runden\nEigene Huelle %d  |  Gegner %d\n%s"),
+		static_cast<int32>(InResult.Rounds.size()),
+		InResult.AttackerHullRemaining,
+		InResult.DefenderHullRemaining,
+		InResult.bAttackerWon ? TEXT("Sieg") : TEXT("Niederlage"))));
 }

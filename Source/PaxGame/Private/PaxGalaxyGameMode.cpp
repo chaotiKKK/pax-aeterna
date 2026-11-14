@@ -141,23 +141,11 @@ void APaxGalaxyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
 
-	UGameInstance* GameInstance = GetGameInstance();
-	if (GameInstance == nullptr)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: keine GameInstance - HUD entfaellt"));
-		return;
-	}
-
-	Session = GameInstance->GetSubsystem<UPaxSessionSubsystem>();
+	Session = EnsureSession();
 	if (Session == nullptr)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: kein Session-Subsystem"));
+		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: keine Session - HUD entfaellt"));
 		return;
-	}
-
-	if (Session->GetState().Factions.size() < 2u)
-	{
-		Session->StartNewGame(GalaxySeed, 0);
 	}
 
 	APlayerController* PC = GetWorld() != nullptr ? GetWorld()->GetFirstPlayerController() : nullptr;
@@ -230,6 +218,34 @@ UPaxSessionSubsystem* APaxGalaxyGameMode::GetSession() const
 	return Session;
 }
 
+UPaxSessionSubsystem* APaxGalaxyGameMode::EnsureSession()
+{
+	if (Session == nullptr)
+	{
+		if (UGameInstance* GameInstance = GetGameInstance())
+		{
+			Session = GameInstance->GetSubsystem<UPaxSessionSubsystem>();
+		}
+	}
+
+	if (Session == nullptr)
+	{
+		// Fallback ohne GameInstance (Automation/Headless): eigenes Subsystem.
+		// UPaxSessionSubsystem ist "Within=GameInstance", also braucht es einen
+		// GameInstance-Outer – hier ein transienter.
+		UGameInstance* FallbackGameInstance = NewObject<UGameInstance>(GetTransientPackage());
+		Session = NewObject<UPaxSessionSubsystem>(FallbackGameInstance);
+		UE_LOG(LogTemp, Log, TEXT("PaxGalaxyGameMode: Session als Fallback-Subsystem erzeugt"));
+	}
+
+	if (Session->GetState().Factions.size() < 2u)
+	{
+		Session->StartNewGame(GalaxySeed, 0);
+	}
+
+	return Session;
+}
+
 void APaxGalaxyGameMode::RefreshHud()
 {
 	if (Hud != nullptr)
@@ -251,6 +267,7 @@ void APaxGalaxyGameMode::EndCycle()
 
 void APaxGalaxyGameMode::StartBattle(int32 PlayerTactic)
 {
+	Session = EnsureSession();
 	if (Session == nullptr || GetWorld() == nullptr)
 	{
 		return;
@@ -260,6 +277,10 @@ void APaxGalaxyGameMode::StartBattle(int32 PlayerTactic)
 	if (State.Factions.size() < 2u || State.Fleets.size() < 2u)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: Gefecht ohne zwei Flotten moeglich"));
+		if (TacticsPanel != nullptr)
+		{
+			TacticsPanel->ShowResult(FSimCombatResult());
+		}
 		return;
 	}
 
@@ -278,6 +299,10 @@ void APaxGalaxyGameMode::StartBattle(int32 PlayerTactic)
 	if (!Result.bValid || Result.Rounds.size() == 0)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: kein Gefechtsprotokoll"));
+		if (TacticsPanel != nullptr)
+		{
+			TacticsPanel->ShowResult(Result);
+		}
 		return;
 	}
 
@@ -307,9 +332,10 @@ void APaxGalaxyGameMode::StartBattle(int32 PlayerTactic)
 		BattleSequence->Play();
 	}
 
-	// Missionserfolg anzeigen.
+	// Ergebnis + Status anzeigen.
 	if (TacticsPanel != nullptr)
 	{
+		TacticsPanel->ShowResult(Result);
 		TacticsPanel->Refresh();
 	}
 	RefreshHud();

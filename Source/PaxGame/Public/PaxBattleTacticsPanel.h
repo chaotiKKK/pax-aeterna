@@ -32,12 +32,16 @@ public:
 
 	UTextBlock* GetBodyText() const { return BodyText; }
 	UTextBlock* GetResultText() const { return ResultText; }
+	UTextBlock* GetStatusText() const { return StatusText; }
 	UButton* GetHoldButton() const { return HoldButton; }
 	UButton* GetBreakButton() const { return BreakButton; }
 	UButton* GetShieldButton() const { return ShieldButton; }
 
 	/** Startet das Gefecht mit der gewaehlten Taktik (0 = Halten, 1 = Durchbruch, 2 = Schirm). */
 	void StartBattle(int32 PlayerTactic);
+
+	/** Zeigt ein Gefechtsergebnis im Ergebnistext (vom GameMode aufgerufen). */
+	void ShowResult(const FSimCombatResult& Result);
 
 	/** Letztes Gefechtsergebnis (fuer Anzeige/Tests). */
 	const FSimCombatResult& GetLastResult() const { return LastResult; }
@@ -60,6 +64,10 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<UTextBlock> ResultText;
+
+	/** Statuszeile (Zyklus/Flotten/Relation) – getrennt vom Gefechtsergebnis. */
+	UPROPERTY()
+	TObjectPtr<UTextBlock> StatusText;
 
 	UPROPERTY()
 	TObjectPtr<UButton> HoldButton;

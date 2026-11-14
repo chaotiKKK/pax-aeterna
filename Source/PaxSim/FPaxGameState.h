@@ -90,6 +90,13 @@ public:
     /** Task 1 (M4): voller Zyklus (Einkommen, Unterhalt, Zähne, Forschung, KI, Sieg). */
     void EndCycle(int32_t PlayerFactionId);
 
+    /**
+     * Task 1 (M5): Startflotten des Slice (Design §2.3/§2.5) – je Fraktion ein Kreuzer
+     * und eine Korvette, deterministisch. Idempotent: Fraktionen mit Flotten werden
+     * uebersprungen. Damit ist das Gefecht im laufenden Spiel sofort erreichbar.
+     */
+    void SpawnStartingFleets();
+
 private:
     // Task 7: interne Hilfsfunktionen fuer KI und Self-Play (deterministisch).
     int32_t ComputeNextFleetId();

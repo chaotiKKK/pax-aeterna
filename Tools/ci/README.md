@@ -124,12 +124,8 @@ F:\PaxAeterna\Tools\
 
 ## Aktueller Stand
 
-- Windows-Build: erfolgreich (`PaxAeterna.exe`, geprüft in M3 Task 8 und M4).
-- Automation-Suite: **15/15 grün** (`Pax.Camera.Orbit`, `Pax.Editor.Commands`,
-  `Pax.GalaxyMap.Routes`, `Pax.GalaxyMap.Stars`, `Pax.Game.Bootstrap`, `Pax.Hud.Bind`,
-  `Pax.Hud.Factory`, `Pax.Input.Bindings`, `Pax.Panel.Diplomacy`, `Pax.Panel.ResearchDesigner`,
-  `Pax.Panel.System`, `Pax.Planets.Zoom`, `Pax.Screenshot.Capture`, `Pax.Selection.Trace`,
-  `Pax.Session.Facade`).
+- Windows-Build: erfolgreich (`PaxAeterna.exe`, geprüft in M3 Task 8, M4 und M5).
+- Automation-Suite: **18/18 grün** (M3/M4 plus `Pax.Sim.Battle`, `Pax.Battle.Sequence`, `Pax.Battle.Tactics`).
 - Android: `BuildCookRun` erfolgreich (ExitCode 0), Cook ohne Fehler; Ergebnis liegt
   unter `Saved\Staged\Android\PaxAeterna-arm64.apk` (inkl. `PaxAeterna-Android.pak`).
 
@@ -154,3 +150,35 @@ Steuerung: Maus (Orbit RMB, Pan MMB, Zoom Rad, Auswahl LMB), Touch (1 Finger Orb
 Der „Zyklus beenden"-Button rechnet Einkommen/Unterhalt/Forschung/KI und aktualisiert HUD + Panels.
 
 Ein HUD-Nachweis liegt unter `F:\PaxAeterna\Saved\Screenshots\M4_Hud.png`.
+
+## Gefecht (M5)
+
+Ab Meilenstein 5 gibt es ein vollständig aufgelöstes Gefecht mit Taktikkarten, Rundenprotokoll und 3D-Sequenz:
+
+| Bereich | Datei(en) | Inhalt |
+| --- | --- | --- |
+| Regelkern | `Source/PaxSim/FPaxSimTypes.h`, `FPaxGameState.*` | `FSimCombatRound`/`FSimCombatResult`, `ResolveBattle(...)`: Schilde, 20 % Streuung (LCG), Rückzug unter 20 %, Schild-Regeneration, Sieger, Rückschreiben der Verluste |
+| 3D-Sequenz | `Source/PaxGame/PaxBattleSequence.*` | `APaxBattleSequenceActor`: 2×3 Schiffe (Engine-Sphere, emissiv), Zeitachse 1,2 s/Runde, Hüllen-Skalierung, Tracer, `Play`/`SkipToEnd`/`SetSpeed` |
+| Taktik-UI | `Source/PaxGame/PaxBattleTacticsPanel.*` | Panel rechts: Halten (Fernband, Raketen ×2), Durchbruch (Nahband, Ionen ×2), Schirm (Verteidiger) + Ergebnis (Runden, Hüllen, Sieg) |
+| Verdrahtung | `Source/PaxGame/PaxGalaxyGameMode.*` | `StartBattle(PlayerTactic)` rechnet, spawnt die Sequenz über dem System und aktualisiert Panel/HUD |
+
+Taktik-Regeln (Design §2.5):
+
+| Karte | Band | Effekt |
+| --- | --- | --- |
+| Halten | Fern | Raketenbucht (Modul 3) ×2 |
+| Durchbruch | Nah | Ionenlanze (Modul 2) ×2, Raketenbucht ×1 |
+| Schirm | – | Kapitalschiff (Rumpf 4) absorbiert, Geleitschiff (Rumpf 2) nimmt ×2 |
+
+Ablauf im Spiel: Taktik-Panel rechts zeigt die Karten; ein Klick auf „Halten"/„Durchbruch"/„Schirm" löst das Gefecht aus. Der Log zeigt `Gefecht gestartet (Taktik <n>, <m> Runden)`, das Panel danach Runden/Hüllen/Sieg. Die Sequenz läuft als 3D-Playback über der Galaxiekarte (1,2 s pro Runde, `SkipToEnd`).
+
+Integration (M5, Task 7):
+
+- `FPaxGameState::SpawnStartingFleets()` – je Fraktion Kreuzer + Korvette; Aufruf in `EnsureFactions()`/`StartNewGame()`. Ohne diese Startflotten war das Gefecht im Spiel nicht erreichbar.
+- `UPaxBattleTacticsPanel::StartBattle()` delegiert an `APaxGalaxyGameMode::StartBattle()` (der rechnet, spawnt die Sequenz und meldet über `ShowResult()` zurück). Fallback ohne GameMode für Automation-Tests.
+- `ResultText` (Gefecht) und `StatusText` (Zyklus/Flotten/Relation) sind getrennt – `Refresh()` überschreibt das Ergebnis nicht mehr.
+- `APaxGalaxyGameMode::EnsureSession()` erzeugt das Session-Subsystem notfalls transient (headless/testbar).
+
+Tests: `Pax.Sim.Battle` (Determinismus, monotone Hüllen, Taktik-Effekt, Sieger), `Pax.Battle.Sequence` (Dauer/Play/Skip/Endhüllen), `Pax.Battle.Tactics` (Panel, Kartenwahl, Ergebnis), `Pax.Battle.GameMode` (Startflotten, GameMode-Sequenz, Skip, zweites Gefecht).
+
+Hinweis: `PaxSim` bleibt engine-frei – kein `UE_LOG`/`TEXT`/`int32`; das prüft der CMake-Build `Tools\cmake\PaxSimTest`.

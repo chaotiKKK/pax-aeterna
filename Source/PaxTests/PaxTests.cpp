@@ -378,6 +378,44 @@ bool FPaxBattleSequenceTest::RunTest(const FString& Parameters)
     return true;
 }
 
+// Task 4 (M5): GameMode verdrahtet Taktik -> Gefecht -> 3D-Sequenz.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxBattleGameModeTest, "Pax.Battle.GameMode",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxBattleGameModeTest::RunTest(const FString& Parameters)
+{
+	UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+	if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+	APaxGalaxyGameMode* Mode = World->SpawnActor<APaxGalaxyGameMode>(APaxGalaxyGameMode::StaticClass(),
+		FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+	if (Mode == nullptr) { AddError(TEXT("GameMode nicht gespawnt")); return false; }
+
+	UPaxSessionSubsystem* Session = Mode->EnsureSession();
+	if (Session == nullptr) { AddError(TEXT("keine Session")); return false; }
+
+	// Startflotten (Task 1/M5): je Fraktion Kreuzer + Korvette.
+	TestTrue(TEXT("Startflotten vorhanden"), Session->GetState().Fleets.size() >= 4);
+
+	// Taktik "Halten" ausloesen: GameMode rechnet und spawnt die Sequenz.
+	Mode->StartBattle(0);
+	APaxBattleSequenceActor* Seq = Mode->GetBattleSequence();
+	TestTrue(TEXT("Sequenz gespawnt"), Seq != nullptr);
+	if (Seq == nullptr) { return false; }
+
+	TestTrue(TEXT("Sequenz laeuft"), Seq->IsPlaying());
+	TestTrue(TEXT("Dauer aus Runden"), Seq->GetDuration() > 0.0f);
+
+	Seq->SkipToEnd();
+	TestTrue(TEXT("Skip beendet"), !Seq->IsPlaying());
+	TestTrue(TEXT("Verteidiger-Huelle gesetzt"), Seq->GetDefenderHull() >= 0);
+
+	// Zweites Gefecht: alte Sequenz wird ersetzt (idempotent).
+	Mode->StartBattle(1);
+	TestTrue(TEXT("zweite Sequenz"), Mode->GetBattleSequence() != nullptr);
+	return true;
+}
+
 // Task 3 (M5): Taktik-Panel waehlt eine Karte, startet das Gefecht und zeigt das Ergebnis.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxBattleTacticsTest, "Pax.Battle.Tactics",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)

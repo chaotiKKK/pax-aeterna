@@ -57,6 +57,9 @@ public:
 	/** Session-Subsystem (FPaxGameState-Fassade). */
 	UPaxSessionSubsystem* GetSession() const;
 
+	/** Session aus der GameInstance holen oder als Fallback erzeugen (idempotent). */
+	UPaxSessionSubsystem* EnsureSession();
+
 	/** HUD-Widget (null, solange kein PlayerController existiert). */
 	UPaxHudWidget* GetHud() const { return Hud; }
 

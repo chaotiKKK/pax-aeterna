@@ -33,6 +33,9 @@ void UPaxSessionSubsystem::EnsureFactions()
 	State.Diplomacy.FactionIdA = 0;
 	State.Diplomacy.FactionIdB = 1;
 	State.Diplomacy.Relation = 0;
+
+	// Task 1 (M5): Startflotten – auch ohne StartNewGame (Session-Initialize) verfuegbar.
+	State.SpawnStartingFleets();
 }
 
 void UPaxSessionSubsystem::StartNewGame(int32 Seed, int32 InPlayerFactionId)
@@ -43,7 +46,11 @@ void UPaxSessionSubsystem::StartNewGame(int32 Seed, int32 InPlayerFactionId)
 	NextDesignId = 1;
 	EnsureFactions();
 
-	UE_LOG(LogTemp, Log, TEXT("PaxSession: neues Spiel (Seed %d, Spieler-Fraktion %d)"), Seed, PlayerFactionId);
+	// Task 1 (M5): Startflotten, damit das Gefecht sofort gespielt werden kann.
+	State.SpawnStartingFleets();
+
+	UE_LOG(LogTemp, Log, TEXT("PaxSession: neues Spiel (Seed %d, Spieler-Fraktion %d, Flotten %d)"),
+		Seed, PlayerFactionId, State.Fleets.size());
 }
 
 void UPaxSessionSubsystem::EndCycle()
