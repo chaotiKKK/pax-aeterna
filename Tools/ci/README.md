@@ -124,9 +124,33 @@ F:\PaxAeterna\Tools\
 
 ## Aktueller Stand
 
-- Windows-Build: erfolgreich (`PaxAeterna.exe`, geprüft in M3 Task 8).
-- Automation-Suite: 8/8 grün (`Pax.Camera.Orbit`, `Pax.Editor.Commands`,
-  `Pax.GalaxyMap.Routes`, `Pax.GalaxyMap.Stars`, `Pax.Input.Bindings`,
-  `Pax.Planets.Zoom`, `Pax.Screenshot.Capture`, `Pax.Selection.Trace`).
+- Windows-Build: erfolgreich (`PaxAeterna.exe`, geprüft in M3 Task 8 und M4).
+- Automation-Suite: **15/15 grün** (`Pax.Camera.Orbit`, `Pax.Editor.Commands`,
+  `Pax.GalaxyMap.Routes`, `Pax.GalaxyMap.Stars`, `Pax.Game.Bootstrap`, `Pax.Hud.Bind`,
+  `Pax.Hud.Factory`, `Pax.Input.Bindings`, `Pax.Panel.Diplomacy`, `Pax.Panel.ResearchDesigner`,
+  `Pax.Panel.System`, `Pax.Planets.Zoom`, `Pax.Screenshot.Capture`, `Pax.Selection.Trace`,
+  `Pax.Session.Facade`).
 - Android: `BuildCookRun` erfolgreich (ExitCode 0), Cook ohne Fehler; Ergebnis liegt
   unter `Saved\Staged\Android\PaxAeterna-arm64.apk` (inkl. `PaxAeterna-Android.pak`).
+
+## Spielschleife (M4)
+
+Ab Meilenstein 4 zeigt der Build eine echte 4X-Runde:
+
+| Bereich | Datei(en) | Inhalt |
+| --- | --- | --- |
+| Regelkern | `Source/PaxSim/FPaxGameState.*` | `EndCycle()` (Einkommen, Unterhalt, Energie-Zähne, Forschung, KI, Sieg), 6 Gebäude, `FSimCycleReport` |
+| Session | `Source/PaxGame/PaxSession.*` | `UPaxSessionSubsystem` als Fassade auf `FPaxGameState` |
+| HUD | `Source/PaxGame/PaxHudFactory.*`, `PaxHudWidget.*` | Ressourcenleiste, Zyklustext, „Zyklus beenden" – komplett aus C++ |
+| Panels | `Source/PaxGame/PaxInfoPanels.*` | System (Bau), Forschung (Flux/Aegis), Designer (Rumpf/Module), Diplomatie (Geschenk/Spionage/Krieg) |
+
+Start (entwickelt/gepackt):
+
+```text
+F:\PaxAeterna\Saved\Staged\Windows\PaxAeterna.exe -windowed -ResX=1600 -ResY=900
+```
+
+Steuerung: Maus (Orbit RMB, Pan MMB, Zoom Rad, Auswahl LMB), Touch (1 Finger Orbit, 2 Finger Zoom, Tap Auswahl).
+Der „Zyklus beenden"-Button rechnet Einkommen/Unterhalt/Forschung/KI und aktualisiert HUD + Panels.
+
+Ein HUD-Nachweis liegt unter `F:\PaxAeterna\Saved\Screenshots\M4_Hud.png`.
