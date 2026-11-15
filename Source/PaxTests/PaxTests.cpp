@@ -13,8 +13,12 @@
 #include "PaxSystemDetail.h"
 #include "PaxScreenshotLibrary.h"
 #include "PaxGalaxyGameMode.h"
+#include "PaxRenderSettings.h"
+#include "PaxRenderPipeline.h"
+#include "PaxLookDev.h"
 #include "PaxBattleSequence.h"
 #include "PaxBattleTacticsPanel.h"
+#include "Components/PostProcessComponent.h"
 #include "PaxSession.h"
 #include "PaxHudWidget.h"
 #include "PaxInfoPanels.h"
@@ -712,5 +716,85 @@ bool FPaxDiplomacyTest::RunTest(const FString& Parameters)
 
     Panel->HandleEspionage();
     TestTrue(TEXT("Spionage ausgefuehrt"), Session->GetState().EspionageCooldownCycles >= 0);
+    return true;
+}
+
+// Task 1 (M7): Render-Settings sind zentral und plausibel.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxRenderSettingsTest, "Pax.Render.Settings",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxRenderSettingsTest::RunTest(const FString& Parameters)
+{
+    const FPaxRenderSettings& R = UPaxRenderSettingsLibrary::Get();
+    TestTrue(TEXT("Bloom plausibel"), R.BloomIntensity > 0.2f && R.BloomIntensity < 0.6f);
+    TestTrue(TEXT("Exposure plausibel"), R.ExposureEV100 > 8.0f && R.ExposureEV100 < 11.0f);
+    TestTrue(TEXT("Saettigung > 1"), R.Saturation > 1.0f);
+    TestTrue(TEXT("Vignette gesetzt"), R.Vignette > 0.0f);
+    return true;
+}
+
+// Task 1 (M7): Pipeline-Actor setzt Post-Process-Werte.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxRenderPipelineTest, "Pax.Render.Pipeline",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxRenderPipelineTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxRenderPipelineActor* Pipeline = APaxRenderPipelineActor::SpawnFor(World);
+    TestTrue(TEXT("Pipeline gespawnt"), Pipeline != nullptr);
+    if (Pipeline == nullptr) { return false; }
+
+    UPostProcessComponent* PP = Pipeline->GetPostProcessComponent();
+    TestTrue(TEXT("PostProcess vorhanden"), PP != nullptr);
+    if (PP == nullptr) { return false; }
+    TestTrue(TEXT("Unbound"), PP->bUnbound);
+    TestTrue(TEXT("Bloom override"), PP->Settings.bOverride_BloomIntensity);
+    TestTrue(TEXT("Bloom Wert"), FMath::IsNearlyEqual(PP->Settings.BloomIntensity, UPaxRenderSettingsLibrary::Get().BloomIntensity, 0.001f));
+    TestTrue(TEXT("Exposure override"), PP->Settings.bOverride_AutoExposureBias);
+    TestEqual(TEXT("Exposure Verfahren"), static_cast<int32>(PP->Settings.AutoExposureMethod), static_cast<int32>(EAutoExposureMethod::AEM_Manual));
+    return true;
+}
+
+// Task 1 (M7): LookDev-Buehne baut Stern, Planeten und Schiffe.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxLookDevBuildTest, "Pax.LookDev.Build",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxLookDevBuildTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxLookDevActor* Stage = APaxLookDevActor::BuildStage(World, 1);
+    TestTrue(TEXT("Buehne erstellt"), Stage != nullptr);
+    if (Stage == nullptr) { return false; }
+
+    TestTrue(TEXT("Stern vorhanden"), Stage->GetStarCount() > 0);
+    TestTrue(TEXT("Planeten vorhanden"), Stage->GetPlanetCount() >= 3);
+    TestTrue(TEXT("Schiffe vorhanden"), Stage->GetShipCount() >= 2);
+    TestTrue(TEXT("Kamera gesetzt"), Stage->GetCameraLocation().SizeSquared() > 0.0);
+    return true;
+}
+
+// Task 1 (M7): LookDev-Capture schreibt ein PNG.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxLookDevCaptureTest, "Pax.LookDev.Capture",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxLookDevCaptureTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxLookDevActor* Stage = APaxLookDevActor::BuildStage(World, 1);
+    TestTrue(TEXT("Buehne erstellt"), Stage != nullptr);
+    if (Stage == nullptr) { return false; }
+
+    const FString Path = FPaths::ProjectSavedDir() / TEXT("Screenshots/LookDev/test_map.png");
+    const FVector Loc = Stage->GetCameraLocation();
+    const FRotator Rot = Stage->GetCameraRotation();
+    const bool bOk = UPaxScreenshotLibrary::CaptureViewToPng(World, Loc, Rot, Path);
+    TestTrue(TEXT("Capture ausgefuehrt"), bOk);
+    TestTrue(TEXT("Datei existiert"), FPaths::FileExists(Path));
     return true;
 }
