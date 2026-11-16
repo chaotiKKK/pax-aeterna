@@ -3,8 +3,10 @@
 #include "PaxHudFactory.h"
 #include "PaxSession.h"
 #include "PaxGalaxyMapActor.h"
+#include "PaxUiStyle.h"
 
 #include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
 #include "Components/TextBlock.h"
@@ -20,12 +22,19 @@ namespace
 		Tree->RootWidget = Canvas;
 
 		UPanelWidget* Panel = PaxHudFactory::MakeVertical(Tree);
-		Canvas->AddChild(Panel);
-		PaxHudFactory::Place(Panel, X, Y, W, H);
+		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(Tree, Panel, X, Y, W, H))
+		{
+			Canvas->AddChild(Frame);
+		}
+		else
+		{
+			Canvas->AddChild(Panel);
+			PaxHudFactory::Place(Panel, X, Y, W, H);
+		}
 
 		if (UVerticalBox* Box = Cast<UVerticalBox>(Panel))
 		{
-			OutBody = PaxHudFactory::MakeText(Tree, TEXT(""), 18, FLinearColor(0.9f, 0.9f, 0.9f));
+			OutBody = PaxHudFactory::MakeStyledText(Tree, TEXT(""), EPaxTextRole::Body, EPaxColorRole::TextSecondary);
 			if (OutBody != nullptr)
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(OutBody))
@@ -58,13 +67,20 @@ TSharedRef<SWidget> UPaxSystemPanel::RebuildWidget()
 		WidgetTree->RootWidget = Canvas;
 
 		UPanelWidget* Panel = PaxHudFactory::MakeVertical(WidgetTree);
-		Canvas->AddChild(Panel);
-		PaxHudFactory::Place(Panel, 20.0f, 400.0f, 520.0f, 280.0f);
+		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 20.0f, 400.0f, 520.0f, 280.0f))
+		{
+			Canvas->AddChild(Frame);
+		}
+		else
+		{
+			Canvas->AddChild(Panel);
+			PaxHudFactory::Place(Panel, 20.0f, 400.0f, 520.0f, 280.0f);
+		}
 		Root = Panel;
 
 		if (UVerticalBox* Box = AsBox(Panel))
 		{
-			TitleText = PaxHudFactory::MakeText(WidgetTree, TEXT("Kein System"), 22, FLinearColor(1.0f, 0.95f, 0.85f));
+			TitleText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Kein System"), EPaxTextRole::Header, EPaxColorRole::TextPrimary);
 			if (TitleText != nullptr)
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(TitleText))
@@ -73,7 +89,7 @@ TSharedRef<SWidget> UPaxSystemPanel::RebuildWidget()
 				}
 			}
 
-			BodyText = PaxHudFactory::MakeText(WidgetTree, TEXT(""), 18, FLinearColor(0.85f, 0.9f, 0.95f));
+			BodyText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT(""), EPaxTextRole::Body, EPaxColorRole::TextSecondary);
 			if (BodyText != nullptr)
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(BodyText))
@@ -82,7 +98,7 @@ TSharedRef<SWidget> UPaxSystemPanel::RebuildWidget()
 				}
 			}
 
-			BuildButton = PaxHudFactory::MakeButton(WidgetTree, TEXT("Gebaeude bauen (Energieanlage)"));
+			BuildButton = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Gebaeude bauen (Energieanlage)"));
 			if (BuildButton != nullptr)
 			{
 				BuildButton->OnClicked.AddDynamic(this, &UPaxSystemPanel::HandleBuild);
@@ -168,13 +184,20 @@ TSharedRef<SWidget> UPaxResearchPanel::RebuildWidget()
 		WidgetTree->RootWidget = Canvas;
 
 		UPanelWidget* Panel = PaxHudFactory::MakeVertical(WidgetTree);
-		Canvas->AddChild(Panel);
-		PaxHudFactory::Place(Panel, 20.0f, 120.0f, 520.0f, 240.0f);
+		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 20.0f, 120.0f, 520.0f, 240.0f))
+		{
+			Canvas->AddChild(Frame);
+		}
+		else
+		{
+			Canvas->AddChild(Panel);
+			PaxHudFactory::Place(Panel, 20.0f, 120.0f, 520.0f, 240.0f);
+		}
 		Root = Panel;
 
 		if (UVerticalBox* Box = AsBox(Panel))
 		{
-			BodyText = PaxHudFactory::MakeText(WidgetTree, TEXT("Forschung"), 20, FLinearColor(0.8f, 0.9f, 1.0f));
+			BodyText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Forschung"), EPaxTextRole::Header, EPaxColorRole::TextPrimary);
 			if (BodyText != nullptr)
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(BodyText))
@@ -183,7 +206,7 @@ TSharedRef<SWidget> UPaxResearchPanel::RebuildWidget()
 				}
 			}
 
-			if (UButton* Flux = PaxHudFactory::MakeButton(WidgetTree, TEXT("Flux: Kinetik-Schule")))
+			if (UButton* Flux = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Flux: Kinetik-Schule")))
 			{
 				Flux->OnClicked.AddDynamic(this, &UPaxResearchPanel::HandleChooseFlux);
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(Flux))
@@ -194,7 +217,7 @@ TSharedRef<SWidget> UPaxResearchPanel::RebuildWidget()
 				}
 			}
 
-			if (UButton* Aegis = PaxHudFactory::MakeButton(WidgetTree, TEXT("Aegis: Schild-Schule")))
+			if (UButton* Aegis = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Aegis: Schild-Schule")))
 			{
 				Aegis->OnClicked.AddDynamic(this, &UPaxResearchPanel::HandleChooseAegis);
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(Aegis))
@@ -270,13 +293,20 @@ TSharedRef<SWidget> UPaxDesignerPanel::RebuildWidget()
 		WidgetTree->RootWidget = Canvas;
 
 		UPanelWidget* Panel = PaxHudFactory::MakeVertical(WidgetTree);
-		Canvas->AddChild(Panel);
-		PaxHudFactory::Place(Panel, 560.0f, 120.0f, 520.0f, 240.0f);
+		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 560.0f, 120.0f, 520.0f, 240.0f))
+		{
+			Canvas->AddChild(Frame);
+		}
+		else
+		{
+			Canvas->AddChild(Panel);
+			PaxHudFactory::Place(Panel, 560.0f, 120.0f, 520.0f, 240.0f);
+		}
 		Root = Panel;
 
 		if (UVerticalBox* Box = AsBox(Panel))
 		{
-			BodyText = PaxHudFactory::MakeText(WidgetTree, TEXT("Schiffsdesigner"), 20, FLinearColor(0.85f, 0.95f, 1.0f));
+			BodyText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Schiffsdesigner"), EPaxTextRole::Header, EPaxColorRole::TextPrimary);
 			if (BodyText != nullptr)
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(BodyText))
@@ -285,7 +315,7 @@ TSharedRef<SWidget> UPaxDesignerPanel::RebuildWidget()
 				}
 			}
 
-			if (UButton* Add = PaxHudFactory::MakeButton(WidgetTree, TEXT("Modul hinzufuegen (Kinetik)")))
+			if (UButton* Add = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Modul hinzufuegen (Kinetik)")))
 			{
 				Add->OnClicked.AddDynamic(this, &UPaxDesignerPanel::HandleAddModule);
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(Add))
@@ -296,7 +326,7 @@ TSharedRef<SWidget> UPaxDesignerPanel::RebuildWidget()
 				}
 			}
 
-			if (UButton* Save = PaxHudFactory::MakeButton(WidgetTree, TEXT("Design speichern")))
+			if (UButton* Save = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Design speichern")))
 			{
 				Save->OnClicked.AddDynamic(this, &UPaxDesignerPanel::HandleSaveDesign);
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(Save))
@@ -374,13 +404,20 @@ TSharedRef<SWidget> UPaxDiplomacyPanel::RebuildWidget()
 		WidgetTree->RootWidget = Canvas;
 
 		UPanelWidget* Panel = PaxHudFactory::MakeVertical(WidgetTree);
-		Canvas->AddChild(Panel);
-		PaxHudFactory::Place(Panel, 1000.0f, 400.0f, 260.0f, 260.0f);
+		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 1000.0f, 400.0f, 260.0f, 260.0f))
+		{
+			Canvas->AddChild(Frame);
+		}
+		else
+		{
+			Canvas->AddChild(Panel);
+			PaxHudFactory::Place(Panel, 1000.0f, 400.0f, 260.0f, 260.0f);
+		}
 		Root = Panel;
 
 		if (UVerticalBox* Box = AsBox(Panel))
 		{
-			BodyText = PaxHudFactory::MakeText(WidgetTree, TEXT("Diplomatie"), 20, FLinearColor(0.9f, 0.85f, 1.0f));
+			BodyText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Diplomatie"), EPaxTextRole::Header, EPaxColorRole::TextPrimary);
 			if (BodyText != nullptr)
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(BodyText))
@@ -389,7 +426,7 @@ TSharedRef<SWidget> UPaxDiplomacyPanel::RebuildWidget()
 				}
 			}
 
-			GiftButton = PaxHudFactory::MakeButton(WidgetTree, TEXT("Geschenk (10 Einfluss)"));
+			GiftButton = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Geschenk (10 Einfluss)"));
 			if (GiftButton != nullptr)
 			{
 				GiftButton->OnClicked.AddDynamic(this, &UPaxDiplomacyPanel::HandleGift);
@@ -401,7 +438,7 @@ TSharedRef<SWidget> UPaxDiplomacyPanel::RebuildWidget()
 				}
 			}
 
-			EspionageButton = PaxHudFactory::MakeButton(WidgetTree, TEXT("Spionage (30 Einfluss)"));
+			EspionageButton = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Spionage (30 Einfluss)"));
 			if (EspionageButton != nullptr)
 			{
 				EspionageButton->OnClicked.AddDynamic(this, &UPaxDiplomacyPanel::HandleEspionage);
@@ -413,7 +450,7 @@ TSharedRef<SWidget> UPaxDiplomacyPanel::RebuildWidget()
 				}
 			}
 
-			WarButton = PaxHudFactory::MakeButton(WidgetTree, TEXT("Krieg erklaeren"));
+			WarButton = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Krieg erklaeren"));
 			if (WarButton != nullptr)
 			{
 				WarButton->OnClicked.AddDynamic(this, &UPaxDiplomacyPanel::HandleWar);

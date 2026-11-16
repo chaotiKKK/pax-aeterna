@@ -1,53 +1,44 @@
 #include "PaxLookDev.h"
 
-#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/UObjectGlobals.h"
 
+#include "PaxAssetLibrary.h"
 #include "PaxMaterialLibrary.h"
 
 namespace
 {
-	// Buehnen-Masse (cm): Stern 20 m, Planeten 8..14 m, Schiffe 8 m.
+	// Buehnen-Masse (UE-Einheiten, 1 uu = 1 cm).
 	constexpr float StarScale = 400.0f;
-	constexpr float PlanetOrbit[3] = { 9000.0f, 14000.0f, 20000.0f };
+	const float PlanetOrbit[3] = { 9000.0f, 14000.0f, 20000.0f };
 	constexpr float ShipOffset = 5000.0f;
 
 	const TCHAR* SpherePath = TEXT("/Engine/BasicShapes/Sphere.Sphere");
+
+	const FLinearColor Concordia(0.21f, 0.78f, 1.0f);
+	const FLinearColor Korrath(1.0f, 0.42f, 0.16f);
 }
 
 APaxLookDevActor::APaxLookDevActor()
 {
-	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("LookDevRoot"));
-	SetRootComponent(Root);
+	StageRoot = CreateDefaultSubobject<USceneComponent>(TEXT("LookDevRoot"));
+	SetRootComponent(StageRoot);
 
 	UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, SpherePath);
 
 	Star = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Star"));
-	Star->SetupAttachment(Root);
+	Star->SetupAttachment(StageRoot);
 	Star->SetMobility(EComponentMobility::Movable);
-	Star->bUseDefaultCollision = false;
+	Star->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (Sphere != nullptr) { Star->SetStaticMesh(Sphere); }
 
 	Corona = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Corona"));
-	Corona->SetupAttachment(Root);
+	Corona->SetupAttachment(StageRoot);
 	Corona->SetMobility(EComponentMobility::Movable);
-	Corona->bUseDefaultCollision = false;
+	Corona->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (Sphere != nullptr) { Corona->SetStaticMesh(Sphere); }
-
-	Planets = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Planets"));
-	Planets->SetupAttachment(Root);
-	Planets->SetMobility(EComponentMobility::Movable);
-	Planets->bUseDefaultCollision = false;
-	if (Sphere != nullptr) { Planets->SetStaticMesh(Sphere); }
-
-	Ships = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Ships"));
-	Ships->SetupAttachment(Root);
-	Ships->SetMobility(EComponentMobility::Movable);
-	Ships->bUseDefaultCollision = false;
-	if (Sphere != nullptr) { Ships->SetStaticMesh(Sphere); }
 }
 
 APaxLookDevActor* APaxLookDevActor::BuildStage(UWorld* World, int32 Mode)
@@ -85,6 +76,58 @@ void APaxLookDevActor::RebuildStage()
 	UpdateCamera();
 }
 
+UStaticMeshComponent* APaxLookDevActor::AddMesh(const FString& Name, UStaticMesh* Mesh, const FVector& Location,
+	float Scale, UMaterialInterface* Material, const FRotator& Rotation)
+{
+	UStaticMeshComponent* Component = NewObject<UStaticMeshComponent>(this, *Name);
+	if (Component == nullptr)
+	{
+		return nullptr;
+	}
+
+	Component->SetupAttachment(StageRoot);
+	Component->SetMobility(EComponentMobility::Movable);
+	Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (Mesh != nullptr)
+	{
+		Component->SetStaticMesh(Mesh);
+	}
+	else if (UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, SpherePath))
+	{
+		Component->SetStaticMesh(Sphere);
+	}
+
+	Component->RegisterComponent();
+	Component->SetRelativeLocation(Location);
+	Component->SetRelativeRotation(Rotation);
+	Component->SetRelativeScale3D(FVector(Scale));
+
+	if (Material != nullptr)
+	{
+		Component->SetMaterial(0, Material);
+	}
+	return Component;
+}
+
+void APaxLookDevActor::ClearStageMeshes()
+{
+	for (UStaticMeshComponent* Component : PlanetMeshes)
+	{
+		if (Component != nullptr) { Component->DestroyComponent(); }
+	}
+	PlanetMeshes.Reset();
+
+	for (UStaticMeshComponent* Component : ShipMeshes)
+	{
+		if (Component != nullptr) { Component->DestroyComponent(); }
+	}
+	ShipMeshes.Reset();
+
+	PlanetCount = 0;
+	ShipCount = 0;
+	ImportedMeshCount = 0;
+}
+
 void APaxLookDevActor::BuildStar()
 {
 	if (Star == nullptr)
@@ -92,167 +135,113 @@ void APaxLookDevActor::BuildStar()
 		return;
 	}
 
-	Star->SetWorldScale3D(FVector(StarScale));
-
-	// Task 1 (M7): Stern = warmer Emissive-Kern (Spec §3.2: Sterne als Hauptlichtquelle).
-	if (UMaterialInterface* Parent = UPaxMaterialLibrary::CreateEmissiveMaterial(this, TEXT("Color")))
+	Star->SetRelativeScale3D(FVector(StarScale));
+	if (UMaterialInstanceDynamic* MID = UPaxMaterialLibrary::CreateStarInstance(this, FLinearColor(1.0f, 0.82f, 0.55f), 12.0f))
 	{
-		if (UMaterialInstanceDynamic* MID = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent,
-			FLinearColor(1.0f, 0.82f, 0.55f), TEXT("Color")))
-		{
-			Star->SetMaterial(0, MID);
-		}
+		Star->SetMaterial(0, MID);
 	}
 
 	if (Corona != nullptr)
 	{
-		Corona->SetWorldScale3D(FVector(StarScale * 1.35f));
-		if (UMaterialInterface* Parent = UPaxMaterialLibrary::CreateEmissiveMaterial(this, TEXT("Color")))
+		Corona->SetRelativeScale3D(FVector(StarScale * 1.35f));
+		if (UMaterialInstanceDynamic* MID = UPaxMaterialLibrary::CreateNebulaInstance(this, FLinearColor(1.0f, 0.45f, 0.18f), 0.35f))
 		{
-			if (UMaterialInstanceDynamic* MID = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent,
-				FLinearColor(1.0f, 0.55f, 0.25f), TEXT("Color")))
-			{
-				Corona->SetMaterial(0, MID);
-			}
+			Corona->SetMaterial(0, MID);
 		}
 	}
 
-	StarCount = (Star != nullptr) ? 1 : 0;
+	StarCount = 1;
 }
 
 void APaxLookDevActor::BuildPlanets()
 {
-	if (Planets == nullptr)
-	{
-		return;
-	}
+	ClearStageMeshes();
 
-	Planets->ClearInstances();
+	UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, SpherePath);
 
-	if (StageMode != 1 && StageMode != 3)
+	if (StageMode == 2)
 	{
+		// Gefecht: keine Planeten, nur Schiffe.
 		PlanetCount = 0;
 		return;
 	}
 
-	// Task 1 (M7): drei Welttypen (Fels, Ozean, Gas) mit eigenen Paletten.
-	const FLinearColor Palette[3] = {
-		FLinearColor(0.55f, 0.42f, 0.32f), // Fels
-		FLinearColor(0.20f, 0.55f, 0.85f), // Ozean
-		FLinearColor(0.85f, 0.72f, 0.45f)  // Gas
-	};
-	const float Scales[3] = { 5.0f, 7.0f, 9.0f };
 	const float Angles[3] = { 20.0f, 140.0f, 260.0f };
-
-	UMaterialInterface* Parent = UPaxMaterialLibrary::CreateEmissiveMaterial(this, TEXT("Color"));
-
+	const float Scales[3] = { 5.0f, 7.0f, 9.0f };
 	const int32 PlanetTotal = (StageMode == 3) ? 1 : 3;
+
 	for (int32 Index = 0; Index < PlanetTotal; ++Index)
 	{
 		const float Radians = FMath::DegreesToRadians(Angles[Index]);
-		const FVector Pos = (StageMode == 3)
+		const FVector Location = (StageMode == 3)
 			? FVector(1400.0f, 600.0f, -200.0f)
 			: FVector(FMath::Cos(Radians) * PlanetOrbit[Index], FMath::Sin(Radians) * PlanetOrbit[Index], 0.0f);
 		const float Scale = (StageMode == 3) ? 16.0f : Scales[Index];
-		Planets->AddInstance(FTransform(FRotator::ZeroRotator, Pos, FVector(Scale)));
 
-		if (Parent != nullptr)
+		UStaticMesh* Mesh = UPaxAssetLibrary::LoadPlanetMesh(Index);
+		if (Mesh != nullptr) { ++ImportedMeshCount; }
+		else { Mesh = Sphere; }
+
+		UMaterialInstanceDynamic* Material = UPaxMaterialLibrary::CreatePlanetInstance(this, Index);
+		if (UStaticMeshComponent* Component = AddMesh(FString::Printf(TEXT("Planet%d"), Index), Mesh, Location, Scale, Material))
 		{
-			if (UMaterialInstanceDynamic* MID = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Palette[Index], TEXT("Color")))
-			{
-				Planets->SetMaterial(Index, MID);
-			}
+			PlanetMeshes.Add(Component);
 		}
 	}
 
-	PlanetCount = PlanetTotal;
+	PlanetCount = PlanetMeshes.Num();
 }
 
 void APaxLookDevActor::BuildShips()
 {
-	if (Ships == nullptr)
+	if (StageMode == 0)
 	{
 		return;
 	}
 
-	Ships->ClearInstances();
+	UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, SpherePath);
 
-	// Task 1 (M7): Concordia (Cyan) gegen Korrath (Orange) – Fraktionscodierung (Spec §3.1).
-	const FLinearColor Concordia(0.21f, 0.78f, 1.0f);
-	const FLinearColor Korrath(1.0f, 0.42f, 0.16f);
-	UMaterialInterface* Parent = UPaxMaterialLibrary::CreateEmissiveMaterial(this, TEXT("Color"));
+	// Hero-Meshes: Kreuzer (Concordia) und Korvette (Korrath); Fallback Kugel.
+	UStaticMesh* CruiserMesh = UPaxAssetLibrary::LoadShipMesh(1);
+	UStaticMesh* CorvetteMesh = UPaxAssetLibrary::LoadShipMesh(0);
+	if (CruiserMesh != nullptr) { ++ImportedMeshCount; }
+	if (CorvetteMesh != nullptr) { ++ImportedMeshCount; }
+
+	auto AddShip = [&](const FString& Name, UStaticMesh* Preferred, const FVector& Location, float Scale,
+		const FRotator& Rotation, const FLinearColor& Accent)
+	{
+		UStaticMesh* Mesh = (Preferred != nullptr) ? Preferred : Sphere;
+		UMaterialInstanceDynamic* Material = UPaxMaterialLibrary::CreateHullInstance(
+			this, FLinearColor(0.32f, 0.35f, 0.40f), Accent);
+		if (UStaticMeshComponent* Component = AddMesh(Name, Mesh, Location, Scale, Material, Rotation))
+		{
+			ShipMeshes.Add(Component);
+		}
+	};
 
 	if (StageMode == 2)
 	{
-		// Gefecht: je drei Schiffe in zwei Formationen, die aufeinander zu zeigen.
+		// Zwei Formationen, die aufeinander zielen.
 		const float Offsets[3] = { -900.0f, 0.0f, 900.0f };
 		for (int32 Index = 0; Index < 3; ++Index)
 		{
-			Ships->AddInstance(FTransform(FRotator::ZeroRotator, FVector(-2600.0f, Offsets[Index], 300.0f), FVector(8.0f)));
-			Ships->AddInstance(FTransform(FRotator::ZeroRotator, FVector(2600.0f, Offsets[Index], 300.0f), FVector(8.0f)));
+			AddShip(FString::Printf(TEXT("Concordia%d"), Index), CruiserMesh,
+				FVector(-2600.0f, Offsets[Index], 300.0f), 8.0f, FRotator(0.0f, 0.0f, 0.0f), Concordia);
+			AddShip(FString::Printf(TEXT("Korrath%d"), Index), CorvetteMesh,
+				FVector(2600.0f, Offsets[Index], 300.0f), 8.0f, FRotator(0.0f, 180.0f, 0.0f), Korrath);
 		}
-		if (Parent != nullptr)
-		{
-			if (UMaterialInstanceDynamic* A = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Concordia, TEXT("Color")))
-			{
-				Ships->SetMaterial(0, A);
-			}
-			if (UMaterialInstanceDynamic* B = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Korrath, TEXT("Color")))
-			{
-				Ships->SetMaterial(1, B);
-			}
-			if (UMaterialInstanceDynamic* C = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Concordia, TEXT("Color")))
-			{
-				Ships->SetMaterial(2, C);
-			}
-			if (UMaterialInstanceDynamic* D = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Korrath, TEXT("Color")))
-			{
-				Ships->SetMaterial(3, D);
-			}
-			if (UMaterialInstanceDynamic* E = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Concordia, TEXT("Color")))
-			{
-				Ships->SetMaterial(4, E);
-			}
-			if (UMaterialInstanceDynamic* F = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Korrath, TEXT("Color")))
-			{
-				Ships->SetMaterial(5, F);
-			}
-		}
-		ShipCount = 6;
-		return;
 	}
-
-	if (StageMode == 3)
+	else if (StageMode == 3)
 	{
-		// Detail: ein Schiff als Material-Studie.
-		Ships->AddInstance(FTransform(FRotator::ZeroRotator, FVector(-700.0f, -200.0f, 120.0f), FVector(22.0f)));
-		if (Parent != nullptr)
-		{
-			if (UMaterialInstanceDynamic* A = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Concordia, TEXT("Color")))
-			{
-				Ships->SetMaterial(0, A);
-			}
-		}
-		ShipCount = 1;
-		return;
+		AddShip(TEXT("Hero"), CruiserMesh, FVector(-700.0f, -200.0f, 120.0f), 22.0f, FRotator(0.0f, 25.0f, 0.0f), Concordia);
 	}
-
-	Ships->AddInstance(FTransform(FRotator::ZeroRotator, FVector(-ShipOffset, 0.0f, 600.0f), FVector(10.0f)));
-	Ships->AddInstance(FTransform(FRotator::ZeroRotator, FVector(ShipOffset, 0.0f, 600.0f), FVector(10.0f)));
-
-	if (Parent != nullptr)
+	else
 	{
-		if (UMaterialInstanceDynamic* A = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Concordia, TEXT("Color")))
-		{
-			Ships->SetMaterial(0, A);
-		}
-		if (UMaterialInstanceDynamic* B = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Korrath, TEXT("Color")))
-		{
-			Ships->SetMaterial(1, B);
-		}
+		AddShip(TEXT("Concordia"), CruiserMesh, FVector(-ShipOffset, 0.0f, 600.0f), 10.0f, FRotator::ZeroRotator, Concordia);
+		AddShip(TEXT("Korrath"), CorvetteMesh, FVector(ShipOffset, 0.0f, 600.0f), 10.0f, FRotator(0.0f, 180.0f, 0.0f), Korrath);
 	}
 
-	ShipCount = 2;
+	ShipCount = ShipMeshes.Num();
 }
 
 void APaxLookDevActor::UpdateCamera()
@@ -264,7 +253,7 @@ void APaxLookDevActor::UpdateCamera()
 		CameraLocation = GetActorLocation() + FVector(0.0f, -14000.0f, 3200.0f);
 		break;
 	case 3:
-		CameraLocation = GetActorLocation() + FVector(600.0f, -1600.0f, 500.0f);
+		CameraLocation = GetActorLocation() + FVector(900.0f, -2600.0f, 700.0f);
 		break;
 	default:
 		CameraLocation = GetActorLocation() + FVector(0.0f, -34000.0f, 14000.0f);

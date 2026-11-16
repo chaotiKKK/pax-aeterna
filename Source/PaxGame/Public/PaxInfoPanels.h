@@ -33,6 +33,7 @@ public:
 	UTextBlock* GetTitleText() const { return TitleText; }
 	UTextBlock* GetBodyText() const { return BodyText; }
 	UButton* GetBuildButton() const { return BuildButton; }
+	UPanelWidget* GetRoot() const { return Root; }
 	int32 GetSelectedSystemId() const { return SelectedSystemId; }
 
 	UFUNCTION()

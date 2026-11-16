@@ -19,6 +19,11 @@
 #include "PaxBattleSequence.h"
 #include "PaxBattleTacticsPanel.h"
 #include "Components/PostProcessComponent.h"
+#include "Components/Border.h"
+#include "PaxUiStyle.h"
+#include "PaxAssetLibrary.h"
+#include "PaxMaterialLibrary.h"
+#include "Styling/SlateBrush.h"
 #include "PaxSession.h"
 #include "PaxHudWidget.h"
 #include "PaxInfoPanels.h"
@@ -814,5 +819,156 @@ bool FPaxLookDevCaptureTest::RunTest(const FString& Parameters)
     const bool bOk = UPaxScreenshotLibrary::CaptureViewToPng(World, Loc, Rot, Path);
     TestTrue(TEXT("Capture ausgefuehrt"), bOk);
     TestTrue(TEXT("Datei existiert"), FPaths::FileExists(Path));
+    return true;
+}
+
+// Task 5 (M7): Palette erfuellt WCAG-Kontrast, Zustaende nicht nur ueber Farbe.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxStyleContrastTest, "Pax.Style.Contrast",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxStyleContrastTest::RunTest(const FString& Parameters)
+{
+    const FLinearColor Surface = UPaxUiStyleLibrary::Color(EPaxColorRole::Panel);
+    const FLinearColor Opaque(Surface.R, Surface.G, Surface.B, 1.0f);
+
+    TestTrue(TEXT("Primaertext >= 4.5:1"),
+        UPaxUiStyleLibrary::PassesContrast(UPaxUiStyleLibrary::Color(EPaxColorRole::TextPrimary), Opaque));
+    TestTrue(TEXT("Sekundaertext >= 4.5:1"),
+        UPaxUiStyleLibrary::PassesContrast(UPaxUiStyleLibrary::Color(EPaxColorRole::TextSecondary), Opaque));
+    TestTrue(TEXT("Concordia >= 4.5:1"),
+        UPaxUiStyleLibrary::PassesContrast(UPaxUiStyleLibrary::Color(EPaxColorRole::Concordia), Opaque));
+    TestTrue(TEXT("Korrath >= 4.5:1"),
+        UPaxUiStyleLibrary::PassesContrast(UPaxUiStyleLibrary::Color(EPaxColorRole::Korrath), Opaque));
+    TestTrue(TEXT("Warnung >= 4.5:1"),
+        UPaxUiStyleLibrary::PassesContrast(UPaxUiStyleLibrary::Color(EPaxColorRole::Warning), Opaque));
+    TestTrue(TEXT("Erfolg >= 4.5:1"),
+        UPaxUiStyleLibrary::PassesContrast(UPaxUiStyleLibrary::Color(EPaxColorRole::Success), Opaque));
+
+    // Zustand nicht nur ueber Farbe: Pressed hat eine dickere Akzentkante,
+    // Disabled ist zusaetzlich transparent (35 %).
+    const FSlateBrush* Normal = UPaxUiStyleLibrary::ButtonBrush(EPaxWidgetState::Normal);
+    const FSlateBrush* Pressed = UPaxUiStyleLibrary::ButtonBrush(EPaxWidgetState::Pressed);
+    const FSlateBrush* Disabled = UPaxUiStyleLibrary::ButtonBrush(EPaxWidgetState::Disabled);
+    TestTrue(TEXT("Pressed-Kante dicker"), Pressed->OutlineSettings.Width > Normal->OutlineSettings.Width);
+    TestTrue(TEXT("Disabled transparent"), UPaxUiStyleLibrary::ButtonFill(EPaxWidgetState::Disabled).A <= 0.4f);
+    TestTrue(TEXT("Hover heller als Normal"),
+        UPaxUiStyleLibrary::RelativeLuminance(UPaxUiStyleLibrary::ButtonFill(EPaxWidgetState::Hover))
+        > UPaxUiStyleLibrary::RelativeLuminance(UPaxUiStyleLibrary::ButtonFill(EPaxWidgetState::Normal)));
+    return true;
+}
+
+// Task 5 (M7): Typo-Skala und Brushes sind gesetzt.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxStyleTypoTest, "Pax.Style.Typo",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxStyleTypoTest::RunTest(const FString& Parameters)
+{
+    TestEqual(TEXT("Titel 28"), UPaxUiStyleLibrary::TypeSize(EPaxTextRole::Title), 28);
+    TestEqual(TEXT("Kopf 22"), UPaxUiStyleLibrary::TypeSize(EPaxTextRole::Header), 22);
+    TestEqual(TEXT("Text 16"), UPaxUiStyleLibrary::TypeSize(EPaxTextRole::Body), 16);
+    TestEqual(TEXT("Caption 13"), UPaxUiStyleLibrary::TypeSize(EPaxTextRole::Caption), 13);
+
+    TestTrue(TEXT("Panel-Brush"), UPaxUiStyleLibrary::PanelBrush() != nullptr);
+    TestTrue(TEXT("Header-Brush"), UPaxUiStyleLibrary::HeaderBrush() != nullptr);
+    TestTrue(TEXT("Kanten-Brush"), UPaxUiStyleLibrary::EdgeBrush() != nullptr);
+    TestEqual(TEXT("Panel ist RoundedBox"),
+        static_cast<int32>(UPaxUiStyleLibrary::PanelBrush()->DrawAs),
+        static_cast<int32>(ESlateBrushDrawType::RoundedBox));
+
+    TestTrue(TEXT("EaseOut(0) == 0"), FMath::IsNearlyZero(UPaxUiStyleLibrary::EaseOut(0.0f)));
+    TestTrue(TEXT("EaseOut(1) == 1"), FMath::IsNearlyEqual(UPaxUiStyleLibrary::EaseOut(1.0f), 1.0f));
+    TestTrue(TEXT("EaseOut ist schnell"), UPaxUiStyleLibrary::EaseOut(0.5f) > 0.5f);
+    TestTrue(TEXT("Motion 120 ms"), FMath::IsNearlyEqual(UPaxUiStyleLibrary::MotionSeconds(), 0.12f));
+    return true;
+}
+
+// Task 5 (M7): Panels bekommen einen gestylten Rahmen (Brush + Innenabstand).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxStylePanelTest, "Pax.Style.Panels",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxStylePanelTest::RunTest(const FString& Parameters)
+{
+    UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage(), UGameInstance::StaticClass());
+    UPaxSystemPanel* Panel = CreateWidget<UPaxSystemPanel>(GameInstance, UPaxSystemPanel::StaticClass());
+    if (Panel == nullptr) { AddError(TEXT("Panel nicht erzeugt")); return false; }
+    Panel->EnsureBuilt();
+    TestTrue(TEXT("Panel gebaut"), Panel->GetRoot() != nullptr);
+    if (Panel->GetRoot() == nullptr) { return false; }
+
+    // Der Rahmen ist das Canvas-Kind, der Inhalt haengt im Rahmen.
+    UWidget* Root = Panel->GetRoot();
+    UWidget* Parent = Root->GetParent();
+    TestTrue(TEXT("Panel sitzt in einem Rahmen"), Cast<UBorder>(Parent) != nullptr);
+    if (UBorder* Frame = Cast<UBorder>(Parent))
+    {
+        TestEqual(TEXT("Rahmen-Brush gesetzt"),
+            static_cast<int32>(Frame->Background.DrawAs),
+            static_cast<int32>(ESlateBrushDrawType::RoundedBox));
+        TestTrue(TEXT("Innenabstand gesetzt"), Frame->GetPadding().Left >= 8.0f);
+    }
+    return true;
+}
+
+// Task 4 (M7): Meshes aus dem Blender-Import (mit Fallback, nie Crash).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxAssetMeshesTest, "Pax.Asset.Meshes",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxAssetMeshesTest::RunTest(const FString& Parameters)
+{
+    TestTrue(TEXT("Pfad Korvette"), UPaxAssetLibrary::ShipMeshPath(0).Contains(TEXT("CRV_Lance_01")));
+    TestTrue(TEXT("unbekannte Klasse -> nullptr"), UPaxAssetLibrary::LoadShipMesh(99) == nullptr);
+    TestTrue(TEXT("unbekannter Welttyp -> nullptr"), UPaxAssetLibrary::LoadPlanetMesh(99) == nullptr);
+
+    UStaticMesh* Corvette = UPaxAssetLibrary::LoadShipMesh(0);
+    if (Corvette != nullptr)
+    {
+        TestTrue(TEXT("LOD vorhanden"), Corvette->GetNumLODs() >= 1);
+        TestTrue(TEXT("Dreiecke vorhanden"), Corvette->GetNumTriangles(0) > 0);
+        TestTrue(TEXT("LOD2 vorhanden"), Corvette->GetNumLODs() >= 2);
+    }
+    else
+    {
+        AddInfo(TEXT("Kein importiertes Schiff (Fallback aktiv) - Import-Skript noch nicht gelaufen"));
+    }
+
+    UStaticMesh* Planet = UPaxAssetLibrary::LoadPlanetMesh(2);
+    if (Planet != nullptr)
+    {
+        TestTrue(TEXT("Planet-Dreiecke"), Planet->GetNumTriangles(0) > 1000);
+    }
+
+    // Station und Asteroiden duerfen fehlen, aber nicht abstuerzen.
+    UPaxAssetLibrary::LoadStationMesh();
+    UPaxAssetLibrary::LoadAsteroidMesh(0);
+    return true;
+}
+
+// Task 3 (M7): Master-Materialien mit Emissive-Fallback.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxMaterialLibraryTest, "Pax.Material.Library",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxMaterialLibraryTest::RunTest(const FString& Parameters)
+{
+    UObject* Outer = GetTransientPackage();
+
+    UMaterialInstanceDynamic* Hull = UPaxMaterialLibrary::CreateHullInstance(Outer,
+        FLinearColor(0.32f, 0.35f, 0.40f), FLinearColor(0.21f, 0.78f, 1.0f));
+    TestTrue(TEXT("Hull-MID erzeugt"), Hull != nullptr);
+    if (Hull != nullptr)
+    {
+        TestTrue(TEXT("Hull hat Elternmaterial"), Hull->Parent != nullptr);
+    }
+
+    UMaterialInstanceDynamic* Planet = UPaxMaterialLibrary::CreatePlanetInstance(Outer, 1);
+    TestTrue(TEXT("Planet-MID erzeugt"), Planet != nullptr);
+
+    UMaterialInstanceDynamic* Star = UPaxMaterialLibrary::CreateStarInstance(Outer, FLinearColor(1.0f, 0.8f, 0.5f), 8.0f);
+    TestTrue(TEXT("Stern-MID erzeugt"), Star != nullptr);
+
+    UMaterialInstanceDynamic* Nebula = UPaxMaterialLibrary::CreateNebulaInstance(Outer, FLinearColor(0.07f, 0.23f, 0.29f), 0.6f);
+    TestTrue(TEXT("Nebel-MID erzeugt"), Nebula != nullptr);
+
+    UMaterialInstanceDynamic* Route = UPaxMaterialLibrary::CreateRouteInstance(Outer, FLinearColor(0.21f, 0.78f, 1.0f), 0.6f);
+    TestTrue(TEXT("Routen-MID erzeugt"), Route != nullptr);
     return true;
 }

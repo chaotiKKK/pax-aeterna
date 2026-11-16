@@ -95,3 +95,88 @@ UMaterialInstanceDynamic* UPaxMaterialLibrary::CreateEmissiveMID(UObject* Outer,
 	UMaterialInterface* Parent = CreateEmissiveMaterial(Outer, ColorParamName);
 	return CreateEmissiveInstance(Outer, Parent, Color, ColorParamName);
 }
+
+UMaterialInterface* UPaxMaterialLibrary::LoadMaster(const TCHAR* Name)
+{
+	const FString Path = FString::Printf(TEXT("/Game/Pax/Materials/%s.%s"), Name, Name);
+	return LoadObject<UMaterialInterface>(nullptr, *Path);
+}
+
+UMaterialInstanceDynamic* UPaxMaterialLibrary::CreateHullInstance(UObject* Outer, const FLinearColor& Base, const FLinearColor& Accent)
+{
+	if (UMaterialInterface* Master = LoadMaster(TEXT("M_PaxHull")))
+	{
+		if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Master, Outer))
+		{
+			MID->SetVectorParameterValue(TEXT("BaseColor"), Base);
+			MID->SetVectorParameterValue(TEXT("AccentColor"), Accent);
+			return MID;
+		}
+	}
+	return CreateEmissiveMID(Outer, Accent, TEXT("Color"));
+}
+
+UMaterialInstanceDynamic* UPaxMaterialLibrary::CreatePlanetInstance(UObject* Outer, int32 WorldType)
+{
+	// Fels / Ozean / Gas: je zwei Farben + Glow (Spec §3.1 Nebel-/Weltpalette).
+	const FLinearColor Colors[3][2] = {
+		{ FLinearColor(0.16f, 0.11f, 0.08f), FLinearColor(0.62f, 0.45f, 0.30f) },
+		{ FLinearColor(0.01f, 0.06f, 0.14f), FLinearColor(0.12f, 0.42f, 0.82f) },
+		{ FLinearColor(0.35f, 0.20f, 0.10f), FLinearColor(0.90f, 0.72f, 0.42f) }
+	};
+	const int32 Index = FMath::Clamp(WorldType, 0, 2);
+
+	if (UMaterialInterface* Master = LoadMaster(TEXT("M_PaxPlanet")))
+	{
+		if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Master, Outer))
+		{
+			MID->SetVectorParameterValue(TEXT("ColorA"), Colors[Index][0]);
+			MID->SetVectorParameterValue(TEXT("ColorB"), Colors[Index][1]);
+			MID->SetScalarParameterValue(TEXT("Glow"), 0.25f);
+			return MID;
+		}
+	}
+	return CreateEmissiveMID(Outer, Colors[Index][1], TEXT("Color"));
+}
+
+UMaterialInstanceDynamic* UPaxMaterialLibrary::CreateStarInstance(UObject* Outer, const FLinearColor& Color, float Intensity)
+{
+	if (UMaterialInterface* Master = LoadMaster(TEXT("M_PaxStar")))
+	{
+		if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Master, Outer))
+		{
+			MID->SetVectorParameterValue(TEXT("Color"), Color);
+			MID->SetScalarParameterValue(TEXT("Intensity"), Intensity);
+			return MID;
+		}
+	}
+	return CreateEmissiveMID(Outer, Color, TEXT("Color"));
+}
+
+UMaterialInstanceDynamic* UPaxMaterialLibrary::CreateNebulaInstance(UObject* Outer, const FLinearColor& Color, float Density)
+{
+	if (UMaterialInterface* Master = LoadMaster(TEXT("M_PaxNebula")))
+	{
+		if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Master, Outer))
+		{
+			MID->SetVectorParameterValue(TEXT("Color"), Color);
+			MID->SetScalarParameterValue(TEXT("Density"), Density);
+			return MID;
+		}
+	}
+	return CreateEmissiveMID(Outer, Color, TEXT("Color"));
+}
+
+UMaterialInstanceDynamic* UPaxMaterialLibrary::CreateRouteInstance(UObject* Outer, const FLinearColor& Color, float Speed)
+{
+	if (UMaterialInterface* Master = LoadMaster(TEXT("M_PaxRoute")))
+	{
+		if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Master, Outer))
+		{
+			MID->SetVectorParameterValue(TEXT("Color"), Color);
+			MID->SetScalarParameterValue(TEXT("Speed"), Speed);
+			return MID;
+		}
+	}
+	return CreateEmissiveMID(Outer, Color, TEXT("Color"));
+}

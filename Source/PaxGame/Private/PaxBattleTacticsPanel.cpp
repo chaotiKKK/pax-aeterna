@@ -3,8 +3,10 @@
 #include "PaxHudFactory.h"
 #include "PaxSession.h"
 #include "PaxGalaxyGameMode.h"
+#include "PaxUiStyle.h"
 
 #include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
 #include "Components/TextBlock.h"
@@ -26,15 +28,22 @@ TSharedRef<SWidget> UPaxBattleTacticsPanel::RebuildWidget()
 		UCanvasPanel* Canvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("TacticsRoot"));
 		WidgetTree->RootWidget = Canvas;
 
-		// Panel rechts (x 1000..1400, y 120..640).
+		// Panel rechts (x 1000..1400, y 120..640), Task 5/M7: Rahmen + Typo-Skala.
 		UPanelWidget* Panel = PaxHudFactory::MakeVertical(WidgetTree);
-		Canvas->AddChild(Panel);
-		PaxHudFactory::Place(Panel, 1000.0f, 120.0f, 400.0f, 520.0f);
+		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 1000.0f, 120.0f, 400.0f, 520.0f))
+		{
+			Canvas->AddChild(Frame);
+		}
+		else
+		{
+			Canvas->AddChild(Panel);
+			PaxHudFactory::Place(Panel, 1000.0f, 120.0f, 400.0f, 520.0f);
+		}
 		Root = Panel;
 
 		if (UVerticalBox* Box = Cast<UVerticalBox>(Panel))
 		{
-			if (UTextBlock* Title = PaxHudFactory::MakeText(WidgetTree, TEXT("Taktik-Karten"), 22, FLinearColor(0.85f, 0.9f, 1.0f)))
+			if (UTextBlock* Title = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Taktik-Karten"), EPaxTextRole::Header, EPaxColorRole::TextPrimary))
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(Title))
 				{
@@ -42,9 +51,9 @@ TSharedRef<SWidget> UPaxBattleTacticsPanel::RebuildWidget()
 				}
 			}
 
-			BodyText = PaxHudFactory::MakeText(WidgetTree,
+			BodyText = PaxHudFactory::MakeStyledText(WidgetTree,
 				TEXT("Gegner: unbekannte Taktik\n\nHalten  – Fernband: Raketen x2\nDurchbruch – Nahband: Ionen x2\nSchirm  – Kapitalschiffe ab 4. Rumpf absorbieren"),
-				17, FLinearColor(0.85f, 0.9f, 0.95f));
+				EPaxTextRole::Body, EPaxColorRole::TextSecondary);
 			if (BodyText != nullptr)
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(BodyText))
@@ -53,7 +62,7 @@ TSharedRef<SWidget> UPaxBattleTacticsPanel::RebuildWidget()
 				}
 			}
 
-			HoldButton = PaxHudFactory::MakeButton(WidgetTree, TEXT("Halten"));
+			HoldButton = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Halten"));
 			if (HoldButton != nullptr)
 			{
 				HoldButton->OnClicked.AddDynamic(this, &UPaxBattleTacticsPanel::HandleHold);
@@ -63,7 +72,7 @@ TSharedRef<SWidget> UPaxBattleTacticsPanel::RebuildWidget()
 				}
 			}
 
-			BreakButton = PaxHudFactory::MakeButton(WidgetTree, TEXT("Durchbruch"));
+			BreakButton = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Durchbruch"));
 			if (BreakButton != nullptr)
 			{
 				BreakButton->OnClicked.AddDynamic(this, &UPaxBattleTacticsPanel::HandleBreak);
@@ -73,7 +82,7 @@ TSharedRef<SWidget> UPaxBattleTacticsPanel::RebuildWidget()
 				}
 			}
 
-			ShieldButton = PaxHudFactory::MakeButton(WidgetTree, TEXT("Schirm"));
+			ShieldButton = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Schirm"));
 			if (ShieldButton != nullptr)
 			{
 				ShieldButton->OnClicked.AddDynamic(this, &UPaxBattleTacticsPanel::HandleShield);
@@ -83,7 +92,7 @@ TSharedRef<SWidget> UPaxBattleTacticsPanel::RebuildWidget()
 				}
 			}
 
-			ResultText = PaxHudFactory::MakeText(WidgetTree, TEXT("Bereit."), 18, FLinearColor(1.0f, 0.85f, 0.4f));
+			ResultText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Bereit."), EPaxTextRole::Body, EPaxColorRole::Warning);
 			if (ResultText != nullptr)
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(ResultText))
@@ -93,7 +102,7 @@ TSharedRef<SWidget> UPaxBattleTacticsPanel::RebuildWidget()
 			}
 
 			// Statuszeile (Zyklus/Flotten/Relation), damit das Ergebnis nicht ueberschrieben wird.
-			StatusText = PaxHudFactory::MakeText(WidgetTree, TEXT("") , 15, FLinearColor(0.7f, 0.8f, 0.9f));
+			StatusText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT(""), EPaxTextRole::Caption, EPaxColorRole::TextSecondary);
 			if (StatusText != nullptr)
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(StatusText))

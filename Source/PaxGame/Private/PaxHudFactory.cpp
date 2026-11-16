@@ -1,6 +1,7 @@
 #include "PaxHudFactory.h"
 
 #include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/HorizontalBox.h"
@@ -33,6 +34,24 @@ namespace PaxHudFactory
 		return Block;
 	}
 
+	UTextBlock* MakeStyledText(UWidgetTree* Tree, const FString& Text, EPaxTextRole Role, EPaxColorRole ColorRole)
+	{
+		if (Tree == nullptr)
+		{
+			return nullptr;
+		}
+
+		UTextBlock* Block = Tree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		if (Block == nullptr)
+		{
+			return nullptr;
+		}
+
+		Block->SetText(FText::FromString(Text));
+		UPaxUiStyleLibrary::ApplyText(Block, Role, ColorRole);
+		return Block;
+	}
+
 	UButton* MakeButton(UWidgetTree* Tree, const FString& Text)
 	{
 		if (Tree == nullptr)
@@ -53,6 +72,23 @@ namespace PaxHudFactory
 		return Button;
 	}
 
+	UButton* MakeStyledButton(UWidgetTree* Tree, const FString& Text)
+	{
+		UButton* Button = MakeButton(Tree, Text);
+		if (Button == nullptr)
+		{
+			return nullptr;
+		}
+
+		UPaxUiStyleLibrary::ApplyButton(Button);
+
+		if (UTextBlock* Label = Cast<UTextBlock>(Button->GetContent()))
+		{
+			UPaxUiStyleLibrary::ApplyText(Label, EPaxTextRole::Body, EPaxColorRole::TextPrimary);
+		}
+		return Button;
+	}
+
 	UPanelWidget* MakeVertical(UWidgetTree* Tree)
 	{
 		if (Tree == nullptr)
@@ -69,6 +105,25 @@ namespace PaxHudFactory
 			return nullptr;
 		}
 		return Tree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	}
+
+	UBorder* MakePanelFrame(UWidgetTree* Tree, UWidget* Content, float X, float Y, float Width, float Height)
+	{
+		if (Tree == nullptr || Content == nullptr)
+		{
+			return nullptr;
+		}
+
+		UBorder* Frame = Tree->ConstructWidget<UBorder>(UBorder::StaticClass());
+		if (Frame == nullptr)
+		{
+			return nullptr;
+		}
+
+		UPaxUiStyleLibrary::ApplyPanel(Frame);
+		Frame->SetContent(Content);
+		Place(Frame, X, Y, Width, Height);
+		return Frame;
 	}
 
 	void Place(UWidget* Widget, float X, float Y, float Width, float Height)

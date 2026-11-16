@@ -3,8 +3,10 @@
 #include "PaxHudFactory.h"
 #include "PaxSession.h"
 #include "PaxInfoPanels.h"
+#include "PaxUiStyle.h"
 
 #include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -26,11 +28,18 @@ TSharedRef<SWidget> UPaxHudWidget::RebuildWidget()
 		UCanvasPanel* Canvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("HudRoot"));
 		WidgetTree->RootWidget = Canvas;
 
-		// Obere Leiste: Ressourcen | Zyklus | Button.
+		// Obere Leiste: Ressourcen | Zyklus | Button (Task 5/M7: Panel-Rahmen + Typo-Skala).
 		if (UPanelWidget* TopBar = PaxHudFactory::MakeVertical(WidgetTree))
 		{
-			Canvas->AddChild(TopBar);
-			PaxHudFactory::Place(TopBar, 20.0f, 20.0f, 900.0f, 60.0f);
+			if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, TopBar, 20.0f, 20.0f, 900.0f, 60.0f))
+			{
+				Canvas->AddChild(Frame);
+			}
+			else
+			{
+				Canvas->AddChild(TopBar);
+				PaxHudFactory::Place(TopBar, 20.0f, 20.0f, 900.0f, 60.0f);
+			}
 
 			if (UVerticalBox* Box = Cast<UVerticalBox>(TopBar))
 			{
@@ -40,7 +49,7 @@ TSharedRef<SWidget> UPaxHudWidget::RebuildWidget()
 
 					if (UHorizontalBox* Row = Cast<UHorizontalBox>(Line))
 					{
-						ResourceText = PaxHudFactory::MakeText(WidgetTree, TEXT("E 0  L 0  I 0  F 0"), 20, FLinearColor(0.9f, 0.9f, 0.9f));
+						ResourceText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("E 0  L 0  I 0  F 0"), EPaxTextRole::Body, EPaxColorRole::TextPrimary);
 						if (ResourceText != nullptr)
 						{
 							if (UHorizontalBoxSlot* HSlot = Cast<UHorizontalBoxSlot>(Row->AddChildToHorizontalBox(ResourceText)))
@@ -49,7 +58,7 @@ TSharedRef<SWidget> UPaxHudWidget::RebuildWidget()
 							}
 						}
 
-						CycleText = PaxHudFactory::MakeText(WidgetTree, TEXT("Zyklus 1"), 20, FLinearColor(0.8f, 0.9f, 1.0f));
+						CycleText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Zyklus 1"), EPaxTextRole::Body, EPaxColorRole::TextSecondary);
 						if (CycleText != nullptr)
 						{
 							if (UHorizontalBoxSlot* HSlot = Cast<UHorizontalBoxSlot>(Row->AddChildToHorizontalBox(CycleText)))
@@ -58,7 +67,7 @@ TSharedRef<SWidget> UPaxHudWidget::RebuildWidget()
 							}
 						}
 
-						EndTurnButton = PaxHudFactory::MakeButton(WidgetTree, TEXT("Zyklus beenden"));
+						EndTurnButton = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Zyklus beenden"));
 						if (EndTurnButton != nullptr)
 						{
 							EndTurnButton->OnClicked.AddDynamic(this, &UPaxHudWidget::HandleEndTurn);
