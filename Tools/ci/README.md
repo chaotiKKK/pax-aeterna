@@ -229,3 +229,59 @@ Tests (Automation): `Pax.Render.Settings`, `Pax.Render.Pipeline`, `Pax.LookDev.B
 `Pax.Style.Typo`, `Pax.Style.Panels`, `Pax.Battle.Cinematic`.
 
 Performance-Ziel: >= 60 fps @ 1080p (`stat unit` / `stat gpu` im LookDev-Lauf).
+
+## LAN-Multiplayer (M6)
+
+Host-autoritatives LAN (Windows hostet, Windows + Android als Gäste). Der Host
+besitzt den echten `FPaxGameState`, validiert Befehle und pusht Snapshots; Gäste
+schicken nur Befehle und spielen Snapshots + Gefechtsprotokolle ab.
+
+| Bereich | Datei(en) | Inhalt |
+| --- | --- | --- |
+| Snapshot (engine-frei) | `Source/PaxNet/FPaxNetTypes.h` | `FPaxNetSnapshot`: Zyklus, Ressourcen, Bevölkerung, Gebäude, Flotten, Fraktionen, Diplomatie, Forschung, Designs, Energie-Zähne, Gefechtsprotokolle |
+| Konvertierung | `Source/PaxNet/PaxNetLibrary.*` | `ToSnapshot(FPaxGameState)`, `ValidateCommand(Snapshot, Command, FactionId, FactionB)` |
+| Session (Gast) | `Source/PaxGame/PaxSession.*` | `UPaxSessionSubsystem::ApplySnapshot(Snapshot)` |
+| Netzwerk-Gamemode | `Source/PaxGame/PaxNetGameMode.*` | `APaxNetGameMode`: Host-Autorität (`IsHostAuthority`), Server-RPCs (`ServerEndCycle/Build/ChooseResearch/SetDesign/Diplomacy/Battle`), Multicast (`MulticastPushSnapshotBytes`, `MulticastPushCombat`), `PushSnapshot()` |
+| PlayerState | `Source/PaxGame/PaxNetPlayerState.*` | Fraktion + Host-Flag |
+| Verbindungs-UI | `Source/PaxGame/PaxNetSessionWidget.*` | IP-Feld, Host/Beitritt-Buttons, Statuszeile (Styled, Task 4) |
+
+### RPCs
+
+| Richtung | RPC | Zweck |
+| --- | --- | --- |
+| Client → Server | `ServerEndCycle` | Zyklus beenden (Host rechnet) |
+| Client → Server | `ServerBuild(SystemId, TypeId)` | Gebäude bauen |
+| Client → Server | `ServerChooseResearch(PathId, DecisionId)` | Forschungsentscheidung |
+| Client → Server | `ServerSetDesign(HullClassId, ModuleIds)` | Schiffsdesign speichern |
+| Client → Server | `ServerDiplomacy(Action, FactionB, Value)` | Diplomatie/Spionage |
+| Client → Server | `ServerBattle(PlayerTactic)` | Gefecht auslösen (Host rechnet) |
+| Server → Clients | `MulticastPushSnapshotBytes(TArray<uint8>)` | Snapshot verteilen |
+| Server → Clients | `MulticastPushCombat(int32 RoundCount)` | Gefechtsprotokoll-Signal |
+
+### Regeln
+
+- **Host-Autorität:** nur `IsHostAuthority()` rechnet; Gaste schicken Befehle, die
+  der Host gegen `ValidateCommand` prüft (Fremdfraktion abgelehnt).
+- **Snapshots statt Events:** robust gegen Packet Loss; Gefechtsprotokolle reisen
+  separat für die 3D-Sequenz.
+- **Standalone:** ohne Netzwerk läuft `APaxNetGameMode` als Host mit einem Spieler
+  (Automation grün).
+
+### Build & Tests
+
+```powershell
+# Editor-Build (inkl. PaxNet)
+& "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" PaxAeternaEditor Win64 Development -Project="F:\PaxAeterna\PaxAeterna.uproject"
+
+# Tests
+& "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" -Project="F:\PaxAeterna\PaxAeterna.uproject" -ExecCmds="Automation RunTests Pax; Quit" -TestExit="Automation Test Queue Empty" -nosplash -nosession -unattended -nopause -nop4 -ReportOutputPath="F:\PaxAeterna\Saved\Automation"
+```
+
+Tests: `Pax.Net.Snapshot`, `Pax.Net.Library`, `Pax.Net.Session`, `Pax.Net.Widget`,
+`Pax.Net.Transport`.
+
+### Bekannte Grenzen (Slice)
+
+- IP-Eingabe statt UDP-Discovery.
+- Kein Dedicated Server.
+- Android baut mit, ist aber nicht auf einem Gerät verifiziert (M7 offen).
