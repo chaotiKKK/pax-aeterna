@@ -1206,3 +1206,100 @@ bool FPaxNetWidgetTest::RunTest(const FString& Parameters)
         Widget->GetStatusText()->GetText().ToString().Contains(TEXT("192.168.0.10")));
     return true;
 }
+
+
+// Task 5 (M6): Zwei-Welten-Sync - Host-Snapshot in Client-State übernehmen.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxNetTransportTest, "Pax.Net.Transport",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxNetTransportTest::RunTest(const FString& Parameters)
+{
+    // --- Host-Welt ---
+    FPaxGameState Host(1, "Pax");
+    Host.Cycle = 7;
+    Host.Resources.Energy = 321;
+    Host.Resources.Alloys = 45;
+    Host.Resources.Influence = 19;
+    Host.Resources.ResearchPoints = 11;
+    Host.Population.Assigned = 6;
+    Host.Population.Capacity = 9;
+
+    FSimFaction Concordia;
+    Concordia.Id = 0;
+    Concordia.School = 0;
+    Host.Factions.push_back(Concordia);
+    FSimFaction Korrath;
+    Korrath.Id = 1;
+    Korrath.School = 1;
+    Host.Factions.push_back(Korrath);
+
+    FSimBuilding Building;
+    Building.TypeId = 3;
+    Building.Level = 2;
+    Host.Buildings.push_back(Building);
+
+    Host.SpawnStartingFleets();
+
+    const FPaxNetSnapshot Snapshot = UPaxNetLibrary::ToSnapshot(Host);
+    TestEqual(TEXT("Host-Zyklus"), Snapshot.Cycle, 7);
+    TestEqual(TEXT("Host-Energie"), Snapshot.Energy, 321);
+    TestEqual(TEXT("Host-Gebaeude"), static_cast<int32>(Snapshot.Buildings.size()), 1);
+    TestTrue(TEXT("Host-Flotten"), Snapshot.Fleets.size() >= 1);
+
+    // --- Client-Welt (zweite Session) ---
+    UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage(), UGameInstance::StaticClass());
+    UPaxSessionSubsystem* Client = NewObject<UPaxSessionSubsystem>(GameInstance);
+    Client->StartNewGame(99, 1);
+
+    TestTrue(TEXT("ApplySnapshot"), Client->ApplySnapshot(Snapshot));
+    const FPaxGameState& ClientState = Client->GetState();
+    TestEqual(TEXT("Client-Zyklus"), ClientState.Cycle, 7);
+    TestEqual(TEXT("Client-Energie"), ClientState.Resources.Energy, 321);
+    TestEqual(TEXT("Client-Alloys"), ClientState.Resources.Alloys, 45);
+    TestEqual(TEXT("Client-Gebaeude"), static_cast<int32>(ClientState.Buildings.size()), 1);
+    TestEqual(TEXT("Client-Flotten"), static_cast<int32>(ClientState.Fleets.size()), static_cast<int32>(Snapshot.Fleets.size()));
+
+    // --- ValidateCommand: nur aktive Fraktion ---
+    FPaxNetSnapshot Active = Snapshot;
+    Active.ActiveFactionId = 0;
+    TestTrue(TEXT("Aktive Fraktion darf enden"),
+        UPaxNetLibrary::ValidateCommand(Active, FPaxNetSnapshot::Cmd_EndCycle, 0, -1));
+    TestTrue(TEXT("Fremde Fraktion darf nicht enden"),
+        !UPaxNetLibrary::ValidateCommand(Active, FPaxNetSnapshot::Cmd_EndCycle, 1, -1));
+    TestTrue(TEXT("Unbekannte Fraktion abgelehnt"),
+        !UPaxNetLibrary::ValidateCommand(Active, FPaxNetSnapshot::Cmd_EndCycle, 5, -1));
+
+    // --- Gefecht: Protokoll reist mit (Client spielt es ab) ---
+    FPaxGameState Battle(2, "Gefecht");
+    Battle.Cycle = 2;
+    Battle.Factions.push_back(Concordia);
+    Battle.Factions.push_back(Korrath);
+    Battle.SpawnStartingFleets();
+    const FSimCombatResult Result = Battle.ResolveBattle(0, 0, 1, 0, 2);
+    TestTrue(TEXT("Gefechtsprotokoll gueltig"), Result.bValid && Result.Rounds.size() > 0);
+
+    // Client baut die Sequenz aus dem Protokoll (wie im Spiel).
+    APaxBattleSequenceActor* Seq = nullptr;
+    if (UWorld* World = FAutomationEditorCommonUtils::CreateNewMap())
+    {
+        Seq = World->SpawnActor<APaxBattleSequenceActor>(APaxBattleSequenceActor::StaticClass(),
+            FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    }
+    TestTrue(TEXT("Sequenz gespawnt"), Seq != nullptr);
+    if (Seq != nullptr)
+    {
+        TArray<int32> AttackerHull, DefenderHull, AttackerShield, DefenderShield;
+        TArray<bool> Retreated;
+        for (const FSimCombatRound& Round : Result.Rounds)
+        {
+            AttackerHull.Add(Round.AttackerHullAfter);
+            DefenderHull.Add(Round.DefenderHullAfter);
+            AttackerShield.Add(Round.AttackerShieldAfter);
+            DefenderShield.Add(Round.DefenderShieldAfter);
+            Retreated.Add(Round.bAttackerRetreated || Round.bDefenderRetreated);
+        }
+        Seq->BuildFromRounds(AttackerHull, DefenderHull, AttackerShield, DefenderShield, Retreated);
+        TestTrue(TEXT("Sequenz-Dauer"), Seq->GetDuration() > 0.0f);
+    }
+    return true;
+}
