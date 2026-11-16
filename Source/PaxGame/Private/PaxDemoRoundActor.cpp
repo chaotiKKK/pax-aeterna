@@ -222,8 +222,16 @@ void APaxDemoRoundActor::HandleRoundPlayed(int32 RoundIndex)
 void APaxDemoRoundActor::HandleFleetDestroyed(bool bDefender)
 {
 	Phase = EPaxDemoPhase::Result;
-	UE_LOG(LogTemp, Log, TEXT("[PaxDemo] %s zerstoert -> Phase Result"),
-		bDefender ? TEXT("Verteidiger") : TEXT("Angreifer"));
+	UE_LOG(LogTemp, Log, TEXT("[PaxDemo] %s zerstoert -> Phase Result (Zyklus %d)"),
+		bDefender ? TEXT("Verteidiger") : TEXT("Angreifer"),
+		Session != nullptr ? Session->GetCycle() : 0);
+
+	// Ergebnis fuer den Zuschauer stehen lassen (kein Auto-Reset):
+	// Die Kamera bleibt auf dem Schlachtfeld, das HUD zeigt Zyklus/Ressourcen.
+	if (Hud != nullptr)
+	{
+		Hud->Refresh();
+	}
 }
 void APaxDemoRoundActor::SkipToEnd()
 {

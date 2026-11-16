@@ -19,6 +19,7 @@
 #include "PaxBattleSequence.h"
 #include "PaxBattleTacticsPanel.h"
 #include "PaxLookDev.h"
+#include "PaxDemoRoundActor.h"
 #include "PaxRenderPipeline.h"
 #include "HAL/IConsoleManager.h"
 
@@ -422,4 +423,30 @@ void APaxGalaxyGameMode::StartPlay()
 		Rig != nullptr && Rig->GetCameraComponent() != nullptr
 			? *Rig->GetCameraComponent()->GetComponentLocation().ToString()
 			: TEXT("kein Cam"));
+
+	// --- Zuschauer-Demo (Pax.Demo): komplette Runde automatisch abspielen. ---
+	// Nur wenn die Map /Pax/Demo/DemoRound (oder ein Demo-Flag) aktiv ist,
+	// sonst bleibt das normale Spiel unveraendert.
+	if (UWorld* World = GetWorld())
+	{
+		const FString MapName = World->GetMapName();
+		if (MapName.Contains(TEXT("DemoRound")) || MapName.Contains(TEXT("Demo")))
+		{
+			APaxDemoRoundActor* Demo = World->SpawnActor<APaxDemoRoundActor>(
+				APaxDemoRoundActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator,
+				MakeSpawnParameters());
+			if (Demo != nullptr)
+			{
+				Demo->BuildPlanning();
+				Demo->Build();
+				Demo->EndPlanning();
+				Demo->StartBattle();
+				if (PC != nullptr && Demo->GetSequence() != nullptr)
+				{
+					PC->SetViewTarget(Demo->GetSequence());
+				}
+				UE_LOG(LogTemp, Log, TEXT("[PaxDemo] Zuschauer-Runde gestartet (Map %s)"), *MapName);
+			}
+		}
+	}
 }
