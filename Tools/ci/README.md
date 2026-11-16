@@ -182,3 +182,50 @@ Integration (M5, Task 7):
 Tests: `Pax.Sim.Battle` (Determinismus, monotone Hüllen, Taktik-Effekt, Sieger), `Pax.Battle.Sequence` (Dauer/Play/Skip/Endhüllen), `Pax.Battle.Tactics` (Panel, Kartenwahl, Ergebnis), `Pax.Battle.GameMode` (Startflotten, GameMode-Sequenz, Skip, zweites Gefecht).
 
 Hinweis: `PaxSim` bleibt engine-frei – kein `UE_LOG`/`TEXT`/`int32`; das prüft der CMake-Build `Tools\cmake\PaxSimTest`.
+
+## AAA-Visuals (M7)
+
+Meilenstein 7 bringt die durchgehende Art Direction: Render-Pipeline, Master-Materialien,
+Blender-Meshes, UI-Style-System und Gefechts-Cinematic. Alles aus Code/Skript, keine
+Blueprint-Assets.
+
+| Bereich | Datei(en) | Inhalt |
+| --- | --- | --- |
+| Render-Pipeline | `Source/PaxGame/PaxRenderSettings.*`, `PaxRenderPipeline.*` | EV100 9.5, Bloom 0.35/-1, Saettigung 1.10, Kontrast 1.05, Vignette 0.35, Motion Blur 0/0.2; Volumetrics am `AExponentialHeightFog` |
+| LookDev-Buehne | `Source/PaxGame/PaxLookDev.*` | `APaxLookDevActor::BuildStage(World, Mode)` (1=Karte, 2=Gefecht, 3=Detail/HUD); Console `Pax.LookDev <0-3>` (nur `!UE_BUILD_SHIPPING`) |
+| Master-Materialien | `Tools/unreal/Materials/build_materials.py` | `M_PaxHull/Planet/Star/Nebula/Route` (Emissive-Fallback) nach `/Game/Pax/Materials` |
+| Meshes | `Tools/blender/build_ships.py`, `build_planets.py`, `Tools/unreal/Import/import_assets.py` | Kitbash + Subsurf + Greebles, LOD0/1/2, Vertex-Farbe "Accent"; Import nach `/Game/Pax/{Ships,Planets,Station,Asteroids}` |
+| Assets (Runtime) | `Source/PaxGame/PaxAssetLibrary.*`, `PaxMaterialLibrary.*` | Mesh-/Material-Loader mit Kandidatenpfaden und Fallback (Engine-Primitive/Emissive) |
+| UI-Style | `Source/PaxGame/PaxUiStyle.*`, `PaxHudFactory.*` | Palette, Typo 28/22/16/13, Rounded-Box-Brushes, Zustaende (Pressed = dickere Akzentkante, Disabled = 35 %), `MotionSeconds()=0.12` |
+| Gefechts-Cinematic | `Source/PaxGame/PaxBattleSequence.*` | Kamera-Dolly 2,5 s, 1,2 s/Runde, Speed 1x/2x/4x, `SkipToEnd`, Effekt-Pool (<=200), 6 Trueummer, Events `OnRoundPlayed`/`OnImpact`/`OnFleetDestroyed` |
+| Speed/Skip-UI | `Source/PaxGame/PaxBattleTacticsPanel.*` | Tempo-Umschalter (1x/2x/4x) und Skip-Button, an die laufende Sequenz gebunden |
+
+### Build & Nachweise
+
+```powershell
+# Materialien + Meshes importieren (Editor-Python)
+& "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" `
+  -Project="F:\PaxAeterna\PaxAeterna.uproject" `
+  -ExecutePythonScript="F:/PaxAeterna/Tools/unreal/Import/import_assets.py" `
+  -unattended -nosplash -nop4
+
+# Meshes neu bauen (Blender)
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background `
+  --python F:\PaxAeterna\Tools\blender\build_ships.py
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background `
+  --python F:\PaxAeterna\Tools\blender\build_planets.py
+```
+
+Beweis-Captures (1920x1080, mit Render-Pipeline):
+
+| Datei | Modus | Inhalt |
+| --- | --- | --- |
+| `Saved\Screenshots\LookDev\map.png` | `Pax.LookDev 1` | Galaxiekarte: Stern + Korona, 3 Planeten, 2 Fraktionsschiffe |
+| `Saved\Screenshots\LookDev\battle.png` | `Pax.LookDev 2` | Gefecht: zwei Formationen (je 3 Schiffe), Fraktions-Akzente |
+| `Saved\Screenshots\LookDev\detail.png` | `Pax.LookDev 3` | Detail/HUD: eine Welt + Hero-Schiff |
+
+Tests (Automation): `Pax.Render.Settings`, `Pax.Render.Pipeline`, `Pax.LookDev.Build`,
+`Pax.LookDev.Capture`, `Pax.Material.Library`, `Pax.Asset.Meshes`, `Pax.Style.Contrast`,
+`Pax.Style.Typo`, `Pax.Style.Panels`, `Pax.Battle.Cinematic`.
+
+Performance-Ziel: >= 60 fps @ 1080p (`stat unit` / `stat gpu` im LookDev-Lauf).
