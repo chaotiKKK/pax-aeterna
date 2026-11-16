@@ -9,11 +9,14 @@
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Logging/LogMacros.h"
 
+#include "PaxBattleSequence.h"
 #include "FPaxSimTypes.h"
 
 TSharedRef<SWidget> UPaxBattleTacticsPanel::RebuildWidget()
@@ -92,6 +95,39 @@ TSharedRef<SWidget> UPaxBattleTacticsPanel::RebuildWidget()
 				}
 			}
 
+			// Task 6/M7: Speed + Skip (Cinematic-Steuerung).
+			if (UPanelWidget* Controls = PaxHudFactory::MakeHorizontal(WidgetTree))
+			{
+				if (UHorizontalBox* Row = Cast<UHorizontalBox>(Controls))
+				{
+					SpeedButton = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Tempo 1x"));
+					if (SpeedButton != nullptr)
+					{
+						SpeedButton->OnClicked.AddDynamic(this, &UPaxBattleTacticsPanel::HandleSpeed);
+						if (UHorizontalBoxSlot* HSlot = Row->AddChildToHorizontalBox(SpeedButton))
+						{
+							HSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+							HSlot->SetPadding(FMargin(0.0f, 0.0f, 6.0f, 0.0f));
+						}
+					}
+
+					SkipButton = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Überspringen"));
+					if (SkipButton != nullptr)
+					{
+						SkipButton->OnClicked.AddDynamic(this, &UPaxBattleTacticsPanel::HandleSkip);
+						if (UHorizontalBoxSlot* HSlot = Row->AddChildToHorizontalBox(SkipButton))
+						{
+							HSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+						}
+					}
+
+					if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(Controls))
+					{
+						VSlot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 8.0f));
+					}
+				}
+			}
+
 			ResultText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Bereit."), EPaxTextRole::Body, EPaxColorRole::Warning);
 			if (ResultText != nullptr)
 			{
@@ -159,6 +195,32 @@ void UPaxBattleTacticsPanel::HandleBreak()
 void UPaxBattleTacticsPanel::HandleShield()
 {
 	StartBattle(2);
+}
+
+void UPaxBattleTacticsPanel::HandleSpeed()
+{
+	// 1x -> 2x -> 4x -> 1x (Task 6/M7).
+	SpeedStage = (SpeedStage >= 4) ? 1 : SpeedStage * 2;
+	if (Sequence != nullptr)
+	{
+		Sequence->SetSpeed(static_cast<float>(SpeedStage));
+	}
+	if (SpeedButton != nullptr)
+	{
+		UTextBlock* Label = Cast<UTextBlock>(SpeedButton->GetContent());
+		if (Label != nullptr)
+		{
+			Label->SetText(FText::FromString(FString::Printf(TEXT("Tempo %dx"), SpeedStage)));
+		}
+	}
+}
+
+void UPaxBattleTacticsPanel::HandleSkip()
+{
+	if (Sequence != nullptr)
+	{
+		Sequence->SkipToEnd();
+	}
 }
 
 void UPaxBattleTacticsPanel::StartBattle(int32 PlayerTactic)

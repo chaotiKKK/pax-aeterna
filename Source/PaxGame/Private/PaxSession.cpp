@@ -18,17 +18,17 @@ void UPaxSessionSubsystem::EnsureFactions()
 	State.Factions.clear();
 
 	// Design §2.7: Concordia (Republik) und Korrath (Militärblock).
-	FSimFaction Concordia;
-	Concordia.Id = 0;
-	Concordia.School = 0; // Flux
-	Concordia.Edict = 0;
-	State.Factions.push_back(Concordia);
+	FSimFaction FactionConcordia;
+	FactionConcordia.Id = 0;
+	FactionConcordia.School = 0; // Flux
+	FactionConcordia.Edict = 0;
+	State.Factions.push_back(FactionConcordia);
 
-	FSimFaction Korrath;
-	Korrath.Id = 1;
-	Korrath.School = 1; // Aegis
-	Korrath.Edict = 0;
-	State.Factions.push_back(Korrath);
+	FSimFaction FactionKorrath;
+	FactionKorrath.Id = 1;
+	FactionKorrath.School = 1; // Aegis
+	FactionKorrath.Edict = 0;
+	State.Factions.push_back(FactionKorrath);
 
 	State.Diplomacy.FactionIdA = 0;
 	State.Diplomacy.FactionIdB = 1;

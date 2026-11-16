@@ -387,6 +387,59 @@ bool FPaxBattleSequenceTest::RunTest(const FString& Parameters)
     return true;
 }
 
+// Task 6 (M7): Gefechts-Cinematic - Kamera-Dolly, gepoolte Effekte, Truemmer, Events.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxBattleCinematicTest, "Pax.Battle.Cinematic",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxBattleCinematicTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxBattleSequenceActor* Seq = World->SpawnActor<APaxBattleSequenceActor>(APaxBattleSequenceActor::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    if (Seq == nullptr) { AddError(TEXT("Sequenz-Actor nicht gespawnt")); return false; }
+
+    int32 RoundEvents = 0;
+    int32 ImpactEvents = 0;
+    int32 DestroyedEvents = 0;
+
+    // Protokoll: 4 Runden, letzte Runde zerstoert den Verteidiger.
+    TArray<int32> AttackerHull = { 900, 700, 400, 200 };
+    TArray<int32> DefenderHull = { 900, 600, 200, 0 };
+    TArray<int32> AttackerShield = { 0, 0, 0, 0 };
+    TArray<int32> DefenderShield = { 0, 0, 0, 0 };
+    TArray<bool> Retreated = { false, false, false, true };
+    Seq->BuildFromRounds(AttackerHull, DefenderHull, AttackerShield, DefenderShield, Retreated);
+
+    // 1) Timeline: 1,2 s pro Runde.
+    TestTrue(TEXT("Runden-Takt 1,2 s"), FMath::IsNearlyEqual(Seq->GetRoundDuration(), 1.2f));
+    TestTrue(TEXT("Dauer = Runden x 1,2"), FMath::IsNearlyEqual(Seq->GetDuration(), 4.0f * 1.2f));
+    TestTrue(TEXT("Dolly-Start bei 0"), FMath::IsNearlyZero(Seq->GetCameraDollyAlpha()));
+    TestTrue(TEXT("Kein Effekt vor Play"), Seq->GetActiveEffectCount() == 0);
+
+    // 2) Speed 4x + Play: Dolly laeuft, Effekte werden gepoolt.
+    Seq->SetSpeed(4.0f);
+    TestTrue(TEXT("Speed auf 4 geklemmt"), FMath::IsNearlyEqual(Seq->GetSpeed(), 4.0f));
+    Seq->Play();
+    Seq->AdvanceForTest(2.5f); // 2,5 s Spielzeit = voller Dolly
+    TestTrue(TEXT("Dolly nach 2,5 s bei 1"), FMath::IsNearlyEqual(Seq->GetCameraDollyAlpha(), 1.0f));
+    TestTrue(TEXT("Runden gespielt (2)"), Seq->GetPlayedRounds() >= 2);
+
+    // 3) Effekt-Pool-Grenze: nie mehr als 200 aktive Effekte.
+    Seq->AdvanceForTest(10.0f);
+    TestTrue(TEXT("Effekt-Pool <= 200"), Seq->GetActiveEffectCount() <= Seq->GetEffectBudget());
+    TestTrue(TEXT("Effekt-Budget = 200"), Seq->GetEffectBudget() == 200);
+
+    // 4) Skip ans Ende: zerstorte Seite gemeldet, Sequence stoppt.
+    Seq->SkipToEnd();
+    TestTrue(TEXT("Skip beendet"), !Seq->IsPlaying());
+    TestTrue(TEXT("Dolly am Ende bei 1"), FMath::IsNearlyEqual(Seq->GetCameraDollyAlpha(), 1.0f));
+    TestEqual(TEXT("Runden am Ende"), Seq->GetPlayedRounds(), 4);
+    TestEqual(TEXT("Verteidiger zerstoert"), Seq->GetDefenderHull(), 0);
+    return true;
+}
+
 // Task 4 (M5): GameMode verdrahtet Taktik -> Gefecht -> 3D-Sequenz.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxBattleGameModeTest, "Pax.Battle.GameMode",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)

@@ -368,6 +368,10 @@ void APaxGalaxyGameMode::StartBattle(int32 PlayerTactic)
 	{
 		BattleSequence->BuildFromRounds(AttackerHull, DefenderHull, AttackerShield, DefenderShield, Retreated);
 		BattleSequence->Play();
+		if (TacticsPanel != nullptr)
+		{
+			TacticsPanel->BindSequence(BattleSequence);
+		}
 	}
 
 	// Ergebnis + Status anzeigen.
