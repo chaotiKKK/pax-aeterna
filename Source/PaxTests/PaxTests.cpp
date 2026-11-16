@@ -24,6 +24,8 @@
 #include "PaxAssetLibrary.h"
 #include "PaxMaterialLibrary.h"
 #include "Styling/SlateBrush.h"
+#include "PaxNetLibrary.h"
+#include "FPaxNetTypes.h"
 #include "PaxSession.h"
 #include "PaxHudWidget.h"
 #include "PaxInfoPanels.h"
@@ -1031,5 +1033,103 @@ bool FPaxMaterialLibraryTest::RunTest(const FString& Parameters)
 
     UMaterialInstanceDynamic* Route = UPaxMaterialLibrary::CreateRouteInstance(Outer, FLinearColor(0.21f, 0.78f, 1.0f), 0.6f);
     TestTrue(TEXT("Routen-MID erzeugt"), Route != nullptr);
+    return true;
+}
+
+
+// Task 1 (M6): Snapshot-Typ existiert und ist engine-frei befuellbar.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxNetSnapshotTest, "Pax.Net.Snapshot",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxNetSnapshotTest::RunTest(const FString& Parameters)
+{
+    FPaxNetSnapshot Snap;
+    TestEqual(TEXT("Protokollversion"), Snap.ProtocolVersion, 1);
+    TestEqual(TEXT("Host-Index"), Snap.HostPlayerIndex, 0);
+    TestEqual(TEXT("Start-Zyklus"), Snap.Cycle, 1);
+
+    Snap.Energy = 120;
+    Snap.Alloys = 30;
+    Snap.Influence = 12;
+    Snap.ResearchPoints = 7;
+    Snap.PopulationAssigned = 4;
+    Snap.PopulationCapacity = 6;
+
+    FSimFleet Fleet;
+    Fleet.Id = 1;
+    Fleet.FactionId = 0;
+    Fleet.HullClassId = 2;
+    Fleet.HullStrength = 780;
+    Fleet.ShieldStrength = 20;
+    Snap.Fleets.push_back(Fleet);
+
+    FSimFaction Faction;
+    Faction.Id = 1;
+    Faction.School = 1;
+    Snap.Factions.push_back(Faction);
+
+    TestEqual(TEXT("Energie im Snapshot"), Snap.Energy, 120);
+    TestEqual(TEXT("Flotte im Snapshot"), static_cast<int32>(Snap.Fleets.size()), 1);
+    TestEqual(TEXT("Fraktion im Snapshot"), static_cast<int32>(Snap.Factions.size()), 1);
+    return true;
+}
+
+// Task 2 (M6): Round-Trip FPaxGameState <-> FPaxNetSnapshot.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxNetLibraryTest, "Pax.Net.Library",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxNetLibraryTest::RunTest(const FString& Parameters)
+{
+    // Host-State bauen.
+    FPaxGameState Host(1, "Pax");
+    Host.Cycle = 3;
+    Host.Resources.Energy = 250;
+    Host.Resources.Alloys = 40;
+    Host.Resources.Influence = 15;
+    Host.Resources.ResearchPoints = 9;
+    Host.Population.Assigned = 5;
+    Host.Population.Capacity = 8;
+
+    FSimFaction Concordia;
+    Concordia.Id = 0;
+    Concordia.School = 0;
+    Host.Factions.push_back(Concordia);
+    FSimFaction Korrath;
+    Korrath.Id = 1;
+    Korrath.School = 1;
+    Host.Factions.push_back(Korrath);
+    Host.SpawnStartingFleets();
+
+    FSimBuilding Building;
+    Building.TypeId = 2;
+    Building.Level = 1;
+    Host.Buildings.push_back(Building);
+
+    const FPaxNetSnapshot Snap = UPaxNetLibrary::ToSnapshot(Host);
+    TestEqual(TEXT("Snapshot-Zyklus"), Snap.Cycle, 3);
+    TestEqual(TEXT("Snapshot-Energie"), Snap.Energy, 250);
+    TestEqual(TEXT("Snapshot-Alloys"), Snap.Alloys, 40);
+    TestEqual(TEXT("Snapshot-Gebaeude"), static_cast<int32>(Snap.Buildings.size()), 1);
+    TestTrue(TEXT("Snapshot-Flotten"), Snap.Fleets.size() >= 1);
+
+    // Client-State anwenden.
+    UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage(), UGameInstance::StaticClass());
+    UPaxSessionSubsystem* Session = NewObject<UPaxSessionSubsystem>(GameInstance);
+    Session->StartNewGame(99, 1);
+
+    TestTrue(TEXT("ApplySnapshot ok"), Session->ApplySnapshot(Snap));
+
+    const FPaxGameState& Client = Session->GetState();
+    TestEqual(TEXT("Client-Zyklus"), Client.Cycle, 3);
+    TestEqual(TEXT("Client-Energie"), Client.Resources.Energy, 250);
+    TestEqual(TEXT("Client-Alloys"), Client.Resources.Alloys, 40);
+    TestEqual(TEXT("Client-Gebaeude"), static_cast<int32>(Client.Buildings.size()), 1);
+    TestEqual(TEXT("Client-Flotten"), static_cast<int32>(Client.Fleets.size()), static_cast<int32>(Snap.Fleets.size()));
+
+    // ValidateCommand: fremde Fraktion wird abgelehnt.
+    TestTrue(TEXT("Eigene Fraktion ok"),
+        UPaxNetLibrary::ValidateCommand(Snap, FPaxNetSnapshot::Cmd_Build, 0, 0));
+    TestTrue(TEXT("Fremde Fraktion abgelehnt"),
+        !UPaxNetLibrary::ValidateCommand(Snap, FPaxNetSnapshot::Cmd_Build, 1, 0));
     return true;
 }

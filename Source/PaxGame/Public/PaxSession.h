@@ -46,6 +46,9 @@ public:
 	/** Formatierte Ressourcenleiste fuer das HUD ("E 100  L 10  I 5  F 2"). */
 	FString GetResourceLine() const;
 
+	/** Task 2 (M6): Snapshot (Netzwerk) in den Session-State uebernehmen (Gast). */
+	bool ApplySnapshot(const struct FPaxNetSnapshot& Snapshot);
+
 private:
 	FPaxGameState State{1, "Pax"};
 	int32 PlayerFactionId = 0;

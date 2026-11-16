@@ -4,6 +4,6 @@ public class PaxTests : ModuleRules
 {
 	public PaxTests(ReadOnlyTargetRules Target) : base(Target)
 	{
-		PrivateDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "UnrealEd", "PaxSim", "PaxGame", "UMG" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "UnrealEd", "PaxSim", "PaxGame", "PaxNet", "UMG" });
 	}
 }

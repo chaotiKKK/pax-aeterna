@@ -15,6 +15,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "PaxNet",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "PaxEditor",
 			"Type": "Editor",
 			"LoadingPhase": "PostEngineInit"

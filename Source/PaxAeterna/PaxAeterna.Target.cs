@@ -10,6 +10,6 @@ public class PaxAeternaTarget : TargetRules
 		IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
 		BuildEnvironment = TargetBuildEnvironment.Shared;
 		LaunchModuleName = "PaxAeterna";
-		ExtraModuleNames.AddRange(new string[] { "PaxAeterna", "PaxSim", "PaxGame" });
+		ExtraModuleNames.AddRange(new string[] { "PaxAeterna", "PaxSim", "PaxGame", "PaxNet" });
 	}
 }

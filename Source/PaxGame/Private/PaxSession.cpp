@@ -1,5 +1,8 @@
 #include "PaxSession.h"
 
+#include "PaxNetLibrary.h"
+#include "FPaxNetTypes.h"
+
 #include "Logging/LogMacros.h"
 
 void UPaxSessionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -125,4 +128,35 @@ FString UPaxSessionSubsystem::GetResourceLine() const
 		State.Resources.Alloys,
 		State.Resources.Influence,
 		State.Resources.ResearchPoints);
+}
+
+bool UPaxSessionSubsystem::ApplySnapshot(const FPaxNetSnapshot& Snapshot)
+{
+	if (Snapshot.ProtocolVersion != UPaxNetLibrary::ProtocolVersion)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PaxNet: unbekannte Protokollversion %d (erwartet %d)"),
+			Snapshot.ProtocolVersion, UPaxNetLibrary::ProtocolVersion);
+		return false;
+	}
+
+	State.Cycle = Snapshot.Cycle;
+	State.Resources.Energy = Snapshot.Energy;
+	State.Resources.Alloys = Snapshot.Alloys;
+	State.Resources.Influence = Snapshot.Influence;
+	State.Resources.ResearchPoints = Snapshot.ResearchPoints;
+	State.Population.Assigned = Snapshot.PopulationAssigned;
+	State.Population.Capacity = Snapshot.PopulationCapacity;
+
+	State.Buildings = Snapshot.Buildings;
+	State.Fleets = Snapshot.Fleets;
+	State.Factions = Snapshot.Factions;
+	State.Diplomacy = Snapshot.Diplomacy;
+	State.Research = Snapshot.Research;
+	State.Designs = Snapshot.Designs;
+
+	State.EnergyToothAttackPenalty = Snapshot.EnergyToothAttackPenalty;
+
+	UE_LOG(LogTemp, Log, TEXT("PaxNet: Snapshot angewandt (Zyklus %d, %d Flotten, %d Gebaeude)"),
+		Snapshot.Cycle, Snapshot.Fleets.size(), Snapshot.Buildings.size());
+	return true;
 }
