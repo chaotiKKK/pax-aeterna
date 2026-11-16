@@ -18,6 +18,7 @@
 #include "PaxLookDev.h"
 #include "PaxBattleSequence.h"
 #include "PaxBattleTacticsPanel.h"
+#include "PaxDemoRoundActor.h"
 #include "Components/PostProcessComponent.h"
 #include "Components/Border.h"
 #include "PaxUiStyle.h"
@@ -1301,5 +1302,100 @@ bool FPaxNetTransportTest::RunTest(const FString& Parameters)
         Seq->BuildFromRounds(AttackerHull, DefenderHull, AttackerShield, DefenderShield, Retreated);
         TestTrue(TEXT("Sequenz-Dauer"), Seq->GetDuration() > 0.0f);
     }
+    return true;
+}
+
+
+// Task 1 (Demo): APaxDemoRoundActor baut die Planungs-Phase (Karte + Flotten).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxDemoPlanTest, "Pax.Demo.Plan",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxDemoPlanTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxDemoRoundActor* Demo = World->SpawnActor<APaxDemoRoundActor>(APaxDemoRoundActor::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    if (Demo == nullptr) { AddError(TEXT("DemoRound nicht gespawnt")); return false; }
+
+    // Planungsphase: Karte, Session, Flotten.
+    Demo->BuildPlanning();
+    TestTrue(TEXT("Session vorhanden"), Demo->GetSession() != nullptr);
+    TestTrue(TEXT("Gate: Planungsphase"), Demo->GetPhase() == EPaxDemoPhase::Planning);
+
+    // Karte gebaut (8 Systeme, 2 Flotten).
+    TestTrue(TEXT("Galaxie vorhanden"), Demo->GetGalaxyMap() != nullptr);
+    TestTrue(TEXT("2 Flotten"), Demo->GetSession()->GetState().Fleets.size() >= 2);
+
+    // Planungs-Schritte: erst Bauen, dann Start.
+    Demo->Build();
+    TestTrue(TEXT("Gebaeude gebaut"), Demo->GetSession()->GetState().Buildings.size() >= 1);
+    TestEqual(TEXT("Zyklus unveraendert"), Demo->GetSession()->GetCycle(), 1);
+
+    // Planung beenden -> naechste Phase.
+    Demo->EndPlanning();
+    TestTrue(TEXT("Phase: Ready"), Demo->GetPhase() == EPaxDemoPhase::Ready);
+    TestTrue(TEXT("Noch nicht gestartet"), Demo->GetSequence() == nullptr);
+    return true;
+}
+
+// Task 1 (Demo): APaxDemoRoundActor startet das Gefecht (Phase Ready -> Battle).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxDemoBattleTest, "Pax.Demo.Battle",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxDemoBattleTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxDemoRoundActor* Demo = World->SpawnActor<APaxDemoRoundActor>(APaxDemoRoundActor::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    if (Demo == nullptr) { AddError(TEXT("DemoRound nicht gespawnt")); return false; }
+
+    // Planung + Start.
+    Demo->BuildPlanning();
+    Demo->Build();
+    Demo->EndPlanning();
+    TestTrue(TEXT("Phase: Ready"), Demo->GetPhase() == EPaxDemoPhase::Ready);
+
+    Demo->StartBattle();
+    TestTrue(TEXT("Phase: Battle"), Demo->GetPhase() == EPaxDemoPhase::Battle);
+    TestTrue(TEXT("Sequenz vorhanden"), Demo->GetSequence() != nullptr);
+    if (Demo->GetSequence() == nullptr) { return false; }
+    TestTrue(TEXT("Sequenz laeuft"), Demo->GetSequence()->IsPlaying());
+    TestTrue(TEXT("Dauer > 0"), Demo->GetSequence()->GetDuration() > 0.0f);
+
+    // Skip -> Auflösung.
+    Demo->SkipToEnd();
+    TestTrue(TEXT("Sequenz beendet"), !Demo->GetSequence()->IsPlaying());
+    TestTrue(TEXT("Phase: Result"), Demo->GetPhase() == EPaxDemoPhase::Result);
+    return true;
+}
+
+// Task 1 (Demo): Vollständige Runde (Planung -> Gefecht -> Zyklus 2).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxDemoRoundTest, "Pax.Demo.Round",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxDemoRoundTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxDemoRoundActor* Demo = World->SpawnActor<APaxDemoRoundActor>(APaxDemoRoundActor::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    if (Demo == nullptr) { AddError(TEXT("DemoRound nicht gespawnt")); return false; }
+
+    Demo->BuildPlanning();
+    Demo->Build();
+    Demo->EndPlanning();
+    Demo->StartBattle();
+    Demo->SkipToEnd();
+
+    // Zyklus beenden -> naechste Runde.
+    const int32 CycleBefore = Demo->GetSession()->GetCycle();
+    Demo->EndCycle();
+    TestEqual(TEXT("Zyklus +1"), Demo->GetSession()->GetCycle(), CycleBefore + 1);
+    TestTrue(TEXT("Phase: Planung (nach Ende)"), Demo->GetPhase() == EPaxDemoPhase::Planning);
     return true;
 }
