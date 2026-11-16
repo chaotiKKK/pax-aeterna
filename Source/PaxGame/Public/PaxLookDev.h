@@ -5,9 +5,10 @@
 
 #include "PaxLookDev.generated.h"
 
+class UDirectionalLightComponent;
+class UMaterialInterface;
 class UStaticMesh;
 class UStaticMeshComponent;
-class UMaterialInterface;
 
 /**
  * Task 1–2 (M7): LookDev-Buehne – Art-Direction-Labor ohne gemalte Maps.
@@ -52,6 +53,18 @@ protected:
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Corona;
+
+	/** Key-Light (Task 7): sonst bleiben PBR-Buehnen schwarz. */
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDirectionalLightComponent> KeyLight;
+
+	/** Fill-Light als Gegenstueck (weich, kühl). */
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDirectionalLightComponent> FillLight;
+
+	/** Rim-Light (Task 7): Silhouetten im Gefecht. */
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDirectionalLightComponent> RimLight;
 
 	/** Planeten (je Welttyp ein Mesh, sonst Kugel). */
 	UPROPERTY()

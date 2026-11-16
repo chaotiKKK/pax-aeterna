@@ -31,6 +31,9 @@ public:
 	/** Wendet die zentralen Werte an (auch nach Spawn erneut aufrufbar). */
 	void ApplySettings();
 
+	/** Wendet die zentralen Post-Process-Werte auf eine fremde Capture-Komponente an (Task 7). */
+	static void ApplyToCapture(class USceneCaptureComponent2D* Capture);
+
 protected:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UPostProcessComponent> PostProcess;

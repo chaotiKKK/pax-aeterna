@@ -859,19 +859,27 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxLookDevCaptureTest, "Pax.LookDev.Capture",
 
 bool FPaxLookDevCaptureTest::RunTest(const FString& Parameters)
 {
-    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
-    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+    // Task 7 (M7): Beweis-Captures in 1920x1080 fuer Karte, Gefecht und Detail/HUD.
+    // Pro Modus eine eigene Welt (Actor aus einem Capture bleiben sonst aktiv).
+    const TCHAR* Modes[] = { TEXT("map"), TEXT("battle"), TEXT("detail") };
+    const int32 ModeIds[] = { 1, 2, 3 };
 
-    APaxLookDevActor* Stage = APaxLookDevActor::BuildStage(World, 1);
-    TestTrue(TEXT("Buehne erstellt"), Stage != nullptr);
-    if (Stage == nullptr) { return false; }
+    for (int32 Index = 0; Index < 3; ++Index)
+    {
+        UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+        if (World == nullptr) { AddError(TEXT("keine Test-World")); continue; }
 
-    const FString Path = FPaths::ProjectSavedDir() / TEXT("Screenshots/LookDev/test_map.png");
-    const FVector Loc = Stage->GetCameraLocation();
-    const FRotator Rot = Stage->GetCameraRotation();
-    const bool bOk = UPaxScreenshotLibrary::CaptureViewToPng(World, Loc, Rot, Path);
-    TestTrue(TEXT("Capture ausgefuehrt"), bOk);
-    TestTrue(TEXT("Datei existiert"), FPaths::FileExists(Path));
+        APaxLookDevActor* Stage = APaxLookDevActor::BuildStage(World, ModeIds[Index]);
+        TestTrue(FString::Printf(TEXT("Buehne %s erstellt"), Modes[Index]), Stage != nullptr);
+        if (Stage == nullptr) { continue; }
+
+        const FString Path = FPaths::ProjectSavedDir() / FString::Printf(TEXT("Screenshots/LookDev/%s.png"), Modes[Index]);
+        const bool bOk = UPaxScreenshotLibrary::CaptureViewToPngHD(World,
+            Stage->GetCameraLocation(), Stage->GetCameraRotation(), Path);
+        TestTrue(FString::Printf(TEXT("Capture %s ausgefuehrt"), Modes[Index]), bOk);
+        TestTrue(FString::Printf(TEXT("Datei %s existiert"), Modes[Index]), FPaths::FileExists(Path));
+    }
+
     return true;
 }
 

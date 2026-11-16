@@ -2,6 +2,7 @@
 
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PostProcessComponent.h"
+#include "Components/SceneCaptureComponent2D.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -110,4 +111,38 @@ void APaxRenderPipelineActor::ApplySettings()
 			break;
 		}
 	}
+}
+
+void APaxRenderPipelineActor::ApplyToCapture(USceneCaptureComponent2D* Capture)
+{
+	if (Capture == nullptr)
+	{
+		return;
+	}
+
+	const FPaxRenderSettings& R = UPaxRenderSettingsLibrary::Get();
+	FPostProcessSettings& S = Capture->PostProcessSettings;
+
+	S.bOverride_BloomIntensity = true;
+	S.BloomIntensity = R.BloomIntensity;
+	S.bOverride_BloomThreshold = true;
+	S.BloomThreshold = R.BloomThreshold;
+
+	S.bOverride_AutoExposureMethod = true;
+	S.AutoExposureMethod = EAutoExposureMethod::AEM_Manual;
+	S.bOverride_AutoExposureBias = true;
+	S.AutoExposureBias = R.ExposureEV100;
+
+	S.bOverride_VignetteIntensity = true;
+	S.VignetteIntensity = R.Vignette;
+
+	S.bOverride_ColorSaturation = true;
+	S.ColorSaturation = FVector4(R.Saturation, R.Saturation, R.Saturation, 1.0);
+	S.bOverride_ColorContrast = true;
+	S.ColorContrast = FVector4(R.Contrast, R.Contrast, R.Contrast, 1.0);
+
+	S.bOverride_MotionBlurAmount = true;
+	S.MotionBlurAmount = R.MotionBlur;
+
+	Capture->PostProcessBlendWeight = 1.0f;
 }
