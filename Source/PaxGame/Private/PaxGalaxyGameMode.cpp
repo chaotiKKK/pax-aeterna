@@ -18,6 +18,41 @@
 #include "PaxInfoPanels.h"
 #include "PaxBattleSequence.h"
 #include "PaxBattleTacticsPanel.h"
+#include "PaxLookDev.h"
+#include "PaxRenderPipeline.h"
+#include "HAL/IConsoleManager.h"
+
+#if !UE_BUILD_SHIPPING
+namespace
+{
+	APaxLookDevActor* GLookDevActor = nullptr;
+
+	/** Task 2 (M7): LookDev-Buehne im laufenden Spiel umschalten (0=aus, 1=Karte, 2=Gefecht, 3=Detail). */
+	void PaxLookDevHandler(const TArray<FString>& Args, UWorld* World)
+	{
+		if (World == nullptr)
+		{
+			return;
+		}
+		if (GLookDevActor != nullptr)
+		{
+			GLookDevActor->Destroy();
+			GLookDevActor = nullptr;
+		}
+		const int32 Mode = (Args.Num() > 0) ? FCString::Atoi(*Args[0]) : 0;
+		if (Mode > 0)
+		{
+			GLookDevActor = APaxLookDevActor::BuildStage(World, Mode);
+			UE_LOG(LogTemp, Log, TEXT("Pax.LookDev: Buehne in Modus %d aufgebaut"), Mode);
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GLookDevCommand(
+		TEXT("Pax.LookDev"),
+		TEXT("LookDev-Buehne: 0=aus, 1=Karte, 2=Gefecht, 3=Detail"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&PaxLookDevHandler));
+}
+#endif
 
 #include "Blueprint/UserWidget.h"
 #include "Engine/GameInstance.h"
@@ -96,6 +131,9 @@ APaxGalaxyMapActor* APaxGalaxyGameMode::SpawnGalaxy(UWorld* World, int32 Seed, i
 	OutSelection = Selection;
 
 	SpawnLighting(World);
+
+	// Task 1 (M7): Post-Process-Pipeline (Bloom, manuelle Belichtung, Vignette, Volumetrics).
+	APaxRenderPipelineActor::SpawnFor(World);
 
 	UE_LOG(LogTemp, Log, TEXT("PaxGalaxyGameMode: Galaxie mit %d Systemen (Seed %d) aufgebaut"),
 		SystemCount, Seed);

@@ -774,6 +774,24 @@ bool FPaxLookDevBuildTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Planeten vorhanden"), Stage->GetPlanetCount() >= 3);
     TestTrue(TEXT("Schiffe vorhanden"), Stage->GetShipCount() >= 2);
     TestTrue(TEXT("Kamera gesetzt"), Stage->GetCameraLocation().SizeSquared() > 0.0);
+
+    // Modus 2: Gefecht – sechs Schiffe, keine Planeten.
+    APaxLookDevActor* Battle = APaxLookDevActor::BuildStage(World, 2);
+    TestTrue(TEXT("Gefechts-Buehne"), Battle != nullptr);
+    if (Battle != nullptr)
+    {
+        TestEqual(TEXT("Gefecht: 6 Schiffe"), Battle->GetShipCount(), 6);
+        TestEqual(TEXT("Gefecht: keine Planeten"), Battle->GetPlanetCount(), 0);
+    }
+
+    // Modus 3: Detail – ein Schiff, eine Welt.
+    APaxLookDevActor* Detail = APaxLookDevActor::BuildStage(World, 3);
+    TestTrue(TEXT("Detail-Buehne"), Detail != nullptr);
+    if (Detail != nullptr)
+    {
+        TestEqual(TEXT("Detail: 1 Schiff"), Detail->GetShipCount(), 1);
+        TestEqual(TEXT("Detail: 1 Planet"), Detail->GetPlanetCount(), 1);
+    }
     return true;
 }
 

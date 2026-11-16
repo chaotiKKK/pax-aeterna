@@ -129,6 +129,12 @@ void APaxLookDevActor::BuildPlanets()
 
 	Planets->ClearInstances();
 
+	if (StageMode != 1 && StageMode != 3)
+	{
+		PlanetCount = 0;
+		return;
+	}
+
 	// Task 1 (M7): drei Welttypen (Fels, Ozean, Gas) mit eigenen Paletten.
 	const FLinearColor Palette[3] = {
 		FLinearColor(0.55f, 0.42f, 0.32f), // Fels
@@ -140,11 +146,15 @@ void APaxLookDevActor::BuildPlanets()
 
 	UMaterialInterface* Parent = UPaxMaterialLibrary::CreateEmissiveMaterial(this, TEXT("Color"));
 
-	for (int32 Index = 0; Index < 3; ++Index)
+	const int32 PlanetTotal = (StageMode == 3) ? 1 : 3;
+	for (int32 Index = 0; Index < PlanetTotal; ++Index)
 	{
 		const float Radians = FMath::DegreesToRadians(Angles[Index]);
-		const FVector Pos(FMath::Cos(Radians) * PlanetOrbit[Index], FMath::Sin(Radians) * PlanetOrbit[Index], 0.0f);
-		Planets->AddInstance(FTransform(FRotator::ZeroRotator, Pos, FVector(Scales[Index])));
+		const FVector Pos = (StageMode == 3)
+			? FVector(1400.0f, 600.0f, -200.0f)
+			: FVector(FMath::Cos(Radians) * PlanetOrbit[Index], FMath::Sin(Radians) * PlanetOrbit[Index], 0.0f);
+		const float Scale = (StageMode == 3) ? 16.0f : Scales[Index];
+		Planets->AddInstance(FTransform(FRotator::ZeroRotator, Pos, FVector(Scale)));
 
 		if (Parent != nullptr)
 		{
@@ -155,7 +165,7 @@ void APaxLookDevActor::BuildPlanets()
 		}
 	}
 
-	PlanetCount = 3;
+	PlanetCount = PlanetTotal;
 }
 
 void APaxLookDevActor::BuildShips()
@@ -170,11 +180,66 @@ void APaxLookDevActor::BuildShips()
 	// Task 1 (M7): Concordia (Cyan) gegen Korrath (Orange) – Fraktionscodierung (Spec §3.1).
 	const FLinearColor Concordia(0.21f, 0.78f, 1.0f);
 	const FLinearColor Korrath(1.0f, 0.42f, 0.16f);
+	UMaterialInterface* Parent = UPaxMaterialLibrary::CreateEmissiveMaterial(this, TEXT("Color"));
+
+	if (StageMode == 2)
+	{
+		// Gefecht: je drei Schiffe in zwei Formationen, die aufeinander zu zeigen.
+		const float Offsets[3] = { -900.0f, 0.0f, 900.0f };
+		for (int32 Index = 0; Index < 3; ++Index)
+		{
+			Ships->AddInstance(FTransform(FRotator::ZeroRotator, FVector(-2600.0f, Offsets[Index], 300.0f), FVector(8.0f)));
+			Ships->AddInstance(FTransform(FRotator::ZeroRotator, FVector(2600.0f, Offsets[Index], 300.0f), FVector(8.0f)));
+		}
+		if (Parent != nullptr)
+		{
+			if (UMaterialInstanceDynamic* A = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Concordia, TEXT("Color")))
+			{
+				Ships->SetMaterial(0, A);
+			}
+			if (UMaterialInstanceDynamic* B = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Korrath, TEXT("Color")))
+			{
+				Ships->SetMaterial(1, B);
+			}
+			if (UMaterialInstanceDynamic* C = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Concordia, TEXT("Color")))
+			{
+				Ships->SetMaterial(2, C);
+			}
+			if (UMaterialInstanceDynamic* D = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Korrath, TEXT("Color")))
+			{
+				Ships->SetMaterial(3, D);
+			}
+			if (UMaterialInstanceDynamic* E = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Concordia, TEXT("Color")))
+			{
+				Ships->SetMaterial(4, E);
+			}
+			if (UMaterialInstanceDynamic* F = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Korrath, TEXT("Color")))
+			{
+				Ships->SetMaterial(5, F);
+			}
+		}
+		ShipCount = 6;
+		return;
+	}
+
+	if (StageMode == 3)
+	{
+		// Detail: ein Schiff als Material-Studie.
+		Ships->AddInstance(FTransform(FRotator::ZeroRotator, FVector(-700.0f, -200.0f, 120.0f), FVector(22.0f)));
+		if (Parent != nullptr)
+		{
+			if (UMaterialInstanceDynamic* A = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Concordia, TEXT("Color")))
+			{
+				Ships->SetMaterial(0, A);
+			}
+		}
+		ShipCount = 1;
+		return;
+	}
 
 	Ships->AddInstance(FTransform(FRotator::ZeroRotator, FVector(-ShipOffset, 0.0f, 600.0f), FVector(10.0f)));
 	Ships->AddInstance(FTransform(FRotator::ZeroRotator, FVector(ShipOffset, 0.0f, 600.0f), FVector(10.0f)));
 
-	UMaterialInterface* Parent = UPaxMaterialLibrary::CreateEmissiveMaterial(this, TEXT("Color"));
 	if (Parent != nullptr)
 	{
 		if (UMaterialInstanceDynamic* A = UPaxMaterialLibrary::CreateEmissiveInstance(this, Parent, Concordia, TEXT("Color")))
@@ -192,7 +257,18 @@ void APaxLookDevActor::BuildShips()
 
 void APaxLookDevActor::UpdateCamera()
 {
-	// Task 1 (M7): 3/4-Blick von schrg unten auf die Buehne (Spec §3.4).
-	CameraLocation = GetActorLocation() + FVector(0.0f, -34000.0f, 14000.0f);
+	// Task 1 (M7): 3/4-Blick je Modus (Spec §3.4).
+	switch (StageMode)
+	{
+	case 2:
+		CameraLocation = GetActorLocation() + FVector(0.0f, -14000.0f, 3200.0f);
+		break;
+	case 3:
+		CameraLocation = GetActorLocation() + FVector(600.0f, -1600.0f, 500.0f);
+		break;
+	default:
+		CameraLocation = GetActorLocation() + FVector(0.0f, -34000.0f, 14000.0f);
+		break;
+	}
 	CameraRotation = (GetActorLocation() - CameraLocation).Rotation();
 }
