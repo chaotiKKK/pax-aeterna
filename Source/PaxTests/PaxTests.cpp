@@ -25,6 +25,8 @@
 #include "PaxMaterialLibrary.h"
 #include "Styling/SlateBrush.h"
 #include "PaxNetLibrary.h"
+#include "PaxNetGameMode.h"
+#include "PaxNetPlayerState.h"
 #include "FPaxNetTypes.h"
 #include "PaxSession.h"
 #include "PaxHudWidget.h"
@@ -1131,5 +1133,37 @@ bool FPaxNetLibraryTest::RunTest(const FString& Parameters)
         UPaxNetLibrary::ValidateCommand(Snap, FPaxNetSnapshot::Cmd_Build, 0, 0));
     TestTrue(TEXT("Fremde Fraktion abgelehnt"),
         !UPaxNetLibrary::ValidateCommand(Snap, FPaxNetSnapshot::Cmd_Build, 1, 0));
+    return true;
+}
+
+
+// Task 3 (M6): LAN-Gamemode ist Host-Autorität und pusht Snapshots.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxNetGameModeTest, "Pax.Net.Session",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxNetGameModeTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    APaxNetGameMode* Mode = World->SpawnActor<APaxNetGameMode>(APaxNetGameMode::StaticClass(),
+        FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
+    if (Mode == nullptr) { AddError(TEXT("NetGameMode nicht gespawnt")); return false; }
+
+    // Standalone = Listen-Server = Host-Autorität.
+    Mode->InitNet();
+    TestTrue(TEXT("Host-Autoritaet"), Mode->IsHostAuthority());
+
+    // Session vorhanden, Zyklus 1.
+    TestTrue(TEXT("Session vorhanden"), Mode->GetSession() != nullptr);
+    if (Mode->GetSession() == nullptr) { return false; }
+    TestEqual(TEXT("Zyklus 1"), Mode->GetSession()->GetCycle(), 1);
+
+    // PushSnapshot erzeugt einen Snapshot.
+    const int32 Before = Mode->GetSnapshotPushCount();
+    Mode->PushSnapshot();
+    TestTrue(TEXT("Snapshot gepusht"), Mode->GetSnapshotPushCount() > Before);
+    TestEqual(TEXT("Snapshot-Zyklus"), Mode->GetLastSnapshot().Cycle, 1);
+    TestTrue(TEXT("Snapshot hat Flotten"), Mode->GetLastSnapshot().Fleets.size() >= 1);
     return true;
 }
