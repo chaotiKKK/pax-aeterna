@@ -27,6 +27,8 @@
 #include "PaxNetLibrary.h"
 #include "PaxNetGameMode.h"
 #include "PaxNetPlayerState.h"
+#include "PaxNetSessionWidget.h"
+#include "Components/EditableTextBox.h"
 #include "FPaxNetTypes.h"
 #include "PaxSession.h"
 #include "PaxHudWidget.h"
@@ -1165,5 +1167,42 @@ bool FPaxNetGameModeTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Snapshot gepusht"), Mode->GetSnapshotPushCount() > Before);
     TestEqual(TEXT("Snapshot-Zyklus"), Mode->GetLastSnapshot().Cycle, 1);
     TestTrue(TEXT("Snapshot hat Flotten"), Mode->GetLastSnapshot().Fleets.size() >= 1);
+    return true;
+}
+
+
+// Task 4 (M6): Verbindungs-UI (IP, Host/Beitritt, Status).
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxNetWidgetTest, "Pax.Net.Widget",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxNetWidgetTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
+    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
+
+    UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage(), UGameInstance::StaticClass());
+    UPaxNetSessionWidget* Widget = CreateWidget<UPaxNetSessionWidget>(GameInstance, UPaxNetSessionWidget::StaticClass());
+    if (Widget == nullptr) { AddError(TEXT("NetSessionWidget nicht erzeugt")); return false; }
+    Widget->EnsureBuilt();
+
+    TestTrue(TEXT("IP-Feld"), Widget->GetIpBox() != nullptr);
+    TestTrue(TEXT("Host-Button"), Widget->GetHostButton() != nullptr);
+    TestTrue(TEXT("Beitritt-Button"), Widget->GetJoinButton() != nullptr);
+    TestTrue(TEXT("Statuszeile"), Widget->GetStatusText() != nullptr);
+
+    // Beitreten ohne IP setzt den Status.
+    Widget->HandleJoin();
+    TestTrue(TEXT("Status ohne IP"), Widget->GetStatusText() != nullptr &&
+        Widget->GetStatusText()->GetText().ToString().Len() > 0);
+
+    // Mit IP: Status nennt die Adresse.
+    if (Widget->GetIpBox() != nullptr)
+    {
+        Widget->GetIpBox()->SetText(FText::FromString(TEXT("192.168.0.10")));
+    }
+    Widget->SetStatus(TEXT(""));
+    Widget->HandleJoin();
+    TestTrue(TEXT("Status mit IP"), Widget->GetStatusText() != nullptr &&
+        Widget->GetStatusText()->GetText().ToString().Contains(TEXT("192.168.0.10")));
     return true;
 }

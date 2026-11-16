@@ -7,6 +7,8 @@
 #include "Logging/LogMacros.h"
 
 #include "PaxNetPlayerState.h"
+#include "PaxNetSessionWidget.h"
+#include "Blueprint/UserWidget.h"
 #include "PaxSession.h"
 #include "PaxNetLibrary.h"
 
@@ -139,10 +141,16 @@ void APaxNetGameMode::PushSnapshot()
 
 void APaxNetGameMode::BuildNetWidget(APlayerController* PC)
 {
-	// Task 4 (M6): Start-/Verbindungs-Widget. Bis dahin nur Log.
-	if (PC != nullptr)
+	if (PC == nullptr)
 	{
-		UE_LOG(LogTemp, Verbose, TEXT("PaxNet: BuildNetWidget (Platzhalter bis Task 4)"));
+		return;
+	}
+
+	NetWidget = CreateWidget<UPaxNetSessionWidget>(PC, UPaxNetSessionWidget::StaticClass());
+	if (NetWidget != nullptr)
+	{
+		NetWidget->AddToViewport(20);
+		UE_LOG(LogTemp, Log, TEXT("PaxNet: Verbindungs-UI eingeblendet"));
 	}
 }
 

@@ -98,7 +98,7 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UPaxSessionSubsystem> Session;
 
-	// NetWidget (Task 4) kommt spaeter als eigenes UCLASS - hier nur ein Handle.
+	/** Start-/Verbindungs-Widget (Task 4). */
 	UPROPERTY()
 	TObjectPtr<UUserWidget> NetWidget;
 
