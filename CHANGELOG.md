@@ -19,18 +19,27 @@
 - Harness-Lauf: **pass=yes**, **deterministic=yes**, 0 Draws, 55 Sekunden.
 - Capture `Saved/Captures/TacticHold-Balance-20261130.json`: `valid=true`.
 
-### Release-Status
+### Release-Artefakte 1.0.0
 
-Dieser Commit ist der Quell- und Versionsstand 1.0.0. Die öffentlichen
-Windows-/Android-Pakete für 1.0.0 wurden in diesem Schritt **nicht** neu gebaut
-oder veröffentlicht; das vorhandene Paketpaar ist 0.7.6. Der Quellstand setzt
-den Projektversionseintrag auf 1.0.0, erzeugt aber keine Behauptung über ein
-fertiges 1.0-Downloadpaket.
+- Windows-ZIP `PaxAeterna-1.0.0-Windows.zip`: 613.597.442 Bytes,
+  SHA-256 `6dbb2d1f867166ff437ef9716e5670eb7fb77fecd3d79887cfa10d1c5ea944ab`.
+  Das ZIP wurde mit vollständiger Mitglieder-/CRC-Prüfung aus dem
+  Shipping-Layout erzeugt.
+- Android-APK `PaxAeterna-1.0.0-Android.apk`: 397.931.452 Bytes,
+  SHA-256 `5abb59d0ef1aa53440d89b7e28143c4f89f7c3f9dcd1208a898a645d01141c2b`.
+  Version 1.0.0, VersionCode 1000000, Universal-ABI arm64-v8a + x86_64,
+  v2/v3-signiert mit dem bestehenden Distributionsschlüssel.
+- Öffentliche Build-Inputs: SHA-256
+  `92219bbffa1840e810cc1256a2e3dcae067fd8063aceb2f86907afba0078b4e8`
+  (1.388 Dateien, 97 ausgeschlossene lokale Dateien).
+- Quell-Automation: 370 succeeded, 0 failed, 0 skipped. Der paketierte
+  Stagen-Lauf meldete 355 erfolgreiche Tests und einen UI-Flake
+  (`SystemPlanetCalloutOrders`); der isolierte Wiederholungslauf war grün.
 
 ### Offene Punkte
 
-- Paarige Windows-/Android-1.0-Pakete inklusive Crossplay-, Cook- und
-  Performance-Abnahme fehlen noch.
+- Crossplay-, Cook-Inventar- und Performance-Abnahme wurden für dieses
+  Paketpaar nicht erneut vollständig durchgeführt.
 - Die Balance-Matrix ist stark um 50 % zentriert; die statistisch sichtbare
   Rassendifferenz ist derzeit auf das Schirm-Spiegelduell begrenzt.
 - Physische ARM64-/WLAN- und Zwei-Controller-Abnahme bleiben offen.
