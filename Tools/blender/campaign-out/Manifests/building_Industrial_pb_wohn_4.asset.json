@@ -1,0 +1,166 @@
+{
+  "name": "pb_wohn_4",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_wohn_4.fbx",
+  "fbx_sha256": "aed2313fdfd3c7822d917752b3b234f8199d7725ad2eaa3a057b150af5f1e76e",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_wohn_4.blend",
+  "source_sha256": "05c9ab7a78354c5c8991aabd820902cd5216af057cac3d55c270422e14a0a9b2",
+  "lods": [
+    {
+      "name": "pb_wohn_4_LOD0",
+      "triangles": 388,
+      "vertices": 232,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.039999961853027,
+          -4.199999809265137,
+          0.0
+        ],
+        [
+          5.039999961853027,
+          4.199999809265137,
+          4.119999885559082
+        ]
+      ],
+      "dimensions_metres": [
+        10.079999923706055,
+        8.399999618530273,
+        4.119999885559082
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_wohn_4_LOD1",
+      "triangles": 236,
+      "vertices": 144,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.039999961853027,
+          -4.199999809265137,
+          0.0
+        ],
+        [
+          5.039999961853027,
+          4.199999809265137,
+          4.119999885559082
+        ]
+      ],
+      "dimensions_metres": [
+        10.079999923706055,
+        8.399999618530273,
+        4.119999885559082
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_wohn_4_LOD2",
+      "triangles": 48,
+      "vertices": 32,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.039999961853027,
+          -4.199999809265137,
+          0.0
+        ],
+        [
+          5.039999961853027,
+          4.199999809265137,
+          4.119999885559082
+        ]
+      ],
+      "dimensions_metres": [
+        10.079999923706055,
+        8.399999618530273,
+        4.119999885559082
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_wohn_4",
+    "id": 2111,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 4,
+    "race": "",
+    "family": "pb_wohn",
+    "source_name": "Arkologie II",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_wohn_4",
+    "relative_file": "Buildings/Planet/pb_wohn_4.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "bfc3a5ef78c85022e8c378005f391bdd65fdc0fe50348da609ee3652e03a57e6",
+    "4d8f5585c860f74365c4c33d186f442269e6f46becd5649ff7c95649f7e08c5b",
+    "c5e6010f8576ec071c86336524fce43e3dfca32a24001ca25aece86bc41ba703"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_wohn_4",
+  "elapsed_seconds": 0.1
+}

@@ -1,0 +1,354 @@
+{
+  "name": "sh_bomber",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Industrial\\sh_bomber.fbx",
+  "fbx_sha256": "d4fc5fa504e479271a3f443308fcda712adbc36638f86b308734e22405135bb3",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Industrial\\sh_bomber.blend",
+  "source_sha256": "f179bd2480d85f048f2637c8a8334cfe23dc5aec173732a3a2b0388576be3da8",
+  "lods": [
+    {
+      "name": "sh_bomber_LOD0",
+      "triangles": 764,
+      "vertices": 448,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.197895050048828,
+          -2.444833517074585,
+          -0.492792010307312
+        ],
+        [
+          5.931000232696533,
+          2.444833517074585,
+          0.7027639746665955
+        ]
+      ],
+      "dimensions_metres": [
+        12.128895282745361,
+        4.88966703414917,
+        1.1955559849739075
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_bomber_LOD1",
+      "triangles": 548,
+      "vertices": 324,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.197895050048828,
+          -2.444833517074585,
+          -0.492792010307312
+        ],
+        [
+          5.931000232696533,
+          2.444833517074585,
+          0.7027639746665955
+        ]
+      ],
+      "dimensions_metres": [
+        12.128895282745361,
+        4.88966703414917,
+        1.1955559849739075
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_bomber_LOD2",
+      "triangles": 388,
+      "vertices": 232,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.197895050048828,
+          -2.444833517074585,
+          -0.492792010307312
+        ],
+        [
+          5.931000232696533,
+          2.444833517074585,
+          0.7027639746665955
+        ]
+      ],
+      "dimensions_metres": [
+        12.128895282745361,
+        4.88966703414917,
+        1.1955559849739075
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_bomber",
+    "id": 3001,
+    "style": "Industrial",
+    "tier": 2,
+    "architecture": "fighter",
+    "dimensions_m": [
+      11.862,
+      2.989224,
+      0.8570295
+    ],
+    "module_slots": 1,
+    "hardpoint_capacity": 6,
+    "race": "terran",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -379.584,
+          -26.903,
+          70.2764
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -379.584,
+          26.903,
+          70.2764
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -47.448,
+          -26.903,
+          70.2764
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -47.448,
+          26.903,
+          70.2764
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          284.688,
+          -26.903,
+          70.2764
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          284.688,
+          26.903,
+          70.2764
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -3.79584,
+          -0.2690302,
+          0.7027642
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -3.79584,
+          0.2690302,
+          0.7027642
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -0.47448,
+          -0.2690302,
+          0.7027642
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -0.47448,
+          0.2690302,
+          0.7027642
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          2.84688,
+          -0.2690302,
+          0.7027642
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          2.84688,
+          0.2690302,
+          0.7027642
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      0,
+      0,
+      -49.707710999999996
+    ],
+    "core_transform": {
+      "position_m": [
+        0,
+        0,
+        -0.49707711
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Bomber",
+    "asset_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_bomber",
+    "relative_file": "Styles/Industrial/sh_bomber.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "19ee24930a9ca1a2473973281789f861b843077dcdf86ecdf38d994c263e7a5f",
+    "90350d47b5c5b46a01423b5f1e46f9b16ba5911ea4921a03c7ef787195769a66",
+    "e664bad80f484c57070de6fa8f919aed3dfbca0bfcec3ddfea0000c1f5d80432"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_bomber",
+  "elapsed_seconds": 0.071
+}

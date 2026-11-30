@@ -1,0 +1,235 @@
+#include "PaxAppShellWidget.h"
+#include "PaxHullPanel.h"
+#include "PaxCatalogPresentation.h"
+#include "PaxCampaignSubsystem.h"
+#include "PaxShellActionButton.h"
+#include "PaxUiTheme.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/EditableTextBox.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Components/Image.h"
+#include "Components/ScaleBox.h"
+#include "Components/SizeBox.h"
+#include "Components/TextBlock.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
+
+namespace
+{
+    FString Ui(const std::string& Value) {return UTF8_TO_TCHAR(Value.c_str());}
+    FString Seconds(int32 Ticks) {return FString::Printf(TEXT("%.1f s"),Ticks*FPaxCampaign::TickSeconds);}
+    FString YardJobLabel(const FPaxCampaignJob& Job)
+    {
+        return FString::Printf(TEXT("Auftrag #%d · Planet %d · Entwurf #%d/R%d · %s"), Job.Id, Job.PlanetId,
+            Job.DesignId, Job.DesignRevision, *Seconds(Job.RemainingTicks));
+    }
+    FString PlanetName(const FPaxCampaignState& State,const FPaxCampaignPlanet& Planet)
+    {
+        for (const auto& System:State.Systems) {if (System.Id==Planet.SystemId) {return FString::Printf(TEXT("%s %d"),*Ui(System.Name),Planet.OrbitIndex+1);}}
+        return FString::Printf(TEXT("System %d / Planet %d"),Planet.SystemId,Planet.OrbitIndex+1);
+    }
+}
+
+void UPaxAppShellWidget::RefreshShipyardJobTimes()
+{
+    if (!Campaign || ShipyardJobReadouts.IsEmpty()) { return; }
+    for (const auto& Job : Campaign->GetCampaign()->GetState().Jobs)
+    {
+        if (UTextBlock* Readout = ShipyardJobReadouts.FindRef(Job.Id).Get())
+        {
+            const FString Caption = YardJobLabel(Job);
+            if (Readout->GetText().ToString() != Caption) { Readout->SetText(FText::FromString(Caption)); }
+        }
+    }
+}
+
+void UPaxAppShellWidget::BuildShipyard()
+{
+    ShipyardJobReadouts.Reset();
+    auto* Body=Bodies[EPaxAppScreen::Shipyard].Get();
+    const auto* Domain=Campaign?Campaign->GetCampaign():nullptr;if (!Domain) {return;}
+    const auto& State=Domain->GetState();const int32 Player=Campaign->GetPlayerEmpireId();
+    DesignNameInput=nullptr;DesignSummary=nullptr;DesignSave=nullptr;PreviewImage=nullptr;
+    DesignCostValues.Reset();
+    Heading(Body,TEXT("Werft & Schiffsentwürfe"),TEXT("Entwurf und Auftragsverwaltung haben eigene Arbeitsflächen. Angenommene Bauaufträge behalten ihre gespeicherte Revision."));
+    auto* Tabs=WidgetTree->ConstructWidget<UHorizontalBox>();
+    Body->AddChildToVerticalBox(Tabs)->SetPadding(FMargin(0,0,0,4));
+    for (int32 Index=0;Index<2;++Index)
+    {
+        auto* Cell=WidgetTree->ConstructWidget<UVerticalBox>();
+        auto* TabLayout=Tabs->AddChildToHorizontalBox(Cell);TabLayout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));TabLayout->SetPadding(FMargin(Index?6:0,0,Index?0:6,0));
+        auto* Tab=Button(Cell,Index?TEXT("Bau & Umrüstung"):TEXT("Entwurf"),TEXT("ShipyardView"),Index);
+        FPaxUiTheme::ApplyButton(Tab,EPaxUiTone::Navigation,bShipyardBuildView==(Index==1));
+    }
+    if (bShipyardBuildView)
+    {
+        auto* BuildRow = Columns(Body);
+        auto* Yard = Column(BuildRow, bCompactViewport?230:270);
+        Heading(Yard, TEXT("Standort"), TEXT("Der Auftrag gehört dem ausgewählten Planeten."));
+        Text(Yard,FString::Printf(TEXT("Effektive Werftkapazität: %d Slots"),Domain->GetShipyardMaxHullSlots(Player,SelectedPlanetId)),16,true);
+        for (const auto& Planet : State.Planets)
+        {
+            if (Planet.OwnerEmpireId == Player) { Button(Yard, (Planet.Id == SelectedPlanetId ? TEXT("✓ ") : TEXT("")) + PlanetName(State, Planet), TEXT("YardPlanet"), Planet.Id); }
+        }
+        auto* Orders = Column(BuildRow);
+        Heading(Orders, TEXT("Gespeicherte Revision auswählen"), TEXT("Ein Bauauftrag bindet genau die hier angegebene Revision."));
+        for (const auto& Design : State.Designs)
+        {
+            if (Design.OwnerEmpireId != Player) { continue; }
+            Button(Orders, FString::Printf(TEXT("%s%s · #%d / R%d"), Design.Id == SelectedDesignId && Design.Revision == SelectedDesignRevision ? TEXT("✓ ") : TEXT(""), *Ui(Design.Name), Design.Id, Design.Revision), TEXT("SelectDesign"), Design.Id, Design.Revision);
+        }
+        auto ShipCommand = Command(EPaxCampaignCommandKind::Ship);
+        const auto BuildResult = Domain->CanCommand(ShipCommand);
+        if (const auto* Chosen = Domain->FindDesign(SelectedDesignId, SelectedDesignRevision))
+        {
+            AddCostReadout(Orders, Domain->DesignCost(*Chosen));
+        }
+        auto* Build = Button(Orders, TEXT("Schiff bauen"), TEXT("BuildShip"), 0, 0, NAME_None, BuildResult.Ok(), Availability(BuildResult));
+        BindWorkspaceGate(Build, ShipCommand, Text(Orders, Availability(BuildResult), 14, true));
+        auto* Refit = Column(BuildRow, bCompactViewport?260:300);
+        Heading(Refit, TEXT("Eigene Schiffe umrüsten"), TEXT("Nur eigene Schiffe am Standort mit passendem Rumpf."));
+        for (const auto& Ship : State.Ships)
+        {
+            if (Ship.OwnerEmpireId != Player || Ship.Hull <= 0) { continue; }
+            auto Cmd = Command(EPaxCampaignCommandKind::Refit);
+            Cmd.ShipId = Ship.Id;
+            const auto Result = Domain->CanCommand(Cmd);
+            auto* RefitShip = Button(Refit, FString::Printf(TEXT("Schiff #%d · R%d umrüsten"), Ship.Id, Ship.DesignRevision),
+                TEXT("Refit"), Ship.Id, 0, NAME_None, Result.Ok(), Availability(Result));
+            BindWorkspaceGate(RefitShip, Cmd, Text(Refit, Availability(Result), 14, true));
+        }
+        for (const auto& Job : State.Jobs)
+        {
+            if (Job.OwnerEmpireId == Player) { ShipyardJobReadouts.Add(Job.Id, Text(Orders, YardJobLabel(Job), 14, true)); }
+        }
+        return;
+    }
+    auto* Row = Columns(Body);
+    UVerticalBox* EditorHeader=nullptr;
+    auto* Editor = Column(Row, bCompactViewport?230:270, &EditorHeader);
+    Heading(EditorHeader, Draft.Id ? TEXT("Entwurfsrevision") : TEXT("Neuer Entwurf"), Draft.Id ? FString::Printf(TEXT("Entwurf #%d · bearbeitete Vorlage Revision %d"), Draft.Id, Draft.Revision) : TEXT("Eigener Name, Rumpf, separater Kern und Module."));
+    DesignNameInput = Input(EditorHeader, Ui(Draft.Name), TEXT("Name des Entwurfs"), TEXT("CampaignDesignName"));
+    DesignNameInput->OnTextCommitted.AddDynamic(this, &UPaxAppShellWidget::HandleDesignNameCommitted);
+    DesignSave = Button(EditorHeader, Draft.Id ? TEXT("Neue Revision speichern") : TEXT("Entwurf speichern"), TEXT("SaveDesign"), 0, 0, TEXT("CampaignSaveDesign"));
+    Text(Editor, TEXT("Module im Entwurf"), 20);
+    for (int32 Index = 0; Index < static_cast<int32>(Draft.ModuleIds.size()); ++Index)
+    {
+        const auto* Module = FPaxCampaignCatalog::Module(Draft.ModuleIds[Index]);
+        Button(Editor, FString::Printf(TEXT("%d · %s entfernen"), Index + 1, Module ? *Ui(Module->Name) : TEXT("Unbekannt")), TEXT("RemoveModule"), Index);
+    }
+    if (Draft.ModuleIds.empty()) { Text(Editor, TEXT("Noch keine Module ausgewählt."), 14, true); }
+    DesignSummary = Text(Editor, TEXT(""));
+    auto* MainCosts = WidgetTree->ConstructWidget<UHorizontalBox>();
+    Editor->AddChildToVerticalBox(MainCosts);
+    DesignCostValues.Add(AddMetric(MainCosts, TEXT("Energie"), EPaxUiMetric::Energy, 16, true));
+    DesignCostValues.Add(AddMetric(MainCosts, TEXT("Legierungen"), EPaxUiMetric::Alloys, 16, true));
+    auto* ExtraCosts = WidgetTree->ConstructWidget<UHorizontalBox>();
+    Editor->AddChildToVerticalBox(ExtraCosts);
+    DesignCostValues.Add(AddMetric(ExtraCosts, CampaignCurrencyCaption(), EPaxUiMetric::Influence, 16, true,
+        TEXT("ShipyardCurrencyCostValue"), TEXT("ShipyardCurrencyCostLabel")));
+    DesignCostValues.Add(AddMetric(ExtraCosts, TEXT("Forschung"), EPaxUiMetric::Research, 16, true));
+    if(!DesignComparisonText)
+    {DesignComparisonText=Text(Editor,TEXT(""),14,true);DesignComparisonText->Rename(TEXT("DesignComparison"),WidgetTree.Get());}
+    else {DesignComparisonText->RemoveFromParent();Editor->AddChildToVerticalBox(DesignComparisonText);}
+    Button(Editor, TEXT("Leeren Entwurf beginnen"), TEXT("NewDesign"));
+    if(bHasPreservedWorkingDraft) {Button(Editor,TEXT("Vorherigen Entwurf wiederherstellen"),TEXT("RestoreWorkingDraft"));}
+    auto* Preview = Column(Row);
+    Heading(Preview, TEXT("Schiffsvorschau"), TEXT("Vorschau drehen und zoomen. Die aktuelle Ausrüstung wird bei Änderungen neu dargestellt."));
+    PreviewImage = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(), TEXT("CampaignShipPreview"));
+    PreviewImage->SetVisibility(ESlateVisibility::HitTestInvisible);
+    auto* PreviewSize = WidgetTree->ConstructWidget<USizeBox>();
+    PreviewSize->SetHeightOverride(bCompactViewport?280:410);
+    auto* PreviewScale = WidgetTree->ConstructWidget<UScaleBox>();
+    PreviewScale->SetStretch(EStretch::ScaleToFit);
+    PreviewScale->SetContent(PreviewImage);
+    auto* PreviewFrame=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("ShipyardPreviewBay"));
+    FPaxUiTheme::ApplyPanel(PreviewFrame,true);
+    PreviewFrame->SetPadding(FMargin(4));
+    PreviewFrame->SetContent(PreviewScale);
+    PreviewSize->SetContent(PreviewFrame);
+    Preview->AddChildToVerticalBox(PreviewSize);
+    SetShipPreview(PreviewTexture);
+    auto* PreviewControls=WidgetTree->ConstructWidget<UHorizontalBox>();
+    Preview->AddChildToVerticalBox(PreviewControls)->SetPadding(FMargin(-3,0,-3,0));
+    auto AddPreviewControl=[this,PreviewControls](const FString& Label,FName Action,int32 Value)
+    {
+        auto* Cell=WidgetTree->ConstructWidget<UVerticalBox>();
+        auto* ControlLayout=PreviewControls->AddChildToHorizontalBox(Cell);
+        ControlLayout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));ControlLayout->SetPadding(FMargin(3,0));
+        Button(Cell,Label,Action,Value);
+    };
+    AddPreviewControl(TEXT("↶ Drehen"),TEXT("PreviewRotate"),-20);
+    AddPreviewControl(TEXT("Drehen ↷"),TEXT("PreviewRotate"),20);
+    AddPreviewControl(TEXT("Näher"),TEXT("PreviewZoom"),1);
+    AddPreviewControl(TEXT("Weiter"),TEXT("PreviewZoom"),-1);
+    Text(Preview, TEXT("Gespeicherte Entwürfe"), 21);
+    for (const auto& Design : State.Designs)
+    {
+        if (Design.OwnerEmpireId != Player || Domain->FindDesign(Design.Id)->Revision != Design.Revision) { continue; }
+        Button(Preview, FString::Printf(TEXT("%s · #%d / R%d"), *Ui(Design.Name), Design.Id, Design.Revision), TEXT("EditDesign"), Design.Id, Design.Revision);
+    }
+    auto* Parts = Column(Row, bCompactViewport?260:300);
+    Heading(Parts, TEXT("Bauteile"), TEXT("Gesperrte Forschung bleibt sichtbar."));
+    if (InspectedPartId)
+    {
+        FString Name;
+        if (InspectedPartKind==EUnlockKind::Hull) {if (const auto* Part=FPaxCampaignCatalog::Hull(InspectedPartId)) {Name=CatalogDisplayName(*Part);}}
+        else if (InspectedPartKind==EUnlockKind::Core) {if (const auto* Part=FPaxCampaignCatalog::Core(InspectedPartId)) {Name=Ui(Part->Name);}}
+        else if (const auto* Part=FPaxCampaignCatalog::Module(InspectedPartId)) {Name=Ui(Part->Name);}
+        Text(Parts,TEXT("Aus Forschung: ")+Name,17,true);
+        Button(Parts,TEXT("In Entwurf übernehmen"),TEXT("ApplyInspectedPart"),InspectedPartId);
+        if(InspectedPartKind==EUnlockKind::Hull)
+        {
+            const auto* TargetHull=FPaxCampaignCatalog::Hull(InspectedPartId);
+            const bool Known=TargetHull&&Domain->HasTech(Player,TargetHull->RequiredTechId)&&!bHasPreservedWorkingDraft;
+            Button(Parts,TEXT("Neuen Entwurf mit diesem Rumpf"),TEXT("NewHullDraft"),InspectedPartId,0,NAME_None,Known,TargetHull?TechRequirement(TargetHull->RequiredTechId):TEXT("Rumpf fehlt"));
+        }
+        Text(Parts,TEXT("Bisherige Teile bleiben erhalten. Bei fehlender Forschung oder unpassender Ausstattung bleibt der Entwurf unverändert."),13,true);
+    }
+    Text(Parts, TEXT("Rümpfe"), 21);
+    const auto PlayerRaceKey=Domain->GetEmpireRaceKey(Player);
+    for (const auto& Hull : FPaxCampaignCatalog::Hulls(State.Setup.CombatBalanceVersion))
+    {
+        if ((Hull.Id>=1000)!=State.Setup.bExpandedCatalog) {continue;}
+        if (State.Setup.bExpandedCatalog&&!Hull.RaceKey.empty()&&Hull.RaceKey!=PlayerRaceKey) {continue;}
+        const auto HullGate=Domain->CanDesign(Player,Draft.Name,Hull.Id,Draft.CoreId,{},Draft.Id);
+        auto* HullChoice=Button(Parts, (Draft.HullId == Hull.Id ? TEXT("✓ ") : TEXT("")) + CatalogDisplayName(Hull), TEXT("Hull"), Hull.Id, 0, NAME_None,HullGate.Ok(),Availability(HullGate));
+        if (InspectedPartKind==EUnlockKind::Hull&&InspectedPartId==Hull.Id) {FPaxUiTheme::ApplyButton(HullChoice,EPaxUiTone::Navigation,true);}
+        FPaxUiTheme::SetToolTipText(HullChoice, FText::FromString(FString::Printf(TEXT("%s\n%d Modulplätze · Masse %d\n%s\n%s"),*CatalogDisplayDescription(Hull),Hull.ModuleSlots,Hull.Mass,*TechRequirement(Hull.RequiredTechId),*Availability(HullGate))));
+    }
+    Text(Parts, TEXT("Kerne · eigener Platz"), 21);
+    for (const auto& Core : FPaxCampaignCatalog::Cores())
+    {
+        if ((Core.Id>=1000)!=State.Setup.bExpandedCatalog) {continue;}
+        auto* CoreChoice=Button(Parts, (Draft.CoreId == Core.Id ? TEXT("✓ ") : TEXT("")) + Ui(Core.Name), TEXT("Core"), Core.Id, 0, NAME_None, Domain->HasTech(Player, Core.RequiredTechId), TechRequirement(Core.RequiredTechId));
+        if (InspectedPartKind==EUnlockKind::Core&&InspectedPartId==Core.Id) {FPaxUiTheme::ApplyButton(CoreChoice,EPaxUiTone::Navigation,true);}
+        Text(Parts, FString::Printf(TEXT("Leistung %d · %s"), Core.PowerOutput, *TechRequirement(Core.RequiredTechId)), 14, true);
+    }
+    Text(Parts, TEXT("Module hinzufügen"), 21);
+    int32 ModuleIndex=0;
+    int32 ModuleCount=0;
+    for (const auto& Module:FPaxCampaignCatalog::Modules()) {if ((Module.Id>=1000)==State.Setup.bExpandedCatalog) {++ModuleCount;}}
+    PartsPage=FMath::Clamp(PartsPage,0,FMath::Max(0,(ModuleCount-1)/12));
+    for (const auto& Module : FPaxCampaignCatalog::Modules())
+    {
+        if ((Module.Id>=1000)!=State.Setup.bExpandedCatalog) {continue;}
+        const int32 ThisIndex=ModuleIndex++;
+        if (ThisIndex<PartsPage*12||ThisIndex>=(PartsPage+1)*12) {continue;}
+        auto Candidate = Draft.ModuleIds;
+        Candidate.push_back(Module.Id);
+        const auto Result = Domain->CanDesign(Player, Draft.Name, Draft.HullId, Draft.CoreId, Candidate, Draft.Id);
+        auto* ModuleChoice=Button(Parts, TEXT("+ ") + Ui(Module.Name), TEXT("Module"), Module.Id, 0, NAME_None, Result.Ok(), Availability(Result));
+        if (InspectedPartKind==EUnlockKind::Module&&InspectedPartId==Module.Id) {FPaxUiTheme::ApplyButton(ModuleChoice,EPaxUiTone::Navigation,true);}
+        Text(Parts, FString::Printf(TEXT("Verbrauch %d · %s"), Module.PowerDraw, *TechRequirement(Module.RequiredTechId)), 14, true);
+        Text(Parts, CatalogDisplayDescription(Module) + TEXT(" · ") + Availability(Result), 14, true);
+    }
+    if (ModuleCount>12)
+    {
+        Text(Parts,FString::Printf(TEXT("Module %d–%d von %d"),PartsPage*12+1,FMath::Min((PartsPage+1)*12,ModuleCount),ModuleCount),14,true);
+        Button(Parts,TEXT("Vorherige Module"),TEXT("PartsPage"),-1,0,NAME_None,PartsPage>0);
+        Button(Parts,TEXT("Weitere Module"),TEXT("PartsPage"),1,0,NAME_None,(PartsPage+1)*12<ModuleCount);
+    }
+    RefreshDraftSummary();
+
+}

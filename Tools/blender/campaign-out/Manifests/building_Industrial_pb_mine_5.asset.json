@@ -1,0 +1,166 @@
+{
+  "name": "pb_mine_5",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_mine_5.fbx",
+  "fbx_sha256": "becf470f0a3bc98bf04bcb7d602e191b08731960dfebf1b4f9c0f66e66769cc0",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_mine_5.blend",
+  "source_sha256": "bb6d07c6a651b93429c26c78c434b2787ed729d8e4f3959d2e06e534df14e862",
+  "lods": [
+    {
+      "name": "pb_mine_5_LOD0",
+      "triangles": 580,
+      "vertices": 320,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          4.5
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.5
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_mine_5_LOD1",
+      "triangles": 284,
+      "vertices": 164,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          4.5
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.5
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_mine_5_LOD2",
+      "triangles": 68,
+      "vertices": 44,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          4.5
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.5
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_mine_5",
+    "id": 2080,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 5,
+    "race": "",
+    "family": "pb_mine",
+    "source_name": "Kernbohrung",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_mine_5",
+    "relative_file": "Buildings/Planet/pb_mine_5.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "fc7a82363571497b40f08b6e30190e450981146a49400f8f53d5291397a2b4cf",
+    "47c131782b25c0cdb217c8755787e812377e33eda4574346413956abfa2d6af6",
+    "63be0ed690765b7468c6c264a1291ac386eb53e657283f7ae17dd574268a2b49"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_mine_5",
+  "elapsed_seconds": 0.11
+}

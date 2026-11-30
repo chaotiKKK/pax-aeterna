@@ -1,0 +1,163 @@
+{
+  "name": "mod_bomber",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Industrial\\mod_bomber.fbx",
+  "fbx_sha256": "83af5f68656cddf251ff603e6b3006a4a59d2103e82cec0a65a117e42abadbc7",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Industrial\\mod_bomber.blend",
+  "source_sha256": "293e81556aa39d47780b7879ed7ff19220474f9da903a4892b6582be5c3afce0",
+  "lods": [
+    {
+      "name": "mod_bomber_LOD0",
+      "triangles": 152,
+      "vertices": 96,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5299999713897705,
+          -0.5,
+          0.0
+        ],
+        [
+          1.3300000429153442,
+          0.5,
+          0.5550000071525574
+        ]
+      ],
+      "dimensions_metres": [
+        1.8600000143051147,
+        1.0,
+        0.5550000071525574
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_bomber_LOD1",
+      "triangles": 112,
+      "vertices": 72,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5299999713897705,
+          -0.5,
+          0.0
+        ],
+        [
+          1.3300000429153442,
+          0.5,
+          0.5550000071525574
+        ]
+      ],
+      "dimensions_metres": [
+        1.8600000143051147,
+        1.0,
+        0.5550000071525574
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_bomber_LOD2",
+      "triangles": 60,
+      "vertices": 40,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          1.3300000429153442,
+          0.4000000059604645,
+          0.7200000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        1.8300000429153442,
+        0.800000011920929,
+        0.7200000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_bomber",
+    "family": "bomber",
+    "style": "Industrial",
+    "id": 8,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Industrial/SM_mod_bomber",
+    "relative_file": "Modules/Industrial/mod_bomber.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "41d83eed3feecdcfead507a7643fa0910d9a85534234b9aee1fca114fa09f76d",
+    "476158a6da9009ffacdf892756bfd8d1a6d0fd4940c07ac824a5371a71fd8e8e",
+    "55ef7e2a31f50405599bdb31399fc5fa66fe58fdca3676522dcb72061b30fee3"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Industrial/SM_mod_bomber",
+  "elapsed_seconds": 0.094
+}

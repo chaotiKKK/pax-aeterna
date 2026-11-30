@@ -1,0 +1,166 @@
+{
+  "name": "pb_kaserne_3",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_kaserne_3.fbx",
+  "fbx_sha256": "5092e4cb245c7176ad62d925c90609de6d4b529a0e8f86080eae5a8799157471",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_kaserne_3.blend",
+  "source_sha256": "7094a10c304ac07fe822a3e4d61f67c60ea9df6794617a7ed2eb430ae1d855a0",
+  "lods": [
+    {
+      "name": "pb_kaserne_3_LOD0",
+      "triangles": 288,
+      "vertices": 176,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.454999923706055,
+          -3.7125000953674316,
+          0.0
+        ],
+        [
+          4.454999923706055,
+          3.7125000953674316,
+          3.184000015258789
+        ]
+      ],
+      "dimensions_metres": [
+        8.90999984741211,
+        7.425000190734863,
+        3.184000015258789
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_kaserne_3_LOD1",
+      "triangles": 192,
+      "vertices": 120,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.454999923706055,
+          -3.7125000953674316,
+          0.0
+        ],
+        [
+          4.454999923706055,
+          3.7125000953674316,
+          3.184000015258789
+        ]
+      ],
+      "dimensions_metres": [
+        8.90999984741211,
+        7.425000190734863,
+        3.184000015258789
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_kaserne_3_LOD2",
+      "triangles": 60,
+      "vertices": 40,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.454999923706055,
+          -3.7125000953674316,
+          0.0
+        ],
+        [
+          4.454999923706055,
+          3.7125000953674316,
+          3.184000015258789
+        ]
+      ],
+      "dimensions_metres": [
+        8.90999984741211,
+        7.425000190734863,
+        3.184000015258789
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_kaserne_3",
+    "id": 2058,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 3,
+    "race": "",
+    "family": "pb_kaserne",
+    "source_name": "Landungsakademie",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_kaserne_3",
+    "relative_file": "Buildings/Planet/pb_kaserne_3.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "f4454d31a29c93bb7b39432880dc671e660c28d5222b7c447376a3de454a21f2",
+    "7324bf9c6f6bfd95fbb8d12ffedd8524c45c1b956d169e63daa7a10ce0d09d39",
+    "ab209fc9d7d766c4a15fc86d359790488eae5559885f011be0a32ae7a7536a63"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_kaserne_3",
+  "elapsed_seconds": 0.095
+}

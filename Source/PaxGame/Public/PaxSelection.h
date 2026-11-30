@@ -2,11 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "GameFramework/Actor.h"
 
 #include "PaxSelection.generated.h"
 
 class APaxGalaxyMapActor;
-class AActor;
 
 /**
  * Broadcast: SystemId des ausgewaehlten Sterns (Pax.GalaxyMap, Task 6/M3).
@@ -18,7 +18,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FPaxOnSystemSelected, int32);
 /**
  * Pax-Auswahl: Stern per Positionsauswahl (innerhalb SelectRadius) oder
  * per Line Trace (Ray) auf die Stern-Instanzen der PaxSim-Galaxie auswaehlen.
- * Fuehrt beim Selektion einen Auswahlring (Disc) um den Stern aus.
+ * Fuehrt bei Selektion einen offenen Auswahlring um den Stern mit.
  */
 UCLASS()
 class PAXGAME_API UPaxSelectionComponent : public UActorComponent
@@ -54,7 +54,7 @@ public:
 	int32 GetSelectedSystemId() const { return SelectedSystemId; }
 
 	/**
-	 * Auswahlring (Disc) um den Stern, null bei keiner Auswahl.
+	 * Offener Auswahlring um den Stern, null bei keiner Auswahl.
 	 */
 	AActor* GetSelectionRing() const { return SelectionRing; }
 
@@ -83,9 +83,9 @@ private:
 };
 
 /**
- * Auswahlring (Disc) um den selektierten Stern (Task 6/M3, PaxGame).
- * Flacher Sphere via Engine-BasicShape-Mesh, Emissive-Farbe ueber die
- * PaxMaterialLibrary (Parameter "StarColor").
+ * Offener Auswahlring um den selektierten Stern (Task 6/M3, PaxGame).
+ * Instanzierte Engine-Cube-Segmente lassen den Stern und nahe Planeten frei.
+ * Emissive-Farbe ueber die PaxMaterialLibrary (Parameter "StarColor").
  */
 UCLASS()
 class PAXGAME_API APaxSelectionRingActor : public AActor
@@ -95,10 +95,10 @@ class PAXGAME_API APaxSelectionRingActor : public AActor
 public:
 	APaxSelectionRingActor();
 
-	/** Ring-Mesh (Disc/Sphere). */
+	/** Base mesh interface; the component is an instanced, hollow outline. */
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> RingMesh;
 
-	/** Skalierung festlegen: XY = Radius, Z = Dicke (flach). */
+	/** Legacy scale units: XY multiplies a 50cm radius; Z multiplies 100cm depth. */
 	void SetRingScale(float XY, float Z);
 };

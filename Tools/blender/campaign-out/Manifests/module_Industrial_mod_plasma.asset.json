@@ -1,0 +1,163 @@
+{
+  "name": "mod_plasma",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Industrial\\mod_plasma.fbx",
+  "fbx_sha256": "9ecd2e07ffcda7ce4c85322e141955298e5498f0999eaeaddd6ccc1f249ffb4a",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Industrial\\mod_plasma.blend",
+  "source_sha256": "f5653a977c98ab7dbad0ef88e4238cceff4724ce04d061330f90894a03eb31d3",
+  "lods": [
+    {
+      "name": "mod_plasma_LOD0",
+      "triangles": 224,
+      "vertices": 128,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          1.1549999713897705,
+          0.4000000059604645,
+          0.6549999713897705
+        ]
+      ],
+      "dimensions_metres": [
+        1.6549999713897705,
+        0.800000011920929,
+        0.6549999713897705
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_plasma_LOD1",
+      "triangles": 136,
+      "vertices": 80,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          1.1549999713897705,
+          0.4000000059604645,
+          0.6549999713897705
+        ]
+      ],
+      "dimensions_metres": [
+        1.6549999713897705,
+        0.800000011920929,
+        0.6549999713897705
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_plasma_LOD2",
+      "triangles": 60,
+      "vertices": 40,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          1.1549999713897705,
+          0.4000000059604645,
+          0.7200000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        1.6549999713897705,
+        0.800000011920929,
+        0.7200000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_plasma",
+    "family": "plasma",
+    "style": "Industrial",
+    "id": 3,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Industrial/SM_mod_plasma",
+    "relative_file": "Modules/Industrial/mod_plasma.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "e1f4db25df3e6d9019024d6029e479ee0b6b9ea1db17086b6b718270a401d16e",
+    "ee672029196aafd6fda4a249d600cda48a30aff75c6c647772294f7fcdd85926",
+    "b86f3392b2c55a4ebc5513eb5e6f3d3dd424fcf67018b5fc414dc7f4ead59439"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Industrial/SM_mod_plasma",
+  "elapsed_seconds": 0.089
+}

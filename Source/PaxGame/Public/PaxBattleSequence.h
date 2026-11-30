@@ -45,7 +45,11 @@ public:
 	UPROPERTY(BlueprintAssignable)
 	FPaxDestroyed OnFleetDestroyed;
 
-	/** Startet die Sequenz (idempotent). */
+	DECLARE_DYNAMIC_MULTICAST_DELEGATE(FPaxSequenceFinished);
+	UPROPERTY(BlueprintAssignable)
+	FPaxSequenceFinished OnSequenceFinished;
+
+	/** Starts or restarts playback; each playback completes at most once. */
 	void Play();
 
 	/** Springt an das Ende (Skip). */
@@ -127,6 +131,10 @@ protected:
 
 	/** Gemeinsame Simulationslogik fuer Tick und Tests. */
 	void Advance(float DeltaSeconds);
+	void FinishSequence();
+	void AddEffect(const FTransform& Transform, float Lifetime);
+	void AgeEffects(float DeltaSeconds);
+	void RemoveEffect(int32 Index);
 
 	/** Anzahl der Runden (0, wenn leer). */
 	int32 GetRoundCount() const { return AttackerHullTrack.Num(); }
@@ -167,6 +175,13 @@ protected:
 	int32 CurrentDefenderHull = 0;
 	bool bPlaying = false;
 	bool bBuilt = false;
+	bool bFinishedBroadcast = false;
+	bool bSkippingToEnd = false;
+	bool bDestructionBroadcast = false;
+	uint64 PlaybackGeneration = 0;
+	float AttackerMeshScale = 1.0f;
+	float DefenderMeshScale = 1.0f;
+	TArray<float> EffectLifetimes;
 
 	/** Effekt-Pool: feste Anzahl Instanzen, Cursor rotiert (kein Wachsen). */
 	static constexpr int32 EffectPoolSize = 200;

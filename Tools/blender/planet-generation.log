@@ -1,0 +1,48 @@
+[PaxAssets] Three seamless equirectangular 2048px planet texture sets saved
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\PLN_Rock_01.fbx'
+export finished in 0.0621 sec.
+Info: Saved as "PLN_Rock_01.blend"
+[PaxAssets] PLN_Rock_01 triangles 20224 / 6016 / 1472
+00:50.031  render           | Saved: 'F:\PaxAeterna\Tools\blender\out\Previews\PLN_Rock_01_hero.png'
+[PaxAssets] Preview F:\PaxAeterna\Tools\blender\out\Previews\PLN_Rock_01_hero.png
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\PLN_Ocean_01.fbx'
+export finished in 0.0495 sec.
+Info: Saved as "PLN_Ocean_01.blend"
+[PaxAssets] PLN_Ocean_01 triangles 20224 / 6016 / 1472
+00:54.890  render           | Saved: 'F:\PaxAeterna\Tools\blender\out\Previews\PLN_Ocean_01_hero.png'
+[PaxAssets] Preview F:\PaxAeterna\Tools\blender\out\Previews\PLN_Ocean_01_hero.png
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\PLN_Gas_01.fbx'
+export finished in 0.0401 sec.
+Info: Saved as "PLN_Gas_01.blend"
+[PaxAssets] PLN_Gas_01 triangles 20224 / 6016 / 1472
+00:59.796  render           | Saved: 'F:\PaxAeterna\Tools\blender\out\Previews\PLN_Gas_01_hero.png'
+[PaxAssets] Preview F:\PaxAeterna\Tools\blender\out\Previews\PLN_Gas_01_hero.png
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\STN_Ring_01.fbx'
+export finished in 0.0395 sec.
+Info: Saved as "STN_Ring_01.blend"
+[PaxAssets] STN_Ring_01 triangles 5512 / 3400 / 1768
+01:05.578  render           | Saved: 'F:\PaxAeterna\Tools\blender\out\Previews\STN_Ring_01_hero.png'
+[PaxAssets] Preview F:\PaxAeterna\Tools\blender\out\Previews\STN_Ring_01_hero.png
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\AST_01.fbx'
+export finished in 0.0093 sec.
+Info: Saved as "AST_01.blend"
+[PaxAssets] AST_01 triangles 1280 / 320 / 80
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\AST_02.fbx'
+export finished in 0.0085 sec.
+Info: Saved as "AST_02.blend"
+[PaxAssets] AST_02 triangles 1280 / 320 / 80
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\AST_03.fbx'
+export finished in 0.0081 sec.
+Info: Saved as "AST_03.blend"
+[PaxAssets] AST_03 triangles 1280 / 320 / 80
+[PaxAssets] Planet/station/asteroid generation complete
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 02:38:20)
+
+Blender quit

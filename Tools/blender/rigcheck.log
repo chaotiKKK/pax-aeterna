@@ -1,0 +1,609 @@
+Building SM_Survival_Terran
+C:\PaxAeterna\Tools\blender\build_sector_survival.py:57: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+C:\PaxAeterna\Tools\blender\build_sector_survival.py:57: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Terran_LOD0.fbx'
+export finished in 0.0069 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Terran_LOD0.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0075 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Terran_LOD1.fbx'
+export finished in 0.0043 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Terran_LOD1.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0103 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Terran_LOD2.fbx'
+export finished in 0.0043 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Terran_LOD2.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0069 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Terran_Idle.fbx'
+export finished in 0.0183 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Terran_Move.fbx'
+export finished in 0.0129 sec.
+Info: Saved as "Survival_Terran.blend"
+Building SM_Survival_Organic
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Organic_LOD0.fbx'
+export finished in 0.0060 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Organic_LOD0.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0106 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Organic_LOD1.fbx'
+export finished in 0.0058 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Organic_LOD1.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0078 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Organic_LOD2.fbx'
+export finished in 0.0045 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Organic_LOD2.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0069 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Organic_Idle.fbx'
+export finished in 0.0209 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Organic_Move.fbx'
+export finished in 0.0154 sec.
+Info: Saved as "Survival_Organic.blend"
+Building SM_Survival_Crystal
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Crystal_LOD0.fbx'
+export finished in 0.0051 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Crystal_LOD0.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0071 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Crystal_LOD1.fbx'
+export finished in 0.0043 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Crystal_LOD1.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0082 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Crystal_LOD2.fbx'
+export finished in 0.0044 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Crystal_LOD2.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0056 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Crystal_Idle.fbx'
+export finished in 0.0190 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Crystal_Move.fbx'
+export finished in 0.0160 sec.
+Info: Saved as "Survival_Crystal.blend"
+Building SM_Survival_Enemy_scrapper
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_scrapper_LOD0.fbx'
+export finished in 0.0043 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_scrapper_LOD0.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0072 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_scrapper_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_scrapper_LOD1.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0053 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_scrapper_LOD2.fbx'
+export finished in 0.0041 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_scrapper_LOD2.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0069 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_scrapper_Idle.fbx'
+export finished in 0.0145 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_scrapper_Move.fbx'
+export finished in 0.0104 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_scrapper_Attack.fbx'
+export finished in 0.0107 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_scrapper_Hit.fbx'
+export finished in 0.0090 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_scrapper_Death.fbx'
+export finished in 0.0134 sec.
+Info: Saved as "Survival_Enemy_scrapper.blend"
+Building SM_Survival_Enemy_rift_runner
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_rift_runner_LOD0.fbx'
+export finished in 0.0051 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_rift_runner_LOD0.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0061 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_rift_runner_LOD1.fbx'
+export finished in 0.0038 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_rift_runner_LOD1.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0056 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_rift_runner_LOD2.fbx'
+export finished in 0.0046 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_rift_runner_LOD2.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0052 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_rift_runner_Idle.fbx'
+export finished in 0.0142 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_rift_runner_Move.fbx'
+export finished in 0.0153 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_rift_runner_Attack.fbx'
+export finished in 0.0114 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_rift_runner_Hit.fbx'
+export finished in 0.0082 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_rift_runner_Death.fbx'
+export finished in 0.0126 sec.
+Info: Saved as "Survival_Enemy_rift_runner.blend"
+Building SM_Survival_Enemy_corsair
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_corsair_LOD0.fbx'
+export finished in 0.0042 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_corsair_LOD0.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0062 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_corsair_LOD1.fbx'
+export finished in 0.0037 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_corsair_LOD1.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0062 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_corsair_LOD2.fbx'
+export finished in 0.0036 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_corsair_LOD2.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0053 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_corsair_Idle.fbx'
+export finished in 0.0134 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_corsair_Move.fbx'
+export finished in 0.0119 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_corsair_Attack.fbx'
+export finished in 0.0111 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_corsair_Hit.fbx'
+export finished in 0.0079 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_corsair_Death.fbx'
+export finished in 0.0124 sec.
+Info: Saved as "Survival_Enemy_corsair.blend"
+Building SM_Survival_Enemy_spore_bastion
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_spore_bastion_LOD0.fbx'
+export finished in 0.0055 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_spore_bastion_LOD0.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0078 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_spore_bastion_LOD1.fbx'
+export finished in 0.0057 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_spore_bastion_LOD1.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0065 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_spore_bastion_LOD2.fbx'
+export finished in 0.0043 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_spore_bastion_LOD2.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0062 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_spore_bastion_Idle.fbx'
+export finished in 0.0146 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_spore_bastion_Move.fbx'
+export finished in 0.0108 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_spore_bastion_Attack.fbx'
+export finished in 0.0102 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_spore_bastion_Hit.fbx'
+export finished in 0.0093 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_spore_bastion_Death.fbx'
+export finished in 0.0137 sec.
+Info: Saved as "Survival_Enemy_spore_bastion.blend"
+Building SM_Survival_Enemy_siege_brute
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_siege_brute_LOD0.fbx'
+export finished in 0.0046 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_siege_brute_LOD0.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0085 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_siege_brute_LOD1.fbx'
+export finished in 0.0044 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_siege_brute_LOD1.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0062 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_siege_brute_LOD2.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_siege_brute_LOD2.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0058 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_siege_brute_Idle.fbx'
+export finished in 0.0152 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_siege_brute_Move.fbx'
+export finished in 0.0103 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_siege_brute_Attack.fbx'
+export finished in 0.0096 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_siege_brute_Hit.fbx'
+export finished in 0.0074 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_siege_brute_Death.fbx'
+export finished in 0.0141 sec.
+Info: Saved as "Survival_Enemy_siege_brute.blend"
+Building SM_Survival_Enemy_prism_sentinel
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_prism_sentinel_LOD0.fbx'
+export finished in 0.0045 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_prism_sentinel_LOD0.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0089 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_prism_sentinel_LOD1.fbx'
+export finished in 0.0038 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_prism_sentinel_LOD1.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0063 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_prism_sentinel_LOD2.fbx'
+export finished in 0.0039 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_prism_sentinel_LOD2.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0063 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_prism_sentinel_Idle.fbx'
+export finished in 0.0144 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_prism_sentinel_Move.fbx'
+export finished in 0.0108 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_prism_sentinel_Attack.fbx'
+export finished in 0.0098 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_prism_sentinel_Hit.fbx'
+export finished in 0.0086 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_prism_sentinel_Death.fbx'
+export finished in 0.0139 sec.
+Info: Saved as "Survival_Enemy_prism_sentinel.blend"
+Building SM_Survival_Enemy_relay_warden
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_relay_warden_LOD0.fbx'
+export finished in 0.0053 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_relay_warden_LOD0.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0070 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_relay_warden_LOD1.fbx'
+export finished in 0.0038 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_relay_warden_LOD1.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0060 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_relay_warden_LOD2.fbx'
+export finished in 0.0049 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_relay_warden_LOD2.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0060 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_relay_warden_Idle.fbx'
+export finished in 0.0145 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_relay_warden_Move.fbx'
+export finished in 0.0104 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_relay_warden_Attack.fbx'
+export finished in 0.0113 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_relay_warden_Hit.fbx'
+export finished in 0.0073 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_relay_warden_Death.fbx'
+export finished in 0.0124 sec.
+Info: Saved as "Survival_Enemy_relay_warden.blend"
+Building SM_Survival_Enemy_signal_wraith
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_signal_wraith_LOD0.fbx'
+export finished in 0.0046 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_signal_wraith_LOD0.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0067 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_signal_wraith_LOD1.fbx'
+export finished in 0.0037 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_signal_wraith_LOD1.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0065 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Enemy_signal_wraith_LOD2.fbx'
+export finished in 0.0042 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SK_Survival_Enemy_signal_wraith_LOD2.fbx'
+(bpy.data.armatures['SurvivalRig'], 'POSE')
+export finished in 0.0052 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_signal_wraith_Idle.fbx'
+export finished in 0.0151 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_signal_wraith_Move.fbx'
+export finished in 0.0124 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_signal_wraith_Attack.fbx'
+export finished in 0.0100 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_signal_wraith_Hit.fbx'
+export finished in 0.0351 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\AN_Survival_Enemy_signal_wraith_Death.fbx'
+export finished in 0.0134 sec.
+Info: Saved as "Survival_Enemy_signal_wraith.blend"
+Building SM_Survival_Weapon_coil_lance
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_coil_lance_LOD0.fbx'
+export finished in 0.0047 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_coil_lance_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_coil_lance_LOD2.fbx'
+export finished in 0.0049 sec.
+Building SM_Survival_Weapon_fusillade
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_fusillade_LOD0.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_fusillade_LOD1.fbx'
+export finished in 0.0042 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_fusillade_LOD2.fbx'
+export finished in 0.0054 sec.
+Building SM_Survival_Weapon_ion_fan
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_ion_fan_LOD0.fbx'
+export finished in 0.0076 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_ion_fan_LOD1.fbx'
+export finished in 0.0041 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_ion_fan_LOD2.fbx'
+export finished in 0.0039 sec.
+Building SM_Survival_Weapon_prism_beam
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_prism_beam_LOD0.fbx'
+export finished in 0.0045 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_prism_beam_LOD1.fbx'
+export finished in 0.0050 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_prism_beam_LOD2.fbx'
+export finished in 0.0036 sec.
+Building SM_Survival_Weapon_arc_relay
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_arc_relay_LOD0.fbx'
+export finished in 0.0049 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_arc_relay_LOD1.fbx'
+export finished in 0.0044 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_arc_relay_LOD2.fbx'
+export finished in 0.0061 sec.
+Building SM_Survival_Weapon_grav_torpedo
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_grav_torpedo_LOD0.fbx'
+export finished in 0.0048 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_grav_torpedo_LOD1.fbx'
+export finished in 0.0041 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_grav_torpedo_LOD2.fbx'
+export finished in 0.0037 sec.
+Building SM_Survival_Weapon_proxy_mine
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_proxy_mine_LOD0.fbx'
+export finished in 0.0052 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_proxy_mine_LOD1.fbx'
+export finished in 0.0036 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_proxy_mine_LOD2.fbx'
+export finished in 0.0038 sec.
+Building SM_Survival_Weapon_drone_ring
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_drone_ring_LOD0.fbx'
+export finished in 0.0047 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_drone_ring_LOD1.fbx'
+export finished in 0.0052 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_drone_ring_LOD2.fbx'
+export finished in 0.0044 sec.
+Building SM_Survival_Weapon_plasma_bloom
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_plasma_bloom_LOD0.fbx'
+export finished in 0.0048 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_plasma_bloom_LOD1.fbx'
+export finished in 0.0044 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_plasma_bloom_LOD2.fbx'
+export finished in 0.0060 sec.
+Building SM_Survival_Weapon_cryo_pulse
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_cryo_pulse_LOD0.fbx'
+export finished in 0.0042 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_cryo_pulse_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_cryo_pulse_LOD2.fbx'
+export finished in 0.0036 sec.
+Building SM_Survival_Weapon_shard_accelerator
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_shard_accelerator_LOD0.fbx'
+export finished in 0.0054 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_shard_accelerator_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_shard_accelerator_LOD2.fbx'
+export finished in 0.0041 sec.
+Building SM_Survival_Weapon_gravity_well
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_gravity_well_LOD0.fbx'
+export finished in 0.0041 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_gravity_well_LOD1.fbx'
+export finished in 0.0056 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_gravity_well_LOD2.fbx'
+export finished in 0.0035 sec.
+Building SM_Survival_Weapon_sunburst
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_sunburst_LOD0.fbx'
+export finished in 0.0047 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_sunburst_LOD1.fbx'
+export finished in 0.0048 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_sunburst_LOD2.fbx'
+export finished in 0.0040 sec.
+Building SM_Survival_Weapon_disruptor_needle
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_disruptor_needle_LOD0.fbx'
+export finished in 0.0044 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_disruptor_needle_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_disruptor_needle_LOD2.fbx'
+export finished in 0.0042 sec.
+Building SM_Survival_Weapon_aegis_nova
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_aegis_nova_LOD0.fbx'
+export finished in 0.0054 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_aegis_nova_LOD1.fbx'
+export finished in 0.0042 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Weapon_aegis_nova_LOD2.fbx'
+export finished in 0.0038 sec.
+Building SM_Survival_Prop_cargo_vault
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_cargo_vault_LOD0.fbx'
+export finished in 0.0038 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_cargo_vault_LOD1.fbx'
+export finished in 0.0041 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_cargo_vault_LOD2.fbx'
+export finished in 0.0036 sec.
+Building SM_Survival_Prop_power_relay
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_power_relay_LOD0.fbx'
+export finished in 0.0043 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_power_relay_LOD1.fbx'
+export finished in 0.0047 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_power_relay_LOD2.fbx'
+export finished in 0.0034 sec.
+Building SM_Survival_Prop_broken_bulkhead
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_broken_bulkhead_LOD0.fbx'
+export finished in 0.0037 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_broken_bulkhead_LOD1.fbx'
+export finished in 0.0037 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_broken_bulkhead_LOD2.fbx'
+export finished in 0.0041 sec.
+Building SM_Survival_Prop_crystal_spire
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_crystal_spire_LOD0.fbx'
+export finished in 0.0049 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_crystal_spire_LOD1.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_crystal_spire_LOD2.fbx'
+export finished in 0.0038 sec.
+Building SM_Survival_Prop_mycelium_vent
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_mycelium_vent_LOD0.fbx'
+export finished in 0.0051 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_mycelium_vent_LOD1.fbx'
+export finished in 0.0099 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_mycelium_vent_LOD2.fbx'
+export finished in 0.0054 sec.
+Building SM_Survival_Prop_repair_anchor
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_repair_anchor_LOD0.fbx'
+export finished in 0.0041 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_repair_anchor_LOD1.fbx'
+export finished in 0.0044 sec.
+
+FBX export starting... 'C:\\PaxAeterna\\Tools\\blender\\out-survival-rigcheck\\SM_Survival_Prop_repair_anchor_LOD2.fbx'
+export finished in 0.0040 sec.
+Exported 32 LOD sets; 11 rigs, 46 animation clips
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 02:38:20)
+
+Blender quit

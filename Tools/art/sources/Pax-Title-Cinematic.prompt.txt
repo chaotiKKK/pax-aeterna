@@ -1,0 +1,6 @@
+Original title panorama for Pax Aeterna. Generated with the built-in imagegen tool on 2026-11-16.
+
+Cinematic original science-fiction 16:9 game title background. An immense blue ocean planet fills the lower right, delicate cloud bands, illuminated cities and tiny orbital habitats. Three entirely distinct original spacecraft, correctly much smaller than the planet: a detailed industrial steel command cruiser, an emerald living manta-like vessel with curved carapace and luminous veins, and a blue crystalline open six-spoke prism ship. Generous dark navy negative space in the upper left for title and navigation, heroes in the centre/lower right. Refined cyan light and restrained antique-gold accents, subtle nebula, deep space, physically plausible materials, fine readable detail. No text, logos, UI, watermarks or existing franchise designs.
+
+Original generated file preserved at C:/Users/HP/.codex/generated_images/01a1e4e3-8bfe-7042-a921-87c570acb7fa/exec-0f54d062-808a-41de-be92-6573159b8af9.png.
+Project source: Tools/art/sources/Pax-Title-Cinematic.png. Runtime source: Tools/blender/campaign-out/UI/T_TitlePanorama.png.

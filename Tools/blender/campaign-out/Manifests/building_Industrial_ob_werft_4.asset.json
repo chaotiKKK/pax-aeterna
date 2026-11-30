@@ -1,0 +1,166 @@
+{
+  "name": "ob_werft_4",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Orbital\\ob_werft_4.fbx",
+  "fbx_sha256": "afa097d136a13e4162bed68a3900d49fcbc93ed4c9acc7a4f153d57e6183d2c5",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Orbital\\ob_werft_4.blend",
+  "source_sha256": "ae804a86eb651aceb48d3abd52eb2a44540edd21cce68a0120787766fc5feebc",
+  "lods": [
+    {
+      "name": "ob_werft_4_LOD0",
+      "triangles": 228,
+      "vertices": 152,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.711999893188477,
+          -4.046000003814697,
+          -0.8550000190734863
+        ],
+        [
+          5.711999893188477,
+          4.046000003814697,
+          1.6720000505447388
+        ]
+      ],
+      "dimensions_metres": [
+        11.423999786376953,
+        8.092000007629395,
+        2.527000069618225
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_werft_4_LOD1",
+      "triangles": 156,
+      "vertices": 104,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.711999893188477,
+          -4.046000003814697,
+          -0.8550000190734863
+        ],
+        [
+          5.711999893188477,
+          4.046000003814697,
+          1.6720000505447388
+        ]
+      ],
+      "dimensions_metres": [
+        11.423999786376953,
+        8.092000007629395,
+        2.527000069618225
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_werft_4_LOD2",
+      "triangles": 72,
+      "vertices": 48,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.711999893188477,
+          -4.046000003814697,
+          -0.8550000190734863
+        ],
+        [
+          5.711999893188477,
+          4.046000003814697,
+          1.6720000505447388
+        ]
+      ],
+      "dimensions_metres": [
+        11.423999786376953,
+        8.092000007629395,
+        2.527000069618225
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "ob_werft_4",
+    "id": 2033,
+    "scope": "Orbital",
+    "style": "Industrial",
+    "tier": 4,
+    "race": "",
+    "family": "ob_werft",
+    "source_name": "Superschiff-Dock",
+    "asset_path": "/Game/Pax/Buildings/Orbital/SM_ob_werft_4",
+    "relative_file": "Buildings/Orbital/ob_werft_4.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "c1d9c43afba70ad10148cf6bf693e5bc0ef684322fc96c048daf126d8b638070",
+    "dc5e91d545dee32e5efa0de31ab026e618594654ee911a862028720de6e04ba7",
+    "fa37651ec4e6a2439386af6f1481ea557f0d0b2bc803ef90cd749a118dbf67df"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Orbital/SM_ob_werft_4",
+  "elapsed_seconds": 0.083
+}

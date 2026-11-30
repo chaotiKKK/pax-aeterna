@@ -1,0 +1,129 @@
+{
+  "name": "pb_mine_5",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_mine_5.fbx",
+  "fbx_sha256": "becf470f0a3bc98bf04bcb7d602e191b08731960dfebf1b4f9c0f66e66769cc0",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_mine_5.blend",
+  "source_sha256": "bb6d07c6a651b93429c26c78c434b2787ed729d8e4f3959d2e06e534df14e862",
+  "lods": [
+    {
+      "name": "pb_mine_5_LOD0",
+      "triangles": 580,
+      "vertices": 320,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          4.5
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.5
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_mine_5_LOD1",
+      "triangles": 284,
+      "vertices": 164,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          4.5
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.5
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_mine_5_LOD2",
+      "triangles": 68,
+      "vertices": 44,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          4.5
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.5
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_planets.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true
+}

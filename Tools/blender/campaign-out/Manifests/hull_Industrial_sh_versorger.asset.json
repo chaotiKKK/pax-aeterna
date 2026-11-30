@@ -1,0 +1,406 @@
+{
+  "name": "sh_versorger",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Industrial\\sh_versorger.fbx",
+  "fbx_sha256": "dfad092e459d6b419937a124615b95c12c6049e6e4a21fe289928670bb4784da",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Industrial\\sh_versorger.blend",
+  "source_sha256": "b455055acf063dcd92bd89353cb649ca20c6bc0b1cabc1c41254b02e9ddb586d",
+  "lods": [
+    {
+      "name": "sh_versorger_LOD0",
+      "triangles": 1684,
+      "vertices": 920,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -9.851215362548828,
+          -3.2783334255218506,
+          -0.9675636887550354
+        ],
+        [
+          9.427000045776367,
+          3.2783334255218506,
+          1.379830002784729
+        ]
+      ],
+      "dimensions_metres": [
+        19.278215408325195,
+        6.556666851043701,
+        2.3473936915397644
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_versorger_LOD1",
+      "triangles": 812,
+      "vertices": 464,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -9.851215362548828,
+          -3.2783334255218506,
+          -0.9675636887550354
+        ],
+        [
+          9.427000045776367,
+          3.2783334255218506,
+          1.379830002784729
+        ]
+      ],
+      "dimensions_metres": [
+        19.278215408325195,
+        6.556666851043701,
+        2.3473936915397644
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_versorger_LOD2",
+      "triangles": 412,
+      "vertices": 248,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -9.851215362548828,
+          -3.2783334255218506,
+          -0.9675636887550354
+        ],
+        [
+          9.427000045776367,
+          3.2783334255218506,
+          1.379830002784729
+        ]
+      ],
+      "dimensions_metres": [
+        19.278215408325195,
+        6.556666851043701,
+        2.3473936915397644
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_versorger",
+    "id": 3024,
+    "style": "Industrial",
+    "tier": 3,
+    "architecture": "tanker",
+    "dimensions_m": [
+      18.854,
+      5.203703999999998,
+      1.6827195
+    ],
+    "module_slots": 3,
+    "hardpoint_capacity": 8,
+    "race": "terran",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -603.328,
+          -46.8333,
+          137.983
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -603.328,
+          46.8333,
+          137.983
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -251.3867,
+          -46.8333,
+          137.983
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -251.3867,
+          46.8333,
+          137.983
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          100.5547,
+          -46.8333,
+          137.983
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          100.5547,
+          46.8333,
+          137.983
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          452.496,
+          -46.8333,
+          137.983
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          452.496,
+          46.8333,
+          137.983
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -6.03328,
+          -0.4683334,
+          1.37983
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -6.03328,
+          0.4683334,
+          1.37983
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -2.5138667,
+          -0.4683334,
+          1.37983
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -2.5138667,
+          0.4683334,
+          1.37983
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          1.0055467,
+          -0.4683334,
+          1.37983
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          1.0055467,
+          0.4683334,
+          1.37983
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          4.52496,
+          -0.4683334,
+          1.37983
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          4.52496,
+          0.4683334,
+          1.37983
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      0,
+      0,
+      -97.59773099999998
+    ],
+    "core_transform": {
+      "position_m": [
+        0,
+        0,
+        -0.9759773099999999
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Versorger",
+    "asset_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_versorger",
+    "relative_file": "Styles/Industrial/sh_versorger.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "6ab7e0016c62e4ad9b77e914db415021a8adbd79875ff0fb80b0eb2023cc988d",
+    "8e4025d13ee038eef27811f2a46cb17696668bdcc2b5913e82c40be91287655c",
+    "6fdff7ef4a5a8428ad6b42cea2de8433783f3984d987497b2739edccf36186e1"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_versorger",
+  "elapsed_seconds": 0.13
+}

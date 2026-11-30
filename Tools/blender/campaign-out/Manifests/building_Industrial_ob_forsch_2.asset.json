@@ -1,0 +1,166 @@
+{
+  "name": "ob_forsch_2",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Orbital\\ob_forsch_2.fbx",
+  "fbx_sha256": "af2d75432fc9d96caa9109699e867f24d216025471d6dc63d10812f2ac549e19",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Orbital\\ob_forsch_2.blend",
+  "source_sha256": "300482b7c3f8491cae61d28f61452d20a7ff528259f9d0d41f532d9720de9217",
+  "lods": [
+    {
+      "name": "ob_forsch_2_LOD0",
+      "triangles": 2160,
+      "vertices": 1128,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.825000047683716,
+          -3.825000047683716,
+          -0.7799999713897705
+        ],
+        [
+          3.825000047683716,
+          3.825000047683716,
+          1.9500000476837158
+        ]
+      ],
+      "dimensions_metres": [
+        7.650000095367432,
+        7.650000095367432,
+        2.7300000190734863
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_forsch_2_LOD1",
+      "triangles": 736,
+      "vertices": 400,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.825000047683716,
+          -3.7290992736816406,
+          -0.7799999713897705
+        ],
+        [
+          3.825000047683716,
+          3.7290992736816406,
+          1.9500000476837158
+        ]
+      ],
+      "dimensions_metres": [
+        7.650000095367432,
+        7.458198547363281,
+        2.7300000190734863
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_forsch_2_LOD2",
+      "triangles": 168,
+      "vertices": 96,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.825000047683716,
+          -3.825000047683716,
+          -0.7799999713897705
+        ],
+        [
+          3.825000047683716,
+          3.825000047683716,
+          1.1440000534057617
+        ]
+      ],
+      "dimensions_metres": [
+        7.650000095367432,
+        7.650000095367432,
+        1.9240000247955322
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "ob_forsch_2",
+    "id": 2005,
+    "scope": "Orbital",
+    "style": "Industrial",
+    "tier": 2,
+    "race": "",
+    "family": "ob_forsch",
+    "source_name": "Orbitalinstitut",
+    "asset_path": "/Game/Pax/Buildings/Orbital/SM_ob_forsch_2",
+    "relative_file": "Buildings/Orbital/ob_forsch_2.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "3c19d00bcbff1c15826bfbf7ceac52e5a902a159ac2326a5ad1c38ab9b2c4c9c",
+    "eeae714979d7fafbc3dff8df11474cfe87b2949732886a590a393ca998f190cb",
+    "91efb53b981abc901c590fcc1ea24ada06499ab5e700c5335659816469823d4c"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Orbital/SM_ob_forsch_2",
+  "elapsed_seconds": 0.093
+}

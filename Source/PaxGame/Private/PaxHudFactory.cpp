@@ -1,4 +1,6 @@
 #include "PaxHudFactory.h"
+#include "PaxShellActionButton.h"
+#include "PaxHullPanel.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -49,6 +51,7 @@ namespace PaxHudFactory
 
 		Block->SetText(FText::FromString(Text));
 		UPaxUiStyleLibrary::ApplyText(Block, Role, ColorRole);
+		Block->SetAutoWrapText(true);
 		return Block;
 	}
 
@@ -59,7 +62,7 @@ namespace PaxHudFactory
 			return nullptr;
 		}
 
-		UButton* Button = Tree->ConstructWidget<UButton>(UButton::StaticClass());
+		UButton* Button = Tree->ConstructWidget<UPaxShellActionButton>(UPaxShellActionButton::StaticClass());
 		if (Button == nullptr)
 		{
 			return nullptr;
@@ -85,6 +88,8 @@ namespace PaxHudFactory
 		if (UTextBlock* Label = Cast<UTextBlock>(Button->GetContent()))
 		{
 			UPaxUiStyleLibrary::ApplyText(Label, EPaxTextRole::Body, EPaxColorRole::TextPrimary);
+			Label->SetAutoWrapText(true);
+			Label->SetJustification(ETextJustify::Center);
 		}
 		return Button;
 	}
@@ -114,7 +119,7 @@ namespace PaxHudFactory
 			return nullptr;
 		}
 
-		UBorder* Frame = Tree->ConstructWidget<UBorder>(UBorder::StaticClass());
+		UBorder* Frame = Tree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass());
 		if (Frame == nullptr)
 		{
 			return nullptr;
@@ -122,6 +127,9 @@ namespace PaxHudFactory
 
 		UPaxUiStyleLibrary::ApplyPanel(Frame);
 		Frame->SetContent(Content);
+		Frame->SetClipping(EWidgetClipping::ClipToBounds);
+		// A Canvas slot only exists after AddChild. Callers apply Place again
+		// after attachment; the early call only covers already-parented frames.
 		Place(Frame, X, Y, Width, Height);
 		return Frame;
 	}
@@ -137,6 +145,7 @@ namespace PaxHudFactory
 		{
 			Slot->SetAutoSize(false);
 			Slot->SetAnchors(FAnchors(0.0f, 0.0f, 0.0f, 0.0f));
+			Slot->SetAlignment(FVector2D::ZeroVector);
 			Slot->SetPosition(FVector2D(X, Y));
 			Slot->SetSize(FVector2D(Width, Height));
 		}

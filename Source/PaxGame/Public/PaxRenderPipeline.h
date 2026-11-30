@@ -31,10 +31,18 @@ public:
 	/** Wendet die zentralen Werte an (auch nach Spawn erneut aufrufbar). */
 	void ApplySettings();
 
+	/** Keep distant space decoration behind the view at astronomical zoom levels.
+	 * Presentation only: never changes map, celestial or navigation coordinates. */
+	void FrameBackdrop(const FVector& Focus,double CameraDistance);
+
 	/** Wendet die zentralen Post-Process-Werte auf eine fremde Capture-Komponente an (Task 7). */
 	static void ApplyToCapture(class USceneCaptureComponent2D* Capture);
 
 protected:
+	void BuildBackdrop();
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<class UInstancedStaticMeshComponent> SkyStars;
+
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UPostProcessComponent> PostProcess;
 };

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "terran",
+    "name": "Terranisch",
+    "kurz": "TER",
+    "beschreibung": "Die Basis: Stahl, Industrie, Standardisierung. Jede andere Rasse ist gegen diese Linie zu lesen.",
+    "stats": {},
+    "profil": "Reichweite durch Torpedos, Wucht durch Kinetik, Schlagkraft durch Bomber. Terranisch gewinnt das Gefecht, das es vorher geplant hat.",
+    "zweig": "serie",
+    "balance": {
+      "abweichung": 0.02,
+      "grund": "Sein bestes Modul (Kinetik) ist das stärkste Einzelmodul je Slot aller drei Rassen, seine Rümpfe liefern je Credit aber die wenigsten Slots. Die Abweichung stammt deshalb allein aus der Schlagkraft – die Härte liegt im Mittel."
+    }
+  },
+  {
+    "id": "organisch",
+    "name": "Organisch gewachsen",
+    "kurz": "ORG",
+    "beschreibung": "Rümpfe werden gezüchtet statt gebaut: billiger, selbstheilend, aber schlecht gepanzert. Ein organisches Schiff ist ein Lebewesen mit Besatzung, kein Werkzeug mit Crew.",
+    "stats": {
+      "huelleBonus": 10,
+      "schildBonus": -40,
+      "panzerungBonus": -60,
+      "heilung": 1
+    },
+    "profil": "Säure und Nervengift auf kurze Distanz, Schwärme statt Geschwader. Organisch gewinnt das Gefecht, das lange dauert.",
+    "zweig": "brut",
+    "balance": {
+      "abweichung": -0.14,
+      "grund": "Stirbt zwei Runden früher, hat dafür die höchste Schlagkraft je Credit und die meisten Slots je Credit. Heilung verschiebt den Rand, deckt die Lücke nicht – dafür bräuchte es 25 % Hülle je Runde."
+    }
+  },
+  {
+    "id": "kristallin",
+    "name": "Kristallin",
+    "kurz": "KRI",
+    "beschreibung": "Rümpfe wachsen aus einem Kristallkern: langsamer und teurer, dafür hart und mit Schilden, die sich selbst nachziehen. Ein kristallines Schiff ändert seine Form über Jahrhunderte, nicht über Werftzyklen.",
+    "stats": {
+      "huelleBonus": 10,
+      "schildBonus": 20,
+      "panzerungBonus": 30,
+      "schildRegeneration": 10,
+      "geschwindigkeit": -1
+    },
+    "profil": "Laser und Maser mit Reichweite, Graviton gegen alles Gepanzerte. Kristallin gewinnt das Gefecht, in dem es stehen bleibt.",
+    "zweig": "resonanz",
+    "balance": {
+      "abweichung": 0.1,
+      "grund": "Die härteste Rasse (TTK 7) zahlt mit einem Drittel mehr Waffen-FP und der langsamsten Flotte: Median-Speed 3 gegen 4."
+    }
+  }
+]

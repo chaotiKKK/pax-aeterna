@@ -1,0 +1,536 @@
+{
+  "name": "sh_org_saeure",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Organic\\sh_org_saeure.fbx",
+  "fbx_sha256": "ad8ac73e1652ac5643633de8d8c9a524eef62716e4bd67b9effc442ed4f864e3",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Organic\\sh_org_saeure.blend",
+  "source_sha256": "5102546c03d8f838e7a70b5b9af3591bb3b85258e105f37cc7c0e19563f2bf4a",
+  "lods": [
+    {
+      "name": "sh_org_saeure_LOD0",
+      "triangles": 4260,
+      "vertices": 2208,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -14.68409538269043,
+          -14.18832015991211,
+          -0.9739440083503723
+        ],
+        [
+          9.169147491455078,
+          14.18832015991211,
+          1.0146522521972656
+        ]
+      ],
+      "dimensions_metres": [
+        23.853242874145508,
+        28.37664031982422,
+        1.988596260547638
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_org_saeure_LOD1",
+      "triangles": 2080,
+      "vertices": 1102,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -14.68409538269043,
+          -14.18832015991211,
+          -0.9739440083503723
+        ],
+        [
+          9.169147491455078,
+          14.18832015991211,
+          0.9977375864982605
+        ]
+      ],
+      "dimensions_metres": [
+        23.853242874145508,
+        28.37664031982422,
+        1.9716815948486328
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_org_saeure_LOD2",
+      "triangles": 526,
+      "vertices": 313,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -14.68409538269043,
+          -14.18832015991211,
+          -0.8657280206680298
+        ],
+        [
+          9.169147491455078,
+          14.18832015991211,
+          0.9977375864982605
+        ]
+      ],
+      "dimensions_metres": [
+        23.853242874145508,
+        28.37664031982422,
+        1.8634656071662903
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_org_saeure",
+    "id": 3049,
+    "style": "Organic",
+    "tier": 3,
+    "architecture": "siege",
+    "dimensions_m": [
+      18.27648,
+      24.048,
+      1.8035999999999999
+    ],
+    "module_slots": 8,
+    "hardpoint_capacity": 13,
+    "race": "organisch",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -584.8474,
+          -216.432,
+          74.1438
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -584.8474,
+          216.432,
+          74.1438
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -414.2669,
+          -216.432,
+          90.9641
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -414.2669,
+          216.432,
+          90.9641
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -243.6864,
+          -216.432,
+          99.2643
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          -243.6864,
+          216.432,
+          99.2643
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          -73.1059,
+          -216.432,
+          101.4652
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          -73.1059,
+          216.432,
+          101.4652
+        ]
+      },
+      {
+        "slot": 8,
+        "position": [
+          97.4746,
+          -216.432,
+          98.0398
+        ]
+      },
+      {
+        "slot": 9,
+        "position": [
+          97.4746,
+          216.432,
+          98.0398
+        ]
+      },
+      {
+        "slot": 10,
+        "position": [
+          268.055,
+          -216.432,
+          88.2271
+        ]
+      },
+      {
+        "slot": 11,
+        "position": [
+          268.055,
+          216.432,
+          88.2271
+        ]
+      },
+      {
+        "slot": 12,
+        "position": [
+          438.6355,
+          -216.432,
+          68.7726
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -5.8484736,
+          -2.16432,
+          0.7414379
+        ],
+        "rotation_euler_degrees": [
+          6.73818,
+          -7.71703,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -5.8484736,
+          2.16432,
+          0.7414379
+        ],
+        "rotation_euler_degrees": [
+          -6.73818,
+          -7.71703,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -4.1426688,
+          -2.16432,
+          0.9096413
+        ],
+        "rotation_euler_degrees": [
+          5.33609,
+          -3.98297,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -4.1426688,
+          2.16432,
+          0.9096413
+        ],
+        "rotation_euler_degrees": [
+          -5.33609,
+          -3.98297,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -2.436864,
+          -2.16432,
+          0.9926425
+        ],
+        "rotation_euler_degrees": [
+          4.83693,
+          -1.70101,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          -2.436864,
+          2.16432,
+          0.9926425
+        ],
+        "rotation_euler_degrees": [
+          -4.83693,
+          -1.70101,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          -0.7310592,
+          -2.16432,
+          1.0146522
+        ],
+        "rotation_euler_degrees": [
+          4.71969,
+          0.19912,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          -0.7310592,
+          2.16432,
+          1.0146522
+        ],
+        "rotation_euler_degrees": [
+          -4.71969,
+          0.19912,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 8,
+        "position_m": [
+          0.9747456,
+          -2.16432,
+          0.9803982
+        ],
+        "rotation_euler_degrees": [
+          4.90469,
+          2.13913,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 9,
+        "position_m": [
+          0.9747456,
+          2.16432,
+          0.9803982
+        ],
+        "rotation_euler_degrees": [
+          -4.90469,
+          2.13913,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 10,
+        "position_m": [
+          2.6805504,
+          -2.16432,
+          0.8822714
+        ],
+        "rotation_euler_degrees": [
+          5.52371,
+          4.59195,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 11,
+        "position_m": [
+          2.6805504,
+          2.16432,
+          0.8822714
+        ],
+        "rotation_euler_degrees": [
+          -5.52371,
+          4.59195,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 12,
+        "position_m": [
+          4.3863552,
+          -2.16432,
+          0.6877264
+        ],
+        "rotation_euler_degrees": [
+          7.35079,
+          9.0606,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      -219.31776,
+      0,
+      -86.5728
+    ],
+    "core_transform": {
+      "position_m": [
+        -2.1931776,
+        0,
+        -0.8657279999999999
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Säureschleuder",
+    "asset_path": "/Game/Pax/Ships/Styles/Organic/SM_sh_org_saeure",
+    "relative_file": "Styles/Organic/sh_org_saeure.fbx",
+    "material": "/Game/Pax/Materials/M_PaxOrganic",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "1eb9497f5af3f46776470dd8e78093dcf8d619e12230c7137c96bb4d6c83483b",
+    "e15f16b51ff9bc065407f3d2928c0f51ca90fb7967f7c976b503032538cbdddd",
+    "314122f65c27895eaa96ecabba49bee68486716e3de3338abc21af5b2c9f6f9a"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Organic/SM_sh_org_saeure",
+  "elapsed_seconds": 0.194
+}

@@ -6,12 +6,30 @@
 #include "Containers/Set.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/Optional.h"
+#include "PaxCampaignNetCommand.h"
+#include "PaxContextGesture.h"
 
 #include "PaxGalaxyPlayerController.generated.h"
 
 class APaxGalaxyMapActor;
 class UPaxOrbitCameraComponent;
 class UPaxSelectionComponent;
+class UPaxCampaignSubsystem;
+class UPaxAppShellWidget;
+class APaxShipPreviewActor;
+class APaxCampaignVisualsActor;
+class UPaxFleetSelectionWidget;
+class APaxFleetGlyphsActor;
+class APaxHoloTableActor;
+class APaxTitleSceneActor;
+class APaxRenderPipelineActor;
+class ULightComponent;
+class UPaxHoloSystemWidget;
+enum class EPaxAppScreen : uint8;
+struct FPaxGamepadInput;
+struct FKeyEvent;
+struct FStreamableHandle;
 
 /**
  * Galaxie-Player-Controller (Task 5, M3): Legacy-Eingabe (Maus + Touch) auf der
@@ -20,7 +38,8 @@ class UPaxSelectionComponent;
  * LMB (PaxSelect -> UPaxSelectionComponent, Task 6). Touch: 1 Finger = Orbit ueber
  * Bewegungs-Delta, 2 Finger = Zoom ueber Distanz-Delta (Pinch); Tap (Press+Release
  * ohne Ziehung) = Auswahl.
- * Bindings: 7 Actions + 2 Axes + 3 Touch-Ereignisse = 12.
+ * F oder Stern-Doppelklick = System fokussieren; Home = Galaxie-Ueberblick.
+ * Bindings: 7 Actions + 2 Axes + 3 Touch-Ereignisse + 3 Navigationstasten = 15.
  */
 UCLASS()
 class PAXGAME_API APaxGalaxyPlayerController : public APlayerController
@@ -29,9 +48,52 @@ class PAXGAME_API APaxGalaxyPlayerController : public APlayerController
 
 public:
 	APaxGalaxyPlayerController();
+	virtual void BeginPlay() override;
+	virtual void PlayerTick(float DeltaTime) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	bool IsCampaignMode() const;
+	UPaxAppShellWidget* GetAppShell() const { return AppShell; }
+	void SetCampaignEmpire(int32 EmpireId);
+	int32 GetCampaignEmpire() const { return CampaignEmpireId; }
+	void SendCampaignCommand(const FPaxCampaignCommand& Command);
+	void RequestCampaignPause(bool bPaused);
+	void SendCampaignSnapshot(const TArray<uint8>& Bytes);
+	void RefreshCampaignPresentation();
+	void RequestCampaignHome();
+	void ShowCampaignSystem(int32 SystemId);
+	/** Local selection is presentation only; group commands still validate on authority. */
+	void SelectCampaignShips(const TArray<int32>& ShipIds, bool bAdditive = false);
+	const TArray<int32>& GetCampaignSelectedShips() const { return SelectedCampaignShipIds; }
+	/** Jump and supply preview for the current selection and the star under the cursor. */
+	void RefreshCampaignJumpPreview();
+	int32 GetCampaignJumpPreviewSystemId() const { return CampaignJumpPreviewSystemId; }
+	const TArray<int32>& GetCampaignJumpPreviewReachable() const { return CampaignJumpPreviewReachable; }
+	/** Multi-leg waypoint planning for one complete fleet. */
+	bool BeginCampaignRoutePlan(int32 FleetNumber);
+	void CancelCampaignRoutePlan(bool bFeedback = true);
+	bool AddCampaignRouteWaypoint(int32 SystemId);
+	bool ConfirmCampaignRoutePlan();
+	bool FocusAiBorder(int32 EmpireId);
+	bool FocusFrontierSector(int32 SystemId);
+	bool FocusFreePortCorridor(int32 SystemId);
+	bool IsCampaignRoutePlanning() const { return bCampaignRoutePlanning; }
+	int32 GetCampaignRouteFleetNumber() const { return CampaignRouteFleetNumber; }
+	const TArray<int32>& GetCampaignRouteWaypoints() const { return CampaignRouteWaypoints; }
+	void RequestCampaignFleetGroup(int32 Number,bool bAssign);
+	bool HandleGamepadButton(const FKeyEvent& Event, bool bPressed, int32 Seat);
+	bool HandleGamepadAxis(FKey Key, const FPaxGamepadInput& Input, int32 Seat);
+	void ReleaseGamepadSeat(int32 Seat);
+
+	UFUNCTION(Server, Reliable) void ServerCampaignCommand(FPaxCampaignNetCommand Command);
+	UFUNCTION(Server, Reliable) void ServerCampaignPause(bool bPaused);
+	UFUNCTION(Client, Reliable) void ClientCampaignIdentity(int32 EmpireId);
+	UFUNCTION(Client, Reliable) void ClientCampaignResult(bool bSuccess, const FString& Message);
+	UFUNCTION(Client, Reliable) void ClientCampaignSnapshotChunk(int32 TransferId, int32 ChunkIndex,
+		int32 ChunkCount, int32 TotalBytes, const TArray<uint8>& Bytes);
 
 	/**
-	 * Legt alle Legacy-Bindings an (7 Actions + 2 Axes + 3 Touch). Ohne
+	 * Legt alle Legacy-Bindings einmal pro Eingabekomponente an. Ohne
 	 * Spieler-Pawn explizit aufrufbar (Automatiktests).
 	 */
 	virtual void SetupInputComponent() override;
@@ -52,6 +114,13 @@ public:
 	/** Setzt die Auswahlkomponente (fuer LMB-Auswahl aus Task 6). */
 	void SetSelection(UPaxSelectionComponent* InSelection);
 
+	/** Frames the selected star and its planets in the strategic camera. */
+	void FocusSelectedSystem();
+	void FocusCampaignPlanet(int32 PlanetId);
+
+	/** Restores the galaxy overview without rebuilding the scene. */
+	void ShowGalaxyOverview();
+
 	/** Auswahlkomponente der Galaxiekarte. */
 	UPaxSelectionComponent* GetSelection() const;
 
@@ -70,10 +139,16 @@ protected:
 	void OnPanPressed();
 	void OnPanReleased();
 	void OnSelectPressed();
+	void OnSelectReleased();
+	void OnSelectDoubleClicked();
 	void OnScrollUp();
 	void OnScrollDown();
 	void OnMouseX(float Value);
 	void OnMouseY(float Value);
+	void OnCampaignMenu();
+	void OnCampaignPause();
+	bool AllowsStrategicInput() const;
+	bool AllowsCampaignOrderInput() const;
 
 	// --- Touch-Handler (Signatur des Legacy-BindTouch) ---
 	void OnTouchPressed(ETouchIndex::Type FingerIndex, FVector Location);
@@ -92,23 +167,128 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UPaxSelectionComponent> Selection;
 
-	/** Anzahl Bindings (7 Actions + 2 Axes + 3 Touch = 12). */
+	/** Anzahl der eigenen Bindings einschliesslich Fokus/Ueberblick. */
 	int32 BoundInputCount = 0;
+	TWeakObjectPtr<UInputComponent> BoundInputComponent;
 
 	/** Halte-Zustaende: RMB = Orbit, MMB = Pan (Maus-Achsen wirken nur bei gehaltener Taste). */
 	bool bOrbitHeld = false;
 	bool bPanHeld = false;
+	FPaxContextGesture ContextGesture;
+	FVector2D ContextCursor = FVector2D::ZeroVector;
 
-	/** Touch: Ziehung erkannt? (Tap = Press+Release ohne Ziehung -> Auswahl). */
-	bool bTouchMoved = false;
-
-	/**
-	 * Touch-Zustand (nur Laufzeit): letzter Position-Cache, aktive Finger und
-	 * zuletzt berechnete Zwei-Finger-Distanz (Pinch). Positions-Speicher je
-	 * Finger fuer korrekte Pinch-Distanz ueber beide Finger.
-	 */
-	FVector2D LastTouchPos = FVector2D::ZeroVector;
-	TSet<uint64> ActiveTouchIndices;
+	FPaxTouchCommandGesture TouchGesture;
+	/** Positions of active fingers and the last pinch distance. */
 	float LastTwoFingerDistance = 0.0f;
 	TMap<uint64, FVector2D> TouchPositions;
+
+private:
+    /** Single entry for an order outcome: plays the cue and flashes the UI region. */
+    void PublishOrderResult(bool bAccepted);
+	friend class UPaxCampaignSubsystem;
+	UPaxCampaignSubsystem* CampaignSession() const;
+	void EnsureCampaignShell();
+	void BindCampaignFleetInput(UInputComponent* Input);
+	void HandleCampaignReplaced();
+	void HandleCampaignScreen(EPaxAppScreen Screen);
+	void ApplyCampaignSystemFocus(int32 SystemId);
+	void FrameGalaxyOverview();
+	void RefreshPhysicalSystemPreload();
+	void ResetPhysicalSystemPreload();
+	void ResetLocalCampaignGestures();
+	void SetCampaignAppActive(bool bActive);
+	void SetCampaignAppForegrounded(bool bForegrounded);
+	bool IsCampaignAppAcceptingInput() const { return bCampaignAppActive && bCampaignAppForegrounded; }
+	void HandleDraftChanged();
+	void HandlePreviewInteraction(float YawDelta, float ZoomDelta);
+	bool TryCampaignObjectSelection(const FVector& RayOrigin, const FVector& RayDirection, const FVector2D* TouchPosition = nullptr);
+	bool IsCampaignPointerOverUi() const;
+	bool IsCampaignTouchOverUi(const FVector2D& ScreenPosition) const;
+	void BeginCampaignSelection();
+	void BeginCampaignSelectionAt(const FVector2D& Position, bool bAdditive);
+	void EndCampaignSelection();
+	void EndCampaignSelectionAt(const FVector2D& Position, bool bExplicitPosition);
+	void TickGamepadControls(float DeltaTime);
+	bool CanUseGamepadMap() const;
+	void ActivateGamepadMap(int32 Seat);
+	void UpdateCampaignPointer();
+	void CancelCampaignSelection();
+	void IssueCampaignContextOrder(const FVector2D* TouchPosition = nullptr);
+	int32 ResolveCampaignJumpPreviewSystem(const FVector2D& ScreenPosition) const;
+	int32 ResolveCampaignRouteFleetNumber() const;
+	void RefreshCampaignRouteVisuals();
+	void UpdateCampaignSelectionDisplay();
+	void ClearCampaignSelection();
+	void CampaignOrderFeedback(const FString& Message);
+	void HandleCampaignInspectorSelection(int32 ShipId);
+	void RefreshHoloPresentation();
+	void FocusCampaignStar(int32 SystemId);
+	void RefreshFrontEndPresentation();
+	void SetSceneRigTranslucencyMuted(bool bMuted);
+	void HandleHoloCameraPreset(int32 Preset);
+	bool ProcessCampaignOrbitCursor();
+	int32 FindCampaignShipNearCursor() const;
+	int32 FindCampaignShipNearScreenPosition(const FVector2D& Position) const;
+	int32 FindCampaignShipCalloutAtScreenPosition(const FVector2D& Position) const;
+	bool ShipProjectsInFrontOfPlanet(int32 ShipId, int32 PlanetId, const FVector& Origin, const FVector& Direction) const;
+	int32 FollowedPlanetId = 0;
+	bool AllowNetworkRequest();
+	void PumpCampaignNetwork(float DeltaTime);
+	UFUNCTION() void HandleCampaignSystemSelected(int32 SystemId);
+	UFUNCTION() void OnRep_CampaignEmpire();
+	UPROPERTY() TObjectPtr<UPaxAppShellWidget> AppShell;
+	UPROPERTY() TObjectPtr<APaxShipPreviewActor> ShipPreview;
+	UPROPERTY() TObjectPtr<APaxCampaignVisualsActor> CampaignVisuals;
+	UPROPERTY() TObjectPtr<UPaxFleetSelectionWidget> FleetSelectionHud;
+	UPROPERTY() TObjectPtr<APaxFleetGlyphsActor> FleetGlyphs;
+	UPROPERTY() TObjectPtr<APaxHoloTableActor> HoloTable;
+	UPROPERTY() TObjectPtr<APaxTitleSceneActor> TitleScene;
+	TWeakObjectPtr<AActor> PreviousFrontEndViewTarget;
+	TWeakObjectPtr<APaxRenderPipelineActor> PresentationPipeline;
+	TArray<TPair<TWeakObjectPtr<ULightComponent>,bool>> SceneRigTranslucency;
+	bool bSceneRigTranslucencyMuted=false;
+	TWeakObjectPtr<UPaxHoloSystemWidget> BoundHoloSystem;
+	TArray<int32> SelectedCampaignShipIds;
+	static constexpr double MarqueeDistance = 6.;
+	FVector2D CampaignDragStart = FVector2D::ZeroVector;
+	FVector2D CampaignDragEnd = FVector2D::ZeroVector;
+	FVector2D GamepadCursor = FVector2D::ZeroVector;
+	int32 CampaignJumpPreviewSystemId = 0;
+	TArray<int32> CampaignJumpPreviewReachable;
+	uint64 CampaignJumpPreviewSignature = 0;
+	bool bCampaignRoutePlanning = false;
+	int32 CampaignRouteFleetNumber = 0;
+	TArray<int32> CampaignRouteWaypoints;
+	int32 GamepadMapSeat = 0;
+	int32 GamepadSelectionSeat = 0;
+	bool bCampaignAppActive = true;
+	bool bCampaignAppForegrounded = true;
+	bool bCampaignSelecting = false;
+	bool bCampaignMarquee = false;
+	bool bCampaignAdditive = false;
+	FString LastCampaignOrderFeedback;
+	double CampaignFeedbackUntil = 0.0;
+	UPROPERTY(ReplicatedUsing=OnRep_CampaignEmpire) int32 CampaignEmpireId = 0;
+	EPaxAppScreen LastCampaignScreen;
+	// Zero requests the overview; positive IDs request an individual system.
+	TOptional<int32> PendingCampaignMapDestination;
+	int32 LastCampaignSystemId = 0;
+	int32 PreloadedSystemId = 0;
+	TSharedPtr<FStreamableHandle> PhysicalSystemPreload;
+	int32 ActiveBattleViewId = 0;
+    uint64 LastHoloProjectionRevision=MAX_uint64;
+	double RequestWindowTime = 0.0;
+	int32 RequestsInWindow = 0;
+	int32 OutgoingTransferId = 0;
+	int32 IncomingTransferId = 0;
+	int32 LastCompletedTransferId = 0;
+	int32 IncomingChunkCount = 0;
+	int32 IncomingTotalBytes = 0;
+	TArray<uint8> IncomingSnapshot;
+	TBitArray<> IncomingChunks;
+	TArray<uint8> LastSentSnapshot;
+	TArray<uint8> OutgoingSnapshot;
+	TArray<uint8> NextOutgoingSnapshot;
+	int32 OutgoingChunkIndex = 0;
+	double OutgoingByteBudget = 0.0;
 };

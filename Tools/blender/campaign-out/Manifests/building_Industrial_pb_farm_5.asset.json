@@ -1,0 +1,166 @@
+{
+  "name": "pb_farm_5",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_farm_5.fbx",
+  "fbx_sha256": "38d4f08515746e003263da26884e84794c7609b9c8e28d060d9955671296ca90",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_farm_5.blend",
+  "source_sha256": "f18af59259c2cf72792d75979391fbc85163a553ef85b2f90cbe45a2d9762205",
+  "lods": [
+    {
+      "name": "pb_farm_5_LOD0",
+      "triangles": 1076,
+      "vertices": 560,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          3.7839999198913574
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        3.7839999198913574
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_farm_5_LOD1",
+      "triangles": 424,
+      "vertices": 228,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          3.7839999198913574
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        3.7839999198913574
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_farm_5_LOD2",
+      "triangles": 68,
+      "vertices": 42,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          3.7839999198913574
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        3.7839999198913574
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_farm_5",
+    "id": 2049,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 5,
+    "race": "",
+    "family": "pb_farm",
+    "source_name": "Autarke Nahrungsfabrik",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_farm_5",
+    "relative_file": "Buildings/Planet/pb_farm_5.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "065d154c957f1f4c84f5f6366cf435b6d0019bbb74c2728115abbca2e40eee3d",
+    "68f7835fc97dc70d35b99fa0bb4b3c7da0e5107760e5f49fc439b69846c46e47",
+    "bf391007366cc59e665acd54672be928fccb9f4bf23c5ab20c3572ff8905905a"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_farm_5",
+  "elapsed_seconds": 0.116
+}

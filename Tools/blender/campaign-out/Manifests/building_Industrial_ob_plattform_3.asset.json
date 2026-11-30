@@ -1,0 +1,166 @@
+{
+  "name": "ob_plattform_3",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Orbital\\ob_plattform_3.fbx",
+  "fbx_sha256": "3c2bc53e2078120d08506a063e13a65313ab1bb3da1ef0b38abe7d05524469b7",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Orbital\\ob_plattform_3.blend",
+  "source_sha256": "96612429b56f8a4699504e2528717d236b1db7a339e5a007f7ec7679fc612963",
+  "lods": [
+    {
+      "name": "ob_plattform_3_LOD0",
+      "triangles": 1200,
+      "vertices": 648,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.392499923706055,
+          -4.392499923706055,
+          -1.0399999618530273
+        ],
+        [
+          4.392499923706055,
+          4.392499923706055,
+          2.4000000953674316
+        ]
+      ],
+      "dimensions_metres": [
+        8.78499984741211,
+        8.78499984741211,
+        3.440000057220459
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_plattform_3_LOD1",
+      "triangles": 496,
+      "vertices": 280,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.392499923706055,
+          -4.2823710441589355,
+          -1.0399999618530273
+        ],
+        [
+          4.392499923706055,
+          4.2823710441589355,
+          2.4000000953674316
+        ]
+      ],
+      "dimensions_metres": [
+        8.78499984741211,
+        8.564742088317871,
+        3.440000057220459
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_plattform_3_LOD2",
+      "triangles": 144,
+      "vertices": 84,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.392499923706055,
+          -4.392499923706055,
+          -1.0399999618530273
+        ],
+        [
+          4.392499923706055,
+          4.392499923706055,
+          1.4079999923706055
+        ]
+      ],
+      "dimensions_metres": [
+        8.78499984741211,
+        8.78499984741211,
+        2.447999954223633
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "ob_plattform_3",
+    "id": 2016,
+    "scope": "Orbital",
+    "style": "Industrial",
+    "tier": 3,
+    "race": "",
+    "family": "ob_plattform",
+    "source_name": "Orbitalfort",
+    "asset_path": "/Game/Pax/Buildings/Orbital/SM_ob_plattform_3",
+    "relative_file": "Buildings/Orbital/ob_plattform_3.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "b1147e72b7b1a231701e385ffaf752f086167220b21a6e61fd1f732d6aac8aee",
+    "d415b3df5f01d3020f263c9ae22e6629485e54a9e0de18c4847f544cd7d96e03",
+    "95e9907dce000da8def7828d3d8d89ac8f3d89b28ea87720d44ca9794359fdb0"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Orbital/SM_ob_plattform_3",
+  "elapsed_seconds": 0.131
+}

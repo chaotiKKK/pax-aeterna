@@ -1,0 +1,166 @@
+{
+  "name": "pb_schild_4",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_schild_4.fbx",
+  "fbx_sha256": "d170c886d2459130d2f936ff95fffdfca88e75234872918f3fabb548030a9367",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_schild_4.blend",
+  "source_sha256": "0ade58419cd14af83501fef28d9e210ed727e78192cefe57c29385a88dacdf31",
+  "lods": [
+    {
+      "name": "pb_schild_4_LOD0",
+      "triangles": 584,
+      "vertices": 320,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.210000038146973,
+          -5.175000190734863,
+          0.0
+        ],
+        [
+          6.210000038146973,
+          5.175000190734863,
+          5.320000171661377
+        ]
+      ],
+      "dimensions_metres": [
+        12.420000076293945,
+        10.350000381469727,
+        5.320000171661377
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_schild_4_LOD1",
+      "triangles": 328,
+      "vertices": 184,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.210000038146973,
+          -5.175000190734863,
+          0.0
+        ],
+        [
+          6.210000038146973,
+          5.175000190734863,
+          5.320000171661377
+        ]
+      ],
+      "dimensions_metres": [
+        12.420000076293945,
+        10.350000381469727,
+        5.320000171661377
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_schild_4_LOD2",
+      "triangles": 92,
+      "vertices": 54,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.210000038146973,
+          -5.175000190734863,
+          0.0
+        ],
+        [
+          6.210000038146973,
+          5.175000190734863,
+          5.320000171661377
+        ]
+      ],
+      "dimensions_metres": [
+        12.420000076293945,
+        10.350000381469727,
+        5.320000171661377
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_schild_4",
+    "id": 2093,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 6,
+    "race": "",
+    "family": "pb_schild",
+    "source_name": "Planetarer Nullschild",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_schild_4",
+    "relative_file": "Buildings/Planet/pb_schild_4.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "84fcce1d14cb5ea27a08cebae8a383de6a9bb63863b808871460c8473d6eeb13",
+    "2ce231ca0155cba7943c13aaba5071f1f79e6339e2f8e88e003738c506e4f049",
+    "b553a8557cf6f96fc349528e5afbdf5be69fbc3d0fdffef22e7de4df2a60c231"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_schild_4",
+  "elapsed_seconds": 0.1
+}

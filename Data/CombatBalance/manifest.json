@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "balanceHash": "498dd0a8fdbe000ce5e92bd3959b25f9d8a65229db9e928468791def22865771",
+  "counts": {
+    "hulls": 57,
+    "modules": 85,
+    "families": 10
+  },
+  "inputs": {
+    "Data/CombatBalance/budget.json": "6aac9594c49c528bf65570288b3d313cfa3414b8a70bf951d05cd48655ba7355",
+    "Data/CombatBalance/families.json": "273ed90981b156ef30a74f4ee9d434a7353470eedb2a259285a359a173f95e58",
+    "Data/CombatBalance/hulls.json": "589d3ecde05aa3f538e648d0e3b5a452d57ab7239cf9616f4910007c8a6a1164",
+    "Data/CombatBalance/modules.json": "3ead378cf17d981a78f5bd20681c1df6d0978c5085b8752a27b3fc343299da45",
+    "Data/ResearchCatalog/data/research.json": "e85234cd2f116754f1b4771d755589478fe2174aa5b73b56cd9ae4a865504508",
+    "Data/ResearchCatalog/data/ships.json": "9146c4df9895097003e3ebff68f758d658f2a964c1d209c98653aa79ae7209dd",
+    "Data/ResearchCatalog/data/stats.json": "7ee2e8519905b2b6f70a17087d608e7a64886aa087d5e65c4dc06579bc3ef7a9"
+  },
+  "outputs": {
+    "Source/PaxSim/FPaxCombatBalance.h": "cdc58a2141ee3f577731cf618b860ea0dd2ea5416f328c53054a53894dc89118",
+    "Source/PaxSim/FPaxCombatBalance.cpp": "6b9f933e844012f614e65274bfda6afceb51fc7a64e3d9b02cffb4400d189f43"
+  }
+}

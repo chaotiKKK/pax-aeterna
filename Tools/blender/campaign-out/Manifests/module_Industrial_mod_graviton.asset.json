@@ -1,0 +1,163 @@
+{
+  "name": "mod_graviton",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Industrial\\mod_graviton.fbx",
+  "fbx_sha256": "5ef24adf8b8780aecd3b0889a9f886df32a503079dfea5790ca1fafe3940f163",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Industrial\\mod_graviton.blend",
+  "source_sha256": "85a019e6e5aec73be7a82898fcf76d05ff94a1b3147b9b2835a4f2817c7d7bad",
+  "lods": [
+    {
+      "name": "mod_graviton_LOD0",
+      "triangles": 188,
+      "vertices": 116,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          1.225000023841858,
+          0.4000000059604645,
+          0.9700000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        1.725000023841858,
+        0.800000011920929,
+        0.9700000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_graviton_LOD1",
+      "triangles": 108,
+      "vertices": 68,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          1.225000023841858,
+          0.4000000059604645,
+          0.9700000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        1.725000023841858,
+        0.800000011920929,
+        0.9700000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_graviton_LOD2",
+      "triangles": 60,
+      "vertices": 40,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          1.225000023841858,
+          0.4000000059604645,
+          0.7200000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        1.725000023841858,
+        0.800000011920929,
+        0.7200000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_graviton",
+    "family": "graviton",
+    "style": "Industrial",
+    "id": 5,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Industrial/SM_mod_graviton",
+    "relative_file": "Modules/Industrial/mod_graviton.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "e5caa70f82b187d0915cd5d0ccd4b17cdb919b8320cd4b423ae8b4067047589c",
+    "2364986643dd80055bd7697eb320d73815c65251d6eaf3bc38da4379aebd11f9",
+    "1ad0c7b76178ce98ad4b7c5b15d9ba072cd9077b03727d2c680bc93e37f52265"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Industrial/SM_mod_graviton",
+  "elapsed_seconds": 0.087
+}

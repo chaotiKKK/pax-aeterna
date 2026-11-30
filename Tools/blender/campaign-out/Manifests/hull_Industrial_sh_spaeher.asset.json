@@ -1,0 +1,484 @@
+{
+  "name": "sh_spaeher",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Industrial\\sh_spaeher.fbx",
+  "fbx_sha256": "b8d2f32119721a5c96a7dcd291a0c33fc0ebd7eac58f170b909fb74e67e5f918",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Industrial\\sh_spaeher.blend",
+  "source_sha256": "2ef627dd72f4743c1d003c3d085cb6a2c970f0192ced9668e8cef374be0b6694",
+  "lods": [
+    {
+      "name": "sh_spaeher_LOD0",
+      "triangles": 824,
+      "vertices": 488,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -13.59335994720459,
+          -3.6592135429382324,
+          -0.6993426084518433
+        ],
+        [
+          13.008000373840332,
+          3.6592135429382324,
+          0.9973229765892029
+        ]
+      ],
+      "dimensions_metres": [
+        26.601360321044922,
+        7.318427085876465,
+        1.6966655850410461
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_spaeher_LOD1",
+      "triangles": 608,
+      "vertices": 364,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -13.59335994720459,
+          -3.6592135429382324,
+          -0.6993426084518433
+        ],
+        [
+          13.008000373840332,
+          3.6592135429382324,
+          0.9973229765892029
+        ]
+      ],
+      "dimensions_metres": [
+        26.601360321044922,
+        7.318427085876465,
+        1.6966655850410461
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_spaeher_LOD2",
+      "triangles": 448,
+      "vertices": 272,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -13.59335994720459,
+          -3.6592135429382324,
+          -0.6993426084518433
+        ],
+        [
+          13.008000373840332,
+          3.6592135429382324,
+          0.9973229765892029
+        ]
+      ],
+      "dimensions_metres": [
+        26.601360321044922,
+        7.318427085876465,
+        1.6966655850410461
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_spaeher",
+    "id": 3018,
+    "style": "Industrial",
+    "tier": 4,
+    "architecture": "stealth",
+    "dimensions_m": [
+      26.016,
+      4.058496,
+      1.216248
+    ],
+    "module_slots": 6,
+    "hardpoint_capacity": 11,
+    "race": "terran",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -832.512,
+          -36.5265,
+          99.7323
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -832.512,
+          36.5265,
+          99.7323
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -541.1328,
+          -36.5265,
+          99.7323
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -541.1328,
+          36.5265,
+          99.7323
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -249.7536,
+          -36.5265,
+          99.7323
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          -249.7536,
+          36.5265,
+          99.7323
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          41.6256,
+          -36.5265,
+          99.7323
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          41.6256,
+          36.5265,
+          99.7323
+        ]
+      },
+      {
+        "slot": 8,
+        "position": [
+          333.0048,
+          -36.5265,
+          99.7323
+        ]
+      },
+      {
+        "slot": 9,
+        "position": [
+          333.0048,
+          36.5265,
+          99.7323
+        ]
+      },
+      {
+        "slot": 10,
+        "position": [
+          624.384,
+          -36.5265,
+          99.7323
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -8.32512,
+          -0.3652646,
+          0.9973234
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -8.32512,
+          0.3652646,
+          0.9973234
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -5.411328,
+          -0.3652646,
+          0.9973234
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -5.411328,
+          0.3652646,
+          0.9973234
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -2.497536,
+          -0.3652646,
+          0.9973234
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          -2.497536,
+          0.3652646,
+          0.9973234
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          0.416256,
+          -0.3652646,
+          0.9973234
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          0.416256,
+          0.3652646,
+          0.9973234
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 8,
+        "position_m": [
+          3.330048,
+          -0.3652646,
+          0.9973234
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 9,
+        "position_m": [
+          3.330048,
+          0.3652646,
+          0.9973234
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 10,
+        "position_m": [
+          6.24384,
+          -0.3652646,
+          0.9973234
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      0,
+      0,
+      -70.542384
+    ],
+    "core_transform": {
+      "position_m": [
+        0,
+        0,
+        -0.7054238399999999
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Tarnkreuzer",
+    "asset_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_spaeher",
+    "relative_file": "Styles/Industrial/sh_spaeher.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "1498691dbec729d34e2d4f912943b5c8117c2175b10949ee2349cb1e197a4191",
+    "ba72a4ad899fad712f41a1e7cfe37b1877d2bd54ae38421ce4dab353e9b92b89",
+    "fb2a30ea516480a63fd5369e0ee35a14f365510dac480b39f8676bda1e0c9bff"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_spaeher",
+  "elapsed_seconds": 0.106
+}

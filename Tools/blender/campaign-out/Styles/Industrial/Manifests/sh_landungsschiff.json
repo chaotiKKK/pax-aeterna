@@ -1,0 +1,129 @@
+{
+  "name": "sh_landungsschiff",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Industrial\\sh_landungsschiff.fbx",
+  "fbx_sha256": "873ed8e6fe1823e7277003d85d1d0a3e3b3d6a81283ba72516bbcafbcfb7c334",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Industrial\\sh_landungsschiff.blend",
+  "source_sha256": "5e9822847c46a13e7ee28c86075d9a732f624db4d69b8153730ce2496f32ca43",
+  "lods": [
+    {
+      "name": "sh_landungsschiff_LOD0",
+      "triangles": 800,
+      "vertices": 472,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -7.869894981384277,
+          -4.583174705505371,
+          -0.58892422914505
+        ],
+        [
+          7.531000137329102,
+          4.583174705505371,
+          0.8398569822311401
+        ]
+      ],
+      "dimensions_metres": [
+        15.400895118713379,
+        9.166349411010742,
+        1.4287812113761902
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_landungsschiff_LOD1",
+      "triangles": 584,
+      "vertices": 348,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -7.869894981384277,
+          -4.583174705505371,
+          -0.58892422914505
+        ],
+        [
+          7.531000137329102,
+          4.583174705505371,
+          0.8398569822311401
+        ]
+      ],
+      "dimensions_metres": [
+        15.400895118713379,
+        9.166349411010742,
+        1.4287812113761902
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_landungsschiff_LOD2",
+      "triangles": 424,
+      "vertices": 256,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -7.869894981384277,
+          -4.583174705505371,
+          -0.58892422914505
+        ],
+        [
+          7.531000137329102,
+          4.583174705505371,
+          0.8398569822311401
+        ]
+      ],
+      "dimensions_metres": [
+        15.400895118713379,
+        9.166349411010742,
+        1.4287812113761902
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_planets.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true
+}

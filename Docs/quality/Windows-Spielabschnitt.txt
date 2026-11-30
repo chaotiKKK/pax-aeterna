@@ -1,0 +1,345 @@
+PAX AETERNA – MODERNE ECHTZEIT-KAMPAGNE
+Version 0.4.0 · SeBBos chaotiKKK Game Studio
+
+Windows-Paket starten
+Das ZIP vollständig in einen eigenen Ordner entpacken und PaxAeterna.exe
+starten. Engine und PaxAeterna gehören zum Spiel; die EXE nicht allein aus
+dem Paket herauskopieren. Unreal Editor und Blender werden zum Spielen
+nicht benötigt. Bei fehlenden Microsoft-Visual-C++-Laufzeitdateien den
+beiliegenden x64-Installer unter Engine\Extras\Redist\en-us\vc_redist.x64.exe
+verwenden. Anzeige, Auflösung, Fenstermodus und Qualität stehen in Optionen.
+
+PaxAeterna-rechter-Monitor.cmd startet optional ein Full-HD-Fenster bei
+Position 1920,0 für die verwendete Monitoranordnung. Auf anderen Rechnern
+die EXE direkt starten und die Anzeige passend einstellen.
+
+Neben dem ZIP liegt die .zip.sha256-Prüfsumme. SHA256-Dateien.json im
+entpackten Ordner verzeichnet den ausgelieferten Paketinhalt. Später
+angelegte Spielstände gehören nicht zu diesem Liefermanifest.
+
+Titel, neue Partie und eigene Völker
+Beim normalen Start erscheint zuerst das bereitgestellte chaotiKKK-Studiologo
+für drei sichtbare Sekunden. Danach folgt automatisch das Hauptmenü. Das
+vollständige Bild bleibt proportional eingepasst; bei anderen Seitenverhältnissen
+können schwarze Randflächen erscheinen. Eine Taste oder ein Klick überspringt
+den Auftakt; dieselbe Eingabe aktiviert keine Menüaktion dahinter.
+Das vollflächige Titelmotiv der neuen Assetfassung zeigt das detaillierte
+Erdmodell mit eigener Wolken- und Atmosphärenhülle sowie die ISS als bewegtes
+Stationsmotiv. Diese Titelszene ist unabhängig von einer laufenden Kampagne;
+sie stellt keine kostenlos gebaute Anlage im eigenen Reich dar.
+
+Der Titel bietet Neues Spiel, Laden, Speichern, Mehrspieler/LAN, Optionen
+und Beenden. Fortsetzen und Speichern werden mit einer laufenden Partie
+verfügbar. Für eine neue Partie Seed, Galaxiegröße und Volk wählen. Gleicher
+Seed und gleiche Startauswahl erzeugen dieselbe Ausgangslage.
+
+Zur Wahl stehen Terraner, Organische und Kristalline. Jede Rasse besitzt
+eigene Forschungswege und deutlich andere Rumpfformen. Die Rassenwahl legt
+damit auch den Stil der eigenen Schiffe fest.
+
+Unter Eigenes Volk zuerst die Basisrasse wählen, dann den eigenen Namen und
+die Merkmale zusammenstellen. Das Budget beträgt sechs Punkte; negative
+Merkmale geben Punkte zurück. Die Basisrasse bestimmt die rassenbezogene
+Technik und die Schiffsformen. Gemeinsame Technik und die Technik dieser
+Basisrasse bilden das Forschungsprogramm. Starten übernimmt die Auswahl;
+Abbrechen erhält eine bereits laufende Partie.
+
+Die Navigation steht links: Galaxie, Planeten, Forschung, Werft, Flotten,
+Gefecht, Reich und Menü. Ressourcen, Spielzeit, Pause und Tempo bleiben oben.
+Die Mitte der Weltansichten bleibt für Karte und Gefecht frei. Lange Listen
+scrollen innerhalb ihrer jeweiligen Bedienfläche.
+
+Unter Optionen stehen zwei gespeicherte Oberflächenstile: Flottenkonsole
+(Graphit/Cyan) und Imperiale Kartografie (Marineblau/Elfenbein/Messing).
+Anordnung und Befehle bleiben gleich. Ein Stilwechsel erhält Entwurf und
+Forschungsfilter. Reduzierte Menübewegung hält das Titelmotiv an.
+Der Kontextinspektor lässt sich über [i] ein- und ausklappen. Die neun kleinen
+Gruppenschalter unten ergänzen die Tastaturbedienung der Flotten.
+
+Audio einstellen
+Unter Optionen stehen im Bereich Audio vier getrennte Pegel bereit:
+- Gesamt: wirkt auf alle Spielhinweise.
+- Oberfläche: Schaltflächen, Zeigerhinweise und Schiffsauswahl.
+- Effekte: angenommene und abgewiesene Befehle.
+- Meldungen: eigene Forschungs-, Bau-, Schiffs-, Umrüstungs-, Kolonie- und
+  Gefechtsereignisse.
+
+Ein Klick auf einen Pegel schaltet weiter: aus, -36, -24, -18, -12, -6,
+0 dB und anschließend wieder aus. Negativere Werte sind leiser; 0 dB ist
+der höchste angebotene Pegel. Gesamt wirkt zusätzlich auf die gewählte
+Gruppe. Gesamt aus schaltet alles stumm, eine einzelne Gruppe aus nur diese
+Hinweise. Bereits laufende Töne übernehmen den geänderten Pegel sofort.
+Die Auswahl wird direkt als lokale Benutzereinstellung gespeichert und
+benötigt kein Anzeige anwenden. Eine stumme Oberfläche bleibt auch beim
+Vorschauklick stumm.
+
+Die Anfangswerte sind Gesamt -6 dB und die drei Gruppen jeweils -12 dB.
+Die kurzen Hinweise ersetzen keine dauerhaft laufende Musik. Rasche
+Wiederholungen werden begrenzt; eine Gruppenauswahl spielt keinen Ton je
+Schiff. Im LAN bestätigt erst die Antwort des Hosts einen versendeten
+Befehl. Laden spielt alte Kampagnenmeldungen nicht erneut ab.
+
+Den Holotisch bedienen
+In der Galaxie einen Stern wählen und mit F oder Doppelklick sein System
+fokussieren. Die Systemansicht zeigt den Zentralstern, Planeten, Bahnen und
+einen räumlichen Holotisch. Dünne Höhenlinien verbinden Planeten, Schiffe
+und den Asteroidenbogen mit dem Raster. Besiedelte Gesteins- und Ozeanwelten
+besitzen auf ihrer Nachtseite Lichter; Bahnen, Eigenrotation und Bauten
+folgen der Spielzeit.
+
+Neue Partien enthalten vier bis acht Planeten pro System. Die physikalische
+Ansicht verwendet einen gemeinsamen Maßstab für Entfernungen in AU sowie
+Stern- und Planetenradien in Kilometern. Kleine Körper erhalten zusätzlich
+anklickbare Bildschirmsymbole, damit sie in der Gesamtansicht erreichbar
+bleiben. Die Symbole vergrößern die tatsächlichen Himmelskörper nicht.
+Auch winzige eigene Schiffe bleiben über ihre getrennten Symbole auswählbar.
+Die Größen der fiktiven Schiffsmodelle beruhen auf den gestalteten Spielmaßen.
+
+Die neue Assetfassung verwendet Erd-, Mars-, Mond-, Jupiter- und Saturnoptik
+sowie eine Lavaoptik für stark bestrahlte innere Gesteinsbahnen. Die Sonne
+besitzt eine eigene strukturierte Oberfläche. Diese Modelle bestimmen das
+Aussehen der erzeugten Welten; ihre Namen, Forschungsvoraussetzungen und
+gespeicherten Bahnen bleiben maßgeblich. Eine Mondoptik erzeugt keinen
+zusätzlichen Trabanten. Lava ist eine gestalterische Variante, keine neue
+Berechnung von Vulkanismus oder Bewohnbarkeit.
+
+Farb-, Oberflächen- und Rauheitskarten geben den Modellen mehr Einzelheiten.
+Mehrere Detailstufen passen den Geometrieaufwand an die Entfernung an.
+Saturns separate Ringe gehören zur Darstellung seines Planetenkerns und
+werden nicht durch ein zweites Ringsystem überzeichnet. Die bekannten
+Nachtlichter besiedelter Welten und die separat rotierenden Wolken bleiben
+erhalten. Auch bei diesen Modellen gelten die beiden beschriebenen
+Ansichtsmaßstäbe; ein neues Modell vergrößert den physikalischen Radius nicht.
+
+Die Anzeige lässt sich auf Taktische Übersicht umstellen. Diese Ansicht
+verdichtet Entfernungen und vergrößert Körper bewusst für die Bedienung;
+ihre Kennzeichnung bleibt sichtbar. Beide Ansichten verwenden dieselben
+Planeten, Flotten, Aufträge und gespeicherten Navigationskoordinaten. Die
+Ansichtswahl verändert weder die Simulation noch einen gespeicherten Befehl.
+Alte Spielstände behalten ihr bisheriges Systemmodell und dessen Darstellung.
+
+Planetenbahnen folgen den gespeicherten Bahnelementen und Keplerperioden.
+Eigenrotation und Umlaufbewegung verwenden dieselbe astronomische Uhr. Neue
+Partien beginnen mit 0,01 Astronomietagen pro Simulationssekunde; eine
+24-Stunden-Eigenrotation benötigt bei einfachem Tempo damit 100 Sekunden.
+Pause hält diese Uhr an. Es handelt sich um ein Bahnelementmodell; gegenseitige
+Gravitationswechselwirkungen werden nicht als vollständiges N-Körper-System
+berechnet. Sprungreisen und Gefechtsmanöver bleiben Strategie-Spielregeln.
+Der Asteroidenbogen ist deterministische Systemdekoration. Verfügbare
+Ressourcen und Bergbauangebote stammen weiterhin aus den Kampagnendaten.
+
+Die Leiste unten bietet drei Kameravoreinstellungen:
+- Zentralstern: an die Sonne heranfliegen und den Sterninspektor öffnen.
+- Top-Down: die Anordnung nahezu senkrecht von oben betrachten.
+- 3D-Perspektive: zur geneigten Systemübersicht mit etwa 35 Grad zurückkehren.
+
+Die Planetenschaltflächen daneben lassen die Kamera direkt zu einem
+Planeten fliegen und ihm folgen. Sie öffnen die Verwaltung nicht automatisch.
+Zum Bauen die sichtbare Planetenoberfläche oder ihr Bildschirmsymbol
+anklicken oder Planeten öffnen.
+Mausradzoom und Kameraflüge arbeiten weich; direktes Drehen oder Verschieben
+übernimmt sofort wieder die Kamera. Pos1/Home führt zur Galaxieübersicht.
+
+Vier Anzeigen lassen sich einzeln schalten:
+- Orbits: die taktischen Umlaufbahnlinien und sekundären Orbitführungen.
+- Ressourcen: bekannte Erzangaben und Ressourcenmarkierungen.
+- Sensoren: Reichweiten eigener Schiffe aus ihrer wirksamen Ausstattung,
+  Forschung und den örtlichen Sichtbedingungen.
+- Bewegungsvektoren: gespeicherte Ziele und Aufträge ausgewählter Schiffe.
+
+Ein Klick auf die Sonne öffnet rechts oben den kompakten Sterninspektor. In neuen
+physikalischen Systemen stammen Temperatur, Radius, Masse und Leuchtkraft
+aus dem gespeicherten Sternmodell; die Sternfarbe folgt seiner Temperatur.
+Die eingezeichnete habitable Zone folgt einem vereinfachten Strahlungsmodell
+aus diesen Sternparametern. Sie beschreibt einen Strahlungsbereich und ersetzt
+nicht die Kolonisierungsregeln der jeweiligen Welt. Weitere Angaben betreffen
+Kolonien, fertige Bauten, laufende Aufträge, Nebel und eigene Solaranlagen.
+Alte Systemmodelle verwenden weiterhin ihre bisherige Spektraldarstellung.
+Energie- und Bauwerte stammen aus der laufenden Kampagne.
+Das Schließen des Inspektors verändert weder Auswahl noch Spielzeit.
+
+In der Übersicht bleiben die Beschriftungen kompakt. Bei nahem Planetenfokus
+erscheinen Bevölkerung, Verteidigung, Gebäude, Bauaufträge und gegebenenfalls
+Werftkapazität direkt neben der Welt. Unbekannte Welten müssen erst analysiert
+werden, bevor ihre Detailwerte angezeigt werden.
+
+Forschung und Ausbau
+Neue Partien verwenden den vollständigen Katalog. Alte Spielstände behalten
+ihr ursprüngliches Regelprofil und zeigen entsprechend ihr altes Programm.
+Bereich, Linie, Suche und Zustandsfilter begrenzen die Projektliste. Rechts
+stehen Wirkung, Voraussetzungen, Freischaltungen, tatsächliche Kosten,
+effektive FP pro Spielminute, Fortschritt und verbleibende Spielzeit.
+
+Ein Klick auf eine Voraussetzung zeigt dieses Projekt; er startet es nicht.
+Forschung beginnen startet genau das ausgewählte verfügbare Projekt. Ein
+Projektwechsel oder eine Forschungsunterbrechung erhält bereits geleistete
+Arbeit. Forschungs-Pause und die Pause der gesamten Simulation sind getrennt.
+Neue Labore und passende Forschung verändern die tatsächliche Ausgabe.
+
+Die Startkolonie besitzt Labor und Energieversorgung. Unter Planeten stehen
+planetare, orbitale und systemweite Bauangebote getrennt zur Auswahl.
+Gesperrte Angebote können eingeblendet werden. Fertige Gebäude, verfügbare
+Ressourcen, geeigneter Standort und Forschung bestimmen die erlaubten Bauten.
+Ein laufender Auftrag ist noch kein fertiges Gebäude. Abgeschlossene Bauten
+erscheinen mit ihrem jeweiligen Asset auf der Oberfläche, im Orbit oder im
+System. Ausbau, Verlust und Planetzerstörung ändern diese Darstellung.
+Eine fertige Orbitalanlage erhält eine feine sekundäre Bahn am Planeten.
+Gasriesen-Skimmer schweben über einem tatsächlich vorhandenen Gasriesen.
+Habitate und Bauten besiedelter Gasriesen erscheinen als atmosphärische oder
+orbitale Plattformen; ein Gasriese erhält dadurch keine feste Oberfläche.
+
+Eigene Schiffe konstruieren
+1. Die eigene Kolonie unter Planeten wählen und eine freigeschaltete passende
+   Werft bauen. Höhere Rümpfe benötigen eine ausreichend große Werft.
+2. Werft öffnen, den Tab Entwurf wählen, einen eigenen Entwurfsnamen eingeben
+   und bestätigen.
+3. Rumpf, separaten Kern und Module wählen. Slots, Masse/Traglast, Energie,
+   Hülle, Schild und Kosten werden tatsächlich geprüft. Ein Modul kann mehr
+   als einen Slot belegen; reine Modulanzahl ist daher kein Slotbudget.
+4. Entwurf speichern. Die 3D-Vorschau lässt sich drehen und zoomen. Zur Wahl
+   stehen die für das eigene Volk tatsächlich erforschten Rümpfe und Bauteile.
+5. Im Tab Bau & Umrüstung die eigene Werft und eine gespeicherte Revision
+   wählen, dann Schiff bauen. Bau und Umrüstung benötigen Rohstoffe und Zeit.
+
+Ein angenommener Auftrag behält seine konkrete Entwurfsrevision. Spätere
+Änderungen verändern bestellte Schiffe nicht. Zum Umrüsten eine geeignete
+Werft, Zielrevision und ein passendes eigenes Schiff desselben Rumpfes wählen.
+Flaggschiffe sind Kommandoschiffe; ihre tatsächliche Ausrüstung bestimmt die
+Wirkung. Forschungs- und Stilregeln gelten auch für Bau und Umrüstung.
+
+Direkte RTS-Steuerung
+- Linksklick/LMB auf ein eigenes Schiff: auswählen und auf der Karte bleiben.
+- LMB halten und mindestens sechs Pixel im Spielfenster ziehen: Auswahlrahmen.
+- Umschalt/Shift beim Klicken oder Ziehen: zur Auswahl hinzufügen.
+- Höchstens 64 eigene Schiffe werden gemeinsam ausgewählt und befehligt.
+- Doppelklick auf ein eigenes Schiff: Flotteninspektor öffnen.
+- Leerer Boden per Linksklick: Schiffsauswahl leeren, Systemfokus behalten.
+- Stern per Linksklick: auswählen. F oder Doppelklick: System fokussieren.
+- Sichtbare Planetenoberfläche oder ihr Symbol per Linksklick:
+  Planetenverwaltung öffnen.
+- Sichtbarer Übergangsknoten per Linksklick: das verbundene System ansehen.
+- Kurzer Rechtsklick/RMB mit Auswahl: beim Loslassen einen gemeinsamen
+  Kontextbefehl geben.
+- RMB halten und mindestens sechs Pixel im Spielfenster ziehen: Kamera
+  drehen. Diese Drehgeste erteilt beim Loslassen keinen Bewegungs- oder
+  Angriffsbefehl, auch wenn der Zeiger zum Ausgangspunkt zurückkehrt.
+- Alt + RMB halten und bewegen: ohne Ziehschwelle direkt die Kamera drehen.
+- Mittlere Maustaste/MMB halten und bewegen: Karte verschieben.
+- Mausrad über der freien Karte: weich zoomen. Pos1/Home: Galaxieübersicht.
+
+Rechtsklick auf Stern oder Übergang reist zu einem erreichbaren System.
+Forschung und tatsächliche Sprungweite bestimmen die verfügbaren Ziele.
+Ein Planet wird angeflogen und seine Umlaufbahn verfolgt; das kolonisiert
+nicht automatisch. Freie Punkte sind Wegpunkte, gegnerische Schiffe sind
+Angriffsziele. Im aktiven Gefecht ergeben freie Punkte und freundliche Objekte
+im selben Gefecht taktische Bewegung; Gegner bleiben Angriffsziele.
+
+Der Gruppenauftrag wird gemeinsam geprüft. Ist ein Mitglied nicht berechtigt,
+beschäftigt oder das Ziel unerreichbar, wird der gesamte Auftrag mit Grund
+abgewiesen. Bedienflächen und offene Bestätigungen blockieren Kartenbefehle.
+
+Flottengruppen 1–9
+Strg/Ctrl + 1 bis 9 weist die aktuelle eigene Auswahl dem gewählten Slot zu.
+1 bis 9 ruft diese gespeicherte Gruppe ab. Der Tray unten zeigt Nummer und
+lebende Mitglieder. Klick ruft eine Gruppe ab; Umschalt+Klick weist die
+aktuelle Auswahl zu. Die Tastenkombination arbeitet mit der ganzen Gruppe.
+
+In der Galaxieübersicht stehen Flottenrauten für die tatsächlich lebenden
+Mitglieder am jeweiligen Standort. Eine Anzeige 4 · 2/5 bedeutet zwei der
+insgesamt fünf lebenden Mitglieder von Gruppe 4 an diesem Standort.
+Linksklick wählt genau diese Standortmitglieder. Die Taste 4 ruft dagegen
+die ganze gespeicherte Gruppe ab. Rechtsklick auf eine gegnerische Raute gibt
+einen Angriffsbefehl gegen einen tatsächlichen lebenden Gegner der Gruppe.
+In der erweiterten Systemansicht zeigen Flottenrauten die tatsächlich dort
+anwesenden Gruppenmitglieder. Schiffe auf einer Reise oder in einem Gefecht
+werden diesem Systemziel nicht zugerechnet. Linksklick auf die Raute wählt
+die örtlichen Mitglieder; die Tasten 1 bis 9 rufen weiterhin die ganze
+gespeicherte Gruppe ab. Die Anzahl kann deshalb von der lokalen Anzeige
+abweichen. Die einzelnen Schiffsmodelle bleiben ebenfalls auswählbar.
+Im Gefecht werden die tatsächlichen beteiligten Schiffe direkt befehligt.
+In der Flottenansicht sind die gespeicherte Gruppe, ihre Taktik und erlaubte
+Orbitverteidigung verfügbar. Halten, Durchbruch und Schirm verwenden echte
+Flottenbefehle. Orbitverteidigung benötigt einen geeigneten eigenen Planeten
+und berechtigte Mitglieder. Mehrere Standorte bleiben tatsächliche getrennte
+Positionen; die Gruppe teleportiert nicht durch bloße Zuweisung.
+
+Die Systemdarstellung verwendet die wirklichen gespeicherten Schiffs- und
+Planetenpositionen. Höhenlinien und Orbitführungen machen die Lage im Raum
+erkennbar. Im älteren erweiterten Systemmodell hebt eine Darstellungshilfe
+Schiffe in Sternnähe über die dort vergrößerte Sonne. Diese ältere
+Darstellungshilfe verändert keine gespeicherten Kartenpositionen oder Ziele.
+Ein Kameraflug oder ein Ansichtswechsel versetzt keine Flotte in der Simulation.
+
+Reich und strategische Fähigkeiten
+Reich enthält Diplomatie, Aufklärung, Terraforming und weitere erforschte
+Fähigkeiten. Passende Zielwelt, Zielschiff, ausführendes eigenes Schiff,
+Zielreich und gegebenenfalls Technologie/Handelsmenge wählen. Nur erlaubte
+Aktionen sind ausführbar; Forschung, Eigentum, Reichweite, Kosten und
+Abklingzeit werden autoritativ geprüft. Ein Name im Katalog allein bedeutet
+noch keine Verfügbarkeit. Erkundete Welten zeigen zusätzliche Informationen.
+Nebel beeinflusst die Sichtbedingungen; passende Technik wirkt dagegen.
+
+Pause, Tempo und Gefecht
+Leertaste oder Pause hält die gemeinsame Simulationszeit an. Fortsetzen
+hebt die entsprechende Unterbrechung auf. Der Tempoknopf wechselt 1×, 2×, 4×.
+Kamera und Oberfläche bleiben bedienbar. Titel-, Optionen- und Speichermenü
+pausieren die Einzelspielerpartie. Eine getrennte manuelle Pause bleibt beim
+Schließen des Menüs erhalten. Verwaltungsseiten lassen die Simulation laufen.
+
+Autopause lässt sich je Ereignis einstellen, einschließlich Forschung,
+Bau, Gefecht, strategischer Ereignisse und erkannter fremder Sprünge.
+Escape schließt zuerst eine offene Bestätigung, öffnet aus dem Spiel das Menü
+und führt aus Untermenüs zurück. Auf dem Titel setzt Escape eine vorhandene
+Partie fort; getrennt gesetzte Pausen bleiben erhalten.
+
+In der Kampfansicht zoomt das Mausrad die tatsächliche Gefechtskamera.
+Rechtsziehen oder Alt + rechte Maustaste dreht sie, die mittlere Maustaste
+verschiebt sie.
+Zoom und Verschiebung sind auf den bedienbaren Gefechtsbereich begrenzt.
+Auswahl und Rechtsklickbefehle funktionieren dabei unverändert.
+
+Gefechte laufen in der Welt weiter. Taktik, Zielwahl, Bewegung und Rückzug
+beeinflussen den Verlauf. Reichweite, Feuerfolge, Schilde, Panzerung und
+Führung stammen aus tatsächlich gebauten Entwürfen und wirksamer Forschung.
+Die Befehlsseite bezeichnet das inspizierte Schiff; direkte Rechtsklick-
+befehle verwenden die sichtbare Gruppenauswahl.
+
+Speichern und Laden
+Fünf Slots stehen zur Verfügung. Überschreiben und Ersetzen einer laufenden
+Partie erfordern Bestätigung. Die vorherige Fassung bleibt als .bak erhalten.
+Defekte oder nicht unterstützte Saves ersetzen die laufende Partie nicht.
+Alte Regelprofile und ein anderer erweiterter Katalog sind verschiedene
+Fälle; eine angezeigte Versionsmeldung sollte nicht übergangen werden.
+
+Saves liegen unter Saved\SaveGames\Campaign, je nach Startart im Spielordner
+oder unter %LOCALAPPDATA%\PaxAeterna\Saved. Für manuelle Sicherungen den ganzen
+Kampagnenordner mitnehmen. Persönliche Saves gehören nicht zum Liefer-ZIP.
+
+LAN für zwei Spieler
+Beide Rechner benötigen dieselbe Programm-/Katalogversion und ein gemeinsames
+lokales Netzwerk. Unter Mehrspieler/LAN die Startauswahl bearbeiten und eine
+LAN-Partie hosten. Der zweite Rechner trägt die Hostadresse ein, zum Beispiel
+192.168.1.10:7777, und verbindet sich. Windows muss die Verbindung im
+verwendeten privaten Netzwerk zulassen.
+
+Der Host startet pausiert und verwaltet gemeinsame Simulation, Saves und
+Tempo. Jeder Spieler führt sein zugewiesenes Reich. Das lokale Clientmenü
+hält die gemeinsame Simulation nicht an; die Pause-Schaltfläche pausiert sie
+gemeinsam. Bei Verbindungsabbruch pausiert der Host. Erst der angezeigte
+Verbindungs- und Synchronisationsstatus bestätigt die spielbereite Kampagne.
+
+Maßgeblich für Versionsstand, Prüfumfang und Paketinhalt sind der zum Build
+gehörende Prüfbericht und die Liefernachweise.
+
+Drittanbieterinhalte und lokale Nutzung
+Die kurzen Bedienungs- und Science-Fiction-Sounds stammen aus den beiden
+bereitgestellten Kenney-Paketen. Deren beiliegende Lizenztexte erklären die
+Inhalte als Creative Commons Zero (CC0). Die ursprünglichen Lizenztexte
+gehören zu den Lizenzunterlagen der Lieferung.
+
+Für die acht bereitgestellten Modellquellen, einschließlich des ISS-Archivs,
+war in den lokalen Quelldateien keine ausdrückliche Lizenz enthalten.
+Ihre Übernahme wurde für dieses lokale Windows-Paket freigegeben; der
+Lizenzstand bleibt unbekannt. Daraus wird keine geklärte Freigabe zur
+öffentlichen Veröffentlichung oder Weiterverteilung abgeleitet. Die
+konkreten Quellen und der dokumentierte Stand stehen im Prüfbericht.

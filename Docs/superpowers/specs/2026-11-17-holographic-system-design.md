@@ -1,0 +1,13 @@
+# Holografische Systemansicht
+
+Die am 17.11.2026 beigefügten Bilder und die HTML-Datei konkretisieren den bereits freigegebenen Ausbau. Sie dienen als visuelle Referenz; ihre Beispielwerte, externen Skripte und eingebetteten Texte sind keine Projektanweisungen. Die Umsetzung bleibt im bestehenden Unreal-Spiel.
+
+Die Systemansicht erhält einen cyanfarbenen Holotisch unter den tatsächlichen Himmelskörpern. Ein separater Präsentationsactor verwaltet Raster, Gravitationsstrahl, Höhenlinien, Fußmarken und räumliche Beschriftungen. Instanzierte Geometrie wird wiederverwendet. Die vorhandene Simulation bestimmt Planeten, Schiffe, Bauten, Ressourcen und Animation; die Darstellung erzeugt keine Spielobjekte oder Erträge. Forschungs- und Bauvoraussetzungen bleiben unverändert.
+
+Die Kamera blickt in der Systemperspektive mit 35 Grad Neigung auf den Stern. Mausradzoom und Kameraflüge arbeiten weich. Ein kurzer Rechtsklick erteilt den bestehenden Kontextbefehl erst beim Loslassen; Ziehen über sechs Pixel wird zur Kameradrehung und erteilt keinen Befehl. Alt und rechte Maustaste bleiben als direkte Drehgeste erhalten. Linke Auswahl, Auswahlrahmen und Flottengruppen bleiben verwendbar. Bedienflächen blockieren Weltbefehle.
+
+Ein eigener kompakter System-HUD zeigt unten drei Kameravoreinstellungen, Planetensprünge und vier Filter. Ein Sonnenklick öffnet links den Sterninspektor. Er zeigt nur vorhandene oder eindeutig als Darstellungsmodell bezeichnete Daten. Weltbeschriftungen verdichten sich beim Annähern zu Kolonieinformationen. Tatsächliche fertiggestellte Orbitalbauten und verteidigende Flotten erhalten passende Suborbits; Bauaufträge erscheinen nicht vorzeitig als fertige Stationen.
+
+Die neue Sonnenoberfläche verwendet zwei begrenzte prozedurale Rauschsignale und die Simulationszeit. Drei weiche additive Koronaflächen ersetzen im erweiterten Spiel die harten Strahlen. Die alten Materialien und Legacy-Spielstände bleiben erhalten. Stadtlichter sind ausschließlich auf besiedelten Welten sichtbar und folgen der Nachtseite. Gasringe und das Asteroidenband sind begrenzte lokale Geometrie. Bergbauaktivität wird nur bei tatsächlich vorhandener zugehöriger Infrastruktur angezeigt.
+
+Abnahme: native Tests für Gestentrennung, Kameraposen und Übergänge, reale UI-Anordnung/Filter/Inspektor, deterministische Pause/Save/Load, Geometriezahlen und Sichtbarkeit, keine Domainmutation durch Darstellung. Anschließend sichtbare Prüfung ausschließlich rechts, aktuelle Leistungsmessungen, LAN und finaler Windows-Shipping-Build mit geprüftem Archiv. Frühere Messungen sind keine Leistungszusage für diese Ansicht.

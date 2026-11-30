@@ -1,0 +1,249 @@
+{
+  "name": "sh_korvette",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Organic\\sh_korvette.fbx",
+  "fbx_sha256": "d6b9ea6e7adf3eba1840d39e4995b7168da6341350837392fe8937d3516cd70e",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Organic\\sh_korvette.blend",
+  "source_sha256": "8ae8de376d47eefdbdd809d52bf532b13dc6031cf3dd7db0f000b34cf06a119a",
+  "lods": [
+    {
+      "name": "sh_korvette_LOD0",
+      "triangles": 3312,
+      "vertices": 1708,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.682562351226807,
+          -6.029918193817139,
+          -0.31071600317955017
+        ],
+        [
+          3.41273832321167,
+          6.029918193817139,
+          0.31071600317955017
+        ]
+      ],
+      "dimensions_metres": [
+        10.095300674438477,
+        12.059836387634277,
+        0.6214320063591003
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_korvette_LOD1",
+      "triangles": 1400,
+      "vertices": 736,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.682562351226807,
+          -6.029918193817139,
+          -0.31071600317955017
+        ],
+        [
+          3.41273832321167,
+          6.029918193817139,
+          0.31071600317955017
+        ]
+      ],
+      "dimensions_metres": [
+        10.095300674438477,
+        12.059836387634277,
+        0.6214320063591003
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_korvette_LOD2",
+      "triangles": 344,
+      "vertices": 196,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.682562351226807,
+          -6.029918193817139,
+          -0.2761920094490051
+        ],
+        [
+          3.41273832321167,
+          6.029918193817139,
+          0.26908791065216064
+        ]
+      ],
+      "dimensions_metres": [
+        10.095300674438477,
+        12.059836387634277,
+        0.5452799201011658
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_korvette",
+    "id": 3009,
+    "style": "Organic",
+    "tier": 1,
+    "architecture": "line",
+    "dimensions_m": [
+      8.329600000000001,
+      10.2202,
+      0.5754
+    ],
+    "module_slots": 2,
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -266.5472,
+          -91.9818,
+          23.654
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -266.5472,
+          91.9818,
+          23.654
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -2.665472,
+          -0.919818,
+          0.2365399
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -2.665472,
+          0.919818,
+          0.2365399
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      -99.9552,
+      0,
+      -27.6192
+    ],
+    "core_transform": {
+      "position_m": [
+        -0.9995520000000001,
+        0,
+        -0.276192
+      ],
+      "rotation_euler_degrees": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Korvette",
+    "asset_path": "/Game/Pax/Ships/Styles/Organic/SM_sh_korvette",
+    "relative_file": "Styles/Organic/sh_korvette.fbx",
+    "material": "/Game/Pax/Materials/M_PaxOrganic",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "9867eb303d9128468d5bc851e07650df4cc729a4aa49dbe2bb67df9677f4c317",
+    "ae34a18d9859f3029649cdddc24df0c45298d325d61572d8306182a6f9f21d20",
+    "385f340aa6e9c813dfb4077ff486aecbf8e4a78a0e12048d9b60a989fd076524"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "3424747bcd15706383b6eab30633094acefeef7014fdb559a88fea51b1ccbc4e",
+    "Tools\\blender\\campaign_visual_plan.py": "db18313ce323a6ab2a9fee7cdb1d948e4c68690908c837b235e08364d2a81281",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Organic/SM_sh_korvette",
+  "elapsed_seconds": 0.215,
+  "preview": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Previews\\Organic_sh_korvette_hero.png"
+}

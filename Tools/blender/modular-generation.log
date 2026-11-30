@@ -1,0 +1,21 @@
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\CRV_Lance_Hull_01.fbx'
+export finished in 0.0849 sec.
+Info: Saved as "CRV_Lance_Hull_01.blend"
+[PaxAssets] CRV_Lance_Hull_01 triangles 39444 / 8520 / 1788
+Traceback (most recent call last):
+  File "F:\PaxAeterna\Tools\blender\build_modular_ships.py", line 241, in <module>
+    if __name__=="__main__":main()
+                            ~~~~^^
+  File "F:\PaxAeterna\Tools\blender\build_modular_ships.py", line 222, in main
+    records.append(export_modular(name,lods,"hull"))
+                   ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "F:\PaxAeterna\Tools\blender\build_modular_ships.py", line 156, in export_modular
+    assert all(count<=limit for count,limit in zip(actual,maximum)),(name,actual,maximum)
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('CRL_Vigil_Hull_01', [52444, 13668, 2916], (70000, 25000, 2800))
+
+Error: script failed, file: 'F:\PaxAeterna\Tools\blender\build_modular_ships.py', exiting.
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 02:38:20)
+
+Blender quit

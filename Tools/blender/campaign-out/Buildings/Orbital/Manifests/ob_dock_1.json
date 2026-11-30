@@ -1,0 +1,129 @@
+{
+  "name": "ob_dock_1",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Orbital\\ob_dock_1.fbx",
+  "fbx_sha256": "b6c94141698d367891632b6dc302ada6cf0994a6c7dd919b632b742386a5d672",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Orbital\\ob_dock_1.blend",
+  "source_sha256": "f4a4c51e7ded939e67a08f42184be9d24a20845cdb7dacbc7b717a9b64805d09",
+  "lods": [
+    {
+      "name": "ob_dock_1_LOD0",
+      "triangles": 228,
+      "vertices": 152,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.7230000495910645,
+          -2.637125015258789,
+          -0.44999998807907104
+        ],
+        [
+          3.7230000495910645,
+          2.637125015258789,
+          0.8799999952316284
+        ]
+      ],
+      "dimensions_metres": [
+        7.446000099182129,
+        5.274250030517578,
+        1.3299999833106995
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_dock_1_LOD1",
+      "triangles": 156,
+      "vertices": 104,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.7230000495910645,
+          -2.637125015258789,
+          -0.44999998807907104
+        ],
+        [
+          3.7230000495910645,
+          2.637125015258789,
+          0.8799999952316284
+        ]
+      ],
+      "dimensions_metres": [
+        7.446000099182129,
+        5.274250030517578,
+        1.3299999833106995
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_dock_1_LOD2",
+      "triangles": 72,
+      "vertices": 48,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.7230000495910645,
+          -2.637125015258789,
+          -0.44999998807907104
+        ],
+        [
+          3.7230000495910645,
+          2.637125015258789,
+          0.8799999952316284
+        ]
+      ],
+      "dimensions_metres": [
+        7.446000099182129,
+        5.274250030517578,
+        1.3299999833106995
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_planets.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true
+}

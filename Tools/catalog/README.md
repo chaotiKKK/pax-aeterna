@@ -1,0 +1,26 @@
+# Research catalogue generator
+
+`Data/ResearchCatalog` preserves the captured current 20 original catalogue files: ten JSON documents, eight design documents, README and the original documentation tool. `manifest.json` records every original byte count and SHA-256. Application-control files under the external `.freebuff` directory are excluded. Do not run the copied documentation tool as part of generation: it can rewrite the source documents. The Python generator only reads captured originals and verifies their receipts.
+
+The approved latest snapshot is `f34010c2abaccc671df14a2ba2998649b770d0fe40f2e77e0f9e3a6248a145e8`: 270 technologies, 147 buildings, 57 hulls, 198 stats, 16 original module definitions and three original races. It has ten categories, 43 lines, 284 effective prerequisite edges, 35 roots and a total base research cost of 478900 FP. The preceding complete `175f...` snapshot and the original 238/138/26 snapshot `5d2e8...` remain under `versions/<catalog-hash>`, including their receipts, ID registries and generated C++.
+
+Run from the project root:
+
+```powershell
+python -B Tools/catalog/generate_research_catalog.py --check
+python -B -m unittest discover -s Tools/tests -p test_research_catalog.py -v
+```
+
+`--check` validates the receipts, schema, references, budget, effective dependency graph, ID lock and exact generated C++ contents without modifying files. Regenerate an approved catalogue change with `python -B Tools/catalog/generate_research_catalog.py`. When approved source keys are added, use `--update-id-lock` explicitly. The generator requires reviewed source counts in the receipt manifest to match.
+
+The checked-in `id-lock.json` is append-only. Existing keys retain their IDs, deleted keys retain their reservations, and new keys receive IDs above all previous reservations. Initial allocation sorts keys once. Ranges are technologies 1000–1999, buildings 2000–2999, hulls 3000–3999, stats 4000–4999, categories 5000–5999, lines 6000–6999, weapon families 7000–7999, original raw modules 15000–15999 and races 16000–16099. Engine abilities 8000–8020 and campaign-derived core/module IDs belong to separate owning catalogues. Legacy campaign IDs are preserved. The original `data/ids.lock.json` string order is independently validated and mapped by `SourceIdOrder()`; it never reassigns canonical numeric IDs.
+
+Schema 2 represents the original ten research tiers and seven building price tiers, explicit race ownership, hull mass, baseline race stats, original modules and price/racial-budget policies. The C++ API is declared in `Source/PaxSim/FPaxResearchCatalog.h`; its source is generated from `FPaxResearchCatalog.h.template`, `FPaxResearchCatalogRuntime.cpp.inc` and the original definitions. All C++ string data preserves UTF-8 bytes using fixed-width octal escapes, independent of the compiler source code page. Embedded NUL and invalid Unicode are rejected, and INT64_MIN uses a signed MSVC-safe expression. A missing original budget version is represented as zero.
+
+`CatalogHash()` is the lowercase SHA-256 of compact, UTF-8, key-sorted normalized definitions, the complete original JSON definitions (including validation/provenance metadata), the stable ID registry including retired reservations, and schema version. Reordering definition records has no effect; the explicit original string-ID order and role order remain meaningful metadata. Changing a definition or reservation changes the hash. Receipt hashes separately preserve all original document bytes, including standalone documentation that is not a runtime definition.
+
+Research prerequisites include explicit `req` entries and the previous existing tier of the same line. Foreign-race prerequisites are rejected, and tests verify each race can reach every shared/owned project. Costs use exact rational arithmetic and positive half-up rounding to the original five-point grid. Budget factors use exact integer permille. Original weapon-price and damage/shield validation tolerances are checked. Runtime code contains immutable vectors and lookup/integrity helpers, with no JSON, disk, Node, engine or gameplay dependency. Stat kinds and aggregation metadata come from the original definitions. Only an explicit original `deckel` sets `bHasClampMaximum`; caps are never guessed from labels. Effect consumers remain in the campaign domain.
+
+`catalog_smoke.cpp` is an independent native API check. Compile it together with `Source/PaxSim/FPaxResearchCatalog.cpp`, including `Source/PaxSim`, with a C++17 or newer compiler. It verifies runtime integrity, counts, UTF-8, non-overlap with legacy IDs, every topological dependency, the full FP cost and the stable catalogue hash.
+
+The captured external project was checked with matching file SHA-256 at the start and after a one-second stability window. Exact capture evidence and source mtimes are recorded in `Saved/QualityUpgrade/research-latest-capture.json`. Do not continuously reload the external project. Before final packaging, `check_original_drift.py --original <external-project-path>` performs a read-only comparison, reports any new scope/counts and never copies or regenerates data. The current 24 Python tests and native MSVC C++20 `/W4 /WX` executable evidence are under `Saved/QualityUpgrade/tests-green/research-catalog-latest-*`.

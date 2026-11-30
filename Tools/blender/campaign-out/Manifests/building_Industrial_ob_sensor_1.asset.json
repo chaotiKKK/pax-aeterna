@@ -1,0 +1,166 @@
+{
+  "name": "ob_sensor_1",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Orbital\\ob_sensor_1.fbx",
+  "fbx_sha256": "6981ad7dd4be3e660af4a23e06eaecb6784619a1daec9e7228dc8e6eae6102c9",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Orbital\\ob_sensor_1.blend",
+  "source_sha256": "d5cb43070f6a2fb9ad99e0d33e173c8dcda44ed4703a3751b209790dd7e7e4e6",
+  "lods": [
+    {
+      "name": "ob_sensor_1_LOD0",
+      "triangles": 1200,
+      "vertices": 648,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.257499933242798,
+          -3.257499933242798,
+          -0.6499999761581421
+        ],
+        [
+          3.257499933242798,
+          3.257499933242798,
+          1.5
+        ]
+      ],
+      "dimensions_metres": [
+        6.514999866485596,
+        6.514999866485596,
+        2.149999976158142
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_sensor_1_LOD1",
+      "triangles": 496,
+      "vertices": 280,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.257499933242798,
+          -3.175827741622925,
+          -0.6499999761581421
+        ],
+        [
+          3.257499933242798,
+          3.175827741622925,
+          1.5
+        ]
+      ],
+      "dimensions_metres": [
+        6.514999866485596,
+        6.35165548324585,
+        2.149999976158142
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_sensor_1_LOD2",
+      "triangles": 144,
+      "vertices": 84,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.257499933242798,
+          -3.257499933242798,
+          -0.6499999761581421
+        ],
+        [
+          3.257499933242798,
+          3.257499933242798,
+          0.8799999952316284
+        ]
+      ],
+      "dimensions_metres": [
+        6.514999866485596,
+        6.514999866485596,
+        1.5299999713897705
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "ob_sensor_1",
+    "id": 2021,
+    "scope": "Orbital",
+    "style": "Industrial",
+    "tier": 1,
+    "race": "",
+    "family": "ob_sensor",
+    "source_name": "Sensorphalanx",
+    "asset_path": "/Game/Pax/Buildings/Orbital/SM_ob_sensor_1",
+    "relative_file": "Buildings/Orbital/ob_sensor_1.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "3ade621008f7ba95015b1eefb37e4dff791753ca49d920de4a4752a778952b04",
+    "7fb274c30bee09d7f3258744977c957b25dc0256ab44b3c507f6f1df683982d7",
+    "fe1b51447458530d56e3726bffe55592d6bf6d165e198b277ed260d3a5c72998"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Orbital/SM_ob_sensor_1",
+  "elapsed_seconds": 0.132
+}

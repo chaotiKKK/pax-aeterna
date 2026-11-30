@@ -1,10 +1,12 @@
 # Pax Aeterna Remake - Windows-Build (UBT)
+param([string]$Project = (Join-Path $PSScriptRoot '..\..\PaxAeterna.uproject'))
 $ErrorActionPreference = 'Stop'
+$Project = (Resolve-Path -LiteralPath $Project).Path
 
 $UBT = 'C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildTool.dll'
 
 & dotnet $UBT @(
-  '-project=F:\PaxAeterna\PaxAeterna.uproject',
+  "-project=$Project",
   '-target=PaxAeterna',
   '-platform', 'Win64',
   '-configuration', 'Development',

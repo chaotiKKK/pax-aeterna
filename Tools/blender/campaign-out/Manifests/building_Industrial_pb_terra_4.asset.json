@@ -1,0 +1,166 @@
+{
+  "name": "pb_terra_4",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_terra_4.fbx",
+  "fbx_sha256": "b6591b673a47872b5285fb9c9ea4ff052c5d6dfb2c7843909a83cf4e46d00862",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_terra_4.blend",
+  "source_sha256": "158901282372093ae0488a1d0cd355b68a2f5235cfda93b36a0e75e418b7d3f6",
+  "lods": [
+    {
+      "name": "pb_terra_4_LOD0",
+      "triangles": 1076,
+      "vertices": 560,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.039999961853027,
+          -4.199999809265137,
+          0.0
+        ],
+        [
+          5.039999961853027,
+          4.199999809265137,
+          3.2679998874664307
+        ]
+      ],
+      "dimensions_metres": [
+        10.079999923706055,
+        8.399999618530273,
+        3.2679998874664307
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_terra_4_LOD1",
+      "triangles": 424,
+      "vertices": 228,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.039999961853027,
+          -4.199999809265137,
+          0.0
+        ],
+        [
+          5.039999961853027,
+          4.199999809265137,
+          3.2679998874664307
+        ]
+      ],
+      "dimensions_metres": [
+        10.079999923706055,
+        8.399999618530273,
+        3.2679998874664307
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_terra_4_LOD2",
+      "triangles": 68,
+      "vertices": 42,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.039999961853027,
+          -4.199999809265137,
+          0.0
+        ],
+        [
+          5.039999961853027,
+          4.199999809265137,
+          3.2679998874664307
+        ]
+      ],
+      "dimensions_metres": [
+        10.079999923706055,
+        8.399999618530273,
+        3.2679998874664307
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_terra_4",
+    "id": 2099,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 4,
+    "race": "",
+    "family": "pb_terra",
+    "source_name": "Gaia-Kern",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_terra_4",
+    "relative_file": "Buildings/Planet/pb_terra_4.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "4e247e525d20925905e6db605d2f9f502772966152af5e2dc54ac7489371a272",
+    "8f81c7f587f25cc8b2024cd977778066960ec7e1bdf74462dac930d5c0918679",
+    "48e5ef3d3d466ed5f82669c262fb72ba345f373311e7797e32e36a03ddd422a9"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_terra_4",
+  "elapsed_seconds": 0.121
+}

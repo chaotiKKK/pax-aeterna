@@ -31,18 +31,24 @@ TSharedRef<SWidget> UPaxHudWidget::RebuildWidget()
 		// Obere Leiste: Ressourcen | Zyklus | Button (Task 5/M7: Panel-Rahmen + Typo-Skala).
 		if (UPanelWidget* TopBar = PaxHudFactory::MakeVertical(WidgetTree))
 		{
-			if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, TopBar, 20.0f, 20.0f, 900.0f, 60.0f))
+			if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, TopBar, 20.0f, 18.0f, 1880.0f, 90.0f))
 			{
 				Canvas->AddChild(Frame);
+				PaxHudFactory::Place(Frame, 20.0f, 18.0f, 1880.0f, 90.0f);
 			}
 			else
 			{
 				Canvas->AddChild(TopBar);
-				PaxHudFactory::Place(TopBar, 20.0f, 20.0f, 900.0f, 60.0f);
+				PaxHudFactory::Place(TopBar, 20.0f, 18.0f, 1880.0f, 90.0f);
 			}
 
 			if (UVerticalBox* Box = Cast<UVerticalBox>(TopBar))
 			{
+				if (UTextBlock* Heading = PaxHudFactory::MakeStyledText(WidgetTree,
+					TEXT("PAX AETERNA  /  IMPERIALE KOMMANDOZENTRALE"), EPaxTextRole::Caption, EPaxColorRole::Concordia))
+				{
+					Box->AddChildToVerticalBox(Heading);
+				}
 				if (UPanelWidget* Line = PaxHudFactory::MakeHorizontal(WidgetTree))
 				{
 					Box->AddChildToVerticalBox(Line);
@@ -52,31 +58,40 @@ TSharedRef<SWidget> UPaxHudWidget::RebuildWidget()
 						ResourceText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("E 0  L 0  I 0  F 0"), EPaxTextRole::Body, EPaxColorRole::TextPrimary);
 						if (ResourceText != nullptr)
 						{
+							ResourceText->SetAutoWrapText(false);
 							if (UHorizontalBoxSlot* HSlot = Cast<UHorizontalBoxSlot>(Row->AddChildToHorizontalBox(ResourceText)))
 							{
-								HSlot->SetPadding(FMargin(0.0f, 6.0f, 16.0f, 0.0f));
+								HSlot->SetPadding(FMargin(0.0f, 2.0f, 16.0f, 0.0f));
+								HSlot->SetVerticalAlignment(VAlign_Center);
 							}
 						}
 
 						CycleText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Zyklus 1"), EPaxTextRole::Body, EPaxColorRole::TextSecondary);
 						if (CycleText != nullptr)
 						{
+							CycleText->SetAutoWrapText(false);
 							if (UHorizontalBoxSlot* HSlot = Cast<UHorizontalBoxSlot>(Row->AddChildToHorizontalBox(CycleText)))
 							{
-								HSlot->SetPadding(FMargin(0.0f, 6.0f, 16.0f, 0.0f));
+								HSlot->SetPadding(FMargin(0.0f, 2.0f, 16.0f, 0.0f));
+								HSlot->SetVerticalAlignment(VAlign_Center);
 							}
 						}
 
 						EndTurnButton = PaxHudFactory::MakeStyledButton(WidgetTree, TEXT("Zyklus beenden"));
 						if (EndTurnButton != nullptr)
 						{
+							if (UTextBlock* Label = Cast<UTextBlock>(EndTurnButton->GetContent()))
+							{
+								Label->SetAutoWrapText(false);
+							}
 							EndTurnButton->OnClicked.AddDynamic(this, &UPaxHudWidget::HandleEndTurn);
 							if (UHorizontalBoxSlot* HSlot = Cast<UHorizontalBoxSlot>(Row->AddChildToHorizontalBox(EndTurnButton)))
 							{
 								FSlateChildSize Size;
 								Size.SizeRule = ESlateSizeRule::Automatic;
 								HSlot->SetSize(Size);
-								HSlot->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
+								HSlot->SetPadding(FMargin(0.0f, 2.0f, 0.0f, 0.0f));
+								HSlot->SetVerticalAlignment(VAlign_Center);
 							}
 						}
 					}
@@ -84,6 +99,13 @@ TSharedRef<SWidget> UPaxHudWidget::RebuildWidget()
 			}
 		}
 
+		if (UTextBlock* Help = PaxHudFactory::MakeStyledText(WidgetTree,
+			TEXT("Klick: Auswahl | Doppelklick/F: System | Pos1: Galaxie | Rechtsziehen: Orbit | Mitte: Verschieben | Rad: Zoom"),
+			EPaxTextRole::Caption, EPaxColorRole::TextSecondary))
+		{
+			Canvas->AddChild(Help);
+			PaxHudFactory::Place(Help, 396.0f, 1016.0f, 1068.0f, 44.0f);
+		}
 		Root = Canvas;
 	}
 

@@ -25,6 +25,7 @@ namespace
 		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(Tree, Panel, X, Y, W, H))
 		{
 			Canvas->AddChild(Frame);
+			PaxHudFactory::Place(Frame, X, Y, W, H);
 		}
 		else
 		{
@@ -50,6 +51,18 @@ namespace
 	{
 		return (Panel != nullptr) ? Cast<UVerticalBox>(Panel) : nullptr;
 	}
+
+	void AddPanelHeading(UWidgetTree* Tree, UVerticalBox* Box, const FString& Text)
+	{
+		if (UTextBlock* Heading = PaxHudFactory::MakeStyledText(Tree, Text,
+			EPaxTextRole::Caption, EPaxColorRole::Concordia))
+		{
+			if (UVerticalBoxSlot* Slot = Box->AddChildToVerticalBox(Heading))
+			{
+				Slot->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 8.0f));
+			}
+		}
+	}
 }
 
 // --- UPaxSystemPanel -------------------------------------------------------
@@ -67,19 +80,21 @@ TSharedRef<SWidget> UPaxSystemPanel::RebuildWidget()
 		WidgetTree->RootWidget = Canvas;
 
 		UPanelWidget* Panel = PaxHudFactory::MakeVertical(WidgetTree);
-		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 20.0f, 400.0f, 520.0f, 280.0f))
+		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 20.0f, 112.0f, 360.0f, 246.0f))
 		{
 			Canvas->AddChild(Frame);
+			PaxHudFactory::Place(Frame, 20.0f, 112.0f, 360.0f, 246.0f);
 		}
 		else
 		{
 			Canvas->AddChild(Panel);
-			PaxHudFactory::Place(Panel, 20.0f, 400.0f, 520.0f, 280.0f);
+			PaxHudFactory::Place(Panel, 20.0f, 112.0f, 360.0f, 246.0f);
 		}
 		Root = Panel;
 
 		if (UVerticalBox* Box = AsBox(Panel))
 		{
+			AddPanelHeading(WidgetTree, Box, TEXT("SYSTEM / KOLONIE"));
 			TitleText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Kein System"), EPaxTextRole::Header, EPaxColorRole::TextPrimary);
 			if (TitleText != nullptr)
 			{
@@ -133,7 +148,8 @@ void UPaxSystemPanel::Refresh()
 {
 	if (TitleText != nullptr)
 	{
-		TitleText->SetText(FText::FromString(FString::Printf(TEXT("System %d"), SelectedSystemId)));
+		TitleText->SetText(FText::FromString(SelectedSystemId >= 0
+			? FString::Printf(TEXT("System %d"), SelectedSystemId) : FString(TEXT("System auswählen"))));
 	}
 	if (BodyText == nullptr)
 	{
@@ -146,7 +162,8 @@ void UPaxSystemPanel::Refresh()
 		const int32 Index = Map->GetStarSystemIds().IndexOfByKey(SelectedSystemId);
 		if (Index != INDEX_NONE && Map->GetStarPositions().IsValidIndex(Index))
 		{
-			Position = Map->GetStarPositions()[Index].ToCompactString();
+			const FVector& Location = Map->GetStarPositions()[Index];
+			Position = FString::Printf(TEXT("X %.0f / Y %.0f"), Location.X, Location.Y);
 		}
 	}
 
@@ -184,20 +201,22 @@ TSharedRef<SWidget> UPaxResearchPanel::RebuildWidget()
 		WidgetTree->RootWidget = Canvas;
 
 		UPanelWidget* Panel = PaxHudFactory::MakeVertical(WidgetTree);
-		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 20.0f, 120.0f, 520.0f, 240.0f))
+		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 20.0f, 366.0f, 360.0f, 210.0f))
 		{
 			Canvas->AddChild(Frame);
+			PaxHudFactory::Place(Frame, 20.0f, 366.0f, 360.0f, 210.0f);
 		}
 		else
 		{
 			Canvas->AddChild(Panel);
-			PaxHudFactory::Place(Panel, 20.0f, 120.0f, 520.0f, 240.0f);
+			PaxHudFactory::Place(Panel, 20.0f, 366.0f, 360.0f, 210.0f);
 		}
 		Root = Panel;
 
 		if (UVerticalBox* Box = AsBox(Panel))
 		{
-			BodyText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Forschung"), EPaxTextRole::Header, EPaxColorRole::TextPrimary);
+			AddPanelHeading(WidgetTree, Box, TEXT("FORSCHUNG"));
+			BodyText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Flux / Aegis"), EPaxTextRole::Body, EPaxColorRole::TextPrimary);
 			if (BodyText != nullptr)
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(BodyText))
@@ -293,20 +312,22 @@ TSharedRef<SWidget> UPaxDesignerPanel::RebuildWidget()
 		WidgetTree->RootWidget = Canvas;
 
 		UPanelWidget* Panel = PaxHudFactory::MakeVertical(WidgetTree);
-		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 560.0f, 120.0f, 520.0f, 240.0f))
+		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 20.0f, 592.0f, 360.0f, 300.0f))
 		{
 			Canvas->AddChild(Frame);
+			PaxHudFactory::Place(Frame, 20.0f, 592.0f, 360.0f, 300.0f);
 		}
 		else
 		{
 			Canvas->AddChild(Panel);
-			PaxHudFactory::Place(Panel, 560.0f, 120.0f, 520.0f, 240.0f);
+			PaxHudFactory::Place(Panel, 20.0f, 592.0f, 360.0f, 300.0f);
 		}
 		Root = Panel;
 
 		if (UVerticalBox* Box = AsBox(Panel))
 		{
-			BodyText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Schiffsdesigner"), EPaxTextRole::Header, EPaxColorRole::TextPrimary);
+			AddPanelHeading(WidgetTree, Box, TEXT("FLOTTENENTWURF"));
+			BodyText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Korvette / Rumpf und Module"), EPaxTextRole::Body, EPaxColorRole::TextPrimary);
 			if (BodyText != nullptr)
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(BodyText))
@@ -404,20 +425,22 @@ TSharedRef<SWidget> UPaxDiplomacyPanel::RebuildWidget()
 		WidgetTree->RootWidget = Canvas;
 
 		UPanelWidget* Panel = PaxHudFactory::MakeVertical(WidgetTree);
-		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 1000.0f, 400.0f, 260.0f, 260.0f))
+		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 1480.0f, 730.0f, 420.0f, 280.0f))
 		{
 			Canvas->AddChild(Frame);
+			PaxHudFactory::Place(Frame, 1480.0f, 730.0f, 420.0f, 280.0f);
 		}
 		else
 		{
 			Canvas->AddChild(Panel);
-			PaxHudFactory::Place(Panel, 1000.0f, 400.0f, 260.0f, 260.0f);
+			PaxHudFactory::Place(Panel, 1480.0f, 730.0f, 420.0f, 280.0f);
 		}
 		Root = Panel;
 
 		if (UVerticalBox* Box = AsBox(Panel))
 		{
-			BodyText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Diplomatie"), EPaxTextRole::Header, EPaxColorRole::TextPrimary);
+			AddPanelHeading(WidgetTree, Box, TEXT("DIPLOMATIE"));
+			BodyText = PaxHudFactory::MakeStyledText(WidgetTree, TEXT("Diplomatischer Status"), EPaxTextRole::Body, EPaxColorRole::TextPrimary);
 			if (BodyText != nullptr)
 			{
 				if (UVerticalBoxSlot* VSlot = Box->AddChildToVerticalBox(BodyText))

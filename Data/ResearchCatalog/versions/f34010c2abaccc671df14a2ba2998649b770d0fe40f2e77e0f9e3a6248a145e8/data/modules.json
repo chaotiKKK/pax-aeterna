@@ -1,0 +1,18 @@
+[
+{"id":"mod_laser","name":"Lasermodul","art":"waffe","familie":"laser","slots":1,"kosten":145,"masse":1,"desc":"Reichweite 4, keine Durchdringung."},
+{"id":"mod_maser","name":"Masermodul","art":"waffe","familie":"maser","slots":1,"kosten":115,"masse":1,"desc":"Trefferchance und Systemausfall statt Härte."},
+{"id":"mod_kinetik","name":"Kinetikmodul","art":"waffe","familie":"kinetik","slots":1,"kosten":145,"masse":3,"desc":"Schwere Munition, Reichweite 1."},
+{"id":"mod_plasma","name":"Plasmamodul","art":"waffe","familie":"plasma","slots":1,"kosten":120,"masse":2,"desc":"Nachschaden über zwei Runden."},
+{"id":"mod_ion","name":"Ionenmodul","art":"waffe","familie":"ion","slots":1,"kosten":45,"masse":1,"desc":"Schwacher Schaden, Wirkung über Systeme."},
+{"id":"mod_graviton","name":"Gravitonwerfer","art":"waffe","familie":"graviton","slots":3,"kosten":180,"masse":4,"desc":"Ignoriert Panzerung, erst ab Stufe 5."},
+{"id":"mod_torpedo","name":"Torpedorampe","art":"waffe","familie":"torpedo","slots":2,"kosten":360,"masse":2,"desc":"Mehrere Treffer pro Runde, anfällig für Punktverteidigung."},
+{"id":"mod_jaeger","name":"Jägerbucht","art":"waffe","familie":"jaeger","slots":2,"kosten":105,"masse":1,"desc":"Trägt eine Staffel, startet und landet."},
+{"id":"mod_bomber","name":"Bomberbucht","art":"waffe","familie":"bomber","slots":2,"kosten":195,"masse":2,"desc":"Staffel gegen Großschiffe."},
+{"id":"mod_deflektor","name":"Deflektoremitter","art":"schild","familie":"deflektor","slots":1,"kosten":140,"masse":2,"desc":"Schildstärke nach erforschter Deflektorstufe."},
+{"id":"mod_planetar","name":"Planetarschild","art":"schild","familie":"planetar","slots":4,"kosten":400,"masse":6,"desc":"Nur auf Planeten und Stationen sinnvoll."},
+{"id":"mod_panzerung","name":"Panzerplatte","art":"modul","familie":"panzerung","slots":1,"kosten":100,"masse":3,"desc":"Panzerungspunkte, schwer und billig."},
+{"id":"mod_antrieb","name":"Antriebsring","art":"modul","familie":"antrieb","slots":1,"kosten":130,"masse":2,"desc":"Geschwindigkeit je Runde."},
+{"id":"mod_reaktor","name":"Reaktorkern","art":"modul","familie":"reaktor","slots":1,"kosten":110,"masse":2,"desc":"Energie für Waffen und Schilde."},
+{"id":"mod_sensor","name":"Sensorphalanx","art":"modul","familie":"sensoren","slots":1,"kosten":90,"masse":1,"desc":"Sichtweite und Trefferchance."},
+{"id":"mod_spezial","name":"Spezialbucht","art":"modul","familie":"spezial","slots":1,"kosten":150,"masse":1,"desc":"Platz für Tarnung, Minen, Kommandotechnik."}
+]

@@ -1,0 +1,166 @@
+{
+  "name": "pb_labor_5",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_labor_5.fbx",
+  "fbx_sha256": "450a74eb575e32ccfa97832dc8b2c25a19ddd16a3d18ede5271cc0ebd54d2375",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_labor_5.blend",
+  "source_sha256": "d1bdfc1c3e01d690379268615f028ac921c352b157e14f5bfaa2daadb4c52ecd",
+  "lods": [
+    {
+      "name": "pb_labor_5_LOD0",
+      "triangles": 1060,
+      "vertices": 560,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          4.119999885559082
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.119999885559082
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_labor_5_LOD1",
+      "triangles": 440,
+      "vertices": 244,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          4.119999885559082
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.119999885559082
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_labor_5_LOD2",
+      "triangles": 68,
+      "vertices": 42,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          3.7839999198913574
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        3.7839999198913574
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_labor_5",
+    "id": 2069,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 5,
+    "race": "",
+    "family": "pb_labor",
+    "source_name": "Hyperintelligenz-Labor",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_labor_5",
+    "relative_file": "Buildings/Planet/pb_labor_5.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "9e75d619c2cb017d795e7cbac430bbc99ed67a4eeb1a22ad662a7021aa50d166",
+    "46f34c24a8aec8af4c5450246eb8044407606062e8a7130d5b8045b72b6d834a",
+    "2efe21f7a0494263ea4b8325ce862c36286aded362ad24017053a1ef0ad31a92"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_labor_5",
+  "elapsed_seconds": 0.112
+}

@@ -1,0 +1,380 @@
+{
+  "name": "sh_kri_prisma",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Crystalline\\sh_kri_prisma.fbx",
+  "fbx_sha256": "9c10d2c53b20d0ddbc662bd4fc062ad61c5db52354c7992b2b06e97542c42a5f",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Crystalline\\sh_kri_prisma.blend",
+  "source_sha256": "4ab652f393352207f5e98bef82b52eb818c3915ee81693667740fd3926a0296e",
+  "lods": [
+    {
+      "name": "sh_kri_prisma_LOD0",
+      "triangles": 958,
+      "vertices": 531,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -7.058239936828613,
+          -5.685219764709473,
+          -0.4106368124485016
+        ],
+        [
+          7.058239936828613,
+          5.685219764709473,
+          0.9309195876121521
+        ]
+      ],
+      "dimensions_metres": [
+        14.116479873657227,
+        11.370439529418945,
+        1.3415564000606537
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kri_prisma_LOD1",
+      "triangles": 670,
+      "vertices": 387,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -7.058239936828613,
+          -5.685219764709473,
+          -0.4509553015232086
+        ],
+        [
+          7.058239936828613,
+          5.685219764709473,
+          0.948324978351593
+        ]
+      ],
+      "dimensions_metres": [
+        14.116479873657227,
+        11.370439529418945,
+        1.3992802798748016
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kri_prisma_LOD2",
+      "triangles": 364,
+      "vertices": 222,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -7.058239936828613,
+          -5.685219764709473,
+          -0.4741624891757965
+        ],
+        [
+          7.058239936828613,
+          5.685219764709473,
+          0.48109421133995056
+        ]
+      ],
+      "dimensions_metres": [
+        14.116479873657227,
+        11.370439529418945,
+        0.9552567005157471
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_kri_prisma",
+    "id": 3034,
+    "style": "Crystalline",
+    "tier": 1,
+    "architecture": "line",
+    "dimensions_m": [
+      12.604,
+      12.604,
+      1.317118
+    ],
+    "module_slots": 2,
+    "hardpoint_capacity": 7,
+    "race": "kristallin",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          239.476,
+          0.0,
+          50.0505
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          119.738,
+          207.3923,
+          50.0505
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -119.738,
+          207.3923,
+          50.0505
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -239.476,
+          0.0,
+          50.0505
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -119.738,
+          -207.3923,
+          50.0505
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          119.738,
+          -207.3923,
+          50.0505
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          491.556,
+          0.0,
+          50.0505
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          2.39476,
+          0.0,
+          0.5005048
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          1.19738,
+          2.073923,
+          0.5005048
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -1.19738,
+          2.073923,
+          0.5005048
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -2.39476,
+          0.0,
+          0.5005048
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -1.19738,
+          -2.073923,
+          0.5005048
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          1.19738,
+          -2.073923,
+          0.5005048
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          300
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          4.91556,
+          0.0,
+          0.5005048
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      -252.07999999999998,
+      0,
+      -23.708124
+    ],
+    "core_transform": {
+      "position_m": [
+        -2.5208,
+        0,
+        -0.23708124
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Prisma",
+    "asset_path": "/Game/Pax/Ships/Styles/Crystalline/SM_sh_kri_prisma",
+    "relative_file": "Styles/Crystalline/sh_kri_prisma.fbx",
+    "material": "/Game/Pax/Materials/M_PaxCrystal",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "69e9e5d6faec8d3561a4407363456141c2f80d0f2699484e9cf44b98adc36375",
+    "4cdbf2f237adf46d709930c094cdab667c6f71830f17f01a77551df73e3d8a3d",
+    "971668eea2d331cd8df7fe116da363f5e285df5945bd29249e842624736db41f"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Crystalline/SM_sh_kri_prisma",
+  "elapsed_seconds": 0.158
+}

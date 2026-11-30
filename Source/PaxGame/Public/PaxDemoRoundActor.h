@@ -31,8 +31,8 @@ enum class EPaxDemoPhase : uint8
  *
  * Der Actor baut die Galaxiekarte + Session (wie der Spielstart), fuehrt geplante
  * Schritte aus (Bauen), startet das Gefecht als 3D-Sequenz und beendet den Zyklus.
- * Die Kamera ist die Battle-Cam; das Tempo ist auf 0,25x gedrosselt, damit ein
- * Zuschauer der kompletten Runde folgen kann.
+ * Das Gefecht nutzt die Battle-Cam bei 0,25x; Abschluss und Skip kehren zur
+ * gemeinsamen strategischen Kamera zurueck, waehrend das Ergebnis erhalten bleibt.
  */
 UCLASS()
 class PAXGAME_API APaxDemoRoundActor : public AActor
@@ -76,6 +76,10 @@ protected:
 	/** Event: eine Seite wurde zerstoert (Phase -> Result). */
 	UFUNCTION()
 	void HandleFleetDestroyed(bool bDefender);
+
+	/** Natural and skipped completion both return to the shared strategic view. */
+	UFUNCTION()
+	void HandleSequenceFinished();
 
 	UPROPERTY()
 	TObjectPtr<APaxGalaxyMapActor> GalaxyMap;

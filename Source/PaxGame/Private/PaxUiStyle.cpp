@@ -1,4 +1,5 @@
 #include "PaxUiStyle.h"
+#include "PaxUiTheme.h"
 
 #include "Components/Border.h"
 #include "Components/Button.h"
@@ -35,40 +36,24 @@ namespace
 		return MakeRounded(Fill, FVector4(Radius, Radius, Radius, Radius), Outline, OutlineWidth);
 	}
 
-	/** Helligkeit anheben/absenken (Hover +8 %, Pressed -10 %). */
-	FLinearColor Shift(const FLinearColor& In, float Amount)
-	{
-		FLinearColor Out = In;
-		Out.R = FMath::Clamp(In.R + Amount, 0.0f, 1.0f);
-		Out.G = FMath::Clamp(In.G + Amount, 0.0f, 1.0f);
-		Out.B = FMath::Clamp(In.B + Amount, 0.0f, 1.0f);
-		Out.A = In.A;
-		return Out;
-	}
-
-	const FLinearColor PanelFill = Hex(0x0B, 0x0F, 0x16, 0.72f);
-	const FLinearColor PanelSolid = Hex(0x0B, 0x0F, 0x16, 1.0f);
-	const FLinearColor EdgeColor = Hex(0x2A, 0x36, 0x48);
-	const FLinearColor AccentConcordia = Hex(0x35, 0xC8, 0xFF);
-	const FLinearColor AccentKorrath = Hex(0xFF, 0x6A, 0x2A);
 }
 
 FLinearColor UPaxUiStyleLibrary::Color(EPaxColorRole Role)
 {
 	switch (Role)
 	{
-	case EPaxColorRole::Empty: return Hex(0x05, 0x07, 0x0E);
-	case EPaxColorRole::Panel: return PanelFill;
-	case EPaxColorRole::Edge: return EdgeColor;
-	case EPaxColorRole::TextPrimary: return Hex(0xE6, 0xED, 0xF7);
-	case EPaxColorRole::TextSecondary: return Hex(0x8F, 0xA3, 0xBF);
-	case EPaxColorRole::Concordia: return AccentConcordia;
+	case EPaxColorRole::Empty: return FPaxUiTheme::Ink();
+	case EPaxColorRole::Panel: return FPaxUiTheme::PanelBrush().TintColor.GetSpecifiedColor();
+	case EPaxColorRole::Edge: return FPaxUiTheme::Steel();
+	case EPaxColorRole::TextPrimary: return FPaxUiTheme::Ivory();
+	case EPaxColorRole::TextSecondary: return FPaxUiTheme::Secondary();
+	case EPaxColorRole::Concordia: return FPaxUiTheme::Cyan();
 	case EPaxColorRole::ConcordiaLight: return Hex(0xEA, 0xF7, 0xFF);
-	case EPaxColorRole::Korrath: return AccentKorrath;
+	case EPaxColorRole::Korrath: return FPaxUiTheme::Coral();
 	case EPaxColorRole::KorrathLight: return Hex(0xFF, 0xD1, 0x66);
-	case EPaxColorRole::Success: return Hex(0x56, 0xE3, 0x9F);
-	case EPaxColorRole::Warning: return Hex(0xFF, 0xC2, 0x4B);
-	case EPaxColorRole::Danger: return Hex(0xFF, 0x4D, 0x5E);
+	case EPaxColorRole::Success: return FPaxUiTheme::Ready();
+	case EPaxColorRole::Warning: return FPaxUiTheme::Amber();
+	case EPaxColorRole::Danger: return FPaxUiTheme::Coral();
 	default: return FLinearColor::White;
 	}
 }
@@ -97,54 +82,47 @@ int32 UPaxUiStyleLibrary::TypeSize(EPaxTextRole Role)
 
 FSlateFontInfo UPaxUiStyleLibrary::Font(EPaxTextRole Role)
 {
-	// Roboto mit tabellarischen Zahlen: Slate nutzt die Engine-Default-Familie.
-	return FCoreStyle::GetDefaultFontStyle(TEXT("Roboto"), static_cast<float>(TypeSize(Role)));
+	return FPaxUiTheme::Font(TypeSize(Role),Role==EPaxTextRole::Header,Role==EPaxTextRole::Title||Role==EPaxTextRole::Header);
 }
 
 const FSlateBrush* UPaxUiStyleLibrary::PanelBrush()
 {
-	static const FSlateBrush Brush = MakeRounded(PanelFill, 6.0f, EdgeColor, 1.0f);
-	return &Brush;
+	return &FPaxUiTheme::PanelBrush();
 }
 
 const FSlateBrush* UPaxUiStyleLibrary::HeaderBrush()
 {
-	static const FSlateBrush Brush = MakeRounded(Shift(PanelSolid, 0.02f), FVector4(6.0f, 6.0f, 0.0f, 0.0f), EdgeColor, 1.0f);
-	return &Brush;
+	return &FPaxUiTheme::SolidBrush();
 }
 
 const FSlateBrush* UPaxUiStyleLibrary::EdgeBrush()
 {
-	static const FSlateBrush Brush = MakeRounded(FLinearColor(0.0f, 0.0f, 0.0f, 0.0f), 0.0f, EdgeColor, 1.0f);
-	return &Brush;
+	static FSlateBrush Brushes[2];
+	const int32 Index=static_cast<int32>(FPaxUiTheme::Current());
+	Brushes[Index]=MakeRounded(FLinearColor::Transparent,0.f,FPaxUiTheme::Steel(),1.f);
+	return &Brushes[Index];
 }
 
 const FSlateBrush* UPaxUiStyleLibrary::ButtonBrush(EPaxWidgetState State)
 {
-	static const FSlateBrush Normal = MakeRounded(ButtonFill(EPaxWidgetState::Normal), 4.0f, EdgeColor, 1.0f);
-	static const FSlateBrush Hover = MakeRounded(ButtonFill(EPaxWidgetState::Hover), 4.0f, AccentConcordia, 1.0f);
-	static const FSlateBrush Pressed = MakeRounded(ButtonFill(EPaxWidgetState::Pressed), 4.0f, AccentConcordia, 2.0f);
-	static const FSlateBrush Disabled = MakeRounded(ButtonFill(EPaxWidgetState::Disabled), 4.0f,
-		FLinearColor(EdgeColor.R, EdgeColor.G, EdgeColor.B, 0.35f), 1.0f);
+	static FButtonStyle Styles[2];
+	static bool Initialized[2]={false,false};
+	const int32 Index=static_cast<int32>(FPaxUiTheme::Current());
+	if(!Initialized[Index]){Styles[Index]=FPaxUiTheme::ButtonStyle(EPaxUiTone::Navigation);Initialized[Index]=true;}
+	const FButtonStyle& Style=Styles[Index];
 
 	switch (State)
 	{
-	case EPaxWidgetState::Hover: return &Hover;
-	case EPaxWidgetState::Pressed: return &Pressed;
-	case EPaxWidgetState::Disabled: return &Disabled;
-	default: return &Normal;
+	case EPaxWidgetState::Hover: return &Style.Hovered;
+	case EPaxWidgetState::Pressed: return &Style.Pressed;
+	case EPaxWidgetState::Disabled: return &Style.Disabled;
+	default: return &Style.Normal;
 	}
 }
 
 FLinearColor UPaxUiStyleLibrary::ButtonFill(EPaxWidgetState State)
 {
-	switch (State)
-	{
-	case EPaxWidgetState::Hover: return Shift(PanelSolid, 0.09f);
-	case EPaxWidgetState::Pressed: return Shift(PanelSolid, 0.01f);
-	case EPaxWidgetState::Disabled: return FLinearColor(PanelSolid.R, PanelSolid.G, PanelSolid.B, 0.35f);
-	default: return Shift(PanelSolid, 0.03f);
-	}
+	return ButtonBrush(State)->TintColor.GetSpecifiedColor();
 }
 
 FLinearColor UPaxUiStyleLibrary::StateTint(EPaxWidgetState State)
@@ -202,11 +180,7 @@ void UPaxUiStyleLibrary::ApplyButton(UButton* Button)
 		return;
 	}
 
-	FButtonStyle Style;
-	Style.SetNormal(*ButtonBrush(EPaxWidgetState::Normal));
-	Style.SetHovered(*ButtonBrush(EPaxWidgetState::Hover));
-	Style.SetPressed(*ButtonBrush(EPaxWidgetState::Pressed));
-	Style.SetDisabled(*ButtonBrush(EPaxWidgetState::Disabled));
+	FButtonStyle Style=FPaxUiTheme::ButtonStyle(EPaxUiTone::Navigation);
 	Style.SetNormalPadding(FMargin(12.0f, 7.0f));
 	Style.SetPressedPadding(FMargin(12.0f, 8.0f, 12.0f, 6.0f));
 	Button->SetStyle(Style);
@@ -218,6 +192,5 @@ void UPaxUiStyleLibrary::ApplyPanel(UBorder* Border)
 	{
 		return;
 	}
-	Border->SetBrush(*PanelBrush());
-	Border->SetPadding(FMargin(16.0f, 14.0f));
+	FPaxUiTheme::ApplyPanel(Border);
 }

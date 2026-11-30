@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "roles": {
+    "Aufklärung": {
+      "hullPermille": 700,
+      "shieldPermille": 0,
+      "armour": 0,
+      "evasionPercent": 22,
+      "battleSpeed": 340,
+      "initiative": 18
+    },
+    "Jäger": {
+      "hullPermille": 750,
+      "shieldPermille": 0,
+      "armour": 0,
+      "evasionPercent": 18,
+      "battleSpeed": 320,
+      "initiative": 16
+    },
+    "Eskorte": {
+      "hullPermille": 950,
+      "shieldPermille": 120,
+      "armour": 40,
+      "evasionPercent": 10,
+      "battleSpeed": 260,
+      "initiative": 12
+    },
+    "Linie": {
+      "hullPermille": 1100,
+      "shieldPermille": 200,
+      "armour": 90,
+      "evasionPercent": 5,
+      "battleSpeed": 210,
+      "initiative": 10
+    },
+    "Träger": {
+      "hullPermille": 1000,
+      "shieldPermille": 150,
+      "armour": 60,
+      "evasionPercent": 3,
+      "battleSpeed": 190,
+      "initiative": 8
+    },
+    "Kapital": {
+      "hullPermille": 1300,
+      "shieldPermille": 300,
+      "armour": 160,
+      "evasionPercent": 0,
+      "battleSpeed": 150,
+      "initiative": 6
+    },
+    "Zivil": {
+      "hullPermille": 500,
+      "shieldPermille": 0,
+      "armour": 0,
+      "evasionPercent": 2,
+      "battleSpeed": 180,
+      "initiative": 4
+    },
+    "Support": {
+      "hullPermille": 650,
+      "shieldPermille": 80,
+      "armour": 30,
+      "evasionPercent": 6,
+      "battleSpeed": 200,
+      "initiative": 8
+    },
+    "Spezial": {
+      "hullPermille": 850,
+      "shieldPermille": 80,
+      "armour": 60,
+      "evasionPercent": 4,
+      "battleSpeed": 200,
+      "initiative": 8
+    }
+  },
+  "hulls": {
+    "sh_sonde": {
+      "hullPermille": 600,
+      "battleSpeed": 380
+    },
+    "sh_spaeher": {
+      "hullPermille": 700,
+      "evasionPercent": 26
+    },
+    "sh_superwaffe": {
+      "hullPermille": 1000,
+      "battleSpeed": 130
+    },
+    "sh_festung": {
+      "hullPermille": 1450
+    },
+    "sh_kri_urkristall": {
+      "hullPermille": 1500
+    },
+    "sh_org_weltfresser": {
+      "hullPermille": 1100
+    },
+    "sh_landungsschiff": {
+      "hullPermille": 600
+    }
+  }
+}

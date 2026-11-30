@@ -1,0 +1,85 @@
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\CRV_Lance_Hull_01.fbx'
+export finished in 0.0903 sec.
+Info: Saved as "CRV_Lance_Hull_01.blend"
+[PaxAssets] CRV_Lance_Hull_01 triangles 39768 / 8652 / 1824
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\CRL_Vigil_Hull_01.fbx'
+export finished in 0.1199 sec.
+Info: Saved as "CRL_Vigil_Hull_01.blend"
+[PaxAssets] CRL_Vigil_Hull_01 triangles 52984 / 13888 / 2976
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\LNS_Vigil_Hull_01.fbx'
+export finished in 0.0923 sec.
+Info: Saved as "LNS_Vigil_Hull_01.blend"
+[PaxAssets] LNS_Vigil_Hull_01 triangles 34544 / 14520 / 2608
+00:30.313  render           | Saved: 'F:\PaxAeterna\Tools\blender\out\Previews\LNS_Vigil_Hull_01_hero.png'
+[PaxAssets] Preview F:\PaxAeterna\Tools\blender\out\Previews\LNS_Vigil_Hull_01_hero.png
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\FLG_Aegis_01.fbx'
+export finished in 0.1084 sec.
+Info: Saved as "FLG_Aegis_01.blend"
+[PaxAssets] FLG_Aegis_01 triangles 31208 / 11824 / 2048
+00:38.813  render           | Saved: 'F:\PaxAeterna\Tools\blender\out\Previews\FLG_Aegis_01_hero.png'
+[PaxAssets] Preview F:\PaxAeterna\Tools\blender\out\Previews\FLG_Aegis_01_hero.png
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Kinetic_01.fbx'
+export finished in 0.0162 sec.
+Info: Saved as "MOD_Kinetic_01.blend"
+[PaxAssets] MOD_Kinetic_01 triangles 908 / 428 / 92
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Ion_01.fbx'
+export finished in 0.0167 sec.
+Info: Saved as "MOD_Ion_01.blend"
+[PaxAssets] MOD_Ion_01 triangles 1856 / 896 / 80
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Missile_01.fbx'
+export finished in 0.0119 sec.
+Info: Saved as "MOD_Missile_01.blend"
+[PaxAssets] MOD_Missile_01 triangles 616 / 280 / 112
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Shield_01.fbx'
+export finished in 0.0158 sec.
+Info: Saved as "MOD_Shield_01.blend"
+[PaxAssets] MOD_Shield_01 triangles 996 / 484 / 148
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Armour_01.fbx'
+export finished in 0.0108 sec.
+Info: Saved as "MOD_Armour_01.blend"
+[PaxAssets] MOD_Armour_01 triangles 444 / 188 / 60
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\MOD_CommandArray_01.fbx'
+export finished in 0.0122 sec.
+Info: Saved as "MOD_CommandArray_01.blend"
+[PaxAssets] MOD_CommandArray_01 triangles 648 / 280 / 96
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Sensor_01.fbx'
+export finished in 0.0150 sec.
+Info: Saved as "MOD_Sensor_01.blend"
+[PaxAssets] MOD_Sensor_01 triangles 496 / 240 / 64
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Engine_01.fbx'
+export finished in 0.0133 sec.
+Info: Saved as "MOD_Engine_01.blend"
+[PaxAssets] MOD_Engine_01 triangles 868 / 484 / 52
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Core_Fusion_01.fbx'
+export finished in 0.0125 sec.
+Info: Saved as "MOD_Core_Fusion_01.blend"
+[PaxAssets] MOD_Core_Fusion_01 triangles 728 / 328 / 44
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Core_Advanced_01.fbx'
+export finished in 0.0143 sec.
+Info: Saved as "MOD_Core_Advanced_01.blend"
+[PaxAssets] MOD_Core_Advanced_01 triangles 1024 / 480 / 76
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Core_Command_01.fbx'
+export finished in 0.0144 sec.
+Info: Saved as "MOD_Core_Command_01.blend"
+[PaxAssets] MOD_Core_Command_01 triangles 1320 / 632 / 108
+00:46.078  render           | Saved: 'F:\PaxAeterna\Tools\blender\out\Previews\FLG_Aegis_Assembled_hero.png'
+[PaxAssets] Preview F:\PaxAeterna\Tools\blender\out\Previews\FLG_Aegis_Assembled_hero.png
+[PaxAssets] MODULAR SUCCESS: [{"hull_id": 1, "maximum_assembled_triangles": [14684, 7468, 2160], "module_slots": 0, "validated": true}, {"hull_id": 2, "maximum_assembled_triangles": [44800, 11076, 2228], "module_slots": 2, "validated": true}, {"hull_id": 3, "maximum_assembled_triangles": [61728, 18104, 3676], "module_slots": 4, "validated": true}, {"hull_id": 4, "maximum_assembled_triangles": [47000, 20528, 3604], "module_slots": 6, "validated": true}, {"hull_id": 5, "maximum_assembled_triangles": [47376, 19624, 3340], "module_slots": 8, "validated": true}]
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 02:38:20)
+
+Blender quit

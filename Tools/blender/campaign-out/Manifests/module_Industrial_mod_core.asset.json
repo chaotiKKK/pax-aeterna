@@ -1,0 +1,163 @@
+{
+  "name": "mod_core",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Industrial\\mod_core.fbx",
+  "fbx_sha256": "f268f315d051d975406b830a89be34d5b707ce7e411cab3fd7289fcf408aeedd",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Industrial\\mod_core.blend",
+  "source_sha256": "b88ccc851606d1bb62fdccccd4bf42d71a65d7d87f853b3ded2461baaa7b16fe",
+  "lods": [
+    {
+      "name": "mod_core_LOD0",
+      "triangles": 388,
+      "vertices": 200,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          0.5,
+          0.4000000059604645,
+          1.3450000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        1.0,
+        0.800000011920929,
+        1.3450000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_core_LOD1",
+      "triangles": 164,
+      "vertices": 88,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          0.5,
+          0.4000000059604645,
+          1.3450000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        1.0,
+        0.800000011920929,
+        1.3450000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_core_LOD2",
+      "triangles": 36,
+      "vertices": 24,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          0.5,
+          0.4000000059604645,
+          1.3450000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        1.0,
+        0.800000011920929,
+        1.3450000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_core",
+    "family": "Core",
+    "style": "Industrial",
+    "id": 14,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Industrial/SM_mod_core",
+    "relative_file": "Modules/Industrial/mod_core.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "ca687b19316c786feb51b88373c8c8c5a9da046083a062ac1c4a4ad3be576cc6",
+    "5af0b77967f1f5c390543f8ba2366019bf1df8cdb9f33dd0518cff47d6de7285",
+    "44fa6f5dc0e67d4b76e00ec79eda04dcc10c07fae0fa7eb01e52db884bb3c29e"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Industrial/SM_mod_core",
+  "elapsed_seconds": 0.091
+}

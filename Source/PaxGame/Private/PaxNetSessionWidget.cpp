@@ -32,6 +32,7 @@ TSharedRef<SWidget> UPaxNetSessionWidget::RebuildWidget()
 		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 420.0f, 300.0f, 520.0f, 280.0f))
 		{
 			Canvas->AddChild(Frame);
+			PaxHudFactory::Place(Frame,420.f,300.f,520.f,280.f);
 		}
 		else
 		{

@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "errors": [],
+  "source_blends_reopened": 10,
+  "fbx_count": 10,
+  "textures_2048_crc_verified": 11,
+  "visual_review": "Hero/top warships and far LOD silhouettes inspected; final Rock/Ocean/Gas surfaces inspected; canonical Unreal import and gameplay acceptance separate."
+}

@@ -1,0 +1,166 @@
+{
+  "name": "pb_polizei_1",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_polizei_1.fbx",
+  "fbx_sha256": "f33651645347dde19a36eea018383ace6baddc4dffc30c95a5b602f7305a9597",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_polizei_1.blend",
+  "source_sha256": "29f53a68cb98d7e5ced09985e5a762d9da0fabcf798f56f4bd6095a81f318a10",
+  "lods": [
+    {
+      "name": "pb_polizei_1_LOD0",
+      "triangles": 420,
+      "vertices": 264,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.2850000858306885,
+          -2.737499952316284,
+          0.0
+        ],
+        [
+          3.2850000858306885,
+          2.737499952316284,
+          2.319999933242798
+        ]
+      ],
+      "dimensions_metres": [
+        6.570000171661377,
+        5.474999904632568,
+        2.319999933242798
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_polizei_1_LOD1",
+      "triangles": 228,
+      "vertices": 144,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.2850000858306885,
+          -2.737499952316284,
+          0.0
+        ],
+        [
+          3.2850000858306885,
+          2.737499952316284,
+          2.319999933242798
+        ]
+      ],
+      "dimensions_metres": [
+        6.570000171661377,
+        5.474999904632568,
+        2.319999933242798
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_polizei_1_LOD2",
+      "triangles": 48,
+      "vertices": 32,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.2850000858306885,
+          -2.737499952316284,
+          0.0
+        ],
+        [
+          3.2850000858306885,
+          2.737499952316284,
+          2.319999933242798
+        ]
+      ],
+      "dimensions_metres": [
+        6.570000171661377,
+        5.474999904632568,
+        2.319999933242798
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_polizei_1",
+    "id": 2082,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 1,
+    "race": "",
+    "family": "pb_polizei",
+    "source_name": "Ordnungsamt",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_polizei_1",
+    "relative_file": "Buildings/Planet/pb_polizei_1.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "612cabec985026b86e7a11e835eed5542392c8309222a1288e1217cb8e442ec5",
+    "f5ff9f272fa323a48da5a9e236b36707caf039f81f4222377992106d98cc90a0",
+    "61730555a6f9dd3765b82a7ebf7720899e12246c654d562d6d5bb747e103453c"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_polizei_1",
+  "elapsed_seconds": 0.092
+}

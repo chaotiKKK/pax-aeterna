@@ -1,0 +1,163 @@
+{
+  "name": "mod_jaeger",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Crystalline\\mod_jaeger.fbx",
+  "fbx_sha256": "6ccd7d35cd321d5c019c733de8c0fa259bee069b7d7e61e9d978da02d244f678",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Crystalline\\mod_jaeger.blend",
+  "source_sha256": "7ee2c0d751c42ddb7dff8098430f992109e3753f5702833b905b0286e5655aba",
+  "lods": [
+    {
+      "name": "mod_jaeger_LOD0",
+      "triangles": 194,
+      "vertices": 111,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.4528801143169403,
+          -0.5158290266990662,
+          0.0
+        ],
+        [
+          0.5294895768165588,
+          0.4957521855831146,
+          0.968999981880188
+        ]
+      ],
+      "dimensions_metres": [
+        0.9823696911334991,
+        1.0115812122821808,
+        0.968999981880188
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_jaeger_LOD1",
+      "triangles": 112,
+      "vertices": 66,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5260282754898071,
+          -0.4227887988090515,
+          0.0
+        ],
+        [
+          0.33548590540885925,
+          0.4957521855831146,
+          0.968999981880188
+        ]
+      ],
+      "dimensions_metres": [
+        0.8615141808986664,
+        0.9185409843921661,
+        0.968999981880188
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_jaeger_LOD2",
+      "triangles": 42,
+      "vertices": 27,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.1599999964237213,
+          -0.27712810039520264,
+          0.0
+        ],
+        [
+          0.3199999928474426,
+          0.4957521855831146,
+          0.968999981880188
+        ]
+      ],
+      "dimensions_metres": [
+        0.47999998927116394,
+        0.7728802859783173,
+        0.968999981880188
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_jaeger",
+    "family": "jaeger",
+    "style": "Crystalline",
+    "id": 7,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Crystalline/SM_mod_jaeger",
+    "relative_file": "Modules/Crystalline/mod_jaeger.fbx",
+    "material": "/Game/Pax/Materials/M_PaxCrystal",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "b5d17b746954d6ea67e70807f452fe920c530892e97b90b3bf94f20e747e1c71",
+    "d16aaec884e204b66e2090cfb68a7905d0fe10dd80facca363dfe4cefaa67bc0",
+    "bbae5b4958f147a855b4b560272605236ea0c62b6a51b2aeea6567e9595cd604"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Crystalline/SM_mod_jaeger",
+  "elapsed_seconds": 0.099
+}

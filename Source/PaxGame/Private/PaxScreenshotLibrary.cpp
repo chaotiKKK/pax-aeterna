@@ -1,11 +1,13 @@
 #include "PaxScreenshotLibrary.h"
 
-#include "Components/DirectionalLightComponent.h"
+#include "Components/MeshComponent.h"
+#include "ContentStreaming.h"
+#include "RenderingThread.h"
+#if WITH_EDITOR
+#include "AssetCompilingManager.h"
+#endif
 #include "Components/SceneCaptureComponent2D.h"
-#include "Components/SkyLightComponent.h"
-#include "Engine/DirectionalLight.h"
 #include "Engine/SceneCapture2D.h"
-#include "Engine/SkyLight.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -15,54 +17,14 @@
 
 #include "PaxRenderPipeline.h"
 #include "PaxRenderSettings.h"
+#include "PaxSceneLighting.h"
 
 namespace
 {
-	/** Task 7: minimale Welt-Beleuchtung fuer Headless-Captures (sonst schwarz). */
+	/** Captures use the same rig as the actual game, without an additional key. */
 	void EnsureCaptureLighting(UWorld* World)
 	{
-		if (World == nullptr)
-		{
-			return;
-		}
-
-		FActorSpawnParameters Params;
-		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-
-		bool bHasSun = false;
-		bool bHasSky = false;
-		for (TActorIterator<ADirectionalLight> It(World); It; ++It) { bHasSun = true; break; }
-		for (TActorIterator<ASkyLight> It(World); It; ++It) { bHasSky = true; break; }
-
-		if (!bHasSun)
-		{
-			if (ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(ADirectionalLight::StaticClass(),
-				FVector(0.0f, 0.0f, 20000.0f), FRotator(-48.0f, 35.0f, 0.0f), Params))
-			{
-				if (UDirectionalLightComponent* SunLight = Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
-				{
-					SunLight->SetIntensity(8.0f);
-					SunLight->SetLightColor(FLinearColor(1.0f, 0.96f, 0.90f));
-				}
-			}
-		}
-
-		if (!bHasSky)
-		{
-			if (ASkyLight* Sky = World->SpawnActor<ASkyLight>(ASkyLight::StaticClass(),
-				FVector::ZeroVector, FRotator::ZeroRotator, Params))
-			{
-				if (USkyLightComponent* SkyLight = Sky->GetLightComponent())
-				{
-					// SLS_CapturedScene: die Cubemap der Engine bleibt sonst schwarz.
-					SkyLight->SourceType = ESkyLightSourceType::SLS_CapturedScene;
-					SkyLight->bLowerHemisphereIsBlack = false;
-					SkyLight->SetIntensity(2.5f);
-					SkyLight->SetLightColor(FLinearColor(0.55f, 0.65f, 0.85f));
-					SkyLight->RecaptureSky();
-				}
-			}
-		}
+		PaxSceneLighting::EnsureForWorld(World);
 	}
 }
 
@@ -131,6 +93,21 @@ bool UPaxScreenshotLibrary::CaptureViewToPngInternal(UWorld* World, const FVecto
 	if (bApplyRenderPipeline)
 	{
 		EnsureCaptureLighting(World);
+		APaxRenderPipelineActor::SpawnFor(World);
+		APaxRenderPipelineActor::ApplyToCapture(CaptureComponent);
+		// Editor-created worlds have no interactive warm-up. Wait for actual shader,
+		// mesh and texture resources rather than accepting gray/low-mip placeholders.
+#if WITH_EDITOR
+		FAssetCompilingManager::Get().FinishAllCompilation();
+#endif
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			TArray<UMeshComponent*> Meshes; It->GetComponents(Meshes);
+			for (UMeshComponent* Mesh : Meshes) { Mesh->PrestreamTextures(5.f,true); }
+		}
+		IStreamingManager::Get().StreamAllResources(5.f);
+		FlushRenderingCommands();
+		UE_LOG(LogTemp,Display,TEXT("PaxCapture: asset compilation and resident texture requests completed"));
 	}
 
 	// Zweimal rendern: das erste Bild dient als Temporal-/Lumen-Seed.

@@ -41,7 +41,7 @@ public:
 	static UMaterialInterface* LoadMaster(const TCHAR* Name);
 
 	/** Rumpf: PBR + Vertex-Farb-Akzent (M_PaxHull), Fallback Emissive. */
-	static UMaterialInstanceDynamic* CreateHullInstance(UObject* Outer, const FLinearColor& Base, const FLinearColor& Accent);
+	static UMaterialInstanceDynamic* CreateHullInstance(UObject* Outer, const FLinearColor& Base, const FLinearColor& Accent, int32 Style = 0);
 
 	/** Planet: Noise-Kontinente, 3 Welttypen (M_PaxPlanet), Fallback Emissive. */
 	static UMaterialInstanceDynamic* CreatePlanetInstance(UObject* Outer, int32 WorldType);

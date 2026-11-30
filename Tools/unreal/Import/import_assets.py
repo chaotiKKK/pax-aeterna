@@ -1,213 +1,273 @@
-"""Task 4 (M7): Blender-FBX nach /Game/Pax importieren (headless).
+"""Validated Blender import: isolated staging, mesh snapshots and rollback.
 
-Aufruf:
-  UnrealEditor-Cmd.exe -Project="F:\\PaxAeterna\\PaxAeterna.uproject" \
-      -ExecutePythonScript="F:/PaxAeterna/Tools/unreal/Import/import_assets.py" \
-      -unattended -nosplash -nop4
-
-Quelle: Tools/blender/out/*.fbx (erzeugt von Tools/blender/build_*.py).
-Ziel:   /Game/Pax/Ships, /Game/Pax/Planets, /Game/Pax/Station, /Game/Pax/Asteroids
-
-Die FBX enthalten <Name>_LOD0..2 als getrennte Objekte. Beim Import entstehen
-zunaechst drei Assets (<Name>_LOD0..2); danach werden sie mit
-EditorStaticMeshLibrary.set_lod_from_static_mesh zu EINER Static Mesh mit
-LOD-Kette zusammengefuehrt, auf den Basisnamen umbenannt und die Zwischen-Assets
-geloescht.
-
-Wichtig: Der Import darf vorhandene Assets NICHT ersetzen, sonst wird die bereits
-gebaute LOD-Kette von LOD0 ueberschrieben und geht verloren. Deshalb raeumt der
-Lauf die Zielordner vor dem Import auf ( idempotent, Stichwort "fresh").
-Material-Slots: 0/1 = M_PaxHull (der Akzent kommt aus der Vertex-Farbe "Accent",
-nicht aus einem zweiten Material).
+PAX_ASSET_SOURCE_ROOT selects an alternate source directory for failure trials.
+Every source is parsed before the first Unreal write. Textures use immutable
+content-addressed paths; existing mesh UObjects keep their identity.
 """
-
+from pathlib import Path
+import datetime
+import json
 import os
 import sys
+import uuid
 
 import unreal
 
-ROOT = "F:/PaxAeterna/Tools/blender/out"
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+from import_contract import preflight_sources, run_transaction, ImportValidationError, sha256
+
+PROJECT = SCRIPT_DIR.parents[2]
+ROOT = Path(os.environ.get("PAX_ASSET_SOURCE_ROOT", str(PROJECT / "Tools/blender/out")))
 HULL = "/Game/Pax/Materials/M_PaxHull"
 PLANET = "/Game/Pax/Materials/M_PaxPlanet"
-
-SHIPS = ["CRV_Lance_01", "CRL_Vigil_01", "ARK_01"]
-PLANETS = ["PLN_Rock_01", "PLN_Ocean_01", "PLN_Gas_01"]
-STATIONS = ["STN_Ring_01"]
-ASTEROIDS = ["AST_01", "AST_02", "AST_03"]
-
-# Gruppen: (Dateiname, Zielordner, Material-Slots, Kollision)
 GROUPS = [
-    (SHIPS, "/Game/Pax/Ships", [HULL, HULL], True),
-    (PLANETS, "/Game/Pax/Planets", [PLANET], False),
-    (STATIONS, "/Game/Pax/Station", [HULL, HULL], True),
-    (ASTEROIDS, "/Game/Pax/Asteroids", [PLANET], True),
+    (["CRV_Lance_01", "CRL_Vigil_01", "ARK_01"], "/Game/Pax/Ships", [HULL, HULL], True),
+    (["PLN_Rock_01", "PLN_Ocean_01", "PLN_Gas_01"], "/Game/Pax/Planets", [PLANET], False),
+    (["STN_Ring_01"], "/Game/Pax/Station", [HULL, HULL], True),
+    (["AST_01", "AST_02", "AST_03"], "/Game/Pax/Asteroids", [PLANET], True),
 ]
 
-EAL = unreal.EditorAssetLibrary
-SML = unreal.EditorStaticMeshLibrary
-AT = unreal.AssetToolsHelpers.get_asset_tools()
+
+def log(message):
+    unreal.log("[PaxImport] " + str(message))
 
 
-def log(msg):
-    unreal.log("[PaxImport] " + str(msg))
+class UnrealImportBackend:
+    def __init__(self, run_id):
+        self.eal = unreal.EditorAssetLibrary
+        self.tools = unreal.AssetToolsHelpers.get_asset_tools()
+        self.mesh_tools = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+        self.stage_root = "/Game/PaxImportStaging/" + run_id
+        self.backup_root = "/Game/PaxImportBackups/" + run_id
+        self.summaries = {}
 
+    def save(self, asset):
+        if not self.eal.save_loaded_asset(asset, only_if_is_dirty=False):
+            raise RuntimeError("Could not save " + asset.get_path_name())
 
-def ensure_dir(path):
-    if not EAL.does_directory_exist(path):
-        EAL.make_directory(path)
+    def mesh_options(self):
+        options = unreal.FbxImportUI()
+        for key, value in dict(import_mesh=True, import_materials=False,
+                               import_textures=False, import_as_skeletal=False,
+                               automated_import_should_detect_type=False,
+                               mesh_type_to_import=unreal.FBXImportType.FBXIT_STATIC_MESH).items():
+            options.set_editor_property(key, value)
+        mesh = unreal.FbxStaticMeshImportData()
+        for key, value in dict(combine_meshes=False, generate_lightmap_u_vs=False,
+                               auto_generate_collision=False, remove_degenerates=True,
+                               normal_import_method=unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS,
+                               vertex_color_import_option=unreal.VertexColorImportOption.REPLACE).items():
+            mesh.set_editor_property(key, value)
+        options.set_editor_property("static_mesh_import_data", mesh)
+        return options
 
+    def stage(self, record):
+        if sha256(record["source"]) != record["sha256"]:
+            raise ImportValidationError("Source changed after preflight: " + record["source"])
+        folder = self.stage_root + "/" + record["name"]
+        self.eal.make_directory(folder)
+        task = unreal.AssetImportTask()
+        for key, value in dict(filename=record["source"], destination_path=folder,
+                               destination_name=record["name"] if record["kind"] == "texture" else "",
+                               replace_existing=False, automated=True, save=True).items():
+            task.set_editor_property(key, value)
+        if record["kind"] == "mesh":
+            task.set_editor_property("options", self.mesh_options())
+        self.tools.import_asset_tasks([task])
+        paths = [str(path) for path in task.get_editor_property("imported_object_paths")]
+        if record["kind"] == "texture":
+            if len(paths) != 1:
+                raise ImportValidationError("Expected one imported texture: " + record["name"])
+            texture = self.eal.load_asset(paths[0])
+            normal = record["name"].endswith("_Normal")
+            mask = record["name"].endswith(("_ORM", "_Clouds"))
+            texture.set_editor_property("srgb", not (normal or mask))
+            if normal:
+                texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+                texture.set_editor_property("flip_green_channel", True)
+            elif mask:
+                texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+            self.save(texture)
+            return paths[0]
+        lods = {}
+        for path in paths:
+            asset = self.eal.load_asset(path)
+            if not isinstance(asset, unreal.StaticMesh):
+                continue
+            for lod in range(3):
+                if asset.get_name() == "{}_LOD{}".format(record["name"], lod):
+                    lods[lod] = asset
+        if set(lods) != {0, 1, 2}:
+            raise ImportValidationError("Imported LOD set incomplete for {}: {}".format(record["name"], paths))
+        base = lods[0]
+        for asset in lods.values():
+            self.apply_materials(asset, record["materials"])
+        for lod in (1, 2):
+            result = self.mesh_tools.set_lod_from_static_mesh(base, lod, lods[lod], 0, True)
+            if result != lod:
+                raise ImportValidationError("Could not attach LOD{} for {}".format(lod, record["name"]))
+        if not self.mesh_tools.set_lod_screen_sizes(base, [1.0, 0.30, 0.08]):
+            raise ImportValidationError("LOD screen size assignment failed")
+        if record["collision"]:
+            result = self.mesh_tools.add_simple_collisions(base, unreal.ScriptingCollisionShapeType.BOX)
+            if result < 0:
+                raise ImportValidationError("Collision failed for " + record["name"])
+        self.save(base)
+        return base.get_path_name()
 
-def _fbx_options():
-    options = unreal.FbxImportUI()
-    options.set_editor_property("import_mesh", True)
-    options.set_editor_property("import_materials", False)
-    options.set_editor_property("import_textures", False)
-    options.set_editor_property("import_as_skeletal", False)
-    options.set_editor_property("automated_import_should_detect_type", False)
-    options.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH)
-
-    mesh = unreal.FbxStaticMeshImportData()
-    mesh.set_editor_property("combine_meshes", False)
-    mesh.set_editor_property("generate_lightmap_u_vs", True)
-    mesh.set_editor_property("auto_generate_collision", False)
-    mesh.set_editor_property("remove_degenerates", True)
-    options.set_editor_property("static_mesh_import_data", mesh)
-    return options
-
-
-def clean(name, destination):
-    """Entfernt Basis- und LOD-Zwischenassets einer Gruppe."""
-    for suffix in ["", "_LOD0", "_LOD1", "_LOD2"]:
-        asset = "{}/{}".format(destination, name + suffix)
-        if EAL.does_asset_exist(asset):
-            EAL.delete_asset(asset)
-
-
-def import_fbx(name, destination):
-    """Importiert ein FBX und liefert {LOD-Index: Asset-Pfad}."""
-    source = os.path.join(ROOT, name + ".fbx")
-    if not os.path.isfile(source):
-        log("MISSING {}".format(source))
-        return {}
-
-    ensure_dir(destination)
-    task = unreal.AssetImportTask()
-    task.set_editor_property("filename", source)
-    task.set_editor_property("destination_path", destination)
-    task.set_editor_property("destination_name", "")
-    task.set_editor_property("replace_existing", False)
-    task.set_editor_property("automated", True)
-    task.set_editor_property("save", True)
-    task.set_editor_property("options", _fbx_options())
-    AT.import_asset_tasks([task])
-
-    imported = [str(p) for p in task.get_editor_property("imported_object_paths")]
-    log("{} -> {}".format(name, imported))
-
-    lods = {}
-    for path in imported:
-        for index in range(3):
-            if path.endswith("_LOD{}".format(index)):
-                lods[index] = path
-                break
-    return lods
-
-
-def group_lods(name, destination, lods):
-    """Baut aus den getrennten LOD-Assets eine Mesh mit LOD-Kette."""
-    if 0 not in lods:
-        log("{}: kein LOD0 importiert".format(name))
-        return None
-
-    base = EAL.load_asset(lods[0])
-    if base is None:
-        return None
-
-    for index in sorted(k for k in lods if k > 0):
-        source = EAL.load_asset(lods[index])
-        if source is None:
-            continue
-        try:
-            SML.set_lod_from_static_mesh(
-                destination_static_mesh=base,
-                destination_lod_index=index,
-                source_static_mesh=source,
-                source_lod_index=0,
-                reuse_existing_material_slots=True,
-            )
-        except Exception as exc:
-            log("{}: LOD{} konnte nicht gesetzt werden: {}".format(name, index, exc))
-
-    EAL.save_loaded_asset(base)
-    log("{}: LODs = {}".format(name, base.get_num_lods()))
-
-    # Auf Basisnamen umbenennen und Zwischen-Assets entfernen.
-    final_path = "{}/{}".format(destination, name)
-    current_path = lods[0].split(".")[0]
-    if current_path != final_path:
-        if not EAL.rename_asset(current_path, final_path):
-            log("{}: Umbenennen fehlgeschlagen ({} -> {})".format(name, current_path, final_path))
-            return None
-        base = EAL.load_asset(final_path)
-
-    for index in sorted(k for k in lods if k > 0):
-        EAL.delete_asset(lods[index])
-
-    return final_path
-
-
-def apply_materials(asset_path, slots):
-    if not asset_path:
-        return
-    mesh = EAL.load_asset(asset_path)
-    if mesh is None:
-        log("no mesh at {}".format(asset_path))
-        return
-    for index, material_path in enumerate(slots):
-        material = EAL.load_asset(material_path)
-        if material is None:
-            log("missing material {} (build_materials.py zuerst laufen lassen)".format(material_path))
-            continue
-        try:
+    def apply_materials(self, mesh, paths):
+        slots = list(mesh.get_editor_property("static_materials"))
+        if not slots:
+            raise ImportValidationError("Mesh has no material slot: " + mesh.get_name())
+        for index in range(len(slots)):
+            material = self.eal.load_asset(paths[min(index, len(paths) - 1)])
+            if material is None:
+                raise ImportValidationError("Required master material missing: " + paths[0])
             mesh.set_material(index, material)
-        except Exception as exc:
-            log("slot {} auf {} fehlgeschlagen: {}".format(index, asset_path, exc))
-    EAL.save_loaded_asset(mesh)
-    log("materials {} -> {}".format(asset_path, slots))
 
+    def finish_asset_compilation(self):
+        world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+        if world is None:
+            raise RuntimeError("Cannot validate async texture data without an Editor world")
+        # Registered in AsyncCompilationHelpers.cpp as Editor.Async%sCompilationFinishAll,
+        # AssetCompilingManager.cpp binds 'Asset' to FinishAllCompilation(). The
+        # Texture2D Blueprint size getters otherwise expose the 32px placeholder.
+        unreal.SystemLibrary.execute_console_command(world, "Editor.AsyncAssetCompilationFinishAll")
 
-def add_collision(asset_path):
-    if not asset_path:
-        return
-    mesh = EAL.load_asset(asset_path)
-    if mesh is None:
-        return
-    try:
-        SML.add_simple_collisions(mesh, unreal.ScriptingCollisionShapeType.BOX)
-        EAL.save_loaded_asset(mesh)
-    except Exception as exc:
-        log("collision {}: {}".format(asset_path, exc))
+    def validate(self, record, path):
+        asset = self.eal.load_asset(path)
+        if record["kind"] == "texture":
+            if not isinstance(asset, unreal.Texture2D):
+                raise ImportValidationError("Expected Texture2D at {}: {}".format(path, asset))
+            size = (asset.blueprint_get_size_x(), asset.blueprint_get_size_y())
+            if size != (2048, 2048):
+                self.finish_asset_compilation()
+                size = (asset.blueprint_get_size_x(), asset.blueprint_get_size_y())
+            if size != (2048, 2048):
+                raise ImportValidationError("Invalid imported texture size {} after compilation: {}".format(size, path))
+            normal = record["name"].endswith("_Normal")
+            mask = record["name"].endswith(("_ORM", "_Clouds"))
+            if asset.get_editor_property("srgb") != (not (normal or mask)):
+                raise ImportValidationError("Texture color/data semantics changed: " + path)
+            if normal and (not asset.get_editor_property("flip_green_channel") or
+                    asset.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_NORMALMAP):
+                raise ImportValidationError("Normal compression/handedness mismatch: " + path)
+            if mask and asset.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_MASKS:
+                raise ImportValidationError("Mask texture compression mismatch: " + path)
+            return
+        if not isinstance(asset, unreal.StaticMesh) or asset.get_num_lods() != 3:
+            raise ImportValidationError("Expected 3 mesh LODs: " + path)
+        triangles = [asset.get_num_triangles(lod) for lod in range(3)]
+        uv_channels = [self.mesh_tools.get_num_uv_channels(asset, lod) for lod in range(3)]
+        if any(count <= 0 for count in triangles):
+            raise ImportValidationError("Empty imported mesh LOD: " + path)
+        if any(count < 1 for count in uv_channels):
+            raise ImportValidationError("Imported mesh LOD is missing UV0: " + path)
+        if record["name"].startswith(("CRV_", "CRL_", "ARK_")) and triangles[2] > 5000:
+            raise ImportValidationError("Imported ship LOD2 exceeds budget: " + path)
+        if len(asset.get_editor_property("static_materials")) > 2:
+            raise ImportValidationError("Mesh exceeds two material slots: " + path)
+        self.summaries[record["name"]] = dict(triangles=triangles, lods=3, uv_channels=uv_channels,
+                                              materials=len(asset.get_editor_property("static_materials")))
 
+    def collision_state(self, mesh):
+        body = mesh.get_editor_property("body_setup")
+        if body is None:
+            return None
+        return dict(geometry=body.get_editor_property("agg_geom").copy(),
+                    trace_flag=body.get_editor_property("collision_trace_flag"))
 
-def import_group(name, destination, slots, collision):
-    lods = import_fbx(name, destination)
-    path = group_lods(name, destination, lods)
-    apply_materials(path, slots)
-    if collision:
-        add_collision(path)
-    return path
+    def apply_collision(self, mesh, state, preserve_policy=False):
+        # Never assign another asset's instanced BodySetup UObject. Copy the
+        # reflected aggregate STRUCT, preserving custom primitives/convex data.
+        body = mesh.get_editor_property("body_setup")
+        policy = body.get_editor_property("collision_trace_flag") if body is not None else None
+        if body is None and state is not None:
+            if self.mesh_tools.add_simple_collisions(mesh, unreal.ScriptingCollisionShapeType.BOX) < 0:
+                raise RuntimeError("Could not initialize owned collision body")
+            body = mesh.get_editor_property("body_setup")
+        if body is None:
+            return
+        if not self.mesh_tools.remove_collisions_with_notification(mesh, False):
+            raise RuntimeError("Could not invalidate old collision data")
+        if state is not None:
+            body.set_editor_property("agg_geom", state["geometry"].copy())
+            body.set_editor_property("collision_trace_flag", policy if preserve_policy and policy is not None else state["trace_flag"])
+        # Setting this editable property to its SAME owned object invokes native
+        # UStaticMesh::PostEditChangeProperty -> Build/physics and nav refresh.
+        mesh.set_editor_property("body_setup", body)
+
+    def snapshot(self, record):
+        path = record["destination"]
+        if not self.eal.does_asset_exist(path):
+            return None
+        if record["kind"] == "texture":
+            return path  # Content-addressed textures are reused, never overwritten.
+        backup = self.backup_root + "/" + record["name"]
+        asset = self.eal.duplicate_asset(path, backup)
+        if asset is None:
+            raise RuntimeError("Snapshot failed: " + path)
+        self.save(asset)
+        return dict(path=backup, collision=self.collision_state(self.eal.load_asset(path)))
+
+    def copy_mesh(self, source, destination, collision_state=None, restore=False):
+        destination.set_editor_property("static_materials", source.get_editor_property("static_materials"))
+        if not self.mesh_tools.remove_lods(destination):
+            raise RuntimeError("Could not reset mesh LODs: " + destination.get_path_name())
+        for lod in range(source.get_num_lods()):
+            result = self.mesh_tools.set_lod_from_static_mesh(destination, lod, source, lod, True)
+            if result != lod:
+                raise RuntimeError("Could not copy mesh LOD: " + destination.get_path_name())
+        if not self.mesh_tools.set_lod_screen_sizes(destination, self.mesh_tools.get_lod_screen_sizes(source)):
+            raise RuntimeError("Could not copy LOD screen sizes")
+        state = collision_state if restore else self.collision_state(source)
+        self.apply_collision(destination, state, preserve_policy=not restore)
+        self.save(destination)
+
+    def promote(self, record, stage):
+        path = record["destination"]
+        if self.eal.does_asset_exist(path):
+            if record["kind"] == "mesh":
+                self.copy_mesh(self.eal.load_asset(stage), self.eal.load_asset(path))
+            return
+        asset = self.eal.duplicate_asset(stage, path)
+        if asset is None:
+            raise RuntimeError("Promotion failed: " + path)
+        self.save(asset)
+
+    def restore(self, record, snapshot):
+        path = record["destination"]
+        if snapshot is None:
+            if self.eal.does_asset_exist(path) and not self.eal.delete_asset(path):
+                raise RuntimeError("Could not remove newly promoted asset: " + path)
+        elif record["kind"] == "mesh":
+            self.copy_mesh(self.eal.load_asset(snapshot["path"]), self.eal.load_asset(path),
+                           collision_state=snapshot["collision"], restore=True)
+
+    def validate_canonical(self, record):
+        self.validate(record, record["destination"])
 
 
 def main():
-    for names, destination, slots, collision in GROUPS:
-        for name in names:
-            # Aufraeumen, damit der Import nicht in ein bestehendes (gegruppiertes)
-            # Asset hineinlaeuft und dessen LOD-Kette zerstoert.
-            clean(name, destination)
-        for name in names:
-            import_group(name, destination, slots, collision)
+    records = preflight_sources(ROOT, GROUPS)  # Before creating editor objects.
+    run_id = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S") + "_" + uuid.uuid4().hex[:8]
+    backend = UnrealImportBackend(run_id)
+    paths = run_transaction(records, backend)
+    receipt = dict(run_id=run_id, success=True, source_root=str(ROOT), assets=records,
+                   mesh_validation=backend.summaries, backups=backend.backup_root,
+                   staging=backend.stage_root, canonical_paths=paths)
+    output = PROJECT / "Saved/PaxImport"
+    output.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(receipt, indent=2)
+    (output / (run_id + ".json")).write_text(text, encoding="utf8")
+    pending = output / "latest-success.pending"
+    pending.write_text(text, encoding="utf8")
+    pending.replace(output / "latest-success.json")
+    log("SUCCESS: {} validated assets; receipt {}".format(len(records), output / (run_id + ".json")))
+    # Retain staging as inspectable evidence rather than deleting project directories.
 
-    log("done")
 
-
-main()
+if __name__ == "__main__":
+    main()

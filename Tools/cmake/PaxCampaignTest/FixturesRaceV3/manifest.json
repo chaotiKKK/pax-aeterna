@@ -1,0 +1,92 @@
+{
+  "purpose": "Actual pre-race-fix format3 save fixtures; canonical encoding and deterministic continuation regression.",
+  "captured_with": "MSVC19.44.35228 PaxRaceBasisTest --capture-legacy before production race normalization/codec changes; new lookup/sensor APIs were still RED stubs.",
+  "setup": {
+    "seed": 12345,
+    "systems": 8,
+    "expanded": true,
+    "tick": 17,
+    "opponentAI": false,
+    "legacyPresetIds": [
+      0,
+      1,
+      -1
+    ],
+    "basisStyles": [
+      0,
+      1,
+      2
+    ],
+    "customName": "Old custom",
+    "customTraits": [
+      7,
+      2
+    ]
+  },
+  "overwrite_policy": "Capture command refuses to overwrite existing fixture files.",
+  "fixtures": [
+    {
+      "file": "preset-1-basis0.paxcam",
+      "bytes": 3595,
+      "sha256": "81a9caf7fa43f8bc74e8d798c4565397f88f0502e47ee668166a9e6895cbf2ca",
+      "format": 3,
+      "rules": 1
+    },
+    {
+      "file": "preset-1-basis1.paxcam",
+      "bytes": 3603,
+      "sha256": "251d478a5ee866099c8b0b1af8ae7566b806643e6bb0c81ca5d0257bee347f74",
+      "format": 3,
+      "rules": 1
+    },
+    {
+      "file": "preset-1-basis2.paxcam",
+      "bytes": 3595,
+      "sha256": "513632db6e04f2758dc384a6cea8e7bbca6e7c7d35c40f2075bb11ab6936a659",
+      "format": 3,
+      "rules": 1
+    },
+    {
+      "file": "preset0-basis0.paxcam",
+      "bytes": 3593,
+      "sha256": "bfbda1601f050b5976fc77e4d876ca7934541f73803c39053708ba16adf29528",
+      "format": 3,
+      "rules": 1
+    },
+    {
+      "file": "preset0-basis1.paxcam",
+      "bytes": 3601,
+      "sha256": "49c44e27f54850146bd542363cfe229cf0cee62b36241cb160c0ef2d17b74729",
+      "format": 3,
+      "rules": 1
+    },
+    {
+      "file": "preset0-basis2.paxcam",
+      "bytes": 3593,
+      "sha256": "339cde4aca861b3b05641525c3ec3eebf99282de6bddec9bef1e2fcbd8e9a261",
+      "format": 3,
+      "rules": 1
+    },
+    {
+      "file": "preset1-basis0.paxcam",
+      "bytes": 3591,
+      "sha256": "8b8d8a11dc59658a45c50943fefa305941a1133e15ca151f56d15378e56c8050",
+      "format": 3,
+      "rules": 1
+    },
+    {
+      "file": "preset1-basis1.paxcam",
+      "bytes": 3599,
+      "sha256": "b1f1f7cfbc074f85538fa4506e789379e9d4ff707557e530f41f448b3d6e2cf4",
+      "format": 3,
+      "rules": 1
+    },
+    {
+      "file": "preset1-basis2.paxcam",
+      "bytes": 3591,
+      "sha256": "b81a6030b49de785bc5fcadc5d261742839986863f8e1485e3edef51dc61a520",
+      "format": 3,
+      "rules": 1
+    }
+  ]
+}

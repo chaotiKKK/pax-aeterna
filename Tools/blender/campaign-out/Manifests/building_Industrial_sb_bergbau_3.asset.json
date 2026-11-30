@@ -1,0 +1,166 @@
+{
+  "name": "sb_bergbau_3",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\System\\sb_bergbau_3.fbx",
+  "fbx_sha256": "7db191278669564fbbc4bde68a4dd871dbac1ef4bc0d421b0c501b29f350d44b",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\System\\sb_bergbau_3.blend",
+  "source_sha256": "376175a446a813f5eb8557abc803834018a9ff08940272e7cab36914a126ff37",
+  "lods": [
+    {
+      "name": "sb_bergbau_3_LOD0",
+      "triangles": 1200,
+      "vertices": 648,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.867499828338623,
+          -6.867499828338623,
+          -1.0399999618530273
+        ],
+        [
+          6.867499828338623,
+          6.867499828338623,
+          2.4000000953674316
+        ]
+      ],
+      "dimensions_metres": [
+        13.734999656677246,
+        13.734999656677246,
+        3.440000057220459
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_bergbau_3_LOD1",
+      "triangles": 496,
+      "vertices": 280,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.867499828338623,
+          -6.695317268371582,
+          -1.0399999618530273
+        ],
+        [
+          6.867499828338623,
+          6.695317268371582,
+          2.4000000953674316
+        ]
+      ],
+      "dimensions_metres": [
+        13.734999656677246,
+        13.390634536743164,
+        3.440000057220459
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_bergbau_3_LOD2",
+      "triangles": 144,
+      "vertices": 84,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.867499828338623,
+          -6.867499828338623,
+          -1.0399999618530273
+        ],
+        [
+          6.867499828338623,
+          6.867499828338623,
+          1.4079999923706055
+        ]
+      ],
+      "dimensions_metres": [
+        13.734999656677246,
+        13.734999656677246,
+        2.447999954223633
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "sb_bergbau_3",
+    "id": 2115,
+    "scope": "System",
+    "style": "Industrial",
+    "tier": 3,
+    "race": "",
+    "family": "sb_bergbau",
+    "source_name": "Kometenfänger",
+    "asset_path": "/Game/Pax/Buildings/System/SM_sb_bergbau_3",
+    "relative_file": "Buildings/System/sb_bergbau_3.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "bed90e6bfb16c6c4db66dede3db61f0a2e25f5f73cbe7b895d5e56644ce7f0da",
+    "53db2fae4c78dfc9e8e518400e53047f7906732931f92f67bc43dda2f5c1a416",
+    "7c0347623b55e7f1817e109c78d67bd1a6e761e4b5ed20457bc116c74eb695b0"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/System/SM_sb_bergbau_3",
+  "elapsed_seconds": 0.106
+}

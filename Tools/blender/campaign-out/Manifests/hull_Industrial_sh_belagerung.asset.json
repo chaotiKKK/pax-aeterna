@@ -1,0 +1,536 @@
+{
+  "name": "sh_belagerung",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Industrial\\sh_belagerung.fbx",
+  "fbx_sha256": "20565098c3c4694cda8dc74544665229f87994679447a45e8b2e1624c79af99b",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Industrial\\sh_belagerung.blend",
+  "source_sha256": "8344b70f45aaae222d2347bc6da4557b40f2aeca709b465fccb5c3ca87af162c",
+  "lods": [
+    {
+      "name": "sh_belagerung_LOD0",
+      "triangles": 880,
+      "vertices": 520,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -14.135714530944824,
+          -4.090564727783203,
+          -1.1239246129989624
+        ],
+        [
+          15.096132278442383,
+          4.090564727783203,
+          1.602813959121704
+        ]
+      ],
+      "dimensions_metres": [
+        29.231846809387207,
+        8.181129455566406,
+        2.7267385721206665
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_belagerung_LOD1",
+      "triangles": 640,
+      "vertices": 384,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -14.135714530944824,
+          -4.090564727783203,
+          -1.1239246129989624
+        ],
+        [
+          15.096132278442383,
+          4.090564727783203,
+          1.602813959121704
+        ]
+      ],
+      "dimensions_metres": [
+        29.231846809387207,
+        8.181129455566406,
+        2.7267385721206665
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_belagerung_LOD2",
+      "triangles": 456,
+      "vertices": 280,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -14.135714530944824,
+          -4.090564727783203,
+          -1.1239246129989624
+        ],
+        [
+          15.096132278442383,
+          4.090564727783203,
+          1.602813959121704
+        ]
+      ],
+      "dimensions_metres": [
+        29.231846809387207,
+        8.181129455566406,
+        2.7267385721206665
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_belagerung",
+    "id": 3000,
+    "style": "Industrial",
+    "tier": 3,
+    "architecture": "siege",
+    "dimensions_m": [
+      27.054000000000002,
+      6.49296,
+      1.9546515000000002
+    ],
+    "module_slots": 8,
+    "hardpoint_capacity": 13,
+    "race": "terran",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -865.728,
+          -58.4366,
+          160.2814
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -865.728,
+          58.4366,
+          160.2814
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -613.224,
+          -58.4366,
+          160.2814
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -613.224,
+          58.4366,
+          160.2814
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -360.72,
+          -58.4366,
+          160.2814
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          -360.72,
+          58.4366,
+          160.2814
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          -108.216,
+          -58.4366,
+          160.2814
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          -108.216,
+          58.4366,
+          160.2814
+        ]
+      },
+      {
+        "slot": 8,
+        "position": [
+          144.288,
+          -58.4366,
+          160.2814
+        ]
+      },
+      {
+        "slot": 9,
+        "position": [
+          144.288,
+          58.4366,
+          160.2814
+        ]
+      },
+      {
+        "slot": 10,
+        "position": [
+          396.792,
+          -58.4366,
+          160.2814
+        ]
+      },
+      {
+        "slot": 11,
+        "position": [
+          396.792,
+          58.4366,
+          160.2814
+        ]
+      },
+      {
+        "slot": 12,
+        "position": [
+          649.296,
+          -58.4366,
+          160.2814
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -8.65728,
+          -0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -8.65728,
+          0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -6.13224,
+          -0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -6.13224,
+          0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -3.6072,
+          -0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          -3.6072,
+          0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          -1.08216,
+          -0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          -1.08216,
+          0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 8,
+        "position_m": [
+          1.44288,
+          -0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 9,
+        "position_m": [
+          1.44288,
+          0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 10,
+        "position_m": [
+          3.96792,
+          -0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 11,
+        "position_m": [
+          3.96792,
+          0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 12,
+        "position_m": [
+          6.49296,
+          -0.5843664,
+          1.6028142
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      0,
+      0,
+      -113.369787
+    ],
+    "core_transform": {
+      "position_m": [
+        0,
+        0,
+        -1.13369787
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Belagerungsschiff",
+    "asset_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_belagerung",
+    "relative_file": "Styles/Industrial/sh_belagerung.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "a7464dbdb42fe044a96c6643925bb3f75dd323d903c818de9acf5bc3f541ef45",
+    "f715e59b49af870a023fd98db7843e9caf0d30ec5bb34b56165b33e9cb644415",
+    "d7d50cdb714a8656ca04497b7e975a344afddf3813adedd41f45b43c78f3ff2a"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_belagerung",
+  "elapsed_seconds": 0.19
+}

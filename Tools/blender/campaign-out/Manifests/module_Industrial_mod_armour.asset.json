@@ -1,0 +1,163 @@
+{
+  "name": "mod_armour",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Industrial\\mod_armour.fbx",
+  "fbx_sha256": "4acda34b7669f43245aea061f511a6fd6a8b93a6225e815c8f53415ff1f925d7",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Industrial\\mod_armour.blend",
+  "source_sha256": "b57309346ae5402d688cbc71411d7984178e5691cfef119493abeb8935e33e2e",
+  "lods": [
+    {
+      "name": "mod_armour_LOD0",
+      "triangles": 72,
+      "vertices": 48,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5899999737739563,
+          -0.5,
+          0.0
+        ],
+        [
+          0.5899999737739563,
+          0.5,
+          0.42500001192092896
+        ]
+      ],
+      "dimensions_metres": [
+        1.1799999475479126,
+        1.0,
+        0.42500001192092896
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_armour_LOD1",
+      "triangles": 48,
+      "vertices": 32,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5899999737739563,
+          -0.5,
+          0.0
+        ],
+        [
+          0.5,
+          0.5,
+          0.38499999046325684
+        ]
+      ],
+      "dimensions_metres": [
+        1.0899999737739563,
+        1.0,
+        0.38499999046325684
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_armour_LOD2",
+      "triangles": 36,
+      "vertices": 24,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5899999737739563,
+          -0.5,
+          0.0
+        ],
+        [
+          0.5,
+          0.5,
+          0.36500000953674316
+        ]
+      ],
+      "dimensions_metres": [
+        1.0899999737739563,
+        1.0,
+        0.36500000953674316
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_armour",
+    "family": "Armour",
+    "style": "Industrial",
+    "id": 10,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Industrial/SM_mod_armour",
+    "relative_file": "Modules/Industrial/mod_armour.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "005a2e579c7b3d686d42ff25ead7804631887aa51e99b958342a66d314b6977e",
+    "e7472d8e8ff6c55bfca6c1193ca03468a4f6fbfc643d21d41e7ca95dc9abe025",
+    "f95e9127f36749c9c5df7217d816361d327f104031ea681dcc236494f9aa50e0"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Industrial/SM_mod_armour",
+  "elapsed_seconds": 0.077
+}

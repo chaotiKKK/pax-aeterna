@@ -1,0 +1,1033 @@
+{
+  "schema": 1,
+  "policy": "3LODs; UV0; ships LOD2<=5000",
+  "passed": true,
+  "errors": [],
+  "assets": [
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\ARK_01.fbx",
+      "sha256": "b88771efa1007cfb539f3f0334142e4925f086c84901b0d3696b20651454b572",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "ArkSpine",
+          "triangles": 13364,
+          "vertices": 6720,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "ARK_01_LOD0"
+        },
+        {
+          "geometry_name": "ArkSpine.001",
+          "triangles": 6836,
+          "vertices": 3456,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "ARK_01_LOD1"
+        },
+        {
+          "geometry_name": "ArkSpine.002",
+          "triangles": 2052,
+          "vertices": 1056,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "ARK_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\AST_01.fbx",
+      "sha256": "7edc2e8dc5c203d5dd4238763cac1db164c5e2482a6da3452472ef8180f3657a",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Icosphere",
+          "triangles": 1280,
+          "vertices": 642,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "AST_01_LOD0"
+        },
+        {
+          "geometry_name": "Icosphere.001",
+          "triangles": 320,
+          "vertices": 162,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "AST_01_LOD1"
+        },
+        {
+          "geometry_name": "Icosphere.002",
+          "triangles": 80,
+          "vertices": 42,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "AST_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\AST_02.fbx",
+      "sha256": "89606a8b8ecf1408470f3bdde7e5b06893bfd41e8b099908d24aad4d0e761870",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Icosphere",
+          "triangles": 1280,
+          "vertices": 642,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "AST_02_LOD0"
+        },
+        {
+          "geometry_name": "Icosphere.001",
+          "triangles": 320,
+          "vertices": 162,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "AST_02_LOD1"
+        },
+        {
+          "geometry_name": "Icosphere.002",
+          "triangles": 80,
+          "vertices": 42,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "AST_02_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\AST_03.fbx",
+      "sha256": "6f13b8d0840dd8abf65452967a64c06a2bc6b17e10bb50952c08d93cd6b38e5b",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Icosphere",
+          "triangles": 1280,
+          "vertices": 642,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "AST_03_LOD0"
+        },
+        {
+          "geometry_name": "Icosphere.001",
+          "triangles": 320,
+          "vertices": 162,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "AST_03_LOD1"
+        },
+        {
+          "geometry_name": "Icosphere.002",
+          "triangles": 80,
+          "vertices": 42,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "AST_03_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\CRL_Vigil_01.fbx",
+      "sha256": "d93c42aee1bd9bf38940e731b3eb7713af0c1347116eefc78a24dc35c39f03de",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "VigilCitadel",
+          "triangles": 57108,
+          "vertices": 29208,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRL_Vigil_01_LOD0"
+        },
+        {
+          "geometry_name": "VigilCitadel.001",
+          "triangles": 17436,
+          "vertices": 8944,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRL_Vigil_01_LOD1"
+        },
+        {
+          "geometry_name": "VigilCitadel.002",
+          "triangles": 3356,
+          "vertices": 1768,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRL_Vigil_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\CRL_Vigil_Hull_01.fbx",
+      "sha256": "de621306960c78fc850550ccd1bdc551940b7b8cc8a164684a9996c647bd313f",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "VigilCitadel",
+          "triangles": 52984,
+          "vertices": 27120,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRL_Vigil_Hull_01_LOD0"
+        },
+        {
+          "geometry_name": "VigilCitadel.001",
+          "triangles": 13888,
+          "vertices": 7144,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRL_Vigil_Hull_01_LOD1"
+        },
+        {
+          "geometry_name": "VigilCitadel.002",
+          "triangles": 2976,
+          "vertices": 1552,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRL_Vigil_Hull_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\CRV_Lance_01.fbx",
+      "sha256": "e5fade1dede798c18490754a643d5775f44830c77b762e1bf6fd1120b2d61e6d",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "LanceHull",
+          "triangles": 41964,
+          "vertices": 21544,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRV_Lance_01_LOD0"
+        },
+        {
+          "geometry_name": "LanceHull.001",
+          "triangles": 10496,
+          "vertices": 5416,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRV_Lance_01_LOD1"
+        },
+        {
+          "geometry_name": "LanceHull.002",
+          "triangles": 2036,
+          "vertices": 1072,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRV_Lance_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\CRV_Lance_Hull_01.fbx",
+      "sha256": "6a743ca0603bcf6485453b98f2ba0c79427e83dd0bb3f0f6e24bbe002d4df301",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "LanceHull",
+          "triangles": 39768,
+          "vertices": 20432,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRV_Lance_Hull_01_LOD0"
+        },
+        {
+          "geometry_name": "LanceHull.001",
+          "triangles": 8652,
+          "vertices": 4480,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRV_Lance_Hull_01_LOD1"
+        },
+        {
+          "geometry_name": "LanceHull.002",
+          "triangles": 1824,
+          "vertices": 952,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRV_Lance_Hull_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\FLG_Aegis_01.fbx",
+      "sha256": "0e0630b8993c28634fb3275edfbb66e1e3df0917a15bd2803185d7436f44c127",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "CommandCitadel",
+          "triangles": 31208,
+          "vertices": 15852,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "FLG_Aegis_01_LOD0"
+        },
+        {
+          "geometry_name": "CommandCitadel.001",
+          "triangles": 11824,
+          "vertices": 6048,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "FLG_Aegis_01_LOD1"
+        },
+        {
+          "geometry_name": "CommandCitadel.002",
+          "triangles": 2048,
+          "vertices": 1096,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "FLG_Aegis_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\LNS_Vigil_Hull_01.fbx",
+      "sha256": "feba9ecc78094884e9014bd951c5fdc4e0685e515de2f365f0f43423143d7e41",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "LineBattleshipHull",
+          "triangles": 34544,
+          "vertices": 17440,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "LNS_Vigil_Hull_01_LOD0"
+        },
+        {
+          "geometry_name": "LineBattleshipHull.001",
+          "triangles": 14520,
+          "vertices": 7380,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "LNS_Vigil_Hull_01_LOD1"
+        },
+        {
+          "geometry_name": "LineBattleshipHull.002",
+          "triangles": 2608,
+          "vertices": 1376,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "LNS_Vigil_Hull_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Armour_01.fbx",
+      "sha256": "05c11232dc138737c33fcaee1fb7a1e8fb26039987b7125572d6d1fa5c1c10a7",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Cube",
+          "triangles": 444,
+          "vertices": 232,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Armour_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.005",
+          "triangles": 188,
+          "vertices": 104,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Armour_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.010",
+          "triangles": 60,
+          "vertices": 40,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Armour_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\MOD_CommandArray_01.fbx",
+      "sha256": "cff316d6a2d6cf641e3638566c0cf4eef766a9da163c1ffbe3a70b789784cf16",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Cube",
+          "triangles": 648,
+          "vertices": 336,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_CommandArray_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.004",
+          "triangles": 280,
+          "vertices": 152,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_CommandArray_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.008",
+          "triangles": 96,
+          "vertices": 60,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_CommandArray_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Core_Advanced_01.fbx",
+      "sha256": "a4eacea0b9504f99d596ef5f2a5c5da02711a302644bf1c951037bd669f56f9a",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Cube.001",
+          "triangles": 1024,
+          "vertices": 528,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Core_Advanced_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.008",
+          "triangles": 480,
+          "vertices": 256,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Core_Advanced_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.015",
+          "triangles": 76,
+          "vertices": 48,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Core_Advanced_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Core_Command_01.fbx",
+      "sha256": "10debebda168b44c166fe7613d61cc81afb04184a68fee0767bd5e76cfef31ee",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Cube.001",
+          "triangles": 1320,
+          "vertices": 680,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Core_Command_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.009",
+          "triangles": 632,
+          "vertices": 336,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Core_Command_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.017",
+          "triangles": 108,
+          "vertices": 68,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Core_Command_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Core_Fusion_01.fbx",
+      "sha256": "05a1c19d5d61e89cfe065a5509bbc9c718019fede5f0df3e21418045c7762d2c",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Cube.001",
+          "triangles": 728,
+          "vertices": 376,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Core_Fusion_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.007",
+          "triangles": 328,
+          "vertices": 176,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Core_Fusion_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.013",
+          "triangles": 44,
+          "vertices": 28,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Core_Fusion_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Engine_01.fbx",
+      "sha256": "de658a06171b965f9579183566b07a03cc0e6093c1a5cc028bc02d3e18fdbb08",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Cube",
+          "triangles": 868,
+          "vertices": 440,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Engine_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.001",
+          "triangles": 484,
+          "vertices": 248,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Engine_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.002",
+          "triangles": 52,
+          "vertices": 32,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Engine_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Ion_01.fbx",
+      "sha256": "4b9c866c3d0e6ff9e62b2cd00e9def7f062f74f86fef69229e6e407a58ee5804",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Cube",
+          "triangles": 1856,
+          "vertices": 936,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Ion_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.001",
+          "triangles": 896,
+          "vertices": 456,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Ion_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.002",
+          "triangles": 80,
+          "vertices": 48,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Ion_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Kinetic_01.fbx",
+      "sha256": "6e13f898ed0cc91b72d407c07a5ae0635bf2f3bacaebfb49e8f107a7b07ebe40",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Cube",
+          "triangles": 908,
+          "vertices": 464,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Kinetic_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.002",
+          "triangles": 428,
+          "vertices": 224,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Kinetic_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.004",
+          "triangles": 92,
+          "vertices": 56,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Kinetic_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Missile_01.fbx",
+      "sha256": "294b1a77b89554395131ffeb56c1383a536995420f502c85e35bfcabb931ac7f",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Cube",
+          "triangles": 616,
+          "vertices": 320,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Missile_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.002",
+          "triangles": 280,
+          "vertices": 152,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Missile_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.004",
+          "triangles": 112,
+          "vertices": 68,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Missile_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Sensor_01.fbx",
+      "sha256": "0bff394b2a468a0d67454009f60fc44f5f7869c3daeea3ff4b14c5ff79b1e903",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Cube",
+          "triangles": 496,
+          "vertices": 256,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Sensor_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.002",
+          "triangles": 240,
+          "vertices": 128,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Sensor_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.004",
+          "triangles": 64,
+          "vertices": 40,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Sensor_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Shield_01.fbx",
+      "sha256": "2b336b96764c45c32741c1c687c62f7e5ccb1ad9f34e6cb370238807efa832a0",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Cube",
+          "triangles": 996,
+          "vertices": 504,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Shield_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.001",
+          "triangles": 484,
+          "vertices": 248,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Shield_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.002",
+          "triangles": 148,
+          "vertices": 80,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "MOD_Shield_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\PLN_Gas_01.fbx",
+      "sha256": "4648b46073209790ed8c23a395a0e800754649d6972ce9f660b1508530f8247a",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Sphere",
+          "triangles": 20224,
+          "vertices": 10114,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "PLN_Gas_01_LOD0"
+        },
+        {
+          "geometry_name": "Sphere.001",
+          "triangles": 6016,
+          "vertices": 3010,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "PLN_Gas_01_LOD1"
+        },
+        {
+          "geometry_name": "Sphere.002",
+          "triangles": 1472,
+          "vertices": 738,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "PLN_Gas_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\PLN_Ocean_01.fbx",
+      "sha256": "2c077cd92678a79dc96c4610f6a5901ce05105ed3a590411097a37f8ad26ab70",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Sphere",
+          "triangles": 20224,
+          "vertices": 10114,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "PLN_Ocean_01_LOD0"
+        },
+        {
+          "geometry_name": "Sphere.001",
+          "triangles": 6016,
+          "vertices": 3010,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "PLN_Ocean_01_LOD1"
+        },
+        {
+          "geometry_name": "Sphere.002",
+          "triangles": 1472,
+          "vertices": 738,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "PLN_Ocean_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\PLN_Rock_01.fbx",
+      "sha256": "fc76b0926ae538f0cf7b725563d37e66c1f93489be369b2bcaa96320af61302c",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Sphere",
+          "triangles": 20224,
+          "vertices": 10114,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "PLN_Rock_01_LOD0"
+        },
+        {
+          "geometry_name": "Sphere.001",
+          "triangles": 6016,
+          "vertices": 3010,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "PLN_Rock_01_LOD1"
+        },
+        {
+          "geometry_name": "Sphere.002",
+          "triangles": 1472,
+          "vertices": 738,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "PLN_Rock_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\STN_Ring_01.fbx",
+      "sha256": "f71b9ea4870933676c7a453814663b89846ad4e3a652e6cc197be7e05739a61c",
+      "fbx_version": 7400,
+      "global_settings": {
+        "UpAxis": 2,
+        "UpAxisSign": 1,
+        "FrontAxis": 1,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": -1,
+        "UnitScaleFactor": 100.0,
+        "OriginalUnitScaleFactor": 100.0
+      },
+      "meshes": [
+        {
+          "geometry_name": "Torus",
+          "triangles": 5512,
+          "vertices": 2784,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "STN_Ring_01_LOD0"
+        },
+        {
+          "geometry_name": "Torus.002",
+          "triangles": 3400,
+          "vertices": 1728,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "STN_Ring_01_LOD1"
+        },
+        {
+          "geometry_name": "Torus.004",
+          "triangles": 1768,
+          "vertices": 912,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "STN_Ring_01_LOD2"
+        }
+      ]
+    }
+  ]
+}

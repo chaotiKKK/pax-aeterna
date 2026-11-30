@@ -1,0 +1,166 @@
+{
+  "name": "pb_verw_2",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_verw_2.fbx",
+  "fbx_sha256": "f45e7856c2a1251dc194c4775af9b1e4fcd1cca01c0dd2b42eb82fa613f6ddd5",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_verw_2.blend",
+  "source_sha256": "a1ab41c8977047dda3b98d9ccc34dd353bcd1fc019dd28c351fb21641618847a",
+  "lods": [
+    {
+      "name": "pb_verw_2_LOD0",
+      "triangles": 388,
+      "vertices": 232,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.869999885559082,
+          -3.2249999046325684,
+          0.0
+        ],
+        [
+          3.869999885559082,
+          3.2249999046325684,
+          2.9200000762939453
+        ]
+      ],
+      "dimensions_metres": [
+        7.739999771118164,
+        6.449999809265137,
+        2.9200000762939453
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_verw_2_LOD1",
+      "triangles": 236,
+      "vertices": 144,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.869999885559082,
+          -3.2249999046325684,
+          0.0
+        ],
+        [
+          3.869999885559082,
+          3.2249999046325684,
+          2.9200000762939453
+        ]
+      ],
+      "dimensions_metres": [
+        7.739999771118164,
+        6.449999809265137,
+        2.9200000762939453
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_verw_2_LOD2",
+      "triangles": 48,
+      "vertices": 32,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.869999885559082,
+          -3.2249999046325684,
+          0.0
+        ],
+        [
+          3.869999885559082,
+          3.2249999046325684,
+          2.9200000762939453
+        ]
+      ],
+      "dimensions_metres": [
+        7.739999771118164,
+        6.449999809265137,
+        2.9200000762939453
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_verw_2",
+    "id": 2103,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 2,
+    "race": "",
+    "family": "pb_verw",
+    "source_name": "Provinzregierung",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_verw_2",
+    "relative_file": "Buildings/Planet/pb_verw_2.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "f3595385ebf7dc703d5236c0e5bac793a650e939bd7a481b67d90c2502b58491",
+    "40cc596b7b03ee31cc3a3afa46e2d039c19300ac2651f6f3fd1f5c2749bca747",
+    "1f0c45a507503077e9d8f6f3f148f2789267b71fcfdb0b876622252fff6e56e6"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_verw_2",
+  "elapsed_seconds": 0.463
+}

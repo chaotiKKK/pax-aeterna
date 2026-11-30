@@ -1,0 +1,1237 @@
+{
+  "name": "sh_festung",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Organic\\sh_festung.fbx",
+  "fbx_sha256": "579813c7cd642c456884b16d2a2e1601475290b2fa02e59bc0e481c30b554667",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Organic\\sh_festung.blend",
+  "source_sha256": "d8fe27201dbe566a59a50876b026c4173b70604d59070f198d6f96771182a1c7",
+  "lods": [
+    {
+      "name": "sh_festung_LOD0",
+      "triangles": 6476,
+      "vertices": 3368,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -33.878238677978516,
+          -36.5356330871582,
+          -3.582792043685913
+        ],
+        [
+          17.21626853942871,
+          36.5356330871582,
+          4.511663913726807
+        ]
+      ],
+      "dimensions_metres": [
+        51.09450721740723,
+        73.0712661743164,
+        8.09445595741272
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_festung_LOD1",
+      "triangles": 3644,
+      "vertices": 1936,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -33.871185302734375,
+          -36.5356330871582,
+          -3.582792043685913
+        ],
+        [
+          17.21626853942871,
+          36.5356330871582,
+          4.511663913726807
+        ]
+      ],
+      "dimensions_metres": [
+        51.087453842163086,
+        73.0712661743164,
+        8.09445595741272
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_festung_LOD2",
+      "triangles": 908,
+      "vertices": 556,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -33.871185302734375,
+          -36.5356330871582,
+          -3.184704065322876
+        ],
+        [
+          17.21626853942871,
+          36.5356330871582,
+          4.307218074798584
+        ]
+      ],
+      "dimensions_metres": [
+        51.087453842163086,
+        73.0712661743164,
+        7.49192214012146
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_festung",
+    "id": 3003,
+    "style": "Organic",
+    "tier": 10,
+    "architecture": "capital",
+    "dimensions_m": [
+      42.0204,
+      61.92479999999999,
+      6.6348
+    ],
+    "module_slots": 40,
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -1344.6528,
+          -1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -1344.6528,
+          -557.3232,
+          272.7485
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -1344.6528,
+          557.3232,
+          272.7485
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -1344.6528,
+          1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -1083.1925,
+          -1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          -1083.1925,
+          -557.3232,
+          318.3168
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          -1083.1925,
+          557.3232,
+          318.3168
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          -1083.1925,
+          1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 8,
+        "position": [
+          -821.7323,
+          -1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 9,
+        "position": [
+          -821.7323,
+          -557.3232,
+          347.6135
+        ]
+      },
+      {
+        "slot": 10,
+        "position": [
+          -821.7323,
+          557.3232,
+          347.6135
+        ]
+      },
+      {
+        "slot": 11,
+        "position": [
+          -821.7323,
+          1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 12,
+        "position": [
+          -560.272,
+          -1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 13,
+        "position": [
+          -560.272,
+          -557.3232,
+          365.1577
+        ]
+      },
+      {
+        "slot": 14,
+        "position": [
+          -560.272,
+          557.3232,
+          365.1577
+        ]
+      },
+      {
+        "slot": 15,
+        "position": [
+          -560.272,
+          1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 16,
+        "position": [
+          -298.8117,
+          -1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 17,
+        "position": [
+          -298.8117,
+          -557.3232,
+          372.8502
+        ]
+      },
+      {
+        "slot": 18,
+        "position": [
+          -298.8117,
+          557.3232,
+          372.8502
+        ]
+      },
+      {
+        "slot": 19,
+        "position": [
+          -298.8117,
+          1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 20,
+        "position": [
+          -37.3515,
+          -1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 21,
+        "position": [
+          -37.3515,
+          -557.3232,
+          371.3913
+        ]
+      },
+      {
+        "slot": 22,
+        "position": [
+          -37.3515,
+          557.3232,
+          371.3913
+        ]
+      },
+      {
+        "slot": 23,
+        "position": [
+          -37.3515,
+          1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 24,
+        "position": [
+          224.1088,
+          -1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 25,
+        "position": [
+          224.1088,
+          -557.3232,
+          360.6535
+        ]
+      },
+      {
+        "slot": 26,
+        "position": [
+          224.1088,
+          557.3232,
+          360.6535
+        ]
+      },
+      {
+        "slot": 27,
+        "position": [
+          224.1088,
+          1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 28,
+        "position": [
+          485.5691,
+          -1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 29,
+        "position": [
+          485.5691,
+          -557.3232,
+          339.6191
+        ]
+      },
+      {
+        "slot": 30,
+        "position": [
+          485.5691,
+          557.3232,
+          339.6191
+        ]
+      },
+      {
+        "slot": 31,
+        "position": [
+          485.5691,
+          1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 32,
+        "position": [
+          747.0293,
+          -1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 33,
+        "position": [
+          747.0293,
+          -557.3232,
+          305.7948
+        ]
+      },
+      {
+        "slot": 34,
+        "position": [
+          747.0293,
+          557.3232,
+          305.7948
+        ]
+      },
+      {
+        "slot": 35,
+        "position": [
+          747.0293,
+          1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 36,
+        "position": [
+          1008.4896,
+          -1671.9696,
+          85.2317
+        ]
+      },
+      {
+        "slot": 37,
+        "position": [
+          1008.4896,
+          -557.3232,
+          252.99
+        ]
+      },
+      {
+        "slot": 38,
+        "position": [
+          1008.4896,
+          557.3232,
+          252.99
+        ]
+      },
+      {
+        "slot": 39,
+        "position": [
+          1008.4896,
+          1671.9696,
+          85.2317
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -13.446528,
+          -16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -13.446528,
+          -5.573232,
+          2.7274852
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -13.446528,
+          5.573232,
+          2.7274852
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -13.446528,
+          16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -10.8319253,
+          -16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          -10.8319253,
+          -5.573232,
+          3.1831677
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          -10.8319253,
+          5.573232,
+          3.1831677
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          -10.8319253,
+          16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 8,
+        "position_m": [
+          -8.2173227,
+          -16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 9,
+        "position_m": [
+          -8.2173227,
+          -5.573232,
+          3.4761345
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 10,
+        "position_m": [
+          -8.2173227,
+          5.573232,
+          3.4761345
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 11,
+        "position_m": [
+          -8.2173227,
+          16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 12,
+        "position_m": [
+          -5.60272,
+          -16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 13,
+        "position_m": [
+          -5.60272,
+          -5.573232,
+          3.6515772
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 14,
+        "position_m": [
+          -5.60272,
+          5.573232,
+          3.6515772
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 15,
+        "position_m": [
+          -5.60272,
+          16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 16,
+        "position_m": [
+          -2.9881173,
+          -16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 17,
+        "position_m": [
+          -2.9881173,
+          -5.573232,
+          3.7285018
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 18,
+        "position_m": [
+          -2.9881173,
+          5.573232,
+          3.7285018
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 19,
+        "position_m": [
+          -2.9881173,
+          16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 20,
+        "position_m": [
+          -0.3735147,
+          -16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 21,
+        "position_m": [
+          -0.3735147,
+          -5.573232,
+          3.7139125
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 22,
+        "position_m": [
+          -0.3735147,
+          5.573232,
+          3.7139125
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 23,
+        "position_m": [
+          -0.3735147,
+          16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 24,
+        "position_m": [
+          2.241088,
+          -16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 25,
+        "position_m": [
+          2.241088,
+          -5.573232,
+          3.6065349
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 26,
+        "position_m": [
+          2.241088,
+          5.573232,
+          3.6065349
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 27,
+        "position_m": [
+          2.241088,
+          16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 28,
+        "position_m": [
+          4.8556907,
+          -16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 29,
+        "position_m": [
+          4.8556907,
+          -5.573232,
+          3.3961912
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 30,
+        "position_m": [
+          4.8556907,
+          5.573232,
+          3.3961912
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 31,
+        "position_m": [
+          4.8556907,
+          16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 32,
+        "position_m": [
+          7.4702933,
+          -16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 33,
+        "position_m": [
+          7.4702933,
+          -5.573232,
+          3.0579485
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 34,
+        "position_m": [
+          7.4702933,
+          5.573232,
+          3.0579485
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 35,
+        "position_m": [
+          7.4702933,
+          16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 36,
+        "position_m": [
+          10.084896,
+          -16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 37,
+        "position_m": [
+          10.084896,
+          -5.573232,
+          2.5298999
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 38,
+        "position_m": [
+          10.084896,
+          5.573232,
+          2.5298999
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 39,
+        "position_m": [
+          10.084896,
+          16.719696,
+          0.8523166
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      -504.24480000000005,
+      0,
+      -318.4704
+    ],
+    "core_transform": {
+      "position_m": [
+        -5.042448,
+        0,
+        -3.184704
+      ],
+      "rotation_euler_degrees": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Mobile Festung",
+    "asset_path": "/Game/Pax/Ships/Styles/Organic/SM_sh_festung",
+    "relative_file": "Styles/Organic/sh_festung.fbx",
+    "material": "/Game/Pax/Materials/M_PaxOrganic",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "3072377f79cdf3146fdd4bcc240c550a0260283448031002f82dc42802bfa156",
+    "1e6e0cb0955fde4cd5b66aabfdcd3c572f76b841b4c5b4ca93ef7c640b09c5cd",
+    "6ac513e68fba017dff320895ba6439031e5b16b5bcd1172b86a926358bd8395d"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "3424747bcd15706383b6eab30633094acefeef7014fdb559a88fea51b1ccbc4e",
+    "Tools\\blender\\campaign_visual_plan.py": "db18313ce323a6ab2a9fee7cdb1d948e4c68690908c837b235e08364d2a81281",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Organic/SM_sh_festung",
+  "elapsed_seconds": 0.348,
+  "preview": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Previews\\Organic_sh_festung_hero.png"
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "combat": {
+    "ttkRounds": 6,
+    "baseHitPercent": 76,
+    "armourConstant": 1000,
+    "shieldHullPermille": 390,
+    "shieldRegenerationPercent": 5,
+    "dotRounds": 2
+  },
+  "readability": {
+    "targetRangeBands": 4,
+    "battleReportShipLimit": 64
+  }
+}

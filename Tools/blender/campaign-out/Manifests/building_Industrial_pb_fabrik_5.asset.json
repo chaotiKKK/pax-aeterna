@@ -1,0 +1,166 @@
+{
+  "name": "pb_fabrik_5",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_fabrik_5.fbx",
+  "fbx_sha256": "d6accf79960728c3606ca7ba623c08ba14f8abc30fb67c26db24049fea8b3c35",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_fabrik_5.blend",
+  "source_sha256": "f599bff25c2030764c1cdd659df32da213019ec7cb42ebe6a8c267f7928abff8",
+  "lods": [
+    {
+      "name": "pb_fabrik_5_LOD0",
+      "triangles": 528,
+      "vertices": 296,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          -0.13750000298023224
+        ],
+        [
+          5.625,
+          4.6875,
+          4.5
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.637500002980232
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_fabrik_5_LOD1",
+      "triangles": 264,
+      "vertices": 156,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          -0.09161549806594849
+        ],
+        [
+          5.625,
+          4.6875,
+          4.5
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.5916154980659485
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_fabrik_5_LOD2",
+      "triangles": 68,
+      "vertices": 44,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          4.5
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.5
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_fabrik_5",
+    "id": 2043,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 5,
+    "race": "",
+    "family": "pb_fabrik",
+    "source_name": "Replikatorwerk",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_fabrik_5",
+    "relative_file": "Buildings/Planet/pb_fabrik_5.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "3fc1c7fe80b2656402539e1b072c73aaf233e7e172a4de7ab1b3b6cf98f48745",
+    "6e5ca0ce842543956cd61b4c5419650cc4db1604a9f9cdec5a01745686ef96f6",
+    "dd68dab64b2b927a7400e7db31521154854c2fdc5af8d483364d0cf36903dff3"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_fabrik_5",
+  "elapsed_seconds": 0.092
+}

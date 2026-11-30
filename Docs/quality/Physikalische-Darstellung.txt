@@ -1,0 +1,46 @@
+PAX AETERNA – SYSTEMDARSTELLUNG UND LICHTNORMIERUNG
+
+Die physikalische Ansicht verwendet 100000 Unreal-Zentimeter je AU. Stern-
+und Planetenradien werden mit demselben Faktor aus ihren gespeicherten
+Kilometerwerten umgerechnet. Bildschirmsymbole bleiben eigenständige
+Bedienelemente. Die fiktiven Schiffs- und Gebäudedimensionen sind gestaltete
+Spielmaße; sie werden nicht als wissenschaftlich gemessene Daten behandelt.
+
+Die ausdrücklich beschriftete taktische Übersicht ist schematisch. Ihre
+radiale Abbildung verdichtet Bahnen invertierbar zwischen einem inneren
+Referenzradius von 1400 cm und einem äußeren von 6000 cm. Der Stern hat
+600 cm Darstellungsradius. Gesteins-/Ozeanwelten verwenden Rkm/26, begrenzt
+auf 200–300 cm; Gasriesen Rkm/150, begrenzt auf 300–450 cm. Angekommene
+Schiffe, lokale Flottenrauten und Verteidigungsführungen verwenden eine
+gemeinsame schematische Bahn außerhalb dieser vergrößerten Körper. Dies
+ändert weder astronomische Bahnelemente noch gespeicherte Navigationspunkte.
+
+Die feste Belichtung EV100=3 erfordert eine begrenzte Renderer-Normierung:
+Die lokale Punktlichtquelle verwendet explizit Candela und quadratischen
+Distanzabfall. Ihre Intensität beträgt 48 * (d1AU_cm / 100)^2 * Lsolar.
+Damit ergibt die Referenzgleichung I/d^2 bei einer dargestellten AU
+48 Lux je gespeicherter Sonnenleuchtkraft. In der taktischen Übersicht
+bezeichnet d1AU deren schematisch dargestellten 1-AU-Radius. Diese
+Kalibrierung beansprucht keine reale Oberflächenstrahldichte oder absolute
+photometrische Wiedergabe der Sonne; die äußere Abschwächungsgrenze der
+Unreal-Punktlichtquelle bleibt Bestandteil des Renderers.
+
+Lokale Körper, Wolkengeometrie, Schiffe und fertige Strukturen verwenden
+Lichtkanal 2. Die vorhandene Schiffsvorschau verwendet weiterhin Kanal 1;
+die ältere Spielansicht verwendet ihren bisherigen Kanal 0. Unreal wendet
+Lichtkanäle bei opaker dynamischer Direktbeleuchtung an. Das bestehende
+transluzente Wolkenmaterial nutzt eine Beleuchtungsvolume statt eines
+Forward-Kanaltests. Daher sperrt der Präsentationskontext zusätzlich die
+drei markierten globalen Richtungslichter für translucente Beleuchtung
+und stellt ihre vorherigen Flags beim Verlassen wieder her. Die bestehenden
+Mastermaterialien und der SkyLight bleiben erhalten.
+
+Unter einem Viertel des System-Referenzabstands verschwinden globale Raster,
+Höhenlinien, Systembahnen und Übergangsknoten. Objektmeshes und tatsächlich
+gebaute Strukturen bleiben bestehen. Die Filterwahl und die Instanzpools
+werden dabei erhalten. Beim Planetenfokus beträgt der Kameraabstand vier
+echte Darstellungsradien, mindestens 20 cm; der Near Clip bleibt 10 cm.
+
+Prüfstatus und konkrete Bildabnahmen stehen in den jeweiligen nativen
+Testberichten und Capture-Nachweisen. Dieses Dokument behauptet keinen
+abgeschlossenen Paket- oder Performance-Nachweis.

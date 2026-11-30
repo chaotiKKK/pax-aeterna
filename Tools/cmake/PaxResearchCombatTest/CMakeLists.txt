@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(PaxResearchCombatTest LANGUAGES CXX)
+enable_testing()
+add_executable(PaxResearchCombatTest CombatModelTests.cpp ../../../Source/PaxSim/FPaxResearchCombatModel.cpp)
+target_compile_features(PaxResearchCombatTest PRIVATE cxx_std_20)
+target_include_directories(PaxResearchCombatTest PRIVATE ../../../Source/PaxSim)
+add_test(NAME PaxResearchCombatTest COMMAND PaxResearchCombatTest)

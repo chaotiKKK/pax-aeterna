@@ -1,0 +1,3349 @@
+[
+  {
+    "id": "energie_reaktor_1",
+    "cat": "energie",
+    "line": "reaktoren",
+    "tier": 1,
+    "name": "Fissionsspaltreaktor",
+    "stats": {
+      "energie": 1
+    },
+    "desc": "Uran, Dampf, Turbine – der ehrliche Anfang."
+  },
+  {
+    "id": "energie_reaktor_2",
+    "cat": "energie",
+    "line": "reaktoren",
+    "tier": 2,
+    "name": "Druckwasserreaktor",
+    "stats": {
+      "energie": 1,
+      "energieEffizienz": 10
+    },
+    "desc": "Kompakter, wartungsärmer, teurer."
+  },
+  {
+    "id": "energie_reaktor_3",
+    "cat": "energie",
+    "line": "reaktoren",
+    "tier": 3,
+    "name": "Fusionsreaktor",
+    "stats": {
+      "energie": 2
+    },
+    "desc": "Deuterium statt Uran: die Energiewende."
+  },
+  {
+    "id": "energie_reaktor_4",
+    "cat": "energie",
+    "line": "reaktoren",
+    "tier": 4,
+    "name": "Trägheitsfusion",
+    "stats": {
+      "energie": 2,
+      "energieEffizienz": 20
+    },
+    "desc": "Laserzündung macht Reaktoren schiffstauglich."
+  },
+  {
+    "id": "energie_reaktor_5",
+    "cat": "energie",
+    "line": "reaktoren",
+    "tier": 5,
+    "name": "Antimaterie-Reaktor",
+    "stats": {
+      "energie": 3
+    },
+    "desc": "Ein Gramm pro Woche – und ein Sicherheitsproblem."
+  },
+  {
+    "id": "energie_reaktor_6",
+    "cat": "energie",
+    "line": "reaktoren",
+    "tier": 6,
+    "name": "Antimaterie-Katalyse",
+    "stats": {
+      "energie": 3,
+      "spitzenlast": 25
+    },
+    "desc": "Gezielte Vernichtung statt Lagerhaltung."
+  },
+  {
+    "id": "energie_reaktor_7",
+    "cat": "energie",
+    "line": "reaktoren",
+    "tier": 7,
+    "name": "Singularitätsreaktor",
+    "stats": {
+      "energie": 4
+    },
+    "desc": "Ein gefangenes Mikro-Loch als Kraftwerk."
+  },
+  {
+    "id": "energie_reaktor_8",
+    "cat": "energie",
+    "line": "reaktoren",
+    "tier": 8,
+    "name": "Nullpunktfeld-Generator",
+    "stats": {
+      "energie": 5,
+      "brennstofflos": 1
+    },
+    "desc": "Energie aus dem Vakuum selbst."
+  },
+  {
+    "id": "energie_verteilung_2",
+    "cat": "energie",
+    "line": "verteilung",
+    "tier": 2,
+    "name": "Reaktor-Overdrive",
+    "stats": {
+      "waffenSchaden": 15
+    },
+    "desc": "Kurzfristig mehr Saft als die Sicherung erlaubt."
+  },
+  {
+    "id": "energie_verteilung_3",
+    "cat": "energie",
+    "line": "verteilung",
+    "tier": 3,
+    "name": "Gepufferte Kondensatoren",
+    "stats": {
+      "schildRegeneration": 20
+    },
+    "desc": "Energie, die auf ihren Moment wartet."
+  },
+  {
+    "id": "energie_verteilung_4",
+    "cat": "energie",
+    "line": "verteilung",
+    "tier": 4,
+    "name": "Supraleitendes Bordnetz",
+    "stats": {
+      "energieEffizienz": 15,
+      "systemSlots": 1
+    },
+    "desc": "Widerstand ist Verschwendung."
+  },
+  {
+    "id": "energie_verteilung_5",
+    "cat": "energie",
+    "line": "verteilung",
+    "tier": 5,
+    "name": "Notenergie-Kreislauf",
+    "stats": {
+      "notenergie": 10
+    },
+    "desc": "Der letzte Funke wird nicht verschenkt."
+  },
+  {
+    "id": "energie_verteilung_6",
+    "cat": "energie",
+    "line": "verteilung",
+    "tier": 6,
+    "name": "Fusionsinjektoren",
+    "stats": {
+      "bewegung": 1
+    },
+    "desc": "Schub auf Knopfdruck."
+  },
+  {
+    "id": "energie_verteilung_7",
+    "cat": "energie",
+    "line": "verteilung",
+    "tier": 7,
+    "name": "Quantenverteiler",
+    "stats": {
+      "energieEffizienz": 25
+    },
+    "desc": "Jedes System bekommt genau, was es braucht."
+  },
+  {
+    "id": "antrieb_unterlicht_1",
+    "cat": "antrieb",
+    "line": "unterlicht",
+    "tier": 1,
+    "name": "Chemischer Antrieb",
+    "stats": {
+      "geschwindigkeit": 2
+    },
+    "desc": "LOX und Kerosin, mehr nicht."
+  },
+  {
+    "id": "antrieb_unterlicht_2",
+    "cat": "antrieb",
+    "line": "unterlicht",
+    "tier": 2,
+    "name": "Nuklearer Impulsantrieb",
+    "stats": {
+      "geschwindigkeit": 3,
+      "treibstoffVerbrauch": -20
+    },
+    "desc": "Bomben schieben, nicht sprengen."
+  },
+  {
+    "id": "antrieb_unterlicht_3",
+    "cat": "antrieb",
+    "line": "unterlicht",
+    "tier": 3,
+    "name": "Ionenantrieb",
+    "stats": {
+      "geschwindigkeit": 4,
+      "treibstoffVerbrauch": -40
+    },
+    "desc": "Langsam beschleunigt, ewig unterwegs."
+  },
+  {
+    "id": "antrieb_unterlicht_4",
+    "cat": "antrieb",
+    "line": "unterlicht",
+    "tier": 4,
+    "name": "Magnetoplasmadüse",
+    "stats": {
+      "geschwindigkeit": 4,
+      "ladung": 25
+    },
+    "desc": "Plasma mit Richtung."
+  },
+  {
+    "id": "antrieb_unterlicht_5",
+    "cat": "antrieb",
+    "line": "unterlicht",
+    "tier": 5,
+    "name": "Fusionsantrieb",
+    "stats": {
+      "geschwindigkeit": 5,
+      "ladung": 50
+    },
+    "desc": "Ein Sternentriebwerk im Heck."
+  },
+  {
+    "id": "antrieb_unterlicht_6",
+    "cat": "antrieb",
+    "line": "unterlicht",
+    "tier": 6,
+    "name": "Antimaterie-Antrieb",
+    "stats": {
+      "geschwindigkeit": 6,
+      "ladung": 75
+    },
+    "desc": "Die effizienteste Art, Masse loszuwerden."
+  },
+  {
+    "id": "antrieb_unterlicht_7",
+    "cat": "antrieb",
+    "line": "unterlicht",
+    "tier": 7,
+    "name": "Gravitationsantrieb",
+    "stats": {
+      "geschwindigkeit": 7,
+      "traegheitslos": 1
+    },
+    "desc": "Man fällt kontrolliert nach vorn."
+  },
+  {
+    "id": "antrieb_unterlicht_8",
+    "cat": "antrieb",
+    "line": "unterlicht",
+    "tier": 8,
+    "name": "Trägheitsloser Antrieb",
+    "stats": {
+      "geschwindigkeit": 8,
+      "traegheitslos": 1,
+      "wendigkeit": 2
+    },
+    "desc": "Beschleunigung ohne Andruck."
+  },
+  {
+    "id": "antrieb_ueberlicht_2",
+    "cat": "antrieb",
+    "line": "ueberlicht",
+    "tier": 2,
+    "name": "Hyperraumspule",
+    "stats": {
+      "sprungweite": 1,
+      "sprungladung": 100
+    },
+    "req": [
+      "energie_reaktor_2",
+      "antrieb_unterlicht_1"
+    ],
+    "desc": "Der erste Sprung beyond – teuer und riskant."
+  },
+  {
+    "id": "antrieb_ueberlicht_3",
+    "cat": "antrieb",
+    "line": "ueberlicht",
+    "tier": 3,
+    "name": "Hyperraum-Tuning",
+    "stats": {
+      "sprungweite": 2,
+      "sprungladung": 80
+    },
+    "desc": "Dieselbe Spule, nur besser verstimmt."
+  },
+  {
+    "id": "antrieb_ueberlicht_4",
+    "cat": "antrieb",
+    "line": "ueberlicht",
+    "tier": 4,
+    "name": "Warpfeld-Generator",
+    "stats": {
+      "sprungweite": 3,
+      "sprungladung": 80
+    },
+    "req": [
+      "sch_deflektor_2"
+    ],
+    "desc": "Raum krümmen statt ihn zu durchqueren."
+  },
+  {
+    "id": "antrieb_ueberlicht_5",
+    "cat": "antrieb",
+    "line": "ueberlicht",
+    "tier": 5,
+    "name": "Transwarp-Knoten",
+    "stats": {
+      "sprungweite": 4,
+      "sprungladung": 80,
+      "sprungFlottengroesse": 2
+    },
+    "desc": "Mehrere Schiffe, eine Blase."
+  },
+  {
+    "id": "antrieb_ueberlicht_6",
+    "cat": "antrieb",
+    "line": "ueberlicht",
+    "tier": 6,
+    "name": "Sprungtor-Technik",
+    "stats": {
+      "sprungtor": 1
+    },
+    "req": [
+      "kon_huelle_6",
+      "ind_materialien_4"
+    ],
+    "desc": "Infrastruktur statt Sprit."
+  },
+  {
+    "id": "antrieb_ueberlicht_7",
+    "cat": "antrieb",
+    "line": "ueberlicht",
+    "tier": 7,
+    "name": "Wurmloch-Navigation",
+    "stats": {
+      "sprungweite": 5
+    },
+    "req": [
+      "el_sensoren_4"
+    ],
+    "desc": "Karten für Räume, die keine sind."
+  },
+  {
+    "id": "antrieb_ueberlicht_8",
+    "cat": "antrieb",
+    "line": "ueberlicht",
+    "tier": 8,
+    "name": "Foldspace-Antrieb",
+    "stats": {
+      "sprungweite": 7,
+      "sprunggenauigkeit": 100
+    },
+    "req": [
+      "el_ki_7",
+      "energie_reaktor_7"
+    ],
+    "desc": "Der Raum faltet sich um das Schiff."
+  },
+  {
+    "id": "antrieb_manoever_3",
+    "cat": "antrieb",
+    "line": "manoever",
+    "tier": 3,
+    "name": "Reaktionssteuerdüsen",
+    "stats": {
+      "wendigkeit": 1
+    },
+    "desc": "Kleine Triebwerke, große Auswirkung."
+  },
+  {
+    "id": "antrieb_manoever_5",
+    "cat": "antrieb",
+    "line": "manoever",
+    "tier": 5,
+    "name": "Trägheitsdämpfer",
+    "stats": {
+      "wendigkeit": 2,
+      "ausweichen": 10
+    },
+    "desc": "Der Körper bleibt, das Schiff dreht."
+  },
+  {
+    "id": "antrieb_manoever_7",
+    "cat": "antrieb",
+    "line": "manoever",
+    "tier": 7,
+    "name": "Vektor-Schubdüsen",
+    "stats": {
+      "wendigkeit": 3,
+      "ausweichen": 25
+    },
+    "desc": "Schub in jede Richtung, sofort."
+  },
+  {
+    "id": "kon_huelle_1",
+    "cat": "konstruktion",
+    "line": "huelle",
+    "tier": 1,
+    "name": "Korvettenrumpf",
+    "stats": {
+      "slots": 2,
+      "huelle": 100
+    },
+    "desc": "Klein, billig, entbehrlich."
+  },
+  {
+    "id": "kon_huelle_2",
+    "cat": "konstruktion",
+    "line": "huelle",
+    "tier": 2,
+    "name": "Fregattenrumpf",
+    "stats": {
+      "slots": 4,
+      "huelle": 180
+    },
+    "desc": "Der erste echte Kriegsschiffrumpf."
+  },
+  {
+    "id": "kon_huelle_3",
+    "cat": "konstruktion",
+    "line": "huelle",
+    "tier": 3,
+    "name": "Zerstörerrumpf",
+    "stats": {
+      "slots": 6,
+      "huelle": 320
+    },
+    "desc": "Bewaffnung vor Eleganz."
+  },
+  {
+    "id": "kon_huelle_4",
+    "cat": "konstruktion",
+    "line": "huelle",
+    "tier": 4,
+    "name": "Kreuzerrumpf",
+    "stats": {
+      "slots": 9,
+      "huelle": 560
+    },
+    "desc": "Das Rückgrat jeder Flotte."
+  },
+  {
+    "id": "kon_huelle_5",
+    "cat": "konstruktion",
+    "line": "huelle",
+    "tier": 5,
+    "name": "Schwerer Kreuzer",
+    "stats": {
+      "slots": 12,
+      "huelle": 950
+    },
+    "desc": "Mehr Hülle als Verstand."
+  },
+  {
+    "id": "kon_huelle_6",
+    "cat": "konstruktion",
+    "line": "huelle",
+    "tier": 6,
+    "name": "Schlachtschiffrumpf",
+    "stats": {
+      "slots": 16,
+      "huelle": 1600
+    },
+    "req": [
+      "kon_module_2"
+    ],
+    "desc": "Ein Schiff, das einen Planeten bedroht."
+  },
+  {
+    "id": "kon_huelle_7",
+    "cat": "konstruktion",
+    "line": "huelle",
+    "tier": 7,
+    "name": "Titanrumpf",
+    "stats": {
+      "slots": 20,
+      "huelle": 2600
+    },
+    "desc": "Werften müssen dafür wachsen."
+  },
+  {
+    "id": "kon_huelle_8",
+    "cat": "konstruktion",
+    "line": "huelle",
+    "tier": 8,
+    "name": "Leviathanrumpf",
+    "stats": {
+      "slots": 26,
+      "huelle": 4200
+    },
+    "req": [
+      "kon_panzerung_5"
+    ],
+    "desc": "Flaggschiff einer Zivilisation."
+  },
+  {
+    "id": "kon_huelle_9",
+    "cat": "konstruktion",
+    "line": "huelle",
+    "tier": 9,
+    "name": "Dreadnought-Rumpf",
+    "stats": {
+      "slots": 32,
+      "huelle": 6800,
+      "superwaffenSlots": 1
+    },
+    "desc": "Abschreckung in Stahl gegossen."
+  },
+  {
+    "id": "kon_huelle_10",
+    "cat": "konstruktion",
+    "line": "huelle",
+    "tier": 10,
+    "name": "Mobile Festung",
+    "stats": {
+      "slots": 40,
+      "huelle": 11000,
+      "kapernImmun": 1
+    },
+    "req": [
+      "ind_materialien_6",
+      "kon_module_8"
+    ],
+    "desc": "Eine Sternenfestung, die reisen kann."
+  },
+  {
+    "id": "kon_panzerung_1",
+    "cat": "konstruktion",
+    "line": "panzerung",
+    "tier": 1,
+    "name": "Stahlhülle",
+    "stats": {
+      "panzerung": 100
+    },
+    "desc": "Genietet, geschweißt, ausreichend."
+  },
+  {
+    "id": "kon_panzerung_2",
+    "cat": "konstruktion",
+    "line": "panzerung",
+    "tier": 2,
+    "name": "Keramikpanzerung",
+    "stats": {
+      "panzerung": 140
+    },
+    "req": [
+      "ind_materialien_2"
+    ],
+    "desc": "Bricht statt zu schmelzen."
+  },
+  {
+    "id": "kon_panzerung_3",
+    "cat": "konstruktion",
+    "line": "panzerung",
+    "tier": 3,
+    "name": "Verbundpanzerung",
+    "stats": {
+      "panzerung": 180
+    },
+    "desc": "Schichten gegen jede Waffenart."
+  },
+  {
+    "id": "kon_panzerung_4",
+    "cat": "konstruktion",
+    "line": "panzerung",
+    "tier": 4,
+    "name": "Ablative Panzerung",
+    "stats": {
+      "panzerung": 230,
+      "ablation": 1
+    },
+    "req": [
+      "ind_materialien_3"
+    ],
+    "desc": "Opfermaterial mit Kalkül."
+  },
+  {
+    "id": "kon_panzerung_5",
+    "cat": "konstruktion",
+    "line": "panzerung",
+    "tier": 5,
+    "name": "Nanofaserpanzerung",
+    "stats": {
+      "panzerung": 290,
+      "huelleGewicht": -20
+    },
+    "desc": "Millionen Fäden halten mehr als einer."
+  },
+  {
+    "id": "kon_panzerung_6",
+    "cat": "konstruktion",
+    "line": "panzerung",
+    "tier": 6,
+    "name": "Neutroniumpanzerung",
+    "stats": {
+      "panzerung": 370
+    },
+    "req": [
+      "ind_materialien_5"
+    ],
+    "desc": "Materie, die nicht komprimierbar ist."
+  },
+  {
+    "id": "kon_panzerung_7",
+    "cat": "konstruktion",
+    "line": "panzerung",
+    "tier": 7,
+    "name": "Metamaterialpanzerung",
+    "stats": {
+      "panzerung": 460,
+      "signatur": -15
+    },
+    "desc": "Leitet Licht und Schaden um das Schiff."
+  },
+  {
+    "id": "kon_panzerung_8",
+    "cat": "konstruktion",
+    "line": "panzerung",
+    "tier": 8,
+    "name": "Monopolhülle",
+    "stats": {
+      "panzerung": 580,
+      "huelleRegeneration": 2
+    },
+    "req": [
+      "ind_materialien_7"
+    ],
+    "desc": "Die Hülle erinnert sich an ihre Form."
+  },
+  {
+    "id": "kon_module_2",
+    "cat": "konstruktion",
+    "line": "module",
+    "tier": 2,
+    "name": "Modulbauweise",
+    "stats": {
+      "systemSlots": 1
+    },
+    "desc": "Standardisierung gewinnt Kriege."
+  },
+  {
+    "id": "kon_module_4",
+    "cat": "konstruktion",
+    "line": "module",
+    "tier": 4,
+    "name": "Autonome Reparaturdrohnen",
+    "stats": {
+      "huelleRegeneration": 3
+    },
+    "desc": "Kleine Helfer im Schatten der Panzerung."
+  },
+  {
+    "id": "kon_module_6",
+    "cat": "konstruktion",
+    "line": "module",
+    "tier": 6,
+    "name": "Selbstheilende Hülle",
+    "stats": {
+      "huelleRegeneration": 8
+    },
+    "desc": "Schaden wird zu Material."
+  },
+  {
+    "id": "kon_module_8",
+    "cat": "konstruktion",
+    "line": "module",
+    "tier": 8,
+    "name": "Materie-Replikation",
+    "stats": {
+      "systemSlots": 3,
+      "munitionNachschub": 1
+    },
+    "desc": "Das Schiff baut sich selbst nach."
+  },
+  {
+    "id": "waf_laser_1",
+    "cat": "waffen",
+    "line": "laser",
+    "tier": 1,
+    "name": "Kohärenzlaser",
+    "stats": {
+      "laserSchaden": 40,
+      "laserReichweite": 2
+    },
+    "desc": "Licht, gebündelt, heiß."
+  },
+  {
+    "id": "waf_laser_2",
+    "cat": "waffen",
+    "line": "laser",
+    "tier": 2,
+    "name": "Gaslaser",
+    "stats": {
+      "laserSchaden": 46,
+      "laserReichweite": 2
+    },
+    "desc": "Gasgemisch statt Kristall."
+  },
+  {
+    "id": "waf_laser_3",
+    "cat": "waffen",
+    "line": "laser",
+    "tier": 3,
+    "name": "Freie-Elektronen-Laser",
+    "stats": {
+      "laserSchaden": 55,
+      "laserReichweite": 3
+    },
+    "desc": "Abstimmbar auf jede Frequenz."
+  },
+  {
+    "id": "waf_laser_4",
+    "cat": "waffen",
+    "line": "laser",
+    "tier": 4,
+    "name": "Röntgenlaser",
+    "stats": {
+      "laserSchaden": 67,
+      "laserReichweite": 3,
+      "schildDurchdringung": 2
+    },
+    "req": [
+      "sch_deflektor_3"
+    ],
+    "desc": "Kurze Wellen, wenig Widerstand."
+  },
+  {
+    "id": "waf_laser_5",
+    "cat": "waffen",
+    "line": "laser",
+    "tier": 5,
+    "name": "Gepulster Fusionslaser",
+    "stats": {
+      "laserSchaden": 81,
+      "laserReichweite": 3
+    },
+    "desc": "Jeder Puls ein Miniatur-Sonnenbrand."
+  },
+  {
+    "id": "waf_laser_6",
+    "cat": "waffen",
+    "line": "laser",
+    "tier": 6,
+    "name": "Gamma-Strahler",
+    "stats": {
+      "laserSchaden": 99,
+      "laserReichweite": 4,
+      "panzerDurchdringung": 10
+    },
+    "desc": "Strahlung als Waffe."
+  },
+  {
+    "id": "waf_laser_7",
+    "cat": "waffen",
+    "line": "laser",
+    "tier": 7,
+    "name": "Phasenlaser",
+    "stats": {
+      "laserSchaden": 121,
+      "laserReichweite": 4,
+      "schildDurchdringung": 6
+    },
+    "desc": "Der Strahl existiert nur halb."
+  },
+  {
+    "id": "waf_laser_8",
+    "cat": "waffen",
+    "line": "laser",
+    "tier": 8,
+    "name": "Singularitätslaser",
+    "stats": {
+      "laserSchaden": 148,
+      "laserReichweite": 4,
+      "schildDurchdringung": 12
+    },
+    "desc": "Ein Faden aus gekrümmtem Licht."
+  },
+  {
+    "id": "waf_maser_1",
+    "cat": "waffen",
+    "line": "maser",
+    "tier": 1,
+    "name": "Maserkanone",
+    "stats": {
+      "maserSchaden": 34,
+      "maserReichweite": 2
+    },
+    "desc": "Mikrowelle mit Absicht."
+  },
+  {
+    "id": "waf_maser_2",
+    "cat": "waffen",
+    "line": "maser",
+    "tier": 2,
+    "name": "Gyrotron-Maser",
+    "stats": {
+      "maserSchaden": 39,
+      "maserReichweite": 3
+    },
+    "desc": "Hohlraumresonatoren statt Röhren."
+  },
+  {
+    "id": "waf_maser_3",
+    "cat": "waffen",
+    "line": "maser",
+    "tier": 3,
+    "name": "Kohärenter Mikrowellenstrahl",
+    "stats": {
+      "maserSchaden": 47,
+      "maserReichweite": 3,
+      "trefferchance": 5
+    },
+    "desc": "Breit gestreut, nie daneben."
+  },
+  {
+    "id": "waf_maser_4",
+    "cat": "waffen",
+    "line": "maser",
+    "tier": 4,
+    "name": "Gepulster Maser",
+    "stats": {
+      "maserSchaden": 57,
+      "maserReichweite": 3,
+      "systemausfall": 10
+    },
+    "desc": "Elektronik hasst ihn."
+  },
+  {
+    "id": "waf_maser_5",
+    "cat": "waffen",
+    "line": "maser",
+    "tier": 5,
+    "name": "Terahertz-Maser",
+    "stats": {
+      "maserSchaden": 69,
+      "maserReichweite": 3,
+      "schildDurchdringung": 3
+    },
+    "desc": "Zwischen Licht und Funk."
+  },
+  {
+    "id": "waf_maser_6",
+    "cat": "waffen",
+    "line": "maser",
+    "tier": 6,
+    "name": "Synchrotron-Maser",
+    "stats": {
+      "maserSchaden": 84,
+      "maserReichweite": 3
+    },
+    "desc": "Beschleunigertechnik als Bordwaffe."
+  },
+  {
+    "id": "waf_maser_7",
+    "cat": "waffen",
+    "line": "maser",
+    "tier": 7,
+    "name": "Maser-Gitter",
+    "stats": {
+      "maserSchaden": 103,
+      "maserReichweite": 3,
+      "ziele": 2
+    },
+    "desc": "Ein Emitter, viele Strahlen."
+  },
+  {
+    "id": "waf_kinetik_1",
+    "cat": "waffen",
+    "line": "kinetik",
+    "tier": 1,
+    "name": "Massetreiber",
+    "stats": {
+      "kinetikSchaden": 46,
+      "kinetikReichweite": 1
+    },
+    "desc": "Masse plus Geschwindigkeit."
+  },
+  {
+    "id": "waf_kinetik_2",
+    "cat": "waffen",
+    "line": "kinetik",
+    "tier": 2,
+    "name": "Railgun",
+    "stats": {
+      "kinetikSchaden": 53,
+      "kinetikReichweite": 1,
+      "panzerDurchdringung": 5
+    },
+    "desc": "Zwei Schienen, ein Projektil."
+  },
+  {
+    "id": "waf_kinetik_3",
+    "cat": "waffen",
+    "line": "kinetik",
+    "tier": 3,
+    "name": "Gauß-Batterie",
+    "stats": {
+      "kinetikSchaden": 63,
+      "kinetikReichweite": 1
+    },
+    "desc": "Viele kleine Treffer summieren sich."
+  },
+  {
+    "id": "waf_kinetik_4",
+    "cat": "waffen",
+    "line": "kinetik",
+    "tier": 4,
+    "name": "Wolfram-Salve",
+    "stats": {
+      "kinetikSchaden": 77,
+      "kinetikReichweite": 1,
+      "schildDurchdringung": 6
+    },
+    "desc": "Schilde halten Strahlung, nicht Masse."
+  },
+  {
+    "id": "waf_kinetik_5",
+    "cat": "waffen",
+    "line": "kinetik",
+    "tier": 5,
+    "name": "Relativistische Kanone",
+    "stats": {
+      "kinetikSchaden": 93,
+      "kinetikReichweite": 3
+    },
+    "req": [
+      "ind_materialien_4"
+    ],
+    "desc": "Nahe c wird unwiderstehlich."
+  },
+  {
+    "id": "waf_kinetik_6",
+    "cat": "waffen",
+    "line": "kinetik",
+    "tier": 6,
+    "name": "Gravitationsbeschleuniger",
+    "stats": {
+      "kinetikSchaden": 114,
+      "kinetikReichweite": 3,
+      "panzerDurchdringung": 18
+    },
+    "desc": "Kein Rohr, nur ein Gefälle."
+  },
+  {
+    "id": "waf_kinetik_7",
+    "cat": "waffen",
+    "line": "kinetik",
+    "tier": 7,
+    "name": "Massebrecher",
+    "stats": {
+      "kinetikSchaden": 139,
+      "kinetikReichweite": 3,
+      "kritChance": 15
+    },
+    "desc": "Was ankommt, kommt ganz an."
+  },
+  {
+    "id": "waf_kinetik_8",
+    "cat": "waffen",
+    "line": "kinetik",
+    "tier": 8,
+    "name": "Impaktorkanone",
+    "stats": {
+      "kinetikSchaden": 170,
+      "kinetikReichweite": 3,
+      "panzerDurchdringung": 25
+    },
+    "desc": "Restenergie als zweite Explosion."
+  },
+  {
+    "id": "waf_torpedo_1",
+    "cat": "waffen",
+    "line": "torpedo",
+    "tier": 1,
+    "name": "Chemische Rakete",
+    "stats": {
+      "torpedoSchaden": 26,
+      "torpedoSalven": 2,
+      "torpedoReichweite": 3
+    },
+    "desc": "Führungssystem: Hoffnung."
+  },
+  {
+    "id": "waf_torpedo_2",
+    "cat": "waffen",
+    "line": "torpedo",
+    "tier": 2,
+    "name": "Nuklearsprengkopf",
+    "stats": {
+      "torpedoSchaden": 30,
+      "torpedoSalven": 2,
+      "torpedoReichweite": 3
+    },
+    "desc": "Der Klassiker bleibt der Klassiker."
+  },
+  {
+    "id": "waf_torpedo_3",
+    "cat": "waffen",
+    "line": "torpedo",
+    "tier": 3,
+    "name": "Fusions-Torpedo",
+    "stats": {
+      "torpedoSchaden": 24,
+      "torpedoSalven": 3,
+      "torpedoReichweite": 3
+    },
+    "desc": "Kompakte Sonne im Anflug."
+  },
+  {
+    "id": "waf_torpedo_4",
+    "cat": "waffen",
+    "line": "torpedo",
+    "tier": 4,
+    "name": "Antimaterie-Torpedo",
+    "stats": {
+      "torpedoSchaden": 29,
+      "torpedoSalven": 3,
+      "schildDurchdringung": 9,
+      "torpedoReichweite": 3
+    },
+    "req": [
+      "energie_reaktor_4"
+    ],
+    "desc": "Vernichtung als Nutzlast."
+  },
+  {
+    "id": "waf_torpedo_5",
+    "cat": "waffen",
+    "line": "torpedo",
+    "tier": 5,
+    "name": "Schwarmtorpedo",
+    "stats": {
+      "torpedoSchaden": 26,
+      "torpedoSalven": 4,
+      "torpedoReichweite": 3
+    },
+    "desc": "Punktverteidigung hat ein Problem."
+  },
+  {
+    "id": "waf_torpedo_6",
+    "cat": "waffen",
+    "line": "torpedo",
+    "tier": 6,
+    "name": "Dunkle-Materie-Sprengkopf",
+    "stats": {
+      "torpedoSchaden": 32,
+      "torpedoSalven": 4,
+      "schildDurchdringung": 18,
+      "torpedoReichweite": 3
+    },
+    "desc": "Waffe und physikalisches Ereignis."
+  },
+  {
+    "id": "waf_torpedo_7",
+    "cat": "waffen",
+    "line": "torpedo",
+    "tier": 7,
+    "name": "Singularitätstorpedo",
+    "stats": {
+      "torpedoSchaden": 26,
+      "torpedoSalven": 6,
+      "torpedoReichweite": 3
+    },
+    "desc": "Ein Loch, das kurz existiert."
+  },
+  {
+    "id": "waf_torpedo_8",
+    "cat": "waffen",
+    "line": "torpedo",
+    "tier": 8,
+    "name": "Raumriss-Torpedo",
+    "stats": {
+      "torpedoSchaden": 32,
+      "torpedoSalven": 6,
+      "schildDurchdringung": 45,
+      "torpedoReichweite": 3
+    },
+    "desc": "Schilde sind nur eine Oberfläche."
+  },
+  {
+    "id": "waf_plasma_1",
+    "cat": "waffen",
+    "line": "plasma",
+    "tier": 1,
+    "name": "Plasmabrenner",
+    "stats": {
+      "plasmaSchaden": 36,
+      "plasmaReichweite": 1,
+      "plasmaNachschaden": 12
+    },
+    "desc": "Kurze Reichweite, brutale Wirkung."
+  },
+  {
+    "id": "waf_plasma_2",
+    "cat": "waffen",
+    "line": "plasma",
+    "tier": 2,
+    "name": "Plasma-Injektor",
+    "stats": {
+      "plasmaSchaden": 41,
+      "plasmaReichweite": 2,
+      "plasmaNachschaden": 14
+    },
+    "desc": "Magnetfeld hält, was Hitze will."
+  },
+  {
+    "id": "waf_plasma_3",
+    "cat": "waffen",
+    "line": "plasma",
+    "tier": 3,
+    "name": "Fusionsplasmakanone",
+    "stats": {
+      "plasmaSchaden": 50,
+      "plasmaReichweite": 2,
+      "plasmaNachschaden": 17
+    },
+    "req": [
+      "energie_reaktor_3"
+    ],
+    "desc": "Nachschaden als Signatur dieser Linie."
+  },
+  {
+    "id": "waf_plasma_4",
+    "cat": "waffen",
+    "line": "plasma",
+    "tier": 4,
+    "name": "Geführter Plasmastrom",
+    "stats": {
+      "plasmaSchaden": 60,
+      "plasmaReichweite": 2,
+      "plasmaNachschaden": 20,
+      "trefferchance": 10
+    },
+    "desc": "Plasma mit Lenkung."
+  },
+  {
+    "id": "waf_plasma_5",
+    "cat": "waffen",
+    "line": "plasma",
+    "tier": 5,
+    "name": "Sternenplasmawerfer",
+    "stats": {
+      "plasmaSchaden": 73,
+      "plasmaReichweite": 2,
+      "plasmaNachschaden": 24,
+      "schildDurchdringung": 8
+    },
+    "desc": "Material direkt aus der Korona."
+  },
+  {
+    "id": "waf_plasma_6",
+    "cat": "waffen",
+    "line": "plasma",
+    "tier": 6,
+    "name": "Plasmoid-Kanone",
+    "stats": {
+      "plasmaSchaden": 89,
+      "plasmaReichweite": 2,
+      "plasmaNachschaden": 30,
+      "ziele": 3
+    },
+    "desc": "Ein Ball aus Sternenmaterie."
+  },
+  {
+    "id": "waf_plasma_7",
+    "cat": "waffen",
+    "line": "plasma",
+    "tier": 7,
+    "name": "Nova-Kanone",
+    "stats": {
+      "plasmaSchaden": 109,
+      "plasmaReichweite": 2,
+      "plasmaNachschaden": 36,
+      "ziele": 8
+    },
+    "desc": "Der Name ist keine Übertreibung."
+  },
+  {
+    "id": "waf_ion_1",
+    "cat": "waffen",
+    "line": "ion",
+    "tier": 1,
+    "name": "Ionisator",
+    "stats": {
+      "ionSchaden": 14,
+      "schildDurchdringung": 4,
+      "ionReichweite": 2
+    },
+    "desc": "Stört, bevor es verletzt."
+  },
+  {
+    "id": "waf_ion_2",
+    "cat": "waffen",
+    "line": "ion",
+    "tier": 2,
+    "name": "EMP-Generator",
+    "stats": {
+      "ionSchaden": 16,
+      "systemausfall": 20,
+      "ionReichweite": 2
+    },
+    "desc": "Der Gegner kämpft mit Notstrom."
+  },
+  {
+    "id": "waf_ion_3",
+    "cat": "waffen",
+    "line": "ion",
+    "tier": 3,
+    "name": "Ionenstrahler",
+    "stats": {
+      "ionSchaden": 19,
+      "schildDurchdringung": 12,
+      "ionReichweite": 2
+    },
+    "req": [
+      "energie_reaktor_2"
+    ],
+    "desc": "Schilde leiten Ionen schlecht."
+  },
+  {
+    "id": "waf_ion_4",
+    "cat": "waffen",
+    "line": "ion",
+    "tier": 4,
+    "name": "Systemstörer",
+    "stats": {
+      "ionSchaden": 23,
+      "systemausfall": 30,
+      "ionReichweite": 2
+    },
+    "desc": "Kritische Treffer statt Rohschaden."
+  },
+  {
+    "id": "waf_ion_5",
+    "cat": "waffen",
+    "line": "ion",
+    "tier": 5,
+    "name": "Neutronen-Ionisator",
+    "stats": {
+      "ionSchaden": 28,
+      "besatzungSchaden": 15,
+      "ionReichweite": 2
+    },
+    "desc": "Kapern wird damit schwierig."
+  },
+  {
+    "id": "waf_ion_6",
+    "cat": "waffen",
+    "line": "ion",
+    "tier": 6,
+    "name": "Nullfeld-Projektor",
+    "stats": {
+      "ionSchaden": 35,
+      "schildAbschaltung": 1,
+      "ionReichweite": 2
+    },
+    "desc": "Erst blind, dann wehrlos."
+  },
+  {
+    "id": "waf_graviton_5",
+    "cat": "waffen",
+    "line": "graviton",
+    "tier": 5,
+    "name": "Graviton-Impulsor",
+    "stats": {
+      "gravitonSchaden": 101,
+      "panzerDurchdringung": 60
+    },
+    "req": [
+      "energie_reaktor_5",
+      "el_sensoren_4"
+    ],
+    "desc": "Panzerung hilft gegen Gravitation nicht."
+  },
+  {
+    "id": "waf_graviton_6",
+    "cat": "waffen",
+    "line": "graviton",
+    "tier": 6,
+    "name": "Krümmungswaffe",
+    "stats": {
+      "gravitonSchaden": 124,
+      "verlangsamung": 1
+    },
+    "desc": "Der Feind kämpft in Zeitlupe."
+  },
+  {
+    "id": "waf_graviton_7",
+    "cat": "waffen",
+    "line": "graviton",
+    "tier": 7,
+    "name": "Raumfalten-Projektor",
+    "stats": {
+      "gravitonSchaden": 151,
+      "gravitonReichweite": 99
+    },
+    "desc": "Entfernung ist nur eine Zahl."
+  },
+  {
+    "id": "waf_graviton_8",
+    "cat": "waffen",
+    "line": "graviton",
+    "tier": 8,
+    "name": "Schwarze-Loch-Kanone",
+    "stats": {
+      "gravitonSchaden": 185,
+      "ziele": 3
+    },
+    "desc": "Formationskampf wird sinnlos."
+  },
+  {
+    "id": "waf_graviton_9",
+    "cat": "waffen",
+    "line": "graviton",
+    "tier": 9,
+    "name": "Raum-Zeit-Riss",
+    "stats": {
+      "gravitonSchaden": 228,
+      "sofortToetung": 5
+    },
+    "desc": "Was hindurchfällt, kommt nicht zurück."
+  },
+  {
+    "id": "waf_jaeger_1",
+    "cat": "waffen",
+    "line": "jaeger",
+    "tier": 1,
+    "name": "Jägerrumpf",
+    "stats": {
+      "jaegerStaffel": 12,
+      "jaegerSchaden": 32
+    },
+    "desc": "Klein, schnell, ersetzbar."
+  },
+  {
+    "id": "waf_bomber_2",
+    "cat": "waffen",
+    "line": "bomber",
+    "tier": 2,
+    "name": "Bomberrumpf",
+    "stats": {
+      "bomberSchaden": 69
+    },
+    "desc": "Der Jäger, der Großes zerlegt."
+  },
+  {
+    "id": "waf_jaeger_3",
+    "cat": "waffen",
+    "line": "jaeger",
+    "tier": 3,
+    "name": "Schwarmraketen",
+    "stats": {
+      "jaegerSchaden": 44
+    },
+    "req": [
+      "kon_module_2"
+    ],
+    "desc": "Viele kleine Ziele, viele kleine Träger."
+  },
+  {
+    "id": "waf_jaeger_4",
+    "cat": "waffen",
+    "line": "jaeger",
+    "tier": 4,
+    "name": "Stealth-Jäger",
+    "stats": {
+      "jaegerAusweichen": 25
+    },
+    "req": [
+      "sch_tarnung_2"
+    ],
+    "desc": "Erst wenn sie treffen, sieht man sie."
+  },
+  {
+    "id": "waf_jaeger_5",
+    "cat": "waffen",
+    "line": "jaeger",
+    "tier": 5,
+    "name": "Drohnenschwarm",
+    "stats": {
+      "jaegerStaffel": 16
+    },
+    "desc": "Verluste sind nur Material."
+  },
+  {
+    "id": "waf_jaeger_6",
+    "cat": "waffen",
+    "line": "jaeger",
+    "tier": 6,
+    "name": "Autonome Killerdrohnen",
+    "stats": {
+      "drohnenAutonom": 1
+    },
+    "req": [
+      "el_ki_5"
+    ],
+    "desc": "Sie wählen ihre Ziele selbst."
+  },
+  {
+    "id": "waf_bombardement_3",
+    "cat": "waffen",
+    "line": "bombardement",
+    "tier": 3,
+    "name": "Massenbombardement",
+    "stats": {
+      "planetenschaden": 20,
+      "moralSchaden": 1
+    },
+    "desc": "Steine fallen schneller als Verhandlungen.",
+    "req": [
+      "kon_module_2"
+    ]
+  },
+  {
+    "id": "waf_bombardement_5",
+    "cat": "waffen",
+    "line": "bombardement",
+    "tier": 5,
+    "name": "Virusbombe",
+    "stats": {
+      "bevoelkerungToetung": 10
+    },
+    "req": [
+      "bio_medizin_3"
+    ],
+    "desc": "Der Planet bleibt, die Leute nicht."
+  },
+  {
+    "id": "waf_bombardement_7",
+    "cat": "waffen",
+    "line": "bombardement",
+    "tier": 7,
+    "name": "Nanitenwolke",
+    "stats": {
+      "gebaeudeschaden": 30
+    },
+    "req": [
+      "ind_fertigung_6"
+    ],
+    "desc": "Der Planet wird zurückgebaut."
+  },
+  {
+    "id": "waf_bombardement_9",
+    "cat": "waffen",
+    "line": "bombardement",
+    "tier": 9,
+    "name": "Planetenzerstörer",
+    "stats": {
+      "planetZerstoerung": 1
+    },
+    "req": [
+      "antrieb_ueberlicht_8",
+      "kon_huelle_9"
+    ],
+    "desc": "Eine Waffe, die nur einmal benutzt wird."
+  },
+  {
+    "id": "sch_deflektor_1",
+    "cat": "schilde",
+    "line": "deflektor",
+    "tier": 1,
+    "name": "Deflektorschild",
+    "stats": {
+      "schildStaerke": 40
+    },
+    "desc": "Ein Feld, das Staub und Granaten abhält."
+  },
+  {
+    "id": "sch_deflektor_2",
+    "cat": "schilde",
+    "line": "deflektor",
+    "tier": 2,
+    "name": "Mehrschicht-Deflektor",
+    "stats": {
+      "schildStaerke": 70,
+      "schildSchichten": 2
+    },
+    "desc": "Fällt eine, hält die nächste."
+  },
+  {
+    "id": "sch_deflektor_3",
+    "cat": "schilde",
+    "line": "deflektor",
+    "tier": 3,
+    "name": "Frequenzmodulation",
+    "stats": {
+      "schildStaerke": 125,
+      "resistenzLaser": 25
+    },
+    "req": [
+      "energie_reaktor_2"
+    ],
+    "desc": "Der Schild antwortet auf die Waffe."
+  },
+  {
+    "id": "sch_deflektor_4",
+    "cat": "schilde",
+    "line": "deflektor",
+    "tier": 4,
+    "name": "Phasenschild",
+    "stats": {
+      "schildStaerke": 220,
+      "schildDurchdringung": 4
+    },
+    "desc": "Halb hier, halb woanders."
+  },
+  {
+    "id": "sch_deflektor_5",
+    "cat": "schilde",
+    "line": "deflektor",
+    "tier": 5,
+    "name": "Absorptionsschild",
+    "stats": {
+      "schildStaerke": 370,
+      "schildAbsorption": 10
+    },
+    "req": [
+      "energie_verteilung_3"
+    ],
+    "desc": "Angriff nährt die Verteidigung."
+  },
+  {
+    "id": "sch_deflektor_6",
+    "cat": "schilde",
+    "line": "deflektor",
+    "tier": 6,
+    "name": "Adaptiver Schild",
+    "stats": {
+      "schildStaerke": 620,
+      "schildAdaption": 15
+    },
+    "req": [
+      "el_ki_5"
+    ],
+    "desc": "Er lernt während des Gefechts."
+  },
+  {
+    "id": "sch_deflektor_7",
+    "cat": "schilde",
+    "line": "deflektor",
+    "tier": 7,
+    "name": "Quantenschild",
+    "stats": {
+      "schildStaerke": 1000,
+      "schildRegeneration": 20
+    },
+    "desc": "Zustand statt Wand."
+  },
+  {
+    "id": "sch_deflektor_8",
+    "cat": "schilde",
+    "line": "deflektor",
+    "tier": 8,
+    "name": "Nullfeld-Schild",
+    "stats": {
+      "schildStaerke": 1600,
+      "schildImmunitaet": 1
+    },
+    "req": [
+      "el_sensoren_7"
+    ],
+    "desc": "Der Angriff trifft nie statt."
+  },
+  {
+    "id": "sch_planetar_3",
+    "cat": "schilde",
+    "line": "planetar",
+    "tier": 3,
+    "name": "Planetarer Schild I",
+    "stats": {
+      "planetarSchild": 25
+    },
+    "req": [
+      "sch_deflektor_3",
+      "energie_reaktor_3"
+    ],
+    "desc": "Eine Kuppel über der Hauptstadt."
+  },
+  {
+    "id": "sch_planetar_5",
+    "cat": "schilde",
+    "line": "planetar",
+    "tier": 5,
+    "name": "Planetarer Schild II",
+    "stats": {
+      "planetarSchild": 50
+    },
+    "desc": "Nicht mehr nur symbolisch."
+  },
+  {
+    "id": "sch_planetar_7",
+    "cat": "schilde",
+    "line": "planetar",
+    "tier": 7,
+    "name": "Planetarer Schild III",
+    "stats": {
+      "planetarSchild": 75
+    },
+    "desc": "Ein Planet, der nicht fällt."
+  },
+  {
+    "id": "sch_planetar_9",
+    "cat": "schilde",
+    "line": "planetar",
+    "tier": 9,
+    "name": "Planetarer Nullschild",
+    "stats": {
+      "planetarSchild": 95,
+      "reflexion": 1
+    },
+    "desc": "Belagerung wird zur schlechten Idee."
+  },
+  {
+    "id": "sch_tarnung_2",
+    "cat": "schilde",
+    "line": "tarnung",
+    "tier": 2,
+    "name": "Emissionsdämpfung",
+    "stats": {
+      "tarnung": 40
+    },
+    "req": [
+      "el_sensoren_2"
+    ],
+    "desc": "Kalt laufen, leise sein."
+  },
+  {
+    "id": "sch_tarnung_4",
+    "cat": "schilde",
+    "line": "tarnung",
+    "tier": 4,
+    "name": "Tarnfeld",
+    "stats": {
+      "tarnung": 75,
+      "schildOffline": 1
+    },
+    "desc": "Unsichtbar, aber wehrlos."
+  },
+  {
+    "id": "sch_tarnung_6",
+    "cat": "schilde",
+    "line": "tarnung",
+    "tier": 6,
+    "name": "Phasentarnung",
+    "stats": {
+      "tarnung": 95
+    },
+    "req": [
+      "ind_materialien_5"
+    ],
+    "desc": "Der Kompromiss fällt weg."
+  },
+  {
+    "id": "sch_tarnung_8",
+    "cat": "schilde",
+    "line": "tarnung",
+    "tier": 8,
+    "name": "Quantentarnung",
+    "stats": {
+      "tarnung": 100,
+      "angriffAusTarnung": 1
+    },
+    "desc": "Erst der Treffer beweist das Schiff."
+  },
+  {
+    "id": "sch_punktverteidigung_2",
+    "cat": "schilde",
+    "line": "punktverteidigung",
+    "tier": 2,
+    "name": "PD-Laser",
+    "stats": {
+      "punktverteidigung": 50
+    },
+    "desc": "Kleine Ziele, kleine Waffen.",
+    "req": [
+      "el_sensoren_2"
+    ]
+  },
+  {
+    "id": "sch_punktverteidigung_4",
+    "cat": "schilde",
+    "line": "punktverteidigung",
+    "tier": 4,
+    "name": "PD-Gitter",
+    "stats": {
+      "punktverteidigung": 70
+    },
+    "desc": "Ein Netz statt einer Wand."
+  },
+  {
+    "id": "sch_punktverteidigung_6",
+    "cat": "schilde",
+    "line": "punktverteidigung",
+    "tier": 6,
+    "name": "Drohnenabwehr",
+    "stats": {
+      "punktverteidigung": 85
+    },
+    "desc": "Die eigenen Drohnen jagen die fremden.",
+    "req": [
+      "el_feuerleitung_5"
+    ]
+  },
+  {
+    "id": "sch_punktverteidigung_8",
+    "cat": "schilde",
+    "line": "punktverteidigung",
+    "tier": 8,
+    "name": "Gravitationsschirm",
+    "stats": {
+      "punktverteidigung": 95,
+      "munitionslos": 1
+    },
+    "desc": "Alles Kleine wird einfach weggelenkt."
+  },
+  {
+    "id": "el_sensoren_1",
+    "cat": "elektronik",
+    "line": "sensoren",
+    "tier": 1,
+    "name": "Radar",
+    "stats": {
+      "sichtweite": 2
+    },
+    "desc": "Was man sieht, kann man beschießen."
+  },
+  {
+    "id": "el_sensoren_2",
+    "cat": "elektronik",
+    "line": "sensoren",
+    "tier": 2,
+    "name": "Tachyon-Scanner",
+    "stats": {
+      "sichtweite": 3,
+      "sprungErkennung": 1
+    },
+    "req": [
+      "antrieb_ueberlicht_2"
+    ],
+    "desc": "Schneller als das Licht, schneller als der Feind."
+  },
+  {
+    "id": "el_sensoren_3",
+    "cat": "elektronik",
+    "line": "sensoren",
+    "tier": 3,
+    "name": "Subraumsonde",
+    "stats": {
+      "sichtweite": 4,
+      "tarnungAufdecken": 1
+    },
+    "desc": "Sonden, die man nicht zurückholt."
+  },
+  {
+    "id": "el_sensoren_4",
+    "cat": "elektronik",
+    "line": "sensoren",
+    "tier": 4,
+    "name": "Gravitationsdetektor",
+    "stats": {
+      "sichtweite": 5,
+      "nebelSicht": 1
+    },
+    "desc": "Masse verrät sich immer."
+  },
+  {
+    "id": "el_sensoren_5",
+    "cat": "elektronik",
+    "line": "sensoren",
+    "tier": 5,
+    "name": "Quantenradar",
+    "stats": {
+      "sichtweite": 6,
+      "trefferchance": 15
+    },
+    "desc": "Verschränkung als Ortung."
+  },
+  {
+    "id": "el_sensoren_6",
+    "cat": "elektronik",
+    "line": "sensoren",
+    "tier": 6,
+    "name": "Präkognitiver Scanner",
+    "stats": {
+      "sichtweite": 7,
+      "vorwarnung": 1
+    },
+    "desc": "Die Zukunft als Taktikvorteil."
+  },
+  {
+    "id": "el_sensoren_7",
+    "cat": "elektronik",
+    "line": "sensoren",
+    "tier": 7,
+    "name": "Omnisensor",
+    "stats": {
+      "sichtweite": 8,
+      "tarnungIgnorieren": 1
+    },
+    "desc": "Nichts bleibt unsichtbar."
+  },
+  {
+    "id": "el_feuerleitung_1",
+    "cat": "elektronik",
+    "line": "feuerleitung",
+    "tier": 1,
+    "name": "Zielcomputer",
+    "stats": {
+      "trefferchance": 5
+    },
+    "desc": "Rechenleistung statt Glück."
+  },
+  {
+    "id": "el_feuerleitung_2",
+    "cat": "elektronik",
+    "line": "feuerleitung",
+    "tier": 2,
+    "name": "Analogrechner",
+    "stats": {
+      "trefferchance": 10
+    },
+    "desc": "Röhren, die schneller sind als Menschen."
+  },
+  {
+    "id": "el_feuerleitung_3",
+    "cat": "elektronik",
+    "line": "feuerleitung",
+    "tier": 3,
+    "name": "Feuerleitrechner",
+    "stats": {
+      "trefferchance": 18,
+      "koordination": 4
+    },
+    "req": [
+      "el_ki_3"
+    ],
+    "desc": "Die Flotte schießt wie eine Waffe."
+  },
+  {
+    "id": "el_feuerleitung_4",
+    "cat": "elektronik",
+    "line": "feuerleitung",
+    "tier": 4,
+    "name": "Neuronale Zielerfassung",
+    "stats": {
+      "trefferchance": 25,
+      "ausweichenIgnorieren": 15
+    },
+    "desc": "Erwartet, wohin der Feind flieht."
+  },
+  {
+    "id": "el_feuerleitung_5",
+    "cat": "elektronik",
+    "line": "feuerleitung",
+    "tier": 5,
+    "name": "KI-Feuerleitung",
+    "stats": {
+      "trefferchance": 35,
+      "koordination": 12
+    },
+    "desc": "Der Stab schläft nie."
+  },
+  {
+    "id": "el_feuerleitung_6",
+    "cat": "elektronik",
+    "line": "feuerleitung",
+    "tier": 6,
+    "name": "Schwarmkoordination",
+    "stats": {
+      "trefferchance": 45,
+      "jaegerKoordination": 1
+    },
+    "desc": "Ein Zielbewusstsein für alles."
+  },
+  {
+    "id": "el_feuerleitung_7",
+    "cat": "elektronik",
+    "line": "feuerleitung",
+    "tier": 7,
+    "name": "Prädiktive Feuerleitung",
+    "stats": {
+      "trefferchance": 60,
+      "vorausschuss": 1
+    },
+    "desc": "Der Schuss kommt vor der Bewegung."
+  },
+  {
+    "id": "el_ecm_2",
+    "cat": "elektronik",
+    "line": "ecm",
+    "tier": 2,
+    "name": "Störsender",
+    "stats": {
+      "ecm": 15
+    },
+    "req": [
+      "el_sensoren_2"
+    ],
+    "desc": "Rauschen ist eine Waffe."
+  },
+  {
+    "id": "el_ecm_4",
+    "cat": "elektronik",
+    "line": "ecm",
+    "tier": 4,
+    "name": "Täuschkörper",
+    "stats": {
+      "ecm": 25
+    },
+    "desc": "Falsche Ziele sterben zuerst."
+  },
+  {
+    "id": "el_ecm_6",
+    "cat": "elektronik",
+    "line": "ecm",
+    "tier": 6,
+    "name": "Holo-Projektion",
+    "stats": {
+      "ecm": 40,
+      "phantomziele": 1
+    },
+    "desc": "Der Feind schießt auf Bilder."
+  },
+  {
+    "id": "el_ecm_8",
+    "cat": "elektronik",
+    "line": "ecm",
+    "tier": 8,
+    "name": "Realitätsstörung",
+    "stats": {
+      "ecm": 60,
+      "positionsfaelschung": 1
+    },
+    "desc": "Der Feind korrigiert sich ins Verderben."
+  },
+  {
+    "id": "el_spionage_1",
+    "cat": "elektronik",
+    "line": "spionage",
+    "tier": 1,
+    "name": "Spionagenetz",
+    "stats": {
+      "agenten": 1
+    },
+    "req": [
+      "soz_verwaltung_1"
+    ],
+    "desc": "Information ist billiger als Flotten."
+  },
+  {
+    "id": "el_spionage_3",
+    "cat": "elektronik",
+    "line": "spionage",
+    "tier": 3,
+    "name": "Sabotage",
+    "stats": {
+      "sabotage": 1
+    },
+    "desc": "Ein Feuer kann eine Werft stoppen."
+  },
+  {
+    "id": "el_spionage_5",
+    "cat": "elektronik",
+    "line": "spionage",
+    "tier": 5,
+    "name": "Wirtschaftsspionage",
+    "stats": {
+      "technologiediebstahl": 1
+    },
+    "desc": "Der schnellste Weg zur Technologie."
+  },
+  {
+    "id": "el_spionage_7",
+    "cat": "elektronik",
+    "line": "spionage",
+    "tier": 7,
+    "name": "Maulwurf-Programm",
+    "stats": {
+      "flottensabotage": 1
+    },
+    "desc": "Der Verrat kommt von innen."
+  },
+  {
+    "id": "el_spionage_9",
+    "cat": "elektronik",
+    "line": "spionage",
+    "tier": 9,
+    "name": "Gedankenkontrolle",
+    "stats": {
+      "gedankenkontrolle": 1
+    },
+    "req": [
+      "bio_psyche_6"
+    ],
+    "desc": "Die Bevölkerung wechselt die Seite."
+  },
+  {
+    "id": "el_ki_3",
+    "cat": "elektronik",
+    "line": "ki",
+    "tier": 3,
+    "name": "Expertensysteme",
+    "stats": {
+      "forschungBonus": 10,
+      "bauzeitReduktion": 10
+    },
+    "desc": "Wissen wird automatisierbar."
+  },
+  {
+    "id": "el_ki_5",
+    "cat": "elektronik",
+    "line": "ki",
+    "tier": 5,
+    "name": "Neuronale Netze",
+    "stats": {
+      "forschungBonus": 20,
+      "autonomeVerteidigung": 1
+    },
+    "desc": "Systeme lernen aus Niederlagen."
+  },
+  {
+    "id": "el_ki_7",
+    "cat": "elektronik",
+    "line": "ki",
+    "tier": 7,
+    "name": "Bewusste KI",
+    "stats": {
+      "forschungBonus": 35,
+      "autonomeSchiffe": 1
+    },
+    "desc": "Ein neuer Mitspieler im Staat."
+  },
+  {
+    "id": "el_ki_9",
+    "cat": "elektronik",
+    "line": "ki",
+    "tier": 9,
+    "name": "Hyperintelligenz",
+    "stats": {
+      "forschungBonus": 60,
+      "vorhersage": 1
+    },
+    "desc": "Planung wird zum Optimum."
+  },
+  {
+    "id": "el_kommunikation_1",
+    "cat": "elektronik",
+    "line": "kommunikation",
+    "tier": 1,
+    "name": "Funk",
+    "stats": {
+      "kommunikationsReichweite": 1
+    },
+    "desc": "Verzögerung als Strategie."
+  },
+  {
+    "id": "el_kommunikation_3",
+    "cat": "elektronik",
+    "line": "kommunikation",
+    "tier": 3,
+    "name": "Hyperfunk",
+    "stats": {
+      "kommunikationsReichweite": 2
+    },
+    "req": [
+      "antrieb_ueberlicht_3"
+    ],
+    "desc": "Befehle ohne Schiffsweg."
+  },
+  {
+    "id": "el_kommunikation_5",
+    "cat": "elektronik",
+    "line": "kommunikation",
+    "tier": 5,
+    "name": "Quantenverschränkung",
+    "stats": {
+      "kommunikationsReichweite": 99,
+      "echtzeit": 1
+    },
+    "desc": "Keine Laufzeit, keine Ausreden."
+  },
+  {
+    "id": "el_kommunikation_7",
+    "cat": "elektronik",
+    "line": "kommunikation",
+    "tier": 7,
+    "name": "Subraumrelais",
+    "stats": {
+      "flottenkapazitaet": 2,
+      "moralDistanz": 1
+    },
+    "desc": "Das Reich wird ein Ort."
+  },
+  {
+    "id": "ind_bergbau_1",
+    "cat": "industrie",
+    "line": "bergbau",
+    "tier": 1,
+    "name": "Tagebau",
+    "stats": {
+      "bergbau": 10
+    },
+    "desc": "Was an der Oberfläche liegt, ist billig."
+  },
+  {
+    "id": "ind_bergbau_2",
+    "cat": "industrie",
+    "line": "bergbau",
+    "tier": 2,
+    "name": "Tiefenbergbau",
+    "stats": {
+      "bergbau": 20
+    },
+    "desc": "Schächte statt Gruben."
+  },
+  {
+    "id": "ind_bergbau_3",
+    "cat": "industrie",
+    "line": "bergbau",
+    "tier": 3,
+    "name": "Asteroidenbergbau",
+    "stats": {
+      "bergbau": 35,
+      "asteroidenZugang": 1
+    },
+    "req": [
+      "antrieb_unterlicht_3"
+    ],
+    "desc": "Der Gürtel gehört keiner Nation."
+  },
+  {
+    "id": "ind_bergbau_4",
+    "cat": "industrie",
+    "line": "bergbau",
+    "tier": 4,
+    "name": "Automatisierter Abbau",
+    "stats": {
+      "bergbau": 50,
+      "arbeiterReduktion": 30
+    },
+    "desc": "Roboter melden keinen Unmut."
+  },
+  {
+    "id": "ind_bergbau_5",
+    "cat": "industrie",
+    "line": "bergbau",
+    "tier": 5,
+    "name": "Plasma-Bohrer",
+    "stats": {
+      "bergbau": 70,
+      "tiefenlager": 1
+    },
+    "desc": "Gestein wird zur Wolke."
+  },
+  {
+    "id": "ind_bergbau_6",
+    "cat": "industrie",
+    "line": "bergbau",
+    "tier": 6,
+    "name": "Kernbohrung",
+    "stats": {
+      "bergbau": 95,
+      "unerschoepflich": 1
+    },
+    "desc": "Der Planet wird aufgeschnitten."
+  },
+  {
+    "id": "ind_bergbau_7",
+    "cat": "industrie",
+    "line": "bergbau",
+    "tier": 7,
+    "name": "Molekularer Abbau",
+    "stats": {
+      "bergbau": 130,
+      "abraumfrei": 1
+    },
+    "desc": "Man nimmt nur das Nötige."
+  },
+  {
+    "id": "ind_fertigung_1",
+    "cat": "industrie",
+    "line": "fertigung",
+    "tier": 1,
+    "name": "Manufaktur",
+    "stats": {
+      "baukostenReduktion": 5
+    },
+    "desc": "Handarbeit im Weltraum."
+  },
+  {
+    "id": "ind_fertigung_2",
+    "cat": "industrie",
+    "line": "fertigung",
+    "tier": 2,
+    "name": "Fließband",
+    "stats": {
+      "baukostenReduktion": 10,
+      "bauzeitReduktion": 10
+    },
+    "desc": "Gleiche Arbeit, weniger Zeit."
+  },
+  {
+    "id": "ind_fertigung_3",
+    "cat": "industrie",
+    "line": "fertigung",
+    "tier": 3,
+    "name": "Robotik",
+    "stats": {
+      "baukostenReduktion": 20,
+      "bauzeitReduktion": 20
+    },
+    "req": [
+      "el_ki_3"
+    ],
+    "desc": "Schichten ohne Pause."
+  },
+  {
+    "id": "ind_fertigung_4",
+    "cat": "industrie",
+    "line": "fertigung",
+    "tier": 4,
+    "name": "Nanofabrikation",
+    "stats": {
+      "baukostenReduktion": 30,
+      "schiffeProWerftslot": 1
+    },
+    "desc": "Moleküle statt Teile."
+  },
+  {
+    "id": "ind_fertigung_5",
+    "cat": "industrie",
+    "line": "fertigung",
+    "tier": 5,
+    "name": "Molekularfertigung",
+    "stats": {
+      "baukostenReduktion": 40,
+      "bauzeitReduktion": 40
+    },
+    "desc": "Material wird programmiert."
+  },
+  {
+    "id": "ind_fertigung_6",
+    "cat": "industrie",
+    "line": "fertigung",
+    "tier": 6,
+    "name": "Replikatoren",
+    "stats": {
+      "baukostenReduktion": 50,
+      "selbstreparatur": 1
+    },
+    "desc": "Was fehlt, wird gedruckt."
+  },
+  {
+    "id": "ind_fertigung_7",
+    "cat": "industrie",
+    "line": "fertigung",
+    "tier": 7,
+    "name": "Materiedruck",
+    "stats": {
+      "baukostenReduktion": 65,
+      "schiffeProWerftslot": 2
+    },
+    "desc": "Wirtschaft wird zu Information."
+  },
+  {
+    "id": "ind_materialien_1",
+    "cat": "industrie",
+    "line": "materialien",
+    "tier": 1,
+    "name": "Stahllegierung",
+    "stats": {
+      "panzerungBonus": 10
+    },
+    "desc": "Der Standard, gegen den alles gemessen wird."
+  },
+  {
+    "id": "ind_materialien_2",
+    "cat": "industrie",
+    "line": "materialien",
+    "tier": 2,
+    "name": "Keramik",
+    "stats": {
+      "gebaeudeHaerte": 20
+    },
+    "desc": "Hitzeschilde für Städte."
+  },
+  {
+    "id": "ind_materialien_3",
+    "cat": "industrie",
+    "line": "materialien",
+    "tier": 3,
+    "name": "Kohlenstofffaser",
+    "stats": {
+      "baugewicht": 15
+    },
+    "desc": "Leicht und zäh."
+  },
+  {
+    "id": "ind_materialien_4",
+    "cat": "industrie",
+    "line": "materialien",
+    "tier": 4,
+    "name": "Supraleiter",
+    "stats": {
+      "energieEffizienz": 25
+    },
+    "desc": "Strom ohne Verlust."
+  },
+  {
+    "id": "ind_materialien_5",
+    "cat": "industrie",
+    "line": "materialien",
+    "tier": 5,
+    "name": "Metamaterialien",
+    "stats": {
+      "panzerungBonus": 40,
+      "signatur": -15
+    },
+    "desc": "Material mit einem Bauplan."
+  },
+  {
+    "id": "ind_materialien_6",
+    "cat": "industrie",
+    "line": "materialien",
+    "tier": 6,
+    "name": "Neutroniumlegierung",
+    "stats": {
+      "huelleBonus": 70
+    },
+    "desc": "Der Stoff, aus dem Sterne sind."
+  },
+  {
+    "id": "ind_materialien_7",
+    "cat": "industrie",
+    "line": "materialien",
+    "tier": 7,
+    "name": "Exotische Materie",
+    "stats": {
+      "huelleBonus": 110,
+      "gravitationsbau": 1
+    },
+    "desc": "Materie mit negativer Masse."
+  },
+  {
+    "id": "ind_logistik_1",
+    "cat": "industrie",
+    "line": "logistik",
+    "tier": 1,
+    "name": "Frachtraum",
+    "stats": {
+      "frachtraum": 20
+    },
+    "desc": "Ohne Nachschub keine Eroberung."
+  },
+  {
+    "id": "ind_logistik_2",
+    "cat": "industrie",
+    "line": "logistik",
+    "tier": 2,
+    "name": "Containersystem",
+    "stats": {
+      "frachtraum": 30
+    },
+    "desc": "Normierung beschleunigt alles."
+  },
+  {
+    "id": "ind_logistik_3",
+    "cat": "industrie",
+    "line": "logistik",
+    "tier": 3,
+    "name": "Nachschubkette",
+    "stats": {
+      "versorgungsreichweite": 1
+    },
+    "desc": "Flotten kämpfen nicht weit von zuhause."
+  },
+  {
+    "id": "ind_logistik_4",
+    "cat": "industrie",
+    "line": "logistik",
+    "tier": 4,
+    "name": "Orbitalaufzug",
+    "stats": {
+      "orbitalaufzug": 1
+    },
+    "desc": "Ein Faden verbindet Himmel und Boden."
+  },
+  {
+    "id": "ind_logistik_5",
+    "cat": "industrie",
+    "line": "logistik",
+    "tier": 5,
+    "name": "Massetreiber-Katapult",
+    "stats": {
+      "versorgungsreichweite": 2,
+      "frachtkostenReduktion": 15
+    },
+    "desc": "Fracht auf Flugbahn."
+  },
+  {
+    "id": "ind_logistik_6",
+    "cat": "industrie",
+    "line": "logistik",
+    "tier": 6,
+    "name": "Antigrav-Transporter",
+    "stats": {
+      "landungsverlusteReduktion": 50
+    },
+    "desc": "Landung ohne Absturzrisiko."
+  },
+  {
+    "id": "ind_logistik_7",
+    "cat": "industrie",
+    "line": "logistik",
+    "tier": 7,
+    "name": "Materietransmitter",
+    "stats": {
+      "materietransmitter": 1
+    },
+    "desc": "Entfernung wird optional."
+  },
+  {
+    "id": "bio_bevoelkerung_1",
+    "cat": "biologie",
+    "line": "bevoelkerung",
+    "tier": 1,
+    "name": "Lebenserhaltung",
+    "stats": {
+      "kolonieKlasse": 1
+    },
+    "desc": "Luft, Wasser, Wärme – in dieser Reihenfolge."
+  },
+  {
+    "id": "bio_bevoelkerung_2",
+    "cat": "biologie",
+    "line": "bevoelkerung",
+    "tier": 2,
+    "name": "Wasseraufbereitung",
+    "stats": {
+      "wachstum": 20
+    },
+    "desc": "Sauberes Wasser ist Wachstum."
+  },
+  {
+    "id": "bio_bevoelkerung_3",
+    "cat": "biologie",
+    "line": "bevoelkerung",
+    "tier": 3,
+    "name": "Habitattechnik",
+    "stats": {
+      "kolonieKlasse": 3
+    },
+    "desc": "Kuppeln statt Atmosphäre."
+  },
+  {
+    "id": "bio_bevoelkerung_4",
+    "cat": "biologie",
+    "line": "bevoelkerung",
+    "tier": 4,
+    "name": "Kryoschlaf",
+    "stats": {
+      "siedlerkostenReduktion": 50
+    },
+    "req": [
+      "bio_medizin_2"
+    ],
+    "desc": "Schlafen ist billiger als reisen."
+  },
+  {
+    "id": "bio_bevoelkerung_5",
+    "cat": "biologie",
+    "line": "bevoelkerung",
+    "tier": 5,
+    "name": "Genetische Anpassung",
+    "stats": {
+      "kolonieKlasse": 4
+    },
+    "desc": "Der Mensch wird zum Klima."
+  },
+  {
+    "id": "bio_bevoelkerung_6",
+    "cat": "biologie",
+    "line": "bevoelkerung",
+    "tier": 6,
+    "name": "Klonbevölkerung",
+    "stats": {
+      "wachstum": 50,
+      "moral": -10
+    },
+    "desc": "Schneller als jede Geburtenrate."
+  },
+  {
+    "id": "bio_bevoelkerung_7",
+    "cat": "biologie",
+    "line": "bevoelkerung",
+    "tier": 7,
+    "name": "Digitale Seelen",
+    "stats": {
+      "wachstum": 75,
+      "wohnraumUnabhaengig": 1
+    },
+    "req": [
+      "el_ki_7"
+    ],
+    "desc": "Ein Bewusstsein braucht kein Bett."
+  },
+  {
+    "id": "bio_terraforming_1",
+    "cat": "biologie",
+    "line": "terraforming",
+    "tier": 1,
+    "name": "Atmosphärenanalyse",
+    "stats": {
+      "planetenanalyse": 1
+    },
+    "desc": "Erst messen, dann formen."
+  },
+  {
+    "id": "bio_terraforming_2",
+    "cat": "biologie",
+    "line": "terraforming",
+    "tier": 2,
+    "name": "Treibhausgase",
+    "stats": {
+      "klima": 1
+    },
+    "desc": "Wärme ist eine Entscheidung."
+  },
+  {
+    "id": "bio_terraforming_3",
+    "cat": "biologie",
+    "line": "terraforming",
+    "tier": 3,
+    "name": "Biosphären-Impfung",
+    "stats": {
+      "klima": 1,
+      "nahrungBonus": 10
+    },
+    "desc": "Leben als Werkzeug."
+  },
+  {
+    "id": "bio_terraforming_4",
+    "cat": "biologie",
+    "line": "terraforming",
+    "tier": 4,
+    "name": "Vollterraforming",
+    "stats": {
+      "klima": 2
+    },
+    "req": [
+      "energie_reaktor_4"
+    ],
+    "desc": "Ein Planet nach Maß."
+  },
+  {
+    "id": "bio_terraforming_5",
+    "cat": "biologie",
+    "line": "terraforming",
+    "tier": 5,
+    "name": "Gaia-Formung",
+    "stats": {
+      "klima": 3,
+      "habitatfrei": 1
+    },
+    "desc": "Der Planet atmet für dich."
+  },
+  {
+    "id": "bio_terraforming_6",
+    "cat": "biologie",
+    "line": "terraforming",
+    "tier": 6,
+    "name": "Planetenkonstruktion",
+    "stats": {
+      "klima": 4,
+      "planetenkonstruktion": 1
+    },
+    "desc": "Schöpfung als Bauprojekt."
+  },
+  {
+    "id": "bio_medizin_1",
+    "cat": "biologie",
+    "line": "medizin",
+    "tier": 1,
+    "name": "Erste Hilfe",
+    "stats": {
+      "bevoelkerungsverlusteReduktion": 10
+    },
+    "desc": "Weniger Tote als ohne."
+  },
+  {
+    "id": "bio_medizin_2",
+    "cat": "biologie",
+    "line": "medizin",
+    "tier": 2,
+    "name": "Krankenhauswesen",
+    "stats": {
+      "wachstum": 15,
+      "seuchenrisikoReduktion": 15
+    },
+    "desc": "Gesundheit als Infrastruktur."
+  },
+  {
+    "id": "bio_medizin_3",
+    "cat": "biologie",
+    "line": "medizin",
+    "tier": 3,
+    "name": "Genidentifikation",
+    "stats": {
+      "wachstum": 25,
+      "seuchenfrei": 1
+    },
+    "desc": "Der Körper wird lesbar."
+  },
+  {
+    "id": "bio_medizin_4",
+    "cat": "biologie",
+    "line": "medizin",
+    "tier": 4,
+    "name": "Regeneration",
+    "stats": {
+      "heilung": 1
+    },
+    "desc": "Narben sind optional."
+  },
+  {
+    "id": "bio_medizin_5",
+    "cat": "biologie",
+    "line": "medizin",
+    "tier": 5,
+    "name": "Nanomedizin",
+    "stats": {
+      "wachstum": 50,
+      "vakuumUeberleben": 1
+    },
+    "desc": "Reparatur von innen."
+  },
+  {
+    "id": "bio_medizin_6",
+    "cat": "biologie",
+    "line": "medizin",
+    "tier": 6,
+    "name": "Unsterblichkeit",
+    "stats": {
+      "unsterblich": 1
+    },
+    "desc": "Bevölkerung wird zu Bestand."
+  },
+  {
+    "id": "bio_psyche_2",
+    "cat": "biologie",
+    "line": "psyche",
+    "tier": 2,
+    "name": "Propaganda",
+    "stats": {
+      "moral": 10,
+      "unruhe": -15
+    },
+    "desc": "Zustimmung ist herstellbar."
+  },
+  {
+    "id": "bio_psyche_4",
+    "cat": "biologie",
+    "line": "psyche",
+    "tier": 4,
+    "name": "Meinungssteuerung",
+    "stats": {
+      "moral": 25,
+      "unruhe": -50
+    },
+    "desc": "Niemand vermisst die Opposition."
+  },
+  {
+    "id": "bio_psyche_6",
+    "cat": "biologie",
+    "line": "psyche",
+    "tier": 6,
+    "name": "Bewusstseinslenkung",
+    "stats": {
+      "integration": 1
+    },
+    "desc": "Der Sieg beginnt im Kopf."
+  },
+  {
+    "id": "soz_verwaltung_1",
+    "cat": "sozial",
+    "line": "verwaltung",
+    "tier": 1,
+    "name": "Kolonialverwaltung",
+    "stats": {
+      "verwaltung": 1
+    },
+    "desc": "Ein Planet braucht eine Akte."
+  },
+  {
+    "id": "soz_verwaltung_2",
+    "cat": "sozial",
+    "line": "verwaltung",
+    "tier": 2,
+    "name": "Provinzverwaltung",
+    "stats": {
+      "verwaltung": 3,
+      "korruption": -10
+    },
+    "desc": "Verwaltung wird regional."
+  },
+  {
+    "id": "soz_verwaltung_3",
+    "cat": "sozial",
+    "line": "verwaltung",
+    "tier": 3,
+    "name": "Bürokratieabbau",
+    "stats": {
+      "unterhaltReduktion": 20
+    },
+    "desc": "Das billigste Reformpaket."
+  },
+  {
+    "id": "soz_verwaltung_4",
+    "cat": "sozial",
+    "line": "verwaltung",
+    "tier": 4,
+    "name": "Autonome Verwaltung",
+    "stats": {
+      "verwaltung": 6,
+      "unruhe": -10
+    },
+    "desc": "Planeten regieren sich selbst."
+  },
+  {
+    "id": "soz_verwaltung_5",
+    "cat": "sozial",
+    "line": "verwaltung",
+    "tier": 5,
+    "name": "KI-Regierung",
+    "stats": {
+      "verwaltung": 13,
+      "korruption": -100
+    },
+    "req": [
+      "el_ki_5"
+    ],
+    "desc": "Ein Rat, der nie müde wird."
+  },
+  {
+    "id": "soz_verwaltung_6",
+    "cat": "sozial",
+    "line": "verwaltung",
+    "tier": 6,
+    "name": "Hive-Verwaltung",
+    "stats": {
+      "verwaltung": 99,
+      "produktionBonus": 10
+    },
+    "desc": "Ein Wille, viele Körper."
+  },
+  {
+    "id": "soz_wirtschaft_1",
+    "cat": "sozial",
+    "line": "wirtschaft",
+    "tier": 1,
+    "name": "Tauschhandel",
+    "stats": {
+      "handelsrouten": 1
+    },
+    "desc": "Zwei Planeten, ein Preis."
+  },
+  {
+    "id": "soz_wirtschaft_2",
+    "cat": "sozial",
+    "line": "wirtschaft",
+    "tier": 2,
+    "name": "Währung",
+    "stats": {
+      "steuern": 15
+    },
+    "desc": "Vertrauen als Infrastruktur."
+  },
+  {
+    "id": "soz_wirtschaft_3",
+    "cat": "sozial",
+    "line": "wirtschaft",
+    "tier": 3,
+    "name": "Interstellarer Handel",
+    "stats": {
+      "handelsrouten": 3
+    },
+    "req": [
+      "antrieb_ueberlicht_2"
+    ],
+    "desc": "Frachter zahlen keine Steuern umsonst."
+  },
+  {
+    "id": "soz_wirtschaft_4",
+    "cat": "sozial",
+    "line": "wirtschaft",
+    "tier": 4,
+    "name": "Börse",
+    "stats": {
+      "einnahmen": 25
+    },
+    "desc": "Spekulation als Waffe."
+  },
+  {
+    "id": "soz_wirtschaft_5",
+    "cat": "sozial",
+    "line": "wirtschaft",
+    "tier": 5,
+    "name": "Wirtschaftsprognose",
+    "stats": {
+      "forschungsetat": 10
+    },
+    "desc": "Der Markt wird vorhersehbar."
+  },
+  {
+    "id": "soz_wirtschaft_6",
+    "cat": "sozial",
+    "line": "wirtschaft",
+    "tier": 6,
+    "name": "Post-Knappheit",
+    "stats": {
+      "einnahmen": 50,
+      "grundgueterFrei": 1
+    },
+    "desc": "Mangel wird Geschichte."
+  },
+  {
+    "id": "soz_diplomatie_1",
+    "cat": "sozial",
+    "line": "diplomatie",
+    "tier": 1,
+    "name": "Kontaktprotokoll",
+    "stats": {
+      "diplomatieOptionen": 1
+    },
+    "desc": "Förmlichkeit verhindert Kriege."
+  },
+  {
+    "id": "soz_diplomatie_2",
+    "cat": "sozial",
+    "line": "diplomatie",
+    "tier": 2,
+    "name": "Botschaften",
+    "stats": {
+      "diplomatieOptionen": 2
+    },
+    "desc": "Ein Raum für Gespräche."
+  },
+  {
+    "id": "soz_diplomatie_3",
+    "cat": "sozial",
+    "line": "diplomatie",
+    "tier": 3,
+    "name": "Handelsverträge",
+    "stats": {
+      "diplomatieOptionen": 3,
+      "rohstoffhandel": 1
+    },
+    "req": [
+      "el_kommunikation_1"
+    ],
+    "desc": "Gewinn ist besser als Beute."
+  },
+  {
+    "id": "soz_diplomatie_4",
+    "cat": "sozial",
+    "line": "diplomatie",
+    "tier": 4,
+    "name": "Bündnisse",
+    "stats": {
+      "diplomatieOptionen": 4,
+      "buendnisflotten": 1
+    },
+    "desc": "Zwei Flotten, ein Plan."
+  },
+  {
+    "id": "soz_diplomatie_5",
+    "cat": "sozial",
+    "line": "diplomatie",
+    "tier": 5,
+    "name": "Föderation",
+    "stats": {
+      "diplomatieOptionen": 5,
+      "technologieTeilen": 1
+    },
+    "desc": "Ein Reich aus mehreren."
+  },
+  {
+    "id": "soz_diplomatie_6",
+    "cat": "sozial",
+    "line": "diplomatie",
+    "tier": 6,
+    "name": "Galaktisches Konzil",
+    "stats": {
+      "diplomatieOptionen": 6,
+      "kriegsmoral": -10
+    },
+    "desc": "Politik ersetzt Schlachten."
+  },
+  {
+    "id": "soz_militaer_1",
+    "cat": "sozial",
+    "line": "militaer",
+    "tier": 1,
+    "name": "Truppenausbildung",
+    "stats": {
+      "truppen": 10
+    },
+    "desc": "Ein Planet verteidigt sich selbst."
+  },
+  {
+    "id": "soz_militaer_2",
+    "cat": "sozial",
+    "line": "militaer",
+    "tier": 2,
+    "name": "Planetare Verteidigung",
+    "stats": {
+      "verteidigung": 25
+    },
+    "desc": "Der Boden kennt den Verteidiger."
+  },
+  {
+    "id": "soz_militaer_3",
+    "cat": "sozial",
+    "line": "militaer",
+    "tier": 3,
+    "name": "Landungstruppen",
+    "stats": {
+      "truppentransport": 2
+    },
+    "req": [
+      "kon_huelle_2"
+    ],
+    "desc": "Krieg endet nicht im Orbit."
+  },
+  {
+    "id": "soz_militaer_4",
+    "cat": "sozial",
+    "line": "militaer",
+    "tier": 4,
+    "name": "Blitzkrieg",
+    "stats": {
+      "angriffsrunden": 1,
+      "invasionVerlusteReduktion": 20
+    },
+    "desc": "Schneller als die Verteidigung denkt."
+  },
+  {
+    "id": "soz_militaer_5",
+    "cat": "sozial",
+    "line": "militaer",
+    "tier": 5,
+    "name": "Orbitalbombardement-Doktrin",
+    "stats": {
+      "orbitalSchaden": 50,
+      "feindMoral": -20
+    },
+    "req": [
+      "waf_bombardement_3"
+    ],
+    "desc": "Der Himmel als Artillerie."
+  },
+  {
+    "id": "soz_militaer_6",
+    "cat": "sozial",
+    "line": "militaer",
+    "tier": 6,
+    "name": "Totaler Krieg",
+    "stats": {
+      "truppenBonus": 50,
+      "moral": -30
+    },
+    "desc": "Der Preis wird später bezahlt."
+  },
+  {
+    "id": "waf_bomber_3",
+    "cat": "waffen",
+    "line": "bomber",
+    "tier": 3,
+    "name": "Bombenschwarm",
+    "stats": {
+      "bomberSchaden": 83
+    },
+    "desc": "Bomber tragen den Schlag gegen Großschiffe; Punktverteidigung ist ihr Gegenmittel."
+  },
+  {
+    "id": "waf_bomber_4",
+    "cat": "waffen",
+    "line": "bomber",
+    "tier": 4,
+    "name": "Schwerer Bomber",
+    "stats": {
+      "bomberSchaden": 101
+    },
+    "desc": "Bomber tragen den Schlag gegen Großschiffe; Punktverteidigung ist ihr Gegenmittel."
+  },
+  {
+    "id": "waf_bomber_5",
+    "cat": "waffen",
+    "line": "bomber",
+    "tier": 5,
+    "name": "Staffelbomber",
+    "stats": {
+      "bomberSchaden": 122
+    },
+    "desc": "Bomber tragen den Schlag gegen Großschiffe; Punktverteidigung ist ihr Gegenmittel."
+  },
+  {
+    "id": "waf_bomber_6",
+    "cat": "waffen",
+    "line": "bomber",
+    "tier": 6,
+    "name": "Präzisionsbomber",
+    "stats": {
+      "bomberSchaden": 149
+    },
+    "desc": "Bomber tragen den Schlag gegen Großschiffe; Punktverteidigung ist ihr Gegenmittel."
+  },
+  {
+    "id": "waf_bomber_7",
+    "cat": "waffen",
+    "line": "bomber",
+    "tier": 7,
+    "name": "Massenbomber",
+    "stats": {
+      "bomberSchaden": 182
+    },
+    "desc": "Bomber tragen den Schlag gegen Großschiffe; Punktverteidigung ist ihr Gegenmittel."
+  },
+  {
+    "id": "waf_bomber_8",
+    "cat": "waffen",
+    "line": "bomber",
+    "tier": 8,
+    "name": "Todesbomber",
+    "stats": {
+      "bomberSchaden": 222
+    },
+    "desc": "Bomber tragen den Schlag gegen Großschiffe; Punktverteidigung ist ihr Gegenmittel."
+  },
+  {
+    "id": "ras_serie_1",
+    "cat": "rassen",
+    "line": "serie",
+    "tier": 1,
+    "name": "Normteile",
+    "stats": {
+      "produktion": 5,
+      "bauzeitReduktion": 3
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_serie_2",
+    "cat": "rassen",
+    "line": "serie",
+    "tier": 2,
+    "name": "Fließband",
+    "stats": {
+      "produktion": 10,
+      "bauzeitReduktion": 6
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_serie_3",
+    "cat": "rassen",
+    "line": "serie",
+    "tier": 3,
+    "name": "Werftstandorte",
+    "stats": {
+      "produktion": 15,
+      "dockplaetze": 1
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_serie_4",
+    "cat": "rassen",
+    "line": "serie",
+    "tier": 4,
+    "name": "Mobilbauweise",
+    "stats": {
+      "produktion": 20,
+      "bauzeitReduktion": 9
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_serie_5",
+    "cat": "rassen",
+    "line": "serie",
+    "tier": 5,
+    "name": "Serienwerft",
+    "stats": {
+      "produktion": 25,
+      "dockplaetze": 2
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_serie_6",
+    "cat": "rassen",
+    "line": "serie",
+    "tier": 6,
+    "name": "Kriegsproduktion",
+    "stats": {
+      "produktion": 30,
+      "bauzeitReduktion": 12
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_brut_1",
+    "cat": "rassen",
+    "line": "brut",
+    "tier": 1,
+    "name": "Sporenkultur",
+    "stats": {
+      "nahrung": 20,
+      "wachstum": 3
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_brut_2",
+    "cat": "rassen",
+    "line": "brut",
+    "tier": 2,
+    "name": "Brutkammern",
+    "stats": {
+      "nahrung": 35,
+      "wachstum": 5
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_brut_3",
+    "cat": "rassen",
+    "line": "brut",
+    "tier": 3,
+    "name": "Selbstheilung",
+    "stats": {
+      "heilung": 1,
+      "nahrung": 50
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_brut_4",
+    "cat": "rassen",
+    "line": "brut",
+    "tier": 4,
+    "name": "Nährschleim",
+    "stats": {
+      "nahrung": 70,
+      "wachstum": 8
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_brut_5",
+    "cat": "rassen",
+    "line": "brut",
+    "tier": 5,
+    "name": "Regenerationsknoten",
+    "stats": {
+      "heilung": 2,
+      "huelleRegeneration": 5
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_brut_6",
+    "cat": "rassen",
+    "line": "brut",
+    "tier": 6,
+    "name": "Volkskörper",
+    "stats": {
+      "nahrung": 110,
+      "wachstum": 12
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_resonanz_1",
+    "cat": "rassen",
+    "line": "resonanz",
+    "tier": 1,
+    "name": "Kristallgitter",
+    "stats": {
+      "schildSchichten": 1,
+      "planetarSchild": 5
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_resonanz_2",
+    "cat": "rassen",
+    "line": "resonanz",
+    "tier": 2,
+    "name": "Resonanzkammer",
+    "stats": {
+      "schildSchichten": 2,
+      "schildRegeneration": 10
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_resonanz_3",
+    "cat": "rassen",
+    "line": "resonanz",
+    "tier": 3,
+    "name": "Schichtharmonie",
+    "stats": {
+      "schildSchichten": 3,
+      "planetarSchild": 10
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_resonanz_4",
+    "cat": "rassen",
+    "line": "resonanz",
+    "tier": 4,
+    "name": "Gitterwachstum",
+    "stats": {
+      "schildSchichten": 4,
+      "schildRegeneration": 20
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_resonanz_5",
+    "cat": "rassen",
+    "line": "resonanz",
+    "tier": 5,
+    "name": "Kristallherz",
+    "stats": {
+      "schildSchichten": 5,
+      "planetarSchild": 20
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "ras_resonanz_6",
+    "cat": "rassen",
+    "line": "resonanz",
+    "tier": 6,
+    "name": "Vollresonanz",
+    "stats": {
+      "schildSchichten": 6,
+      "schildRegeneration": 30
+    },
+    "desc": "Rassenweg – nur diese Bauweise kann ihn erforschen."
+  },
+  {
+    "id": "waf_plasma_8",
+    "cat": "waffen",
+    "line": "plasma",
+    "tier": 8,
+    "name": "Säurereaktor",
+    "stats": {
+      "plasmaSchaden": 133
+    },
+    "desc": "Säure frisst zwei Runden lang weiter; der Nachschaden ist die eigentliche Waffe."
+  },
+  {
+    "id": "waf_ion_7",
+    "cat": "waffen",
+    "line": "ion",
+    "tier": 7,
+    "name": "Nervenknotenwerfer",
+    "stats": {
+      "ionSchaden": 42,
+      "systemausfall": 8
+    },
+    "desc": "Trifft Systeme, nicht Rümpfe: ein lahmgelegtes Schiff schießt nicht zurück."
+  },
+  {
+    "id": "waf_ion_8",
+    "cat": "waffen",
+    "line": "ion",
+    "tier": 8,
+    "name": "Synapsenstörer",
+    "stats": {
+      "ionSchaden": 52,
+      "systemausfall": 10
+    },
+    "desc": "Die Besatzung bleibt am Leben, die Feuerleitung nicht."
+  },
+  {
+    "id": "waf_jaeger_7",
+    "cat": "waffen",
+    "line": "jaeger",
+    "tier": 7,
+    "name": "Schwarmkönigin",
+    "stats": {
+      "jaegerSchaden": 97,
+      "jaegerStaffel": 20
+    },
+    "desc": "Die Königin gibt Ziele vor, der Schwarm führt sie aus."
+  },
+  {
+    "id": "waf_jaeger_8",
+    "cat": "waffen",
+    "line": "jaeger",
+    "tier": 8,
+    "name": "Hive-Koordination",
+    "stats": {
+      "jaegerSchaden": 118,
+      "jaegerStaffel": 24
+    },
+    "desc": "Ein Bewusstsein, tausend Rümpfe – terranische Jäger fliegen immer noch zu dritt."
+  },
+  {
+    "id": "waf_bomber_1",
+    "cat": "waffen",
+    "line": "bomber",
+    "tier": 1,
+    "name": "Bombenbucht",
+    "stats": {
+      "bomberSchaden": 60
+    },
+    "desc": "Freifallbomben gegen wehrlose Ziele; der Anfang jeder Bomberdoktrin."
+  },
+  {
+    "id": "waf_maser_8",
+    "cat": "waffen",
+    "line": "maser",
+    "tier": 8,
+    "name": "Resonanzmaser",
+    "stats": {
+      "maserSchaden": 126,
+      "trefferchance": 5
+    },
+    "desc": "Maser trifft, weil er trifft: Zielerfassung über Resonanz statt über Feuerleitung."
+  },
+  {
+    "id": "waf_jaeger_2",
+    "cat": "waffen",
+    "line": "jaeger",
+    "tier": 2,
+    "name": "Brutstaffel",
+    "stats": {
+      "jaegerSchaden": 37,
+      "jaegerStaffel": 14
+    },
+    "desc": "Ein Schwarm ist kein Geschwader: keine Formationsflüge, nur Masse und Zähigkeit."
+  }
+]

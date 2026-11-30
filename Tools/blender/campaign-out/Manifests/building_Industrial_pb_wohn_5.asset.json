@@ -1,0 +1,166 @@
+{
+  "name": "pb_wohn_5",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_wohn_5.fbx",
+  "fbx_sha256": "c7e5a97500c0659a456a187087437975c9546b0d8adb3fdc18bd6b587ccf401f",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_wohn_5.blend",
+  "source_sha256": "082234394b7d576eee3d9c8ce6fd65978bbecdcf725054bfd35a510036537b35",
+  "lods": [
+    {
+      "name": "pb_wohn_5_LOD0",
+      "triangles": 388,
+      "vertices": 232,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          4.71999979019165
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.71999979019165
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_wohn_5_LOD1",
+      "triangles": 236,
+      "vertices": 144,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          4.71999979019165
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.71999979019165
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_wohn_5_LOD2",
+      "triangles": 48,
+      "vertices": 32,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.625,
+          -4.6875,
+          0.0
+        ],
+        [
+          5.625,
+          4.6875,
+          4.71999979019165
+        ]
+      ],
+      "dimensions_metres": [
+        11.25,
+        9.375,
+        4.71999979019165
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_wohn_5",
+    "id": 2112,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 5,
+    "race": "",
+    "family": "pb_wohn",
+    "source_name": "Habitat-Ring",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_wohn_5",
+    "relative_file": "Buildings/Planet/pb_wohn_5.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "3151e4e1bf8e0d748f8591c3cfa122da7a17737b713901c31b9c31b98939666e",
+    "b2e0140a9a69eac98a3bd3934704259d1aea9166d8ec93343561c59040fe39b6",
+    "b228b5e315f6a8dc894df623c3bbc48c30f736b2cb2a7cb8b11f0a90e70eb171"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_wohn_5",
+  "elapsed_seconds": 0.099
+}

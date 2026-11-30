@@ -1,0 +1,997 @@
+{
+  "ablation": {
+    "label": "ablative Schadensaufnahme",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "abraumfrei": {
+    "label": "kein Abraum",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "agenten": {
+    "label": "Agenten",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "angriffAusTarnung": {
+    "label": "Angriff aus der Tarnung",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "angriffsrunden": {
+    "label": "Angriffsrunden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "arbeiterReduktion": {
+    "label": "Arbeiterbedarf",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "asteroidenZugang": {
+    "label": "Asteroidenfelder nutzbar",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "aufklaerung": {
+    "label": "Aufklärung",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "ausweichen": {
+    "label": "Ausweichen",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "ausweichenIgnorieren": {
+    "label": "ignoriertes Ausweichen",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "autark": {
+    "label": "autark",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "autonomeSchiffe": {
+    "label": "autonome Schiffsentscheidungen",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "autonomeVerteidigung": {
+    "label": "autonome Verteidigung",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "baugewicht": {
+    "label": "Baugewicht",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "baukostenReduktion": {
+    "label": "Baukosten",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "bauzeitReduktion": {
+    "label": "Bauzeit",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "bergbau": {
+    "label": "Bergbauertrag",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "besatzungSchaden": {
+    "label": "Besatzungsschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "bevoelkerungToetung": {
+    "label": "getötete Bevölkerung",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "bevoelkerungsverlusteReduktion": {
+    "label": "Bevölkerungsverluste",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "bewegung": {
+    "label": "Bewegungspunkte",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "biosphaere": {
+    "label": "eigene Biosphäre",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "bomberSchaden": {
+    "label": "Bomberschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "brennstofflos": {
+    "label": "kein Brennstoffbedarf",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "buendnisflotten": {
+    "label": "gemeinsame Flotten",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "credits": {
+    "label": "Credits",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "diplomatieOptionen": {
+    "label": "Diplomatieoptionen",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "dockplaetze": {
+    "label": "Dockplätze",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "drohnenAutonom": {
+    "label": "Drohnen autonom",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "echtzeit": {
+    "label": "Echtzeitkommunikation",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "ecm": {
+    "label": "feindliche Trefferchance",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "einnahmen": {
+    "label": "Einnahmen",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "energie": {
+    "label": "Energie",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "energieEffizienz": {
+    "label": "Energieeffizienz",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "erz": {
+    "label": "Erz",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "feindMoral": {
+    "label": "feindliche Moral",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "feldreparatur": {
+    "label": "Reparatur im Feld",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "feldwerft": {
+    "label": "Werft im Feld",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "flottenkapazitaet": {
+    "label": "Flottenkapazität",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "flottensabotage": {
+    "label": "Flottensabotage",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "forschung": {
+    "label": "Forschungspunkte",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "forschungBonus": {
+    "label": "Forschung",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "forschungsetat": {
+    "label": "Forschungsetat",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "frachtkostenReduktion": {
+    "label": "Frachtkosten",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "frachtraum": {
+    "label": "Frachtraum",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "gebaeudeHaerte": {
+    "label": "Gebäudehärte",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "gebaeudeschaden": {
+    "label": "Gebäudeschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "gedankenkontrolle": {
+    "label": "Gedankenkontrolle",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "geschwindigkeit": {
+    "label": "Geschwindigkeit",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "gravitationsbau": {
+    "label": "Gravitationsbauten",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "gravitonReichweite": {
+    "label": "Reichweite (Graviton)",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "gravitonSchaden": {
+    "label": "Gravitonschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "grundgueterFrei": {
+    "label": "Grundgüter kostenlos",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "habitatfrei": {
+    "label": "keine Habitatkosten",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "handel": {
+    "label": "Handel",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "handelsrouten": {
+    "label": "Handelsrouten",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "heilung": {
+    "label": "Heilung (Runden)",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "huelle": {
+    "label": "Hüllenpunkte",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "huelleBonus": {
+    "label": "Hüllenstärke",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "huelleGewicht": {
+    "label": "Hüllengewicht",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "huelleRegeneration": {
+    "label": "Hüllenregeneration",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "initiative": {
+    "label": "Initiative",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "integration": {
+    "label": "Integration eroberter Planeten",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "invasionVerlusteReduktion": {
+    "label": "Invasionsverluste",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "ionReichweite": {
+    "label": "Reichweite (Ion)",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "ionSchaden": {
+    "label": "Ionenschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "jaegerAusweichen": {
+    "label": "Jäger-Ausweichen",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "jaegerKoordination": {
+    "label": "Jäger-Koordination",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "jaegerSchaden": {
+    "label": "Jägerschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "jaegerStaffel": {
+    "label": "Jäger je Staffel",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "kapernImmun": {
+    "label": "kapernimmun",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "kinetikReichweite": {
+    "label": "Reichweite (Kinetik)",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "kinetikSchaden": {
+    "label": "Kinetikschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "klima": {
+    "label": "Klimastufen",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "klimaUnabhaengig": {
+    "label": "klimaunabhängig",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "kolonieKlasse": {
+    "label": "bewohnbare Planetklasse",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "kommunikationsReichweite": {
+    "label": "Kommunikationsreichweite",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "koordination": {
+    "label": "koordinierte Schiffe",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "korruption": {
+    "label": "Korruption",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "kriegsmoral": {
+    "label": "Moral bei Kriegserklärung",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "kritChance": {
+    "label": "kritische Trefferchance",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "ladung": {
+    "label": "Ladung",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "lager": {
+    "label": "Lagerkapazität",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "landungsverlusteReduktion": {
+    "label": "Landungsverluste",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "laserReichweite": {
+    "label": "Reichweite (Laser)",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "laserSchaden": {
+    "label": "Laserschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "maserReichweite": {
+    "label": "Reichweite (Maser)",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "maserSchaden": {
+    "label": "Maserschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "materietransmitter": {
+    "label": "Materietransmitter",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "maxSlots": {
+    "label": "max. Rumpfgröße (Slots)",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "moral": {
+    "label": "Moral",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "moralDistanz": {
+    "label": "kein Moralverlust über Distanz",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "moralSchaden": {
+    "label": "Moralverlust",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "munitionNachschub": {
+    "label": "Munitionsnachschub",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "munitionslos": {
+    "label": "munitionslos",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "nahrung": {
+    "label": "Nahrung",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "nahrungBonus": {
+    "label": "Nahrungsertrag",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "nebelSicht": {
+    "label": "Sicht durch Nebel",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "notenergie": {
+    "label": "Kampffähigkeit bei Hüllenschaden",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "orbitalSchaden": {
+    "label": "Orbitalschaden",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "orbitalSchutz": {
+    "label": "Schutz gegen Orbitalfeuer",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "orbitalabwehr": {
+    "label": "Orbitalabwehr",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "orbitalaufzug": {
+    "label": "Orbitalaufzug",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "panzerDurchdringung": {
+    "label": "Panzerdurchdringung",
+    "art": "pct",
+    "ueberLinien": "summe",
+    "deckel": 100,
+    "deckelGrund": "Summe der Linienmaxima aus Laser, Kinetik und Graviton. Der Deckel ist eine semantische Obergrenze (100 % Panzerung), kein Budget: Es wird nichts gekappt, es bleiben fünf Punkte Luft.",
+    "deckelStand": 95
+  },
+  "panzerung": {
+    "label": "Panzerung",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "panzerungBonus": {
+    "label": "Panzerungsbonus",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "phantomziele": {
+    "label": "Phantomziele",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "planetZerstoerung": {
+    "label": "Planetenzerstörung",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "planetarSchild": {
+    "label": "planetarer Schild",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "planetenanalyse": {
+    "label": "Planetenanalyse",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "planetenkonstruktion": {
+    "label": "Planetenkonstruktion",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "planetenschaden": {
+    "label": "Planetenschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "plasmaNachschaden": {
+    "label": "Plasma-Nachschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "plasmaReichweite": {
+    "label": "Reichweite (Plasma)",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "plasmaSchaden": {
+    "label": "Plasmaschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "positionsfaelschung": {
+    "label": "Positionsfälschung",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "produktion": {
+    "label": "Produktion",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "produktionBonus": {
+    "label": "Produktionsbonus",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "projektkostenReduktion": {
+    "label": "Projektkosten",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "punktverteidigung": {
+    "label": "Punktverteidigung",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "reflexion": {
+    "label": "reflektiert Orbitalfeuer",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "reparatur": {
+    "label": "Reparatur je Runde",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "resistenzLaser": {
+    "label": "Laserresistenz",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "rohstoffhandel": {
+    "label": "Rohstoffhandel",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "sabotage": {
+    "label": "Sabotage",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "schiffeProWerftslot": {
+    "label": "Schiffe je Werftslot",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "schildAbschaltung": {
+    "label": "Runden Schildabschaltung",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "schildAbsorption": {
+    "label": "Schadensabsorption",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "schildAdaption": {
+    "label": "Adaption je Runde",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "schildBonus": {
+    "label": "Schildstärke",
+    "art": "pct",
+    "ueberLinien": "maximum"
+  },
+  "schildDurchdringung": {
+    "label": "Schilddurchdringung",
+    "art": "pct",
+    "ueberLinien": "summe",
+    "deckel": 100
+  },
+  "schildImmunitaet": {
+    "label": "immun gegen Treffer je Runde",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "schildOffline": {
+    "label": "Schilde offline",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "schildRegeneration": {
+    "label": "Schildregeneration",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "schildSchichten": {
+    "label": "Schildschichten",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "schildStaerke": {
+    "label": "Schildstärke",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "selbstreparatur": {
+    "label": "Selbstreparatur",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "seuchenfrei": {
+    "label": "seuchenfrei",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "seuchenrisikoReduktion": {
+    "label": "Seuchenrisiko",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "sichtweite": {
+    "label": "Sichtweite",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "siedlerkostenReduktion": {
+    "label": "Siedlerkosten",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "signatur": {
+    "label": "Sensorsignatur",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "slots": {
+    "label": "Slots",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "sofortToetung": {
+    "label": "Sofortvernichtungschance",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "spionagekapazitaet": {
+    "label": "Spionagekapazität",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "spitzenlast": {
+    "label": "Spitzenlast",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "sprungErkennung": {
+    "label": "Sprungerkennung",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "sprungFlottengroesse": {
+    "label": "Schiffe je Sprung",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "sprunggenauigkeit": {
+    "label": "Sprunggenauigkeit",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "sprungladung": {
+    "label": "Sprungladung",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "sprungtor": {
+    "label": "Sprungtore baubar",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "sprungweite": {
+    "label": "Sprungweite",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "steuern": {
+    "label": "Steuereinnahmen",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "superwaffenSlots": {
+    "label": "Superwaffenslots",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "systemSchild": {
+    "label": "Systemschild",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "systemSlots": {
+    "label": "Systemslots",
+    "art": "abs",
+    "ueberLinien": "summe"
+  },
+  "systemausfall": {
+    "label": "Systemausfallchance",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "systemversorgung": {
+    "label": "versorgt alle Planeten",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "systemverteidigung": {
+    "label": "Systemverteidigung",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "tarnung": {
+    "label": "Tarnung",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "tarnungAufdecken": {
+    "label": "deckt Tarnung auf",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "tarnungIgnorieren": {
+    "label": "ignoriert Tarnung",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "technologieTeilen": {
+    "label": "Technologieteilung",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "technologiediebstahl": {
+    "label": "Technologiediebstahl",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "tiefenlager": {
+    "label": "erreicht Tiefenlager",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "torpedoReichweite": {
+    "label": "Reichweite (Torpedo)",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "torpedoSalven": {
+    "label": "Salven (Torpedo)",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "torpedoSchaden": {
+    "label": "Torpedoschaden",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "torvernetzung": {
+    "label": "Torvernetzung",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "traegheitslos": {
+    "label": "ignoriert Trägheit",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "trefferchance": {
+    "label": "Trefferchance",
+    "art": "pct",
+    "ueberLinien": "summe",
+    "deckel": 100
+  },
+  "treibstoff": {
+    "label": "Treibstoff",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "treibstoffVerbrauch": {
+    "label": "Treibstoffverbrauch",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "truppen": {
+    "label": "Bodentruppen",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "truppenBonus": {
+    "label": "Truppenstärke",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "truppentransport": {
+    "label": "Truppentransport",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "umweltneutral": {
+    "label": "keine Umweltkosten",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "unerschoepflich": {
+    "label": "unerschöpflich",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "unruhe": {
+    "label": "Unruhe",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "unsterblich": {
+    "label": "keine Alterung",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "unterhaltReduktion": {
+    "label": "Unterhalt",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "vakuumUeberleben": {
+    "label": "Überleben im Vakuum",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "veredelung": {
+    "label": "Erzveredelung",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "verlangsamung": {
+    "label": "Verlangsamung",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "versorgungsreichweite": {
+    "label": "Versorgungsreichweite",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "verteidigung": {
+    "label": "Verteidigung",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "verwaltung": {
+    "label": "Verwaltungskapazität",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "vorausschuss": {
+    "label": "Schuss vor dem Manöver",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "vorhersage": {
+    "label": "Projektvorhersage",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "vorwarnung": {
+    "label": "Vorwarnung 1 Runde",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "wachstum": {
+    "label": "Bevölkerungswachstum",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "waffenSchaden": {
+    "label": "Waffenschaden",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "wasser": {
+    "label": "Wasser",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "wendigkeit": {
+    "label": "Wendigkeit",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "werftBonus": {
+    "label": "Werftleistung",
+    "art": "pct",
+    "ueberLinien": "summe"
+  },
+  "wohnraum": {
+    "label": "Wohnraum",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  },
+  "wohnraumUnabhaengig": {
+    "label": "Wohnraum unabhängig",
+    "art": "flag",
+    "ueberLinien": "maximum"
+  },
+  "ziele": {
+    "label": "Ziele je Schuss",
+    "art": "abs",
+    "ueberLinien": "maximum"
+  }
+}

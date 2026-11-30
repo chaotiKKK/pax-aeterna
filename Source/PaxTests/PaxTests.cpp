@@ -24,6 +24,7 @@
 #include "PaxUiStyle.h"
 #include "PaxAssetLibrary.h"
 #include "PaxMaterialLibrary.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Styling/SlateBrush.h"
 #include "PaxNetLibrary.h"
 #include "PaxNetGameMode.h"
@@ -258,16 +259,12 @@ bool FPaxSystemDetailTest::RunTest(const FString& Parameters)
             FMath::IsNearlyEqual(FVector::Dist2D(Detail->GetPlanetPositions()[Index], StarPosition), ExpectedRadius, 1.0f));
     }
 
-    // Welttyp-Farbe: SystemId 7 % 3 = 1 -> Lava.
+    // System 7 starts with an ocean world and uses the production planet shader.
     UMaterialInstanceDynamic* FirstPlanetMaterial = Detail->GetPlanetMaterial(0);
-    if (FirstPlanetMaterial == nullptr) { AddError(TEXT("Planet-Material fehlt")); return false; }
-    FLinearColor PlanetColor = FirstPlanetMaterial->K2_GetVectorParameterValue(TEXT("StarColor"));
-    if (!PlanetColor.Equals(FLinearColor(0.85f, 0.25f, 0.10f), 0.001f))
-    {
-        AddError(FString::Printf(TEXT("Welttyp-Farbe falsch: %s"), *PlanetColor.ToString()));
-        return false;
-    }
-
+    if (FirstPlanetMaterial == nullptr) { AddError(TEXT("Planet material missing")); return false; }
+    TestEqual(TEXT("Ocean world type"), FirstPlanetMaterial->K2_GetScalarParameterValue(TEXT("PlanetType")), 1.0f);
+    TestTrue(TEXT("Production planet parent"), FirstPlanetMaterial->Parent != nullptr &&
+        FirstPlanetMaterial->Parent->GetPathName().StartsWith(TEXT("/Game/Pax/Materials/M_PaxPlanet")));
     // Kopplung: nah an einem ausgewaehlten Stern -> Detail-Actor aktiv.
     APaxGalaxyMapActor* Map = World->SpawnActor<APaxGalaxyMapActor>(APaxGalaxyMapActor::StaticClass(),
         FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters());
@@ -601,9 +598,6 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxSessionTest, "Pax.Session.Facade",
 
 bool FPaxSessionTest::RunTest(const FString& Parameters)
 {
-    UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
-    if (World == nullptr) { AddError(TEXT("keine Test-World")); return false; }
-
     UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage(), UGameInstance::StaticClass());
     UPaxSessionSubsystem* Session = NewObject<UPaxSessionSubsystem>(GameInstance);
 
@@ -617,6 +611,8 @@ bool FPaxSessionTest::RunTest(const FString& Parameters)
 
     TestTrue(TEXT("Bau ok"), Session->Build(0, 1));
     TestEqual(TEXT("Gebaeude gebaut"), static_cast<int32>(Session->GetState().Buildings.size()), 1);
+    AddExpectedMessage(TEXT("PaxSession: unbekannter Gebaeudetyp 99"), ELogVerbosity::Warning,
+        EAutomationExpectedMessageFlags::Contains, 1, false);
     TestFalse(TEXT("Unbekannter Typ"), Session->Build(0, 99));
 
     TestTrue(TEXT("Forschung ok"), Session->ChooseResearch(0, 1));
@@ -792,7 +788,7 @@ bool FPaxRenderSettingsTest::RunTest(const FString& Parameters)
 {
     const FPaxRenderSettings& R = UPaxRenderSettingsLibrary::Get();
     TestTrue(TEXT("Bloom plausibel"), R.BloomIntensity > 0.2f && R.BloomIntensity < 0.6f);
-    TestTrue(TEXT("Exposure plausibel"), R.ExposureEV100 > 8.0f && R.ExposureEV100 < 11.0f);
+    TestTrue(TEXT("Exposure plausibel"), R.ExposureEV100 >= 0.0f && R.ExposureEV100 <= 8.0f);
     TestTrue(TEXT("Saettigung > 1"), R.Saturation > 1.0f);
     TestTrue(TEXT("Vignette gesetzt"), R.Vignette > 0.0f);
     return true;
@@ -912,13 +908,16 @@ bool FPaxStyleContrastTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Erfolg >= 4.5:1"),
         UPaxUiStyleLibrary::PassesContrast(UPaxUiStyleLibrary::Color(EPaxColorRole::Success), Opaque));
 
-    // Zustand nicht nur ueber Farbe: Pressed hat eine dickere Akzentkante,
-    // Disabled ist zusaetzlich transparent (35 %).
+    // Pressed has a stronger edge. Disabled keeps the common opaque ink face
+    // and reduces its content tint, so a busy map cannot shine through a label.
     const FSlateBrush* Normal = UPaxUiStyleLibrary::ButtonBrush(EPaxWidgetState::Normal);
     const FSlateBrush* Pressed = UPaxUiStyleLibrary::ButtonBrush(EPaxWidgetState::Pressed);
     const FSlateBrush* Disabled = UPaxUiStyleLibrary::ButtonBrush(EPaxWidgetState::Disabled);
     TestTrue(TEXT("Pressed-Kante dicker"), Pressed->OutlineSettings.Width > Normal->OutlineSettings.Width);
-    TestTrue(TEXT("Disabled transparent"), UPaxUiStyleLibrary::ButtonFill(EPaxWidgetState::Disabled).A <= 0.4f);
+    TestTrue(TEXT("Disabled content is additionally subdued"), UPaxUiStyleLibrary::StateTint(EPaxWidgetState::Disabled).A <= 0.4f);
+    TestTrue(TEXT("Disabled face is darker than an available action"),
+        UPaxUiStyleLibrary::RelativeLuminance(UPaxUiStyleLibrary::ButtonFill(EPaxWidgetState::Disabled))
+        < UPaxUiStyleLibrary::RelativeLuminance(UPaxUiStyleLibrary::ButtonFill(EPaxWidgetState::Normal)));
     TestTrue(TEXT("Hover heller als Normal"),
         UPaxUiStyleLibrary::RelativeLuminance(UPaxUiStyleLibrary::ButtonFill(EPaxWidgetState::Hover))
         > UPaxUiStyleLibrary::RelativeLuminance(UPaxUiStyleLibrary::ButtonFill(EPaxWidgetState::Normal)));
@@ -992,11 +991,11 @@ bool FPaxAssetMeshesTest::RunTest(const FString& Parameters)
     {
         TestTrue(TEXT("LOD vorhanden"), Corvette->GetNumLODs() >= 1);
         TestTrue(TEXT("Dreiecke vorhanden"), Corvette->GetNumTriangles(0) > 0);
-        TestTrue(TEXT("LOD2 vorhanden"), Corvette->GetNumLODs() >= 2);
+        TestTrue(TEXT("LOD2 vorhanden"), Corvette->GetNumLODs() >= 3);
     }
     else
     {
-        AddInfo(TEXT("Kein importiertes Schiff (Fallback aktiv) - Import-Skript noch nicht gelaufen"));
+        AddError(TEXT("Required production corvette missing"));
     }
 
     UStaticMesh* Planet = UPaxAssetLibrary::LoadPlanetMesh(2);

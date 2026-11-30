@@ -1,6 +1,9 @@
 #include "PaxDemoRoundActor.h"
 
+#include "Engine/GameInstance.h"
+#include "UObject/Package.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Logging/LogMacros.h"
 
 #include "PaxGalaxyMapActor.h"
@@ -12,6 +15,17 @@
 #include "PaxHudWidget.h"
 #include "PaxBattleSequence.h"
 
+namespace
+{
+	APaxGalaxyGameMode* FindGalaxyMode(UWorld* World)
+	{
+		if (World == nullptr) { return nullptr; }
+		if (APaxGalaxyGameMode* Mode = World->GetAuthGameMode<APaxGalaxyGameMode>()) { return Mode; }
+		if (TActorIterator<APaxGalaxyGameMode> It(World); It) { return *It; }
+		return nullptr;
+	}
+}
+
 APaxDemoRoundActor::APaxDemoRoundActor()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -21,10 +35,15 @@ void APaxDemoRoundActor::BuildPlanning()
 {
 	if (UWorld* World = GetWorld())
 	{
-		// Session aus der GameInstance (Within=GameInstance).
-		if (UGameInstance* GI = GetGameInstance())
+		APaxGalaxyGameMode* Mode = FindGalaxyMode(World);
+		if (Mode != nullptr)
 		{
-			Session = GI->GetSubsystem<UPaxSessionSubsystem>();
+			Session = Mode->EnsureSession();
+			if (Mode->GetHud() != nullptr) { Hud = Mode->GetHud(); }
+		}
+		else if (Session == nullptr)
+		{
+			if (UGameInstance* GI = GetGameInstance()) { Session = GI->GetSubsystem<UPaxSessionSubsystem>(); }
 		}
 
 		// Fallback fuer Automation-Welten ohne Subsystem: transient erzeugen.
@@ -49,7 +68,10 @@ void APaxDemoRoundActor::BuildPlanning()
 		// werden danach zugewiesen.
 		APaxGalaxyCameraRig* RawRig = nullptr;
 		UPaxSelectionComponent* RawSelection = nullptr;
-		GalaxyMap = APaxGalaxyGameMode::SpawnGalaxy(World, 42, 8, RawRig, RawSelection, 30000.0f, -55.0f);
+		GalaxyMap = APaxGalaxyGameMode::SpawnGalaxy(World,
+			Mode != nullptr ? Mode->GetGalaxySeed() : 42,
+			Mode != nullptr ? Mode->GetGalaxySystemCount() : 8,
+			RawRig, RawSelection, 30000.0f, -55.0f);
 		Rig = RawRig;
 		Selection = RawSelection;
 		if (GalaxyMap != nullptr)
@@ -65,15 +87,24 @@ void APaxDemoRoundActor::BuildPlanning()
 			}
 		}
 
-		// HUD.
+		// Reuse the game HUD; a standalone demo only creates its own once.
 		if (APlayerController* PC = World->GetFirstPlayerController())
 		{
-			Hud = CreateWidget<UPaxHudWidget>(PC, UPaxHudWidget::StaticClass());
+			if (APaxGalaxyPlayerController* PaxPC = Cast<APaxGalaxyPlayerController>(PC))
+			{
+				PaxPC->SetMapActor(GalaxyMap);
+				PaxPC->SetOrbitCamera(Rig != nullptr ? Rig->GetOrbitComponent() : nullptr);
+				PaxPC->SetSelection(Selection);
+			}
+			if (!IsValid(Hud) && PC->GetLocalPlayer() != nullptr)
+			{
+				Hud = CreateWidget<UPaxHudWidget>(PC, UPaxHudWidget::StaticClass());
+			}
 			if (Hud != nullptr)
 			{
 				Hud->BindSession(Session);
 				Hud->EnsureBuilt();
-				Hud->AddToViewport(10);
+				if (!Hud->IsInViewport()) { Hud->AddToViewport(10); }
 				Hud->Refresh();
 			}
 		}
@@ -112,6 +143,19 @@ void APaxDemoRoundActor::StartBattle()
 {
 	if (Session == nullptr)
 	{
+		return;
+	}
+	if (APaxGalaxyGameMode* Mode = FindGalaxyMode(GetWorld()))
+	{
+		// The spectator uses the same battle and speed/skip controls as the player.
+		Mode->StartBattle(0);
+		Sequence = Mode->GetBattleSequence();
+		if (Sequence == nullptr || !Sequence->IsPlaying()) { return; }
+		Sequence->OnRoundPlayed.AddUniqueDynamic(this, &APaxDemoRoundActor::HandleRoundPlayed);
+		Sequence->OnFleetDestroyed.AddUniqueDynamic(this, &APaxDemoRoundActor::HandleFleetDestroyed);
+		Sequence->OnSequenceFinished.AddUniqueDynamic(this, &APaxDemoRoundActor::HandleSequenceFinished);
+		Sequence->SetSpeed(0.25f);
+		Phase = EPaxDemoPhase::Battle;
 		return;
 	}
 
@@ -166,14 +210,19 @@ void APaxDemoRoundActor::StartBattle()
 	Sequence->BuildFromRounds(AttackerHull, DefenderHull, AttackerShield, DefenderShield, Retreated);
 
 	// Events -> Phase Result, sobald die Sequenz endet.
-	Sequence->OnRoundPlayed.AddDynamic(this, &APaxDemoRoundActor::HandleRoundPlayed);
-	Sequence->OnFleetDestroyed.AddDynamic(this, &APaxDemoRoundActor::HandleFleetDestroyed);
+	Sequence->OnRoundPlayed.AddUniqueDynamic(this, &APaxDemoRoundActor::HandleRoundPlayed);
+	Sequence->OnFleetDestroyed.AddUniqueDynamic(this, &APaxDemoRoundActor::HandleFleetDestroyed);
+	Sequence->OnSequenceFinished.AddUniqueDynamic(this, &APaxDemoRoundActor::HandleSequenceFinished);
 
 	// Zuschauer-Tempo: 0,25x (die komplette Runde in Ruhe ansehen).
 	Sequence->SetSpeed(0.25f);
-	Sequence->Play();
-
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+	{
+		PC->bAutoManageActiveCameraTarget = false;
+		PC->SetViewTarget(Sequence);
+	}
 	Phase = EPaxDemoPhase::Battle;
+	Sequence->Play();
 	UE_LOG(LogTemp, Log, TEXT("[PaxDemo] Gefecht gestartet (%d Runden, Tempo 0,25x)"),
 		static_cast<int32>(Result.Rounds.size()));
 }
@@ -188,6 +237,8 @@ void APaxDemoRoundActor::EndCycle()
 	Session->EndCycle();
 	if (Sequence != nullptr)
 	{
+		Sequence->SkipToEnd();
+		HandleSequenceFinished();
 		Sequence->Destroy();
 		Sequence = nullptr;
 	}
@@ -212,27 +263,35 @@ float APaxDemoRoundActor::GetCameraDollyAlpha() const
 void APaxDemoRoundActor::HandleRoundPlayed(int32 RoundIndex)
 {
 	UE_LOG(LogTemp, Log, TEXT("[PaxDemo] Runde %d gespielt"), RoundIndex);
-	if (Sequence != nullptr && !Sequence->IsPlaying() && Phase == EPaxDemoPhase::Battle)
-	{
-		// Sequenz ohne Zerstoerung beendet (Skip/Rundenende) -> Result.
-		Phase = EPaxDemoPhase::Result;
-	}
 }
 
 void APaxDemoRoundActor::HandleFleetDestroyed(bool bDefender)
 {
-	Phase = EPaxDemoPhase::Result;
 	UE_LOG(LogTemp, Log, TEXT("[PaxDemo] %s zerstoert -> Phase Result (Zyklus %d)"),
 		bDefender ? TEXT("Verteidiger") : TEXT("Angreifer"),
 		Session != nullptr ? Session->GetCycle() : 0);
 
-	// Ergebnis fuer den Zuschauer stehen lassen (kein Auto-Reset):
-	// Die Kamera bleibt auf dem Schlachtfeld, das HUD zeigt Zyklus/Ressourcen.
+	// Completion owns the phase/view transition after the final round is shown.
 	if (Hud != nullptr)
 	{
 		Hud->Refresh();
 	}
 }
+
+void APaxDemoRoundActor::HandleSequenceFinished()
+{
+	Phase = EPaxDemoPhase::Result;
+	if (GetWorld() != nullptr)
+	{
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+		{
+			if (PC->GetViewTarget() == Sequence && IsValid(Rig)) { PC->SetViewTarget(Rig); }
+		}
+	}
+	if (IsValid(Sequence)) { Sequence->SetActorHiddenInGame(true); }
+	if (IsValid(Hud)) { Hud->Refresh(); }
+}
+
 void APaxDemoRoundActor::SkipToEnd()
 {
 	if (Sequence == nullptr)

@@ -1,12 +1,11 @@
 #include "PaxGalaxyGameMode.h"
 
 #include "Engine/World.h"
+#include "UObject/Package.h"
+#include "EngineUtils.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/CameraComponent.h"
-#include "Engine/DirectionalLight.h"
-#include "Engine/SkyLight.h"
-#include "Components/DirectionalLightComponent.h"
-#include "Components/SkyLightComponent.h"
 #include "Logging/LogMacros.h"
 
 #include "PaxGalaxyMapActor.h"
@@ -21,6 +20,12 @@
 #include "PaxLookDev.h"
 #include "PaxDemoRoundActor.h"
 #include "PaxRenderPipeline.h"
+#include "PaxSceneLighting.h"
+#include "PaxCampaignFlow.h"
+#include "PaxCampaignSubsystem.h"
+#include "PaxLanRequestedMode.h"
+#include "Kismet/GameplayStatics.h"
+#include "GameFramework/GameSession.h"
 #include "HAL/IConsoleManager.h"
 
 #if !UE_BUILD_SHIPPING
@@ -90,37 +95,56 @@ APaxGalaxyMapActor* APaxGalaxyGameMode::SpawnGalaxy(UWorld* World, int32 Seed, i
 
 	const FActorSpawnParameters Params = MakeSpawnParameters();
 
-	APaxGalaxyMapActor* Map = World->SpawnActor<APaxGalaxyMapActor>(APaxGalaxyMapActor::StaticClass(),
-		FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	APaxGalaxyMapActor* Map = nullptr;
+	if (TActorIterator<APaxGalaxyMapActor> It(World); It) { Map = *It; }
+	if (Map == nullptr)
+	{
+		Map = World->SpawnActor<APaxGalaxyMapActor>(APaxGalaxyMapActor::StaticClass(),
+			FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	}
 	if (Map == nullptr)
 	{
 		UE_LOG(LogTemp, Error, TEXT("PaxGalaxyGameMode: Galaxie-Map konnte nicht gespawnt werden"));
 		return nullptr;
 	}
 
-	Map->BuildGalaxy(Seed, SystemCount);
-	Map->BuildRoutes();
+	const FString SeedTagPrefix(TEXT("PaxScene.Seed."));
+	const FName SeedTag(*FString::Printf(TEXT("PaxScene.Seed.%d"), Seed));
+	if (!Map->Tags.Contains(SeedTag) || Map->GetStarsComponent()->GetInstanceCount() != SystemCount)
+	{
+		Map->BuildGalaxy(Seed, SystemCount);
+		Map->BuildRoutes();
+		Map->Tags.RemoveAll([&SeedTagPrefix](const FName& Tag) { return Tag.ToString().StartsWith(SeedTagPrefix); });
+		Map->Tags.Add(SeedTag);
+	}
 
-	APaxGalaxyCameraRig* Rig = World->SpawnActor<APaxGalaxyCameraRig>(APaxGalaxyCameraRig::StaticClass(),
-		FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	APaxGalaxyCameraRig* Rig = nullptr;
+	if (TActorIterator<APaxGalaxyCameraRig> It(World); It) { Rig = *It; }
+	const bool bNewRig = (Rig == nullptr);
+	if (bNewRig)
+	{
+		Rig = World->SpawnActor<APaxGalaxyCameraRig>(APaxGalaxyCameraRig::StaticClass(),
+			FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	}
 	if (Rig == nullptr)
 	{
 		UE_LOG(LogTemp, Error, TEXT("PaxGalaxyGameMode: Kamera-Rig konnte nicht gespawnt werden"));
 	}
 
-	UPaxSelectionComponent* Selection = NewObject<UPaxSelectionComponent>(Map);
-	if (Selection != nullptr)
+	UPaxSelectionComponent* Selection = Map->FindComponentByClass<UPaxSelectionComponent>();
+	if (Selection == nullptr)
 	{
+		Selection = NewObject<UPaxSelectionComponent>(Map);
 		Selection->RegisterComponent();
-		Selection->Initialize(Map);
 	}
+	Selection->Initialize(Map);
 
 	// Verdrahtung: Karte steuert Detailstufe ueber Kamera + Auswahl.
 	Map->SetOrbitCamera(Rig != nullptr ? Rig->GetOrbitComponent() : nullptr);
 	Map->SetSelection(Selection);
 
 	// Kamerapose sofort anwenden: BeginPlay des Rigs ist noch nicht gelaufen.
-	if (Rig != nullptr && Rig->GetOrbitComponent() != nullptr)
+	if (bNewRig && Rig != nullptr && Rig->GetOrbitComponent() != nullptr)
 	{
 		UPaxOrbitCameraComponent* Orbit = Rig->GetOrbitComponent();
 		Orbit->Zoom(FMath::Loge(StartDistance / Orbit->GetDistance()) / FMath::Loge(0.9f));
@@ -143,42 +167,25 @@ APaxGalaxyMapActor* APaxGalaxyGameMode::SpawnGalaxy(UWorld* World, int32 Seed, i
 
 void APaxGalaxyGameMode::SpawnLighting(UWorld* World)
 {
-	if (World == nullptr)
-	{
-		return;
-	}
-	const FActorSpawnParameters Params = MakeSpawnParameters();
-
-	// Key-Licht: schmael einfallendes Kunstlicht, damit das Default-Material der
-	// Stern-Instanzen (ISM ohne Usage-Flag) nicht schwarz bleibt.
-	ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(ADirectionalLight::StaticClass(),
-		FVector(0.0f, 0.0f, 20000.0f), FRotator(-50.0f, 35.0f, 0.0f), Params);
-	if (Sun != nullptr)
-	{
-		if (UDirectionalLightComponent* SunLight = Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
-		{
-			SunLight->SetIntensity(6.0f);
-			SunLight->SetLightColor(FLinearColor(1.0f, 0.96f, 0.90f));
-		}
-	}
-
-	// Ambient: SkyLight verhindert, dass die Schattenseite komplett schwarz ist.
-	ASkyLight* Sky = World->SpawnActor<ASkyLight>(ASkyLight::StaticClass(),
-		FVector::ZeroVector, FRotator::ZeroRotator, Params);
-	if (Sky != nullptr)
-	{
-		if (USkyLightComponent* SkyLight = Sky->GetLightComponent())
-		{
-			SkyLight->SetIntensity(0.6f);
-			SkyLight->SetLightColor(FLinearColor(0.35f, 0.45f, 0.65f));
-			SkyLight->RecaptureSky();
-		}
-	}
+	PaxSceneLighting::EnsureForWorld(World);
 }
 
 void APaxGalaxyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+	if (PaxCampaignFlow::IsEnabled(GetWorld()))
+	{
+		SpawnLighting(GetWorld());
+		APaxRenderPipelineActor::SpawnFor(GetWorld());
+		return; // Local campaign controllers own the shell; title is not a new game.
+	}
+	if (GalaxyMap == nullptr)
+	{
+		APaxGalaxyCameraRig* RawRig = nullptr;
+		UPaxSelectionComponent* RawSelection = nullptr;
+		GalaxyMap = SpawnGalaxy(GetWorld(), GalaxySeed, GalaxySystemCount, RawRig, RawSelection, StartDistance, StartPitch);
+		GalaxyRig = RawRig;
+	}
 
 	Session = EnsureSession();
 	if (Session == nullptr)
@@ -193,6 +200,13 @@ void APaxGalaxyGameMode::BeginPlay()
 		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: kein PlayerController - HUD entfaellt"));
 		return;
 	}
+	if (IsValid(Hud))
+	{
+		RefreshHud();
+		return;
+	}
+	// Real game players own the HUD. Headless editor fixtures have no LocalPlayer.
+	if (PC->GetLocalPlayer() == nullptr) { return; }
 
 	Hud = CreateWidget<UPaxHudWidget>(PC, UPaxHudWidget::StaticClass());
 	if (Hud != nullptr)
@@ -241,12 +255,21 @@ void APaxGalaxyGameMode::BeginPlay()
 		}
 
 		Hud->SetPanels(SystemPanel, ResearchPanel, DesignerPanel, DiplomacyPanel);
+		if (GalaxyMap != nullptr)
+		{
+			if (UPaxSelectionComponent* MapSelection = GalaxyMap->FindComponentByClass<UPaxSelectionComponent>())
+			{
+				MapSelection->OnSystemSelected.AddUObject(Hud.Get(), &UPaxHudWidget::ShowSystemPanel);
+			}
+		}
 		Hud->Refresh();
 	}
 
-	// Maus + Touch: Cursor zeigen, UI-only (Touch bleibt ueber den Controller).
+	// UI controls consume their events; unhandled input still navigates the map.
 	PC->bShowMouseCursor = true;
-	FInputModeUIOnly InputMode;
+	FInputModeGameAndUI InputMode;
+	InputMode.SetHideCursorDuringCapture(false);
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	PC->SetInputMode(InputMode);
 
 	UE_LOG(LogTemp, Log, TEXT("PaxGalaxyGameMode: HUD gebunden (Zyklus %d)"), Session->GetCycle());
@@ -311,6 +334,10 @@ void APaxGalaxyGameMode::StartBattle(int32 PlayerTactic)
 	{
 		return;
 	}
+	APaxGalaxyCameraRig* RawRig = nullptr;
+	UPaxSelectionComponent* MapSelection = nullptr;
+	GalaxyMap = SpawnGalaxy(GetWorld(), GalaxySeed, GalaxySystemCount, RawRig, MapSelection, StartDistance, StartPitch);
+	GalaxyRig = RawRig;
 
 	FPaxGameState& State = Session->GetMutableState();
 	if (State.Factions.size() < 2u || State.Fleets.size() < 2u)
@@ -330,11 +357,14 @@ void APaxGalaxyGameMode::StartBattle(int32 PlayerTactic)
 	// Altbestand entfernen (idempotent).
 	if (BattleSequence != nullptr)
 	{
+		HandleBattleFinished();
 		BattleSequence->Destroy();
 		BattleSequence = nullptr;
 	}
 
-	const FSimCombatResult Result = State.ResolveBattle(0, PlayerFaction, EnemyFaction, PlayerTactic, EnemyTactic);
+	const int32 SystemId = (MapSelection != nullptr && MapSelection->GetSelectedSystemId() >= 0)
+		? MapSelection->GetSelectedSystemId() : 0;
+	const FSimCombatResult Result = State.ResolveBattle(SystemId, PlayerFaction, EnemyFaction, PlayerTactic, EnemyTactic);
 	if (!Result.bValid || Result.Rounds.size() == 0)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyGameMode: kein Gefechtsprotokoll"));
@@ -363,11 +393,26 @@ void APaxGalaxyGameMode::StartBattle(int32 PlayerTactic)
 	// Sequenz ueber dem Geschehen spawnen (Karte liegt im Ursprung).
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	const int32 VisualSystemId = GalaxyMap != nullptr && !GalaxyMap->GetStarSystemIds().IsEmpty()
+		? (GalaxyMap->GetStarSystemIds().Contains(SystemId) ? SystemId : GalaxyMap->GetStarSystemIds()[0]) : SystemId;
+	const FVector BattleLocation = (GalaxyMap != nullptr ? GalaxyMap->FindStarPositionById(VisualSystemId) : FVector::ZeroVector)
+		+ FVector(0.0f, 0.0f, 2000.0f);
 	BattleSequence = GetWorld()->SpawnActor<APaxBattleSequenceActor>(APaxBattleSequenceActor::StaticClass(),
-		FVector(0.0f, 0.0f, 2000.0f), FRotator::ZeroRotator, Params);
+		BattleLocation, FRotator::ZeroRotator, Params);
 	if (BattleSequence != nullptr)
 	{
 		BattleSequence->BuildFromRounds(AttackerHull, DefenderHull, AttackerShield, DefenderShield, Retreated);
+		BattleSequence->OnSequenceFinished.AddUniqueDynamic(this, &APaxGalaxyGameMode::HandleBattleFinished);
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+		{
+			BattleReturnViewTarget = PC->GetViewTarget();
+			if (!IsValid(BattleReturnViewTarget) || Cast<APaxBattleSequenceActor>(BattleReturnViewTarget) != nullptr)
+			{
+				BattleReturnViewTarget = GalaxyRig;
+			}
+			PC->bAutoManageActiveCameraTarget = false;
+			PC->SetViewTarget(BattleSequence);
+		}
 		BattleSequence->Play();
 		if (TacticsPanel != nullptr)
 		{
@@ -387,13 +432,40 @@ void APaxGalaxyGameMode::StartBattle(int32 PlayerTactic)
 		PlayerTactic, static_cast<int32>(Result.Rounds.size()));
 }
 
+void APaxGalaxyGameMode::HandleBattleFinished()
+{
+	if (GetWorld() != nullptr)
+	{
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+		{
+			if (PC->GetViewTarget() == BattleSequence)
+			{
+				AActor* ReturnTarget = IsValid(BattleReturnViewTarget) ? BattleReturnViewTarget.Get() : GalaxyRig.Get();
+				if (ReturnTarget != nullptr) { PC->SetViewTarget(ReturnTarget); }
+			}
+		}
+	}
+	if (IsValid(BattleSequence)) { BattleSequence->SetActorHiddenInGame(true); }
+	RefreshHud();
+}
+
 void APaxGalaxyGameMode::StartPlay()
 {
-	Super::StartPlay();
-
+	if (PaxCampaignFlow::IsEnabled(GetWorld()))
+	{
+		Super::StartPlay();
+		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+		{
+			if (APaxGalaxyPlayerController* PC = Cast<APaxGalaxyPlayerController>(It->Get())) { PC->RefreshCampaignPresentation(); }
+		}
+		return;
+	}
 	APaxGalaxyCameraRig* Rig = nullptr;
 	UPaxSelectionComponent* Selection = nullptr;
-	GalaxyMap = SpawnGalaxy(GetWorld(), GalaxySeed, GalaxySystemCount, Rig, Selection);
+	GalaxyMap = SpawnGalaxy(GetWorld(), GalaxySeed, GalaxySystemCount, Rig, Selection, StartDistance, StartPitch);
+	GalaxyRig = Rig;
+	// BeginPlay builds panels against this same map, not a still-null field.
+	Super::StartPlay();
 
 	APlayerController* PC = GetWorld() != nullptr ? GetWorld()->GetFirstPlayerController() : nullptr;
 	if (PC == nullptr)
@@ -430,13 +502,14 @@ void APaxGalaxyGameMode::StartPlay()
 	if (UWorld* World = GetWorld())
 	{
 		const FString MapName = World->GetMapName();
-		if (MapName.Contains(TEXT("DemoRound")) || MapName.Contains(TEXT("Demo")))
+		if (!bDemoStarted && (MapName.Contains(TEXT("DemoRound")) || MapName.Contains(TEXT("Demo"))))
 		{
 			APaxDemoRoundActor* Demo = World->SpawnActor<APaxDemoRoundActor>(
 				APaxDemoRoundActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator,
 				MakeSpawnParameters());
 			if (Demo != nullptr)
 			{
+				bDemoStarted = true;
 				Demo->BuildPlanning();
 				Demo->Build();
 				Demo->EndPlanning();
@@ -448,5 +521,67 @@ void APaxGalaxyGameMode::StartPlay()
 				UE_LOG(LogTemp, Log, TEXT("[PaxDemo] Zuschauer-Runde gestartet (Map %s)"), *MapName);
 			}
 		}
+	}
+}
+
+void APaxGalaxyGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
+{
+	Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
+	if (!ErrorMessage.IsEmpty()) { return; }
+	if (UGameplayStatics::ParseOption(Options,PaxLanRequestedMode::Option)==PaxLanRequestedMode::Name(PaxLanRequestedMode::EMode::SectorSurvival))
+	{
+		ErrorMessage=TEXT("Dieser Host spielt eine Kampagne. Wähle den LAN-Beitritt im Kampagnenmenü.");
+		return;
+	}
+	if (!PaxCampaignFlow::IsEnabled(GetWorld())) { return; }
+	int32 Players = 0;
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (IsValid(It->Get())) { ++Players; }
+	}
+	if (Players >= 2) { ErrorMessage = TEXT("Diese LAN-Partie hat bereits zwei Spieler."); return; }
+	const UPaxCampaignSubsystem* Campaign = GetGameInstance() ? GetGameInstance()->GetSubsystem<UPaxCampaignSubsystem>() : nullptr;
+	if (!Campaign || !Campaign->HasActiveGame()) { ErrorMessage = TEXT("Der Host hat noch keine Kampagne gestartet."); }
+}
+
+void APaxGalaxyGameMode::PostLogin(APlayerController* NewPlayer)
+{
+	Super::PostLogin(NewPlayer);
+	if (!PaxCampaignFlow::IsEnabled(GetWorld())) { return; }
+	APaxGalaxyPlayerController* PC = Cast<APaxGalaxyPlayerController>(NewPlayer);
+	if (!PC) { return; }
+	TSet<int32> Assigned;
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (const APaxGalaxyPlayerController* Other = Cast<APaxGalaxyPlayerController>(It->Get()); Other && Other != PC)
+		{
+			Assigned.Add(Other->GetCampaignEmpire());
+		}
+	}
+	if (Assigned.Contains(0) && Assigned.Contains(1))
+	{
+		if (GameSession) { GameSession->KickPlayer(PC, FText::FromString(TEXT("Diese Partie ist voll."))); }
+		return;
+	}
+	const int32 EmpireId = Assigned.Contains(0) ? 1 : 0;
+	PC->SetCampaignEmpire(EmpireId);
+	UPaxCampaignSubsystem* Campaign = GetGameInstance() ? GetGameInstance()->GetSubsystem<UPaxCampaignSubsystem>() : nullptr;
+	if (Campaign && !PC->IsLocalController())
+	{
+		Campaign->SetRemoteEmpireConnected(EmpireId, true);
+		PC->SendCampaignSnapshot(Campaign->BuildNetworkSnapshot());
+	}
+	PC->RefreshCampaignPresentation();
+}
+
+void APaxGalaxyGameMode::Logout(AController* Exiting)
+{
+	const APaxGalaxyPlayerController* PC = Cast<APaxGalaxyPlayerController>(Exiting);
+	const bool bRemoteCampaignPlayer = PaxCampaignFlow::IsEnabled(GetWorld()) && PC && !PC->IsLocalController();
+	const int32 EmpireId = PC ? PC->GetCampaignEmpire() : -1;
+	Super::Logout(Exiting);
+	if (bRemoteCampaignPlayer && GetGameInstance())
+	{
+		if (UPaxCampaignSubsystem* Campaign = GetGameInstance()->GetSubsystem<UPaxCampaignSubsystem>()) { Campaign->SetRemoteEmpireConnected(EmpireId, false); }
 	}
 }

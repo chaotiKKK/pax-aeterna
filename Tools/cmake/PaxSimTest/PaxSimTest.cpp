@@ -338,22 +338,22 @@ int main()
         }
     }
 
-    // ResolveCombatTactic: Schirm + Verteidiger ist ein Kapitalschiff (HullClassId 3) -> x0 (Schild).
+    // Schirm gegen Kapitalrumpf 4 erhaelt den Waffenbonus; Schilde werden im Gefecht separat verrechnet.
     {
         FPaxGameState CombatState;
         FSimFleet CapitalDefender;
         CapitalDefender.Id = 2;
-        CapitalDefender.HullClassId = 3; // Linienschiff „Vigil"
+        CapitalDefender.HullClassId = 4; // Linienschiff „Vigil"
         const int32_t ShieldResult = CombatState.ResolveCombatTactic(
             static_cast<int32_t>(ETacticCard::Hold), static_cast<int32_t>(ETacticCard::Shield), HoldAttacker, CapitalDefender);
-        if (ShieldResult != 0)
+        if (ShieldResult != 2)
         {
-            std::printf("FAIL: ResolveCombatTactic Shield vs capital must be 0 (Kapitalschiff absorbiert via Schild)\n");
+            std::printf("FAIL: Shield vs capital must preserve the Hold/missile multiplier of 2\n");
             return 1;
         }
     }
 
-    // ResolveCombatTactic: Schirm + Verteidiger ist eine Geleitschiff-Klasse (HullClassId 2) -> x2 (Geleitschiff angreifbar).
+    // Geleitschiff-Rumpf 2: Halten/Raketen x2 und Schirm-Verwundbarkeit x2 ergeben x4.
     {
         FPaxGameState CombatState;
         FSimFleet EscortDefender;
@@ -361,9 +361,9 @@ int main()
         EscortDefender.HullClassId = 2; // Korvette „Lance"
         const int32_t ShieldResult = CombatState.ResolveCombatTactic(
             static_cast<int32_t>(ETacticCard::Hold), static_cast<int32_t>(ETacticCard::Shield), HoldAttacker, EscortDefender);
-        if (ShieldResult != 2)
+        if (ShieldResult != 4)
         {
-            std::printf("FAIL: ResolveCombatTactic Shield vs escort must be 2 (Geleitschiff wird angegriffen)\n");
+            std::printf("FAIL: Shield vs escort must combine Hold/missile 2 with vulnerability 2 = 4\n");
             return 1;
         }
     }
@@ -380,6 +380,45 @@ int main()
         if (RegeneratingFleet.ShieldStrength != 5)
         {
             std::printf("FAIL: ApplyShieldRegeneration must set ShieldStrength to HullStrength (5)\n");
+            return 1;
+        }
+    }
+
+    // Full battle: shields take real damage before hulls; they do not suppress weapon multipliers.
+    {
+        FPaxGameState CombatState;
+        FSimFleet Attacker;
+        Attacker.Id = 1;
+        Attacker.FactionId = 0;
+        Attacker.HullClassId = 3;
+        Attacker.HullStrength = 100;
+        FSimFleet Defender;
+        Defender.Id = 2;
+        Defender.FactionId = 1;
+        Defender.HullClassId = 4;
+        Defender.HullStrength = 100;
+        CombatState.Fleets = {Attacker, Defender};
+        const FSimCombatResult Battle = CombatState.ResolveBattle(0, 0, 1,
+            static_cast<int32_t>(ETacticCard::Hold), static_cast<int32_t>(ETacticCard::Shield));
+        if (!Battle.bValid || Battle.Rounds.empty())
+        {
+            std::printf("FAIL: capital shield battle must produce a valid combat log\n");
+            return 1;
+        }
+        const FSimCombatRound& First = Battle.Rounds.front();
+        if (First.AttackerDamageToShield <= 0 || First.AttackerDamageToHull != 0 || First.DefenderHullAfter != 100)
+        {
+            std::printf("FAIL: the first strike must damage the capital shield while preserving its hull\n");
+            return 1;
+        }
+        bool HullEventuallyDamaged = false;
+        for (const FSimCombatRound& Round : Battle.Rounds)
+        {
+            HullEventuallyDamaged = HullEventuallyDamaged || Round.AttackerDamageToHull > 0;
+        }
+        if (!HullEventuallyDamaged)
+        {
+            std::printf("FAIL: sustained fire must eventually penetrate depleted capital shields\n");
             return 1;
         }
     }

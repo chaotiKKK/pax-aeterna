@@ -1,0 +1,166 @@
+{
+  "name": "pb_mine_6",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_mine_6.fbx",
+  "fbx_sha256": "336c2d882aa04b0a94b299abf14c3b3c1ae6b4bcfe27d01a86052ee69d67c9b9",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_mine_6.blend",
+  "source_sha256": "450ab7cad8e742436c7aec63a4a423e519dd07ac9475bedfab8c23e31e141d7e",
+  "lods": [
+    {
+      "name": "pb_mine_6_LOD0",
+      "triangles": 580,
+      "vertices": 320,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.210000038146973,
+          -5.175000190734863,
+          0.0
+        ],
+        [
+          6.210000038146973,
+          5.175000190734863,
+          5.070000171661377
+        ]
+      ],
+      "dimensions_metres": [
+        12.420000076293945,
+        10.350000381469727,
+        5.070000171661377
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_mine_6_LOD1",
+      "triangles": 284,
+      "vertices": 164,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.210000038146973,
+          -5.175000190734863,
+          0.0
+        ],
+        [
+          6.210000038146973,
+          5.175000190734863,
+          5.070000171661377
+        ]
+      ],
+      "dimensions_metres": [
+        12.420000076293945,
+        10.350000381469727,
+        5.070000171661377
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_mine_6_LOD2",
+      "triangles": 68,
+      "vertices": 44,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -6.210000038146973,
+          -5.175000190734863,
+          0.0
+        ],
+        [
+          6.210000038146973,
+          5.175000190734863,
+          5.070000171661377
+        ]
+      ],
+      "dimensions_metres": [
+        12.420000076293945,
+        10.350000381469727,
+        5.070000171661377
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_mine_6",
+    "id": 2081,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 6,
+    "race": "",
+    "family": "pb_mine",
+    "source_name": "Molekularer Extraktor",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_mine_6",
+    "relative_file": "Buildings/Planet/pb_mine_6.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "7cfd125a5b58d2c90692fffec6c06dd2dea62c713856403e0cd8d7667868d86e",
+    "bddf80393c5a818b86d024fc178dbe3eea6704b7ccd3352933453a49de79dc6f",
+    "9b9582d2817494b5e1a6e6f4056d950923f3b3cc9b8a660f65e03fd82732c8e2"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_mine_6",
+  "elapsed_seconds": 0.09
+}

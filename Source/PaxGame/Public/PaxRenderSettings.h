@@ -19,10 +19,10 @@ struct FPaxRenderSettings
 	UPROPERTY(EditAnywhere, Category = "Pax|Render") float BloomIntensity = 0.35f;
 
 	/** Bloom-Schwelle (Werte < 0 = convolution bloom). */
-	UPROPERTY(EditAnywhere, Category = "Pax|Render") float BloomThreshold = -1.0f;
+	UPROPERTY(EditAnywhere, Category = "Pax|Render") float BloomThreshold = 1.0f;
 
 	/** Manuelle Belichtung (EV100); Auto-Exposure bleibt aus. */
-	UPROPERTY(EditAnywhere, Category = "Pax|Render") float ExposureEV100 = 9.5f;
+	UPROPERTY(EditAnywhere, Category = "Pax|Render") float ExposureEV100 = 3.0f;
 
 	/** Vignette 0..1. */
 	UPROPERTY(EditAnywhere, Category = "Pax|Render") float Vignette = 0.35f;

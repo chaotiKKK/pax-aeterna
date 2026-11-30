@@ -12,7 +12,8 @@ class USceneComponent;
 /**
  * Orbit-Kamera (Task 4, M3): Positioniert eine Kamera auf einer Sphaere um ein Ziel.
  * Orbit (Yaw/Pitch), Pan (Panebene) und Zoom (exponentiell) mit Klemmen;
- * Apply() uebertraegt Zustand auf die UCameraComponent des Owners.
+ * Aenderungen werden sofort auf die UCameraComponent des Owners angewandt.
+ * Negativer Pitch blickt von oberhalb der Kartenebene auf das Ziel.
  */
 UCLASS()
 class PAXGAME_API UPaxOrbitCameraComponent : public UActorComponent
@@ -39,8 +40,16 @@ public:
 
 	/** Positioniert die Kamera des Owners auf der Orbit-Sphaere und richtet sie aufs Ziel aus. */
 	void Apply();
+	void SetMinimumDistance(float InMinimum);
+    void SetDistanceBounds(double InMinimum,double InMaximum);
+	void Focus(const FVector& InTarget, float InDistance);
+	void FollowTarget(const FVector& InTarget);
+	void TransitionTo(const FVector& InTarget, float InDistance, float InPitch, float InYaw, float Duration = .65f);
+	void SmoothZoom(float Steps);
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* TickFunction) override;
 
 	float GetDistance() const { return Distance; }
+    float GetMaximumDistance() const {return ActiveMaximumDistance;}
 	float GetYaw() const { return OrbitYaw; }
 	float GetPitch() const { return OrbitPitch; }
 	const FVector& GetTarget() const { return Target; }
@@ -67,6 +76,15 @@ protected:
 	/** Abstand Kamera-Ziel in cm, geklemmt auf [MinDistance, MaxDistance]. */
 	UPROPERTY()
 	float Distance = 60000.0f;
+	float ActiveMinimumDistance = MinDistance;
+    float ActiveMaximumDistance = MaxDistance;
+private:
+	void CancelTransition();
+	bool bTransition = false;
+	FVector FromTarget = FVector::ZeroVector, ToTarget = FVector::ZeroVector;
+	float FromDistance = 0.f, ToDistance = 0.f;
+	float FromPitch = 0.f, ToPitch = 0.f, FromYaw = 0.f, ToYaw = 0.f;
+	float TransitionElapsed = 0.f, TransitionDuration = .65f;
 };
 
 /**

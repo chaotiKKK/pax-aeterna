@@ -1,0 +1,432 @@
+{
+  "name": "sh_grossfrachter",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Industrial\\sh_grossfrachter.fbx",
+  "fbx_sha256": "d1302fc03540c492e274649c97cbea924f624f3e1be6892f0dc28de380faebf3",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Industrial\\sh_grossfrachter.blend",
+  "source_sha256": "c8938b70b067b1ff3c14ef16dca7b17c209e83af3472768b5076846423293632",
+  "lods": [
+    {
+      "name": "sh_grossfrachter_LOD0",
+      "triangles": 784,
+      "vertices": 472,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -12.036310195922852,
+          -4.527956008911133,
+          -1.1258845329284668
+        ],
+        [
+          11.517999649047852,
+          4.527956008911133,
+          1.6056090593338013
+        ]
+      ],
+      "dimensions_metres": [
+        23.554309844970703,
+        9.055912017822266,
+        2.731493592262268
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_grossfrachter_LOD1",
+      "triangles": 568,
+      "vertices": 344,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -12.036310195922852,
+          -4.527956008911133,
+          -1.1258845329284668
+        ],
+        [
+          11.517999649047852,
+          4.527956008911133,
+          1.6056090593338013
+        ]
+      ],
+      "dimensions_metres": [
+        23.554309844970703,
+        9.055912017822266,
+        2.731493592262268
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_grossfrachter_LOD2",
+      "triangles": 408,
+      "vertices": 248,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -12.036310195922852,
+          -4.527956008911133,
+          -1.1258845329284668
+        ],
+        [
+          11.517999649047852,
+          4.527956008911133,
+          1.6056090593338013
+        ]
+      ],
+      "dimensions_metres": [
+        23.554309844970703,
+        9.055912017822266,
+        2.731493592262268
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_grossfrachter",
+    "id": 3005,
+    "style": "Industrial",
+    "tier": 3,
+    "architecture": "cargo",
+    "dimensions_m": [
+      23.035999999999998,
+      7.187231999999999,
+      1.95806
+    ],
+    "module_slots": 4,
+    "hardpoint_capacity": 9,
+    "race": "terran",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -737.152,
+          -64.6851,
+          160.5609
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -737.152,
+          64.6851,
+          160.5609
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -414.648,
+          -64.6851,
+          160.5609
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -414.648,
+          64.6851,
+          160.5609
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -92.144,
+          -64.6851,
+          160.5609
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          -92.144,
+          64.6851,
+          160.5609
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          230.36,
+          -64.6851,
+          160.5609
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          230.36,
+          64.6851,
+          160.5609
+        ]
+      },
+      {
+        "slot": 8,
+        "position": [
+          552.864,
+          -64.6851,
+          160.5609
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -7.37152,
+          -0.6468509,
+          1.6056092
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -7.37152,
+          0.6468509,
+          1.6056092
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -4.14648,
+          -0.6468509,
+          1.6056092
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -4.14648,
+          0.6468509,
+          1.6056092
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -0.92144,
+          -0.6468509,
+          1.6056092
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          -0.92144,
+          0.6468509,
+          1.6056092
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          2.3036,
+          -0.6468509,
+          1.6056092
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          2.3036,
+          0.6468509,
+          1.6056092
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 8,
+        "position_m": [
+          5.52864,
+          -0.6468509,
+          1.6056092
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      0,
+      0,
+      -113.56747999999999
+    ],
+    "core_transform": {
+      "position_m": [
+        0,
+        0,
+        -1.1356747999999999
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Großfrachter",
+    "asset_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_grossfrachter",
+    "relative_file": "Styles/Industrial/sh_grossfrachter.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "2a7630acd6536d5bdd78c40fa2c429de457f1704cc5d92bd09c15f9c895baf4a",
+    "f920dcfff14d89f422017aadd406cab4393df6ebb4009424a16aa0d64a23d12b",
+    "6ab7b9938c1293ad4ebb30de16dbebb7c6a4ee6b0c32efa0bd89218bf85436d6"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_grossfrachter",
+  "elapsed_seconds": 0.074
+}

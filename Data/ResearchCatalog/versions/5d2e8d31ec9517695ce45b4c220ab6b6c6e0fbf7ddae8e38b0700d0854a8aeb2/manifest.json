@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "sourceProjectId": "17f062aa-3579-46b0-a4d4-36583cdd014a",
+  "files": {
+    "data/balance.json": {
+      "sha256": "409ed10ff0d7e6b15c97e7e6cf2babb7e5de6ab2d818f29d585d104dbb10eff9",
+      "bytes": 462
+    },
+    "data/budget.json": {
+      "sha256": "99e5ffe6de46c2f2ce1486c61380fe70a1df19b76d9a063853470a16b42698b1",
+      "bytes": 2437
+    },
+    "data/buildings.json": {
+      "sha256": "a033560053123cdf1130c60e0c19caccec51ce70fb9a35b34f1b3a7b7f4c8884",
+      "bytes": 22882
+    },
+    "data/meta.json": {
+      "sha256": "a174b680a6112cb8084140eefd70f7ab4318256c6a831ae7bc7ca6562eb7b9a3",
+      "bytes": 3543
+    },
+    "data/research.json": {
+      "sha256": "b193aa278515da7301c20c7b07292ad6a65aac7f17c963891e22ba9bcae2e51b",
+      "bytes": 44267
+    },
+    "data/ships.json": {
+      "sha256": "800611f539f39b2501693fe59ed6d68b61d1bb1252827263e6ea9839b4ce9a86",
+      "bytes": 4256
+    },
+    "data/stats.json": {
+      "sha256": "dc60e431260c7ee93bf313382cff359bc203ea238a8c81bb6df1525ff7342a95",
+      "bytes": 18021
+    },
+    "design/00_ueberblick.md": {
+      "sha256": "3fc2218d08d75350adaa843548eef716ec70464554633d403670fee47539818f",
+      "bytes": 14018
+    },
+    "design/01_forschungsbaum.md": {
+      "sha256": "90137a0f2ba7af0a810c53ad03526bfd1dac881d477d19a318a2138acf2f819e",
+      "bytes": 27792
+    },
+    "design/02_gebaeude.md": {
+      "sha256": "3525015f14f4a6ad0b7e3864abcebc02a96e8bf180425ce21d571f45f9c7d645",
+      "bytes": 12800
+    },
+    "design/03_schiffe.md": {
+      "sha256": "a8b6e650828bf42b306aebda7d382588b011331af4dd139cf2c3e46120074b22",
+      "bytes": 2838
+    },
+    "design/04_budget.md": {
+      "sha256": "f7cb62878686a8157244160a1083e59eaeac0a504afdd2f106891b62f4255559",
+      "bytes": 6889
+    },
+    "README.md": {
+      "sha256": "d099206447677d8bec3e086250e72083df9ef4ec26ba6f75039fd0dac79969e6",
+      "bytes": 1571
+    },
+    "tools/generate-docs.mjs": {
+      "sha256": "f4f1271534947b0f644edef705aaefcc5fae0af9e3cfcb62cce583bd47847163",
+      "bytes": 23839
+    }
+  },
+  "expectedCounts": {
+    "technologies": 238,
+    "buildings": 138,
+    "hulls": 26,
+    "stats": 197,
+    "categories": 9,
+    "lines": 39,
+    "families": 9
+  }
+}

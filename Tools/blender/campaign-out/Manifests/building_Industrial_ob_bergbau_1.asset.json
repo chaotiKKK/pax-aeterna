@@ -1,0 +1,166 @@
+{
+  "name": "ob_bergbau_1",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Orbital\\ob_bergbau_1.fbx",
+  "fbx_sha256": "0305652de566e97aa84a1b9bca788db8ac8e5506bcd64057433980310100ec50",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Orbital\\ob_bergbau_1.blend",
+  "source_sha256": "f74b04457a1b1979a59ad9b42815eb8c390286a1e739897d5c09ecc82be5b2e6",
+  "lods": [
+    {
+      "name": "ob_bergbau_1_LOD0",
+      "triangles": 1200,
+      "vertices": 648,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.257499933242798,
+          -3.257499933242798,
+          -0.6499999761581421
+        ],
+        [
+          3.257499933242798,
+          3.257499933242798,
+          1.5
+        ]
+      ],
+      "dimensions_metres": [
+        6.514999866485596,
+        6.514999866485596,
+        2.149999976158142
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_bergbau_1_LOD1",
+      "triangles": 496,
+      "vertices": 280,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.257499933242798,
+          -3.175827741622925,
+          -0.6499999761581421
+        ],
+        [
+          3.257499933242798,
+          3.175827741622925,
+          1.5
+        ]
+      ],
+      "dimensions_metres": [
+        6.514999866485596,
+        6.35165548324585,
+        2.149999976158142
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_bergbau_1_LOD2",
+      "triangles": 144,
+      "vertices": 84,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.257499933242798,
+          -3.257499933242798,
+          -0.6499999761581421
+        ],
+        [
+          3.257499933242798,
+          3.257499933242798,
+          0.8799999952316284
+        ]
+      ],
+      "dimensions_metres": [
+        6.514999866485596,
+        6.514999866485596,
+        1.5299999713897705
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "ob_bergbau_1",
+    "id": 2000,
+    "scope": "Orbital",
+    "style": "Industrial",
+    "tier": 1,
+    "race": "",
+    "family": "ob_bergbau",
+    "source_name": "Asteroiden-Extraktor",
+    "asset_path": "/Game/Pax/Buildings/Orbital/SM_ob_bergbau_1",
+    "relative_file": "Buildings/Orbital/ob_bergbau_1.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "76ac62df0b70aa7496ebd78daba9333cd1c828095ea4490e3bc1accf0cdd6305",
+    "3ea33bc9b55489747407a551780774ce4ee8e6c24af014310923464e5e2df7a7",
+    "93c0890e7ec0cdcf7a37a59db18fef846765d9e607c5f57dcb7fdfadf2ebc45f"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Orbital/SM_ob_bergbau_1",
+  "elapsed_seconds": 0.195
+}

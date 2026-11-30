@@ -1,0 +1,432 @@
+{
+  "name": "sh_org_fresser",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Organic\\sh_org_fresser.fbx",
+  "fbx_sha256": "601bb44923779244403ba17df23f5dacba6be4659a219867de99186dbfa79024",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Organic\\sh_org_fresser.blend",
+  "source_sha256": "a010a56ee007ab20609b4c6acc4fb703829e07cbbfc8e504c9daacaaa5c53666",
+  "lods": [
+    {
+      "name": "sh_org_fresser_LOD0",
+      "triangles": 4120,
+      "vertices": 2128,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -10.026335716247559,
+          -9.828326225280762,
+          -0.7311546206474304
+        ],
+        [
+          5.11038875579834,
+          9.828326225280762,
+          0.9207131862640381
+        ]
+      ],
+      "dimensions_metres": [
+        15.136724472045898,
+        19.656652450561523,
+        1.6518678069114685
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_org_fresser_LOD1",
+      "triangles": 1908,
+      "vertices": 1006,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -10.026335716247559,
+          -9.828326225280762,
+          -0.7311546206474304
+        ],
+        [
+          5.11038875579834,
+          9.828326225280762,
+          0.9207131862640381
+        ]
+      ],
+      "dimensions_metres": [
+        15.136724472045898,
+        19.656652450561523,
+        1.6518678069114685
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_org_fresser_LOD2",
+      "triangles": 474,
+      "vertices": 277,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -10.026335716247559,
+          -9.828326225280762,
+          -0.6499152183532715
+        ],
+        [
+          5.11038875579834,
+          9.828326225280762,
+          0.8789911270141602
+        ]
+      ],
+      "dimensions_metres": [
+        15.136724472045898,
+        19.656652450561523,
+        1.5289063453674316
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_org_fresser",
+    "id": 3042,
+    "style": "Organic",
+    "tier": 2,
+    "architecture": "capital",
+    "dimensions_m": [
+      12.473120000000002,
+      16.65818,
+      1.3539900000000002
+    ],
+    "module_slots": 4,
+    "hardpoint_capacity": 9,
+    "race": "organisch",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -399.1398,
+          -149.9236,
+          55.6609
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -399.1398,
+          149.9236,
+          55.6609
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -224.5162,
+          -149.9236,
+          72.038
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -224.5162,
+          149.9236,
+          72.038
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -49.8925,
+          -149.9236,
+          76.1715
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          -49.8925,
+          149.9236,
+          76.1715
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          124.7312,
+          -149.9236,
+          70.5981
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          124.7312,
+          149.9236,
+          70.5981
+        ]
+      },
+      {
+        "slot": 8,
+        "position": [
+          299.3549,
+          -149.9236,
+          51.6287
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -3.9913984,
+          -1.4992362,
+          0.5566087
+        ],
+        "rotation_euler_degrees": [
+          7.28298,
+          -8.47802,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -3.9913984,
+          1.4992362,
+          0.5566087
+        ],
+        "rotation_euler_degrees": [
+          -7.28298,
+          -8.47802,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -2.2451616,
+          -1.4992362,
+          0.7203799
+        ],
+        "rotation_euler_degrees": [
+          5.44122,
+          -3.03276,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -2.2451616,
+          1.4992362,
+          0.7203799
+        ],
+        "rotation_euler_degrees": [
+          -5.44122,
+          -3.03276,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -0.4989248,
+          -1.4992362,
+          0.7617148
+        ],
+        "rotation_euler_degrees": [
+          5.11292,
+          0.21903,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          -0.4989248,
+          1.4992362,
+          0.7617148
+        ],
+        "rotation_euler_degrees": [
+          -5.11292,
+          0.21903,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          1.247312,
+          -1.4992362,
+          0.7059807
+        ],
+        "rotation_euler_degrees": [
+          5.56556,
+          3.58046,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          1.247312,
+          1.4992362,
+          0.7059807
+        ],
+        "rotation_euler_degrees": [
+          -5.56556,
+          3.58046,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 8,
+        "position_m": [
+          2.9935488,
+          -1.4992362,
+          0.5162867
+        ],
+        "rotation_euler_degrees": [
+          7.9384,
+          9.94935,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      -149.67744000000002,
+      0,
+      -64.99152000000001
+    ],
+    "core_transform": {
+      "position_m": [
+        -1.4967744,
+        0,
+        -0.6499152000000001
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Fresser",
+    "asset_path": "/Game/Pax/Ships/Styles/Organic/SM_sh_org_fresser",
+    "relative_file": "Styles/Organic/sh_org_fresser.fbx",
+    "material": "/Game/Pax/Materials/M_PaxOrganic",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "c1d8efcb0057c42e572475af09889c0c08e0e22e4a64e2ab468aafc99d53ba56",
+    "917a7adcd70197fe708f305ab5a88b76d51984cf1bcb3b1875ed90662923ad44",
+    "29ee2fadbfab65b71276ed0c39e5a634a365de6c2ef11c646600e052c17ea083"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Organic/SM_sh_org_fresser",
+  "elapsed_seconds": 0.355
+}

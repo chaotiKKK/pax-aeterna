@@ -1,0 +1,163 @@
+{
+  "name": "mod_laser",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Crystalline\\mod_laser.fbx",
+  "fbx_sha256": "8d69ff5ecd4d3a7967e8ec1319c34adf08893601a154b87053eede7728a20394",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Crystalline\\mod_laser.blend",
+  "source_sha256": "c4f0a6bc99332a5d521f865a1c2fc8e8b8648f4577f755e5ac2b14f9fec62346",
+  "lods": [
+    {
+      "name": "mod_laser_LOD0",
+      "triangles": 194,
+      "vertices": 111,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.43465688824653625,
+          -0.5065600275993347,
+          0.0
+        ],
+        [
+          0.5299999713897705,
+          0.5071501135826111,
+          0.7799999713897705
+        ]
+      ],
+      "dimensions_metres": [
+        0.9646568596363068,
+        1.0137101411819458,
+        0.7799999713897705
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_laser_LOD1",
+      "triangles": 112,
+      "vertices": 66,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.2736603021621704,
+          -0.46399348974227905,
+          0.0
+        ],
+        [
+          0.5299999713897705,
+          0.46399348974227905,
+          0.7799999713897705
+        ]
+      ],
+      "dimensions_metres": [
+        0.8036602735519409,
+        0.9279869794845581,
+        0.7799999713897705
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_laser_LOD2",
+      "triangles": 42,
+      "vertices": 27,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.1599999964237213,
+          -0.27712810039520264,
+          0.0
+        ],
+        [
+          0.5299999713897705,
+          0.27712810039520264,
+          0.7799999713897705
+        ]
+      ],
+      "dimensions_metres": [
+        0.6899999678134918,
+        0.5542562007904053,
+        0.7799999713897705
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_laser",
+    "family": "laser",
+    "style": "Crystalline",
+    "id": 0,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Crystalline/SM_mod_laser",
+    "relative_file": "Modules/Crystalline/mod_laser.fbx",
+    "material": "/Game/Pax/Materials/M_PaxCrystal",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "1640e333e0ce8f8f959d7f44d3f4da07f0abe82bf7d15f3dd5de94c6d2370829",
+    "61c97fc0bfa68e70c27979574f7d962ca41c0767ff098a1a00090e6877cce1a0",
+    "01d1288a85e5c8774750f873bc1ff35e34192cfba418c0cf7581e43da085f2ac"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Crystalline/SM_mod_laser",
+  "elapsed_seconds": 0.098
+}

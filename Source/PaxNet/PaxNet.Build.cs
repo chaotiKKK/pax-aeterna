@@ -1,3 +1,4 @@
+using System.IO;
 using UnrealBuildTool;
 
 public class PaxNet : ModuleRules
@@ -8,5 +9,10 @@ public class PaxNet : ModuleRules
 
 		// PaxNet haelt seine Header auf Modulebene (engine-frei), analog PaxSim.
 		PublicIncludePaths.Add(ModuleDirectory);
+
+		if (!Target.bUsePCHFiles)
+		{
+			ForceIncludeFiles.Add(Path.Combine(EngineDirectory, "Source", "Runtime", "Core", "Public", "CoreTypes.h"));
+		}
 	}
 }

@@ -1,0 +1,142 @@
+#include "Misc/AutomationTest.h"
+#include "UObject/Package.h"
+#include "Engine/GameInstance.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/ComboBoxString.h"
+#include "Components/EditableTextBox.h"
+#include "PaxAppShellWidget.h"
+#include "PaxCampaignSubsystem.h"
+#include "PaxShellActionButton.h"
+
+// Exercise real setup controls and resulting authoritative racial state.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxNewGameRaceSetupTest,"Pax.Campaign.UI.RaceSetup",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+
+bool FPaxNewGameRaceSetupTest::RunTest(const FString& Parameters)
+{
+    UGameInstance* Instance=NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session=NewObject<UPaxCampaignSubsystem>(Instance);
+    auto* Shell=CreateWidget<UPaxAppShellWidget>(Instance,UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Actual race setup shell"),Shell)) {return false;}
+    Shell->BindCampaign(Session);Shell->ShowScreen(EPaxAppScreen::NewGame);
+    auto Find=[Shell](FName Action,int32 Id=0)->UPaxShellActionButton*
+    {
+        TArray<UWidget*> Widgets;Shell->WidgetTree->GetAllWidgets(Widgets);
+        for (UWidget* Widget:Widgets)
+        {auto* Button=Cast<UPaxShellActionButton>(Widget);if (Button&&Button->Action==Action&&Button->Id==Id) {return Button;}}
+        return nullptr;
+    };
+    TestEqual(TEXT("New-game catalog provides exactly the three canonical races"),static_cast<int32>(FPaxCampaignCatalog::ExpandedRaces().size()),3);
+    for (const auto& Race:FPaxCampaignCatalog::ExpandedRaces())
+    {TestNotNull(TEXT("Every actual catalog race has its own setup action"),Find(TEXT("Race"),Race.PresetId));}
+    for (int32 Style=0;Style<3;++Style)
+    {TestNull(TEXT("Race and ship style are not independent controls"),Find(TEXT("VisualStyle"),Style));}
+    const TCHAR* Keys[]={TEXT("terran"),TEXT("organisch"),TEXT("kristallin")};
+    UPaxShellActionButton* Start=nullptr;
+    for (const auto& Race:FPaxCampaignCatalog::ExpandedRaces())
+    {
+        Shell->ShowScreen(EPaxAppScreen::NewGame);
+        auto* Choice=Find(TEXT("Race"),Race.PresetId);
+        if (!TestNotNull(TEXT("Actual canonical race choice"),Choice)) {return false;}
+        Choice->OnClicked.Broadcast();const bool WasActive=Session->HasActiveGame();
+        Start=Find(TEXT("AskStart"));if (!TestNotNull(TEXT("Actual campaign start action"),Start)) {return false;}Start->OnClicked.Broadcast();
+        if (WasActive)
+        {
+            auto* Replace=Find(TEXT("StartNow"));if (!TestNotNull(TEXT("Starting over requests a real confirmation"),Replace)) {return false;}
+            Replace->OnClicked.Broadcast();
+        }
+        if (!TestTrue(TEXT("A chosen canonical race starts a real campaign"),Session->HasActiveGame())) {return false;}
+        TestEqual(TEXT("Ordinary new-game setup enables the current salvage profile"),
+            Session->GetCampaign()->GetState().Setup.SalvageVersion, 1);
+        TestEqual(TEXT("Ordinary new-game setup uses direct flight without propulsion costs"),
+            Session->GetCampaign()->GetState().Setup.FreeTravelVersion, 1);
+        TestEqual(TEXT("Ordinary new-game setup enables individual distance tactics"),
+            Session->GetCampaign()->GetState().Setup.RangeTacticsVersion, 1);
+        TestEqual(TEXT("New campaigns enable individual escort orders"), Session->GetCampaign()->GetState().Setup.EscortVersion, 1);
+        TestEqual(TEXT("Ordinary new games have no planned fleet waypoints"),
+            Session->GetCampaign()->GetState().Setup.FleetRoutingVersion, 0);
+        TestFalse(TEXT("Every canonical race starts with a visible salvage signal"),
+            Session->GetCampaign()->GetVisibleSalvageSites(0).empty());
+        const int32 Style=Race.PresetId-2;
+        TestEqual(TEXT("Canonical race controls the effective racial rules"),FString(UTF8_TO_TCHAR(Session->GetCampaign()->GetEmpireRaceKey(0).c_str())),FString(Keys[Style]));
+        TestEqual(TEXT("Canonical race controls ship visuals"),Session->GetCampaign()->GetEmpireVisualStyle(0),Style);
+    }
+    Shell->ShowScreen(EPaxAppScreen::NewGame);
+    auto* Custom=Find(TEXT("Race"),-1);if (!TestNotNull(TEXT("Custom race keeps explicit access"),Custom)) {return false;}Custom->OnClicked.Broadcast();
+    auto* Basis=Cast<UComboBoxString>(Shell->WidgetTree->FindWidget(TEXT("CustomBaseRace")));
+    auto* Name=Cast<UEditableTextBox>(Shell->WidgetTree->FindWidget(TEXT("CustomRaceName")));
+    if (!TestNotNull(TEXT("Custom race chooses one canonical base race"),Basis)||!TestNotNull(TEXT("Custom race keeps its own name"),Name)) {return false;}
+    TestEqual(TEXT("The base selector contains exactly three canonical bases"),Basis->GetOptionCount(),3);
+    Basis->SetSelectedOption(TEXT("Organische"));
+    Name->SetText(FText::FromString(TEXT("Abnahme-Kollektiv")));
+    Start=Find(TEXT("AskStart"));if (!TestNotNull(TEXT("Custom setup can be started"),Start)) {return false;}Start->OnClicked.Broadcast();
+    auto* Confirm=Find(TEXT("StartNow"));if (!TestNotNull(TEXT("Replacing the active campaign requires the actual confirmation"),Confirm)) {return false;}Confirm->OnClicked.Broadcast();
+    const auto* Empire=Session->GetCampaign()->FindEmpire(0);
+    if (!TestNotNull(TEXT("Custom player empire exists"),Empire)) {return false;}
+    TestEqual(TEXT("The custom race preserves the chosen name"),FString(UTF8_TO_TCHAR(Empire->Race.Name.c_str())),FString(TEXT("Abnahme-Kollektiv")));
+    TestEqual(TEXT("The organic base applies actual organic rules"),FString(UTF8_TO_TCHAR(Session->GetCampaign()->GetEmpireRaceKey(0).c_str())),FString(TEXT("organisch")));
+    TestEqual(TEXT("The organic base applies organic ship visuals"),Session->GetCampaign()->GetEmpireVisualStyle(0),1);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxShipyardRaceOffersTest,"Pax.Campaign.UI.ShipyardRaceOffers",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+
+bool FPaxShipyardRaceOffersTest::RunTest(const FString& Parameters)
+{
+    UGameInstance* Instance=NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session=NewObject<UPaxCampaignSubsystem>(Instance);
+    auto* Shell=CreateWidget<UPaxAppShellWidget>(Instance,UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Actual shipyard shell"),Shell)) {return false;}
+    Shell->BindCampaign(Session);
+    auto HullActions=[Shell]()
+    {
+        TMap<int32,UPaxShellActionButton*> Actions;
+        TArray<UWidget*> Widgets;Shell->WidgetTree->GetAllWidgets(Widgets);
+        for (UWidget* Widget:Widgets)
+        {
+            auto* Button=Cast<UPaxShellActionButton>(Widget);
+            if (Button&&Button->Action==TEXT("Hull")) {Actions.Add(Button->Id,Button);}
+        }
+        return Actions;
+    };
+    for (const auto& Race:FPaxCampaignCatalog::ExpandedRaces())
+    {
+        FPaxCampaignSetup Setup;Setup.bExpandedCatalog=true;Setup.PlayerRace=Race;
+        if (!TestTrue(TEXT("Real racial campaign starts for shipyard offers"),Session->NewCampaign(Setup))) {return false;}
+        Shell->ShowScreen(EPaxAppScreen::Shipyard);
+        const auto* Domain=Session->GetCampaign();
+        const std::string RaceKey=Domain->GetEmpireRaceKey(Session->GetPlayerEmpireId());
+        const auto Actions=HullActions();
+        int32 ExpectedCount=0,LockedOwnCount=0;
+        TArray<FString> ForeignOffers;
+        for (const auto& Hull:FPaxCampaignCatalog::Hulls())
+        {
+            if (Hull.Id<1000) {continue;}
+            const bool BelongsToRace=Hull.RaceKey.empty()||Hull.RaceKey==RaceKey;
+            if (!BelongsToRace)
+            {if (Actions.Contains(Hull.Id)) {ForeignOffers.Add(UTF8_TO_TCHAR(Hull.Key.c_str()));}continue;}
+            ++ExpectedCount;
+            auto* const* Offered=Actions.Find(Hull.Id);
+            if (TestNotNull(*FString::Printf(TEXT("Own/shared hull %s remains visible for %s"),UTF8_TO_TCHAR(Hull.Key.c_str()),UTF8_TO_TCHAR(RaceKey.c_str())),Offered?*Offered:nullptr)
+                &&!Domain->HasTech(Session->GetPlayerEmpireId(),Hull.RequiredTechId))
+            {
+                ++LockedOwnCount;
+                TestFalse(TEXT("Own future hull classes stay visible and research-locked"),(*Offered)->GetIsEnabled());
+            }
+        }
+        TestEqual(*FString::Printf(TEXT("Shipyard offers exactly own/shared classes for %s"),UTF8_TO_TCHAR(RaceKey.c_str())),Actions.Num(),ExpectedCount);
+        TestTrue(*FString::Printf(TEXT("Foreign racial hull offers are absent for %s: %s"),UTF8_TO_TCHAR(RaceKey.c_str()),*FString::Join(ForeignOffers,TEXT(", "))),ForeignOffers.IsEmpty());
+        TestTrue(TEXT("Fixture exercises visible but not yet researched own classes"),LockedOwnCount>0);
+    }
+    FPaxCampaignSetup Legacy;Legacy.bExpandedCatalog=false;
+    if (!TestTrue(TEXT("Real legacy campaign remains startable"),Session->NewCampaign(Legacy))) {return false;}
+    Shell->ShowScreen(EPaxAppScreen::Shipyard);const auto LegacyActions=HullActions();int32 LegacyCount=0;
+    for (const auto& Hull:FPaxCampaignCatalog::Hulls())
+    {
+        if (Hull.Id>=1000) {continue;}++LegacyCount;
+        TestTrue(TEXT("Legacy shipyard retains every original hull class"),LegacyActions.Contains(Hull.Id));
+    }
+    TestEqual(TEXT("Legacy shipyard contains exactly its original classes"),LegacyActions.Num(),LegacyCount);
+    return true;
+}

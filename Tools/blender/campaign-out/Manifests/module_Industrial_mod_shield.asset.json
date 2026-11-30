@@ -1,0 +1,163 @@
+{
+  "name": "mod_shield",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Industrial\\mod_shield.fbx",
+  "fbx_sha256": "de134494bf5d9d2d06ed9df41381055d702b1e22e33e64e31ba612c06f9735df",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Industrial\\mod_shield.blend",
+  "source_sha256": "c32bf7d877c127465fe6beed3fe739ba7eb268eff8e355ada915d3652d08c2ee",
+  "lods": [
+    {
+      "name": "mod_shield_LOD0",
+      "triangles": 216,
+      "vertices": 112,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.44999998807907104,
+          0.0
+        ],
+        [
+          0.5,
+          0.44999998807907104,
+          0.6675528287887573
+        ]
+      ],
+      "dimensions_metres": [
+        1.0,
+        0.8999999761581421,
+        0.6675528287887573
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_shield_LOD1",
+      "triangles": 120,
+      "vertices": 64,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4279753863811493,
+          0.0
+        ],
+        [
+          0.5,
+          0.4279753863811493,
+          0.6700000166893005
+        ]
+      ],
+      "dimensions_metres": [
+        1.0,
+        0.8559507727622986,
+        0.6700000166893005
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_shield_LOD2",
+      "triangles": 36,
+      "vertices": 24,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          0.5,
+          0.4000000059604645,
+          0.6549999713897705
+        ]
+      ],
+      "dimensions_metres": [
+        1.0,
+        0.800000011920929,
+        0.6549999713897705
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_shield",
+    "family": "Shield",
+    "style": "Industrial",
+    "id": 9,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Industrial/SM_mod_shield",
+    "relative_file": "Modules/Industrial/mod_shield.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "96caf6a8ff5f14430b26ff9ca48d419431b45eff18871bde98067b20a2e264b5",
+    "74d691cba849c5689b3d5671759d60de63f68d38188e403592999fe52a48acf4",
+    "c5a8279d22e3032188dc5121d796afdabd326f6af079334381a73b1a2c6afe31"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Industrial/SM_mod_shield",
+  "elapsed_seconds": 0.082
+}

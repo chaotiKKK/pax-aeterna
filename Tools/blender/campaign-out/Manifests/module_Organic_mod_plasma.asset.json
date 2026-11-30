@@ -1,0 +1,163 @@
+{
+  "name": "mod_plasma",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Organic\\mod_plasma.fbx",
+  "fbx_sha256": "085e3632d19b291eb8ddb2779a69a347f2a72e4ddea8d89ba27d7268518b67f0",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Organic\\mod_plasma.blend",
+  "source_sha256": "cc55abbbc186b5254e40936d677f329f9ca56529b7d09c3043ad2e69b4a6402d",
+  "lods": [
+    {
+      "name": "mod_plasma_LOD0",
+      "triangles": 520,
+      "vertices": 264,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5980809926986694,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          0.9900000095367432,
+          0.4000000059604645,
+          0.6549999713897705
+        ]
+      ],
+      "dimensions_metres": [
+        1.5880810022354126,
+        0.800000011920929,
+        0.6549999713897705
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_plasma_LOD1",
+      "triangles": 248,
+      "vertices": 128,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5980809926986694,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          0.9853109121322632,
+          0.4000000059604645,
+          0.6549999713897705
+        ]
+      ],
+      "dimensions_metres": [
+        1.5833919048309326,
+        0.800000011920929,
+        0.6549999713897705
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_plasma_LOD2",
+      "triangles": 76,
+      "vertices": 44,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5980809926986694,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          0.9853109121322632,
+          0.4000000059604645,
+          0.7200000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        1.5833919048309326,
+        0.800000011920929,
+        0.7200000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_plasma",
+    "family": "plasma",
+    "style": "Organic",
+    "id": 3,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Organic/SM_mod_plasma",
+    "relative_file": "Modules/Organic/mod_plasma.fbx",
+    "material": "/Game/Pax/Materials/M_PaxOrganic",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "85a17a46b6bef77a840f114fefb4e09181c68ffd6f00f6742c054cbb86d382ab",
+    "abb38b80fea5d3125e6a0b8eec63f4d95afc63ddc755b290809a243e927b7655",
+    "6003bec8a8ab22caf908a6961e444be76a6de1cc7c220c331078c8af620f2480"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Organic/SM_mod_plasma",
+  "elapsed_seconds": 0.094
+}

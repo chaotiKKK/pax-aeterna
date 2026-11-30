@@ -1,0 +1,166 @@
+{
+  "name": "sb_verteidigung_2",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\System\\sb_verteidigung_2.fbx",
+  "fbx_sha256": "766ed7c83c02c7b9697fafc24f0cd92605fcb412452f59f137471806e4427e03",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\System\\sb_verteidigung_2.blend",
+  "source_sha256": "b0bcef0702a180dc5446f94b88d54784d8b63db32256429286c8a0d519c527b0",
+  "lods": [
+    {
+      "name": "sb_verteidigung_2_LOD0",
+      "triangles": 1200,
+      "vertices": 648,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.974999904632568,
+          -5.974999904632568,
+          -0.8450000286102295
+        ],
+        [
+          5.974999904632568,
+          5.974999904632568,
+          1.9500000476837158
+        ]
+      ],
+      "dimensions_metres": [
+        11.949999809265137,
+        11.949999809265137,
+        2.7950000762939453
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_verteidigung_2_LOD1",
+      "triangles": 496,
+      "vertices": 280,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.974999904632568,
+          -5.825194358825684,
+          -0.8450000286102295
+        ],
+        [
+          5.974999904632568,
+          5.825194358825684,
+          1.9500000476837158
+        ]
+      ],
+      "dimensions_metres": [
+        11.949999809265137,
+        11.650388717651367,
+        2.7950000762939453
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_verteidigung_2_LOD2",
+      "triangles": 144,
+      "vertices": 84,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.974999904632568,
+          -5.974999904632568,
+          -0.8450000286102295
+        ],
+        [
+          5.974999904632568,
+          5.974999904632568,
+          1.1440000534057617
+        ]
+      ],
+      "dimensions_metres": [
+        11.949999809265137,
+        11.949999809265137,
+        1.9890000820159912
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "sb_verteidigung_2",
+    "id": 2134,
+    "scope": "System",
+    "style": "Industrial",
+    "tier": 2,
+    "race": "",
+    "family": "sb_verteidigung",
+    "source_name": "Verteidigungsnetz",
+    "asset_path": "/Game/Pax/Buildings/System/SM_sb_verteidigung_2",
+    "relative_file": "Buildings/System/sb_verteidigung_2.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "3c923d21eedd7563596ebaf766e60622b63a1bf1c63314243976b3f5116541e6",
+    "109f812b711cdff1ade631732b03f22a01b1e51372802a8800ee2110579dc096",
+    "6cb2feda0f6d79ee6073aacdd7f1955a110f14c5758f3613dd29420905f0f81a"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/System/SM_sb_verteidigung_2",
+  "elapsed_seconds": 0.106
+}

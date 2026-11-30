@@ -1,0 +1,163 @@
+{
+  "name": "mod_command",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Organic\\mod_command.fbx",
+  "fbx_sha256": "f2c75ab631739fb47be3f8fba75aae5b055adfa0f82440c1d1db9bd43fc4ad20",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Organic\\mod_command.blend",
+  "source_sha256": "89e22944353b17c816624b99600ba478385497dd6ce0bd9ea1b908cc05b73515",
+  "lods": [
+    {
+      "name": "mod_command_LOD0",
+      "triangles": 392,
+      "vertices": 204,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5980809926986694,
+          -0.44999998807907104,
+          0.0
+        ],
+        [
+          0.5980809926986694,
+          0.44999998807907104,
+          1.1975528001785278
+        ]
+      ],
+      "dimensions_metres": [
+        1.1961619853973389,
+        0.8999999761581421,
+        1.1975528001785278
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_command_LOD1",
+      "triangles": 208,
+      "vertices": 112,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5980809926986694,
+          -0.44999998807907104,
+          0.0
+        ],
+        [
+          0.5980809926986694,
+          0.44999998807907104,
+          1.2000000476837158
+        ]
+      ],
+      "dimensions_metres": [
+        1.1961619853973389,
+        0.8999999761581421,
+        1.2000000476837158
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_command_LOD2",
+      "triangles": 68,
+      "vertices": 44,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5980809926986694,
+          -0.44999998807907104,
+          0.0
+        ],
+        [
+          0.5980809926986694,
+          0.44999998807907104,
+          1.190000057220459
+        ]
+      ],
+      "dimensions_metres": [
+        1.1961619853973389,
+        0.8999999761581421,
+        1.190000057220459
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_command",
+    "family": "Command",
+    "style": "Organic",
+    "id": 11,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Organic/SM_mod_command",
+    "relative_file": "Modules/Organic/mod_command.fbx",
+    "material": "/Game/Pax/Materials/M_PaxOrganic",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "3b923dce69ba4854f8d12e4660f0832bc1a224f31e5edf041359a47a7552e264",
+    "d7aa42ace25d1dc911f7a3c54c3b98137ca846728589ed920be6438084450a7c",
+    "7959b933294edace9c5740e9e3b3173c98cb2a089e44f552fa0b1f907f916205"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Organic/SM_mod_command",
+  "elapsed_seconds": 0.086
+}

@@ -1,0 +1,579 @@
+{
+  "schema": 1,
+  "coordinate_space": "HullLocal",
+  "units": "Unreal centimetres",
+  "source_forward": "+X",
+  "source_up": "+Z",
+  "hulls": [
+    {
+      "hull_id": 1,
+      "name": "ARK_01",
+      "asset_path": "/Game/Pax/Ships/ARK_01",
+      "hardpoints": [],
+      "core": {
+        "id": "Core",
+        "translation_cm": [
+          200,
+          0,
+          -82.0
+        ],
+        "rotation_degrees": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "hull_id": 2,
+      "name": "CRV_Lance_Hull_01",
+      "asset_path": "/Game/Pax/Ships/Hulls/CRV_Lance_Hull_01",
+      "hardpoints": [
+        {
+          "id": "Slot00",
+          "design_slot_index": 0,
+          "translation_cm": [
+            180.0,
+            0,
+            106.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot01",
+          "design_slot_index": 1,
+          "translation_cm": [
+            -540.0,
+            0,
+            100.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "core": {
+        "id": "Core",
+        "translation_cm": [
+          0,
+          0,
+          -140.0
+        ],
+        "rotation_degrees": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "hull_id": 3,
+      "name": "CRL_Vigil_Hull_01",
+      "asset_path": "/Game/Pax/Ships/Hulls/CRL_Vigil_Hull_01",
+      "hardpoints": [
+        {
+          "id": "Slot00",
+          "design_slot_index": 0,
+          "translation_cm": [
+            340.0,
+            0,
+            173.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot01",
+          "design_slot_index": 1,
+          "translation_cm": [
+            -810.0,
+            0,
+            188.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot02",
+          "design_slot_index": 2,
+          "translation_cm": [
+            -40.0,
+            260.0,
+            107.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot03",
+          "design_slot_index": 3,
+          "translation_cm": [
+            -40.0,
+            -260.0,
+            107.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "core": {
+        "id": "Core",
+        "translation_cm": [
+          0,
+          0,
+          -190.0
+        ],
+        "rotation_degrees": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "hull_id": 4,
+      "name": "LNS_Vigil_Hull_01",
+      "asset_path": "/Game/Pax/Ships/Hulls/LNS_Vigil_Hull_01",
+      "hardpoints": [
+        {
+          "id": "Slot00",
+          "design_slot_index": 0,
+          "translation_cm": [
+            -600,
+            265.0,
+            168.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot01",
+          "design_slot_index": 1,
+          "translation_cm": [
+            -600,
+            -265.0,
+            168.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot02",
+          "design_slot_index": 2,
+          "translation_cm": [
+            0,
+            265.0,
+            168.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot03",
+          "design_slot_index": 3,
+          "translation_cm": [
+            0,
+            -265.0,
+            168.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot04",
+          "design_slot_index": 4,
+          "translation_cm": [
+            600,
+            265.0,
+            168.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot05",
+          "design_slot_index": 5,
+          "translation_cm": [
+            600,
+            -265.0,
+            168.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "core": {
+        "id": "Core",
+        "translation_cm": [
+          0,
+          0,
+          -210.0
+        ],
+        "rotation_degrees": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "hull_id": 5,
+      "name": "FLG_Aegis_01",
+      "asset_path": "/Game/Pax/Ships/Hulls/FLG_Aegis_01",
+      "hardpoints": [
+        {
+          "id": "Slot00",
+          "design_slot_index": 0,
+          "translation_cm": [
+            -800,
+            340.0,
+            150.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot01",
+          "design_slot_index": 1,
+          "translation_cm": [
+            -800,
+            -340.0,
+            150.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot02",
+          "design_slot_index": 2,
+          "translation_cm": [
+            -200,
+            340.0,
+            150.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot03",
+          "design_slot_index": 3,
+          "translation_cm": [
+            -200,
+            -340.0,
+            150.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot04",
+          "design_slot_index": 4,
+          "translation_cm": [
+            400,
+            340.0,
+            150.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot05",
+          "design_slot_index": 5,
+          "translation_cm": [
+            400,
+            -340.0,
+            150.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot06",
+          "design_slot_index": 6,
+          "translation_cm": [
+            900,
+            340.0,
+            150.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Slot07",
+          "design_slot_index": 7,
+          "translation_cm": [
+            900,
+            -340.0,
+            150.0
+          ],
+          "rotation_degrees": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "core": {
+        "id": "Core",
+        "translation_cm": [
+          0,
+          0,
+          -225.0
+        ],
+        "rotation_degrees": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "modules": [
+    {
+      "module_id": 1,
+      "name": "MOD_Kinetic_01",
+      "asset_path": "/Game/Pax/Ships/Modules/MOD_Kinetic_01",
+      "muzzle_offset_cm": [
+        145.0,
+        0,
+        36.0
+      ],
+      "weapon": true,
+      "flagship_only": false
+    },
+    {
+      "module_id": 2,
+      "name": "MOD_Ion_01",
+      "asset_path": "/Game/Pax/Ships/Modules/MOD_Ion_01",
+      "muzzle_offset_cm": [
+        200.0,
+        0,
+        42.0
+      ],
+      "weapon": true,
+      "flagship_only": false
+    },
+    {
+      "module_id": 3,
+      "name": "MOD_Missile_01",
+      "asset_path": "/Game/Pax/Ships/Modules/MOD_Missile_01",
+      "muzzle_offset_cm": [
+        70.0,
+        0,
+        48.0
+      ],
+      "weapon": true,
+      "flagship_only": false
+    },
+    {
+      "module_id": 4,
+      "name": "MOD_Shield_01",
+      "asset_path": "/Game/Pax/Ships/Modules/MOD_Shield_01",
+      "muzzle_offset_cm": [
+        0,
+        0,
+        0
+      ],
+      "weapon": false,
+      "flagship_only": false
+    },
+    {
+      "module_id": 5,
+      "name": "MOD_Armour_01",
+      "asset_path": "/Game/Pax/Ships/Modules/MOD_Armour_01",
+      "muzzle_offset_cm": [
+        0,
+        0,
+        0
+      ],
+      "weapon": false,
+      "flagship_only": false
+    },
+    {
+      "module_id": 7,
+      "name": "MOD_CommandArray_01",
+      "asset_path": "/Game/Pax/Ships/Modules/MOD_CommandArray_01",
+      "muzzle_offset_cm": [
+        0,
+        0,
+        0
+      ],
+      "weapon": false,
+      "flagship_only": true
+    },
+    {
+      "module_id": 8,
+      "name": "MOD_Sensor_01",
+      "asset_path": "/Game/Pax/Ships/Modules/MOD_Sensor_01",
+      "muzzle_offset_cm": [
+        0,
+        0,
+        0
+      ],
+      "weapon": false,
+      "flagship_only": false
+    },
+    {
+      "module_id": 9,
+      "name": "MOD_Engine_01",
+      "asset_path": "/Game/Pax/Ships/Modules/MOD_Engine_01",
+      "muzzle_offset_cm": [
+        0,
+        0,
+        0
+      ],
+      "weapon": false,
+      "flagship_only": false
+    }
+  ],
+  "cores": [
+    {
+      "core_id": 6,
+      "name": "MOD_Core_Fusion_01",
+      "asset_path": "/Game/Pax/Ships/Modules/MOD_Core_Fusion_01"
+    },
+    {
+      "core_id": 10,
+      "name": "MOD_Core_Advanced_01",
+      "asset_path": "/Game/Pax/Ships/Modules/MOD_Core_Advanced_01"
+    },
+    {
+      "core_id": 11,
+      "name": "MOD_Core_Command_01",
+      "asset_path": "/Game/Pax/Ships/Modules/MOD_Core_Command_01"
+    }
+  ],
+  "measured_assembly_budgets": [
+    {
+      "hull_id": 1,
+      "maximum_assembled_triangles": [
+        14684,
+        7468,
+        2160
+      ],
+      "module_slots": 0,
+      "validated": true
+    },
+    {
+      "hull_id": 2,
+      "maximum_assembled_triangles": [
+        44800,
+        11076,
+        2228
+      ],
+      "module_slots": 2,
+      "validated": true
+    },
+    {
+      "hull_id": 3,
+      "maximum_assembled_triangles": [
+        61728,
+        18104,
+        3676
+      ],
+      "module_slots": 4,
+      "validated": true
+    },
+    {
+      "hull_id": 4,
+      "maximum_assembled_triangles": [
+        47000,
+        20528,
+        3604
+      ],
+      "module_slots": 6,
+      "validated": true
+    },
+    {
+      "hull_id": 5,
+      "maximum_assembled_triangles": [
+        47376,
+        19624,
+        3340
+      ],
+      "module_slots": 8,
+      "validated": true
+    }
+  ],
+  "preserved_existing_fbx": {
+    "F:\\PaxAeterna\\Tools\\blender\\out\\ARK_01.fbx": "b88771efa1007cfb539f3f0334142e4925f086c84901b0d3696b20651454b572",
+    "F:\\PaxAeterna\\Tools\\blender\\out\\AST_01.fbx": "7edc2e8dc5c203d5dd4238763cac1db164c5e2482a6da3452472ef8180f3657a",
+    "F:\\PaxAeterna\\Tools\\blender\\out\\AST_02.fbx": "89606a8b8ecf1408470f3bdde7e5b06893bfd41e8b099908d24aad4d0e761870",
+    "F:\\PaxAeterna\\Tools\\blender\\out\\AST_03.fbx": "6f13b8d0840dd8abf65452967a64c06a2bc6b17e10bb50952c08d93cd6b38e5b",
+    "F:\\PaxAeterna\\Tools\\blender\\out\\CRL_Vigil_01.fbx": "d93c42aee1bd9bf38940e731b3eb7713af0c1347116eefc78a24dc35c39f03de",
+    "F:\\PaxAeterna\\Tools\\blender\\out\\CRV_Lance_01.fbx": "e5fade1dede798c18490754a643d5775f44830c77b762e1bf6fd1120b2d61e6d",
+    "F:\\PaxAeterna\\Tools\\blender\\out\\PLN_Gas_01.fbx": "4648b46073209790ed8c23a395a0e800754649d6972ce9f660b1508530f8247a",
+    "F:\\PaxAeterna\\Tools\\blender\\out\\PLN_Ocean_01.fbx": "2c077cd92678a79dc96c4610f6a5901ce05105ed3a590411097a37f8ad26ab70",
+    "F:\\PaxAeterna\\Tools\\blender\\out\\PLN_Rock_01.fbx": "fc76b0926ae538f0cf7b725563d37e66c1f93489be369b2bcaa96320af61302c",
+    "F:\\PaxAeterna\\Tools\\blender\\out\\STN_Ring_01.fbx": "f71b9ea4870933676c7a453814663b89846ad4e3a652e6cc197be7e05739a61c"
+  },
+  "preserved_existing_blend": {
+    "F:\\PaxAeterna\\Tools\\blender\\source\\ARK_01.blend": "640b816f42af5d59615141a102ab5edb60e03dcafb0b377228d33c4d8d0dc4f6",
+    "F:\\PaxAeterna\\Tools\\blender\\source\\AST_01.blend": "cfc821eed6d752c67db888a0c04d7b7f4bc1f1d5da2f4ada1157adf7b1be1dd9",
+    "F:\\PaxAeterna\\Tools\\blender\\source\\AST_02.blend": "ee1ddd9ecc7af30c0674887d47c9c50aa6124af6c31d587018c14410077a38e7",
+    "F:\\PaxAeterna\\Tools\\blender\\source\\AST_03.blend": "a88273cb992d953866be7611d35de7f80a241fba6bf4549f38ce3597e3df9712",
+    "F:\\PaxAeterna\\Tools\\blender\\source\\CRL_Vigil_01.blend": "c619da0d3c8139d060e0c1b6f8607eafde78f7cb05c59d0c1ee641212b8420ba",
+    "F:\\PaxAeterna\\Tools\\blender\\source\\CRV_Lance_01.blend": "2d6ae9db393681c6907babd6f53f6fa056203a113d06aba94bee67ece4d38f7e",
+    "F:\\PaxAeterna\\Tools\\blender\\source\\PLN_Gas_01.blend": "2f6aa52f2b5f1bb145422a5d4a9c2777c809d4e0f54484b6a5fccf65b3fd420f",
+    "F:\\PaxAeterna\\Tools\\blender\\source\\PLN_Ocean_01.blend": "48dad176432bdffdebc19080b2fcab05b26e8452cf8818d58cd0ada5cfcdb321",
+    "F:\\PaxAeterna\\Tools\\blender\\source\\PLN_Rock_01.blend": "d4155ecf2e158952c42dfc3104919c2c24fbb06445a6a9f4f53cd62d3f27d8f3",
+    "F:\\PaxAeterna\\Tools\\blender\\source\\STN_Ring_01.blend": "762fad150635f2d0710f55c0c3f174b54bdfe6764dcdc1b9e42c0c1a8884ee66"
+  }
+}

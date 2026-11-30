@@ -1,0 +1,166 @@
+{
+  "name": "pb_raffinerie_1",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_raffinerie_1.fbx",
+  "fbx_sha256": "8c6ac302ffa401bfb71fd1af13e52066aeb3127530d4e216d07a412ac38dd598",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_raffinerie_1.blend",
+  "source_sha256": "cc43b5616e909f7c33a82c7fc0e5c1a6e1d7d15c508cc4ef442daec0969d8694",
+  "lods": [
+    {
+      "name": "pb_raffinerie_1_LOD0",
+      "triangles": 528,
+      "vertices": 296,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.2850000858306885,
+          -2.737499952316284,
+          0.0
+        ],
+        [
+          3.2850000858306885,
+          2.737499952316284,
+          2.2200000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        6.570000171661377,
+        5.474999904632568,
+        2.2200000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_raffinerie_1_LOD1",
+      "triangles": 264,
+      "vertices": 156,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.2850000858306885,
+          -2.737499952316284,
+          0.0
+        ],
+        [
+          3.2850000858306885,
+          2.737499952316284,
+          2.2200000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        6.570000171661377,
+        5.474999904632568,
+        2.2200000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_raffinerie_1_LOD2",
+      "triangles": 68,
+      "vertices": 44,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.2850000858306885,
+          -2.737499952316284,
+          0.0
+        ],
+        [
+          3.2850000858306885,
+          2.737499952316284,
+          2.2200000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        6.570000171661377,
+        5.474999904632568,
+        2.2200000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_raffinerie_1",
+    "id": 2084,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 1,
+    "race": "",
+    "family": "pb_raffinerie",
+    "source_name": "Raffinerie",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_raffinerie_1",
+    "relative_file": "Buildings/Planet/pb_raffinerie_1.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "165b8147c3ee97c764aa65402fc275f7881edd9106483e1804f8075df4242ed9",
+    "676ee54844a5a74c168fc1caef88a2284b4ff4918e3d8fc6ede3323ed3791699",
+    "6cecb61448a7314fbbecf28a80a8569e889da0597afa9da4374e2be4d466250b"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_raffinerie_1",
+  "elapsed_seconds": 0.095
+}

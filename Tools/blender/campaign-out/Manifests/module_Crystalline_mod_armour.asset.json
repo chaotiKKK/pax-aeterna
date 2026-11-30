@@ -1,0 +1,163 @@
+{
+  "name": "mod_armour",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Crystalline\\mod_armour.fbx",
+  "fbx_sha256": "a023694f7d33422a532d03ed686c7dec2e2e7d115f61e6aa1dcfad3f0a6adca2",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Crystalline\\mod_armour.blend",
+  "source_sha256": "b615c309e5c6e6f83fbf78ff13f4bbdd5f6266c6de0dbc03b002927c651064c9",
+  "lods": [
+    {
+      "name": "mod_armour_LOD0",
+      "triangles": 194,
+      "vertices": 111,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5227996110916138,
+          -0.47012999653816223,
+          0.0
+        ],
+        [
+          0.48222699761390686,
+          0.5266246795654297,
+          1.0499999523162842
+        ]
+      ],
+      "dimensions_metres": [
+        1.0050266087055206,
+        0.9967546761035919,
+        1.0499999523162842
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_armour_LOD1",
+      "triangles": 112,
+      "vertices": 66,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.42709800601005554,
+          -0.32987380027770996,
+          0.0
+        ],
+        [
+          0.49315398931503296,
+          0.5268707871437073,
+          1.0499999523162842
+        ]
+      ],
+      "dimensions_metres": [
+        0.9202519953250885,
+        0.8567445874214172,
+        1.0499999523162842
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_armour_LOD2",
+      "triangles": 42,
+      "vertices": 27,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.1599999964237213,
+          -0.27712810039520264,
+          0.0
+        ],
+        [
+          0.3199999928474426,
+          0.5262265801429749,
+          1.0499999523162842
+        ]
+      ],
+      "dimensions_metres": [
+        0.47999998927116394,
+        0.8033546805381775,
+        1.0499999523162842
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_armour",
+    "family": "Armour",
+    "style": "Crystalline",
+    "id": 10,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Crystalline/SM_mod_armour",
+    "relative_file": "Modules/Crystalline/mod_armour.fbx",
+    "material": "/Game/Pax/Materials/M_PaxCrystal",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "af1174e6b19b15dfff2c31b6b8e4f17545e66180e2729237620c31cee2423f1a",
+    "dbf38c2cc7c825ad36affa69f2abd1dd9867db7a0f33e0ce81ffad3327a4c59b",
+    "b57d900683d034900691a699d19238055a03dbfc10bfa8827ce838f36f4a5830"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Crystalline/SM_mod_armour",
+  "elapsed_seconds": 0.085
+}

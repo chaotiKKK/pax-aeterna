@@ -1,0 +1,30 @@
+[PaxAssets] Shared 2048px hull BaseColor/Normal/ORM saved
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\CRV_Lance_01.fbx'
+export finished in 0.0854 sec.
+Info: Saved as "CRV_Lance_01.blend"
+[PaxAssets] CRV_Lance_01 triangles 41964 / 10496 / 2036
+00:13.734  render           | Saved: 'F:\PaxAeterna\Tools\blender\out\Previews\CRV_Lance_01_hero.png'
+[PaxAssets] Preview F:\PaxAeterna\Tools\blender\out\Previews\CRV_Lance_01_hero.png
+00:18.812  render           | Saved: 'F:\PaxAeterna\Tools\blender\out\Previews\CRV_Lance_01_top.png'
+[PaxAssets] Preview F:\PaxAeterna\Tools\blender\out\Previews\CRV_Lance_01_top.png
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\CRL_Vigil_01.fbx'
+export finished in 0.0996 sec.
+Info: Saved as "CRL_Vigil_01.blend"
+[PaxAssets] CRL_Vigil_01 triangles 57108 / 17436 / 3356
+00:32.297  render           | Saved: 'F:\PaxAeterna\Tools\blender\out\Previews\CRL_Vigil_01_hero.png'
+[PaxAssets] Preview F:\PaxAeterna\Tools\blender\out\Previews\CRL_Vigil_01_hero.png
+00:38.359  render           | Saved: 'F:\PaxAeterna\Tools\blender\out\Previews\CRL_Vigil_01_top.png'
+[PaxAssets] Preview F:\PaxAeterna\Tools\blender\out\Previews\CRL_Vigil_01_top.png
+
+FBX export starting... 'F:\\PaxAeterna\\Tools\\blender\\out\\ARK_01.fbx'
+export finished in 0.0370 sec.
+Info: Saved as "ARK_01.blend"
+[PaxAssets] ARK_01 triangles 13364 / 6836 / 2052
+00:43.093  render           | Saved: 'F:\PaxAeterna\Tools\blender\out\Previews\ARK_01_hero.png'
+[PaxAssets] Preview F:\PaxAeterna\Tools\blender\out\Previews\ARK_01_hero.png
+[PaxAssets] Ship generation complete
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 02:38:20)
+
+Blender quit

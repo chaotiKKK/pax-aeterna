@@ -1,0 +1,166 @@
+{
+  "name": "pb_org_brutkammer",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_org_brutkammer.fbx",
+  "fbx_sha256": "d7f2475991785c4c617cdf8e584adcac5947784b76648e0bcabce9f5cc6a8bfd",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_org_brutkammer.blend",
+  "source_sha256": "537568d2f685a26edf328cc2245d363cae4f4032c74bfb466a4f1e82a5724220",
+  "lods": [
+    {
+      "name": "pb_org_brutkammer_LOD0",
+      "triangles": 1864,
+      "vertices": 954,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.9473347663879395,
+          -3.299999952316284,
+          -0.24199999868869781
+        ],
+        [
+          3.9473347663879395,
+          3.299999952316284,
+          4.817999839782715
+        ]
+      ],
+      "dimensions_metres": [
+        7.894669532775879,
+        6.599999904632568,
+        5.059999838471413
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_org_brutkammer_LOD1",
+      "triangles": 444,
+      "vertices": 236,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.9473347663879395,
+          -3.299999952316284,
+          -0.19354599714279175
+        ],
+        [
+          3.9473347663879395,
+          3.299999952316284,
+          4.713016033172607
+        ]
+      ],
+      "dimensions_metres": [
+        7.894669532775879,
+        6.599999904632568,
+        4.906562030315399
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_org_brutkammer_LOD2",
+      "triangles": 64,
+      "vertices": 36,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.9473347663879395,
+          -3.299999952316284,
+          -0.10936509817838669
+        ],
+        [
+          3.9473347663879395,
+          3.299999952316284,
+          4.5306243896484375
+        ]
+      ],
+      "dimensions_metres": [
+        7.894669532775879,
+        6.599999904632568,
+        4.639989487826824
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_org_brutkammer",
+    "id": 2141,
+    "scope": "Planet",
+    "style": "Organic",
+    "tier": 2,
+    "race": "organisch",
+    "family": "pb_org_brutkammer",
+    "source_name": "Brutkammer",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_org_brutkammer",
+    "relative_file": "Buildings/Planet/pb_org_brutkammer.fbx",
+    "material": "/Game/Pax/Materials/M_PaxOrganic",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "dd07aa1b10329d2e96aae21aa44d84e7d11c4d912292d9afa2426c6ba4e22b22",
+    "5947160bdc2f5a1c8b78ce047de0d643880206e8efba86f87a77c06e3c2e672d",
+    "b8d8dccb05ea6fe0cf65edaeef9ec265873f889cd2a8ccba8b966c76c4c8f574"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_org_brutkammer",
+  "elapsed_seconds": 0.168
+}

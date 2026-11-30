@@ -1,0 +1,166 @@
+{
+  "name": "sb_logistik_1",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\System\\sb_logistik_1.fbx",
+  "fbx_sha256": "f788aefa6d37715159402b7f39ffeec2d7c6375c334d4cfd8c0524aa06ed91ec",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\System\\sb_logistik_1.blend",
+  "source_sha256": "cf1d5610844cfe20798e1aee40fc8879ee27d88404d51283aeba1542e1d0b86c",
+  "lods": [
+    {
+      "name": "sb_logistik_1_LOD0",
+      "triangles": 228,
+      "vertices": 152,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.913000106811523,
+          -4.188374996185303,
+          -0.44999998807907104
+        ],
+        [
+          5.913000106811523,
+          4.188374996185303,
+          0.8799999952316284
+        ]
+      ],
+      "dimensions_metres": [
+        11.826000213623047,
+        8.376749992370605,
+        1.3299999833106995
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_logistik_1_LOD1",
+      "triangles": 156,
+      "vertices": 104,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.913000106811523,
+          -4.188374996185303,
+          -0.44999998807907104
+        ],
+        [
+          5.913000106811523,
+          4.188374996185303,
+          0.8799999952316284
+        ]
+      ],
+      "dimensions_metres": [
+        11.826000213623047,
+        8.376749992370605,
+        1.3299999833106995
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_logistik_1_LOD2",
+      "triangles": 72,
+      "vertices": 48,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.913000106811523,
+          -4.188374996185303,
+          -0.44999998807907104
+        ],
+        [
+          5.913000106811523,
+          4.188374996185303,
+          0.8799999952316284
+        ]
+      ],
+      "dimensions_metres": [
+        11.826000213623047,
+        8.376749992370605,
+        1.3299999833106995
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "sb_logistik_1",
+    "id": 2126,
+    "scope": "System",
+    "style": "Industrial",
+    "tier": 1,
+    "race": "",
+    "family": "sb_logistik",
+    "source_name": "Nachschubdepot",
+    "asset_path": "/Game/Pax/Buildings/System/SM_sb_logistik_1",
+    "relative_file": "Buildings/System/sb_logistik_1.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "4c142996240386638dbbb651a4c331170baafc41895eb5d83cb48f2b1fd8726d",
+    "f875c0cc677bf5c561d28bb6b0f887beaae0c27669bbc9b2de01a68e46a7eff0",
+    "dfc9f2417fb267e83763b7dfada72f5f19ac1e44f5546440af05bdc4b3766a80"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/System/SM_sb_logistik_1",
+  "elapsed_seconds": 0.12
+}

@@ -1,0 +1,166 @@
+{
+  "name": "sb_werft_2",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\System\\sb_werft_2.fbx",
+  "fbx_sha256": "bf590cfd136aa1857053418dd333cb134f221052d45505a13fa8fb27176d7033",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\System\\sb_werft_2.blend",
+  "source_sha256": "22d92776cf79d538f03229a345af2c16286d1cddc424dcbb34ff46230d86e3c3",
+  "lods": [
+    {
+      "name": "sb_werft_2_LOD0",
+      "triangles": 228,
+      "vertices": 152,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -11.178000450134277,
+          -7.917749881744385,
+          -1.125
+        ],
+        [
+          11.178000450134277,
+          7.917749881744385,
+          2.200000047683716
+        ]
+      ],
+      "dimensions_metres": [
+        22.356000900268555,
+        15.83549976348877,
+        3.325000047683716
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_werft_2_LOD1",
+      "triangles": 156,
+      "vertices": 104,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -11.178000450134277,
+          -7.917749881744385,
+          -1.125
+        ],
+        [
+          11.178000450134277,
+          7.917749881744385,
+          2.200000047683716
+        ]
+      ],
+      "dimensions_metres": [
+        22.356000900268555,
+        15.83549976348877,
+        3.325000047683716
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_werft_2_LOD2",
+      "triangles": 72,
+      "vertices": 48,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -11.178000450134277,
+          -7.917749881744385,
+          -1.125
+        ],
+        [
+          11.178000450134277,
+          7.917749881744385,
+          2.200000047683716
+        ]
+      ],
+      "dimensions_metres": [
+        22.356000900268555,
+        15.83549976348877,
+        3.325000047683716
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "sb_werft_2",
+    "id": 2137,
+    "scope": "System",
+    "style": "Industrial",
+    "tier": 6,
+    "race": "",
+    "family": "sb_werft",
+    "source_name": "Mobilwerft",
+    "asset_path": "/Game/Pax/Buildings/System/SM_sb_werft_2",
+    "relative_file": "Buildings/System/sb_werft_2.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "449765f2849494da4ff5978c9f6101b6650abd167d7f20c57b3d6abf436a274a",
+    "5d2b1dd67f34b2cc8171b29bbaae2fa9bb2c3129504c67f5d759452c48b69d50",
+    "8dbab1de8ccf7ce5c6594ee83f5c35eb798262db8473fb875fccf6ebbc3d6517"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/System/SM_sb_werft_2",
+  "elapsed_seconds": 0.085
+}

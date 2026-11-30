@@ -1,0 +1,1704 @@
+[
+  {
+    "id": "pb_mine_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Tagebaumine",
+    "req": "ind_bergbau_1",
+    "stats": {
+      "erz": 6
+    },
+    "desc": "Der erste Ertrag einer Kolonie."
+  },
+  {
+    "id": "pb_mine_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Tiefenmine",
+    "req": "ind_bergbau_2",
+    "stats": {
+      "erz": 14
+    },
+    "desc": "Schächte bis unter den Grundwasserspiegel."
+  },
+  {
+    "id": "pb_mine_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Automatisierte Grube",
+    "req": "ind_bergbau_4",
+    "stats": {
+      "erz": 30,
+      "arbeiterReduktion": 8
+    },
+    "desc": "Roboter graben ohne Pause."
+  },
+  {
+    "id": "pb_mine_4",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Plasma-Schürfanlage",
+    "req": "ind_bergbau_5",
+    "stats": {
+      "erz": 55
+    },
+    "desc": "Gestein verdampft, Erz bleibt."
+  },
+  {
+    "id": "pb_mine_5",
+    "cat": "planet",
+    "tier": 5,
+    "name": "Kernbohrung",
+    "req": "ind_bergbau_6",
+    "stats": {
+      "erz": 90,
+      "unerschoepflich": 1
+    },
+    "desc": "Der Planet wird angezapft."
+  },
+  {
+    "id": "pb_mine_6",
+    "cat": "planet",
+    "tier": 6,
+    "name": "Molekularer Extraktor",
+    "req": "ind_bergbau_7",
+    "stats": {
+      "erz": 140,
+      "abraumfrei": 1
+    },
+    "desc": "Bergbau ohne Loch."
+  },
+  {
+    "id": "pb_farm_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Hydroponikfarm",
+    "req": "bio_bevoelkerung_1",
+    "stats": {
+      "nahrung": 6
+    },
+    "desc": "Salat im Vakuum."
+  },
+  {
+    "id": "pb_farm_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Agrarkomplex",
+    "req": "bio_bevoelkerung_2",
+    "stats": {
+      "nahrung": 14
+    },
+    "desc": "Felder unter Kuppeln."
+  },
+  {
+    "id": "pb_farm_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Klimahausfarm",
+    "req": "bio_terraforming_1",
+    "stats": {
+      "nahrung": 28
+    },
+    "desc": "Wetter ist hier eine Einstellung."
+  },
+  {
+    "id": "pb_farm_4",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Genfarm",
+    "req": "bio_terraforming_3",
+    "stats": {
+      "nahrung": 50
+    },
+    "desc": "Ertrag nach Bauplan."
+  },
+  {
+    "id": "pb_farm_5",
+    "cat": "planet",
+    "tier": 5,
+    "name": "Autarke Nahrungsfabrik",
+    "req": "bio_terraforming_4",
+    "stats": {
+      "nahrung": 85,
+      "klimaUnabhaengig": 1
+    },
+    "desc": "Ernährung wird Industrie."
+  },
+  {
+    "id": "pb_wohn_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Wohnblock",
+    "req": "bio_bevoelkerung_1",
+    "stats": {
+      "wohnraum": 2
+    },
+    "desc": "Platz für die ersten Siedler."
+  },
+  {
+    "id": "pb_wohn_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Wohnviertel",
+    "req": "bio_bevoelkerung_2",
+    "stats": {
+      "wohnraum": 5,
+      "moral": 5
+    },
+    "desc": "Städte statt Baracken."
+  },
+  {
+    "id": "pb_wohn_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Arkologie I",
+    "req": "bio_bevoelkerung_3",
+    "stats": {
+      "wohnraum": 12,
+      "autark": 1
+    },
+    "desc": "Eine Stadt in einem Gebäude."
+  },
+  {
+    "id": "pb_wohn_4",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Arkologie II",
+    "req": "bio_bevoelkerung_5",
+    "stats": {
+      "wohnraum": 24,
+      "moral": 10
+    },
+    "desc": "Wohnen als Ingenieursleistung."
+  },
+  {
+    "id": "pb_wohn_5",
+    "cat": "planet",
+    "tier": 5,
+    "name": "Habitat-Ring",
+    "req": "bio_bevoelkerung_6",
+    "stats": {
+      "wohnraum": 45,
+      "umweltneutral": 1
+    },
+    "desc": "Der Ring dreht sich für die Schwerkraft."
+  },
+  {
+    "id": "pb_kraft_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Fissionskraftwerk",
+    "req": "energie_reaktor_1",
+    "stats": {
+      "energie": 20
+    },
+    "desc": "Der Reaktor am Stadtrand."
+  },
+  {
+    "id": "pb_kraft_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Fusionskraftwerk",
+    "req": "energie_reaktor_3",
+    "stats": {
+      "energie": 60
+    },
+    "desc": "Sauber, stark, teuer."
+  },
+  {
+    "id": "pb_kraft_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Antimateriekraftwerk",
+    "req": "energie_reaktor_5",
+    "stats": {
+      "energie": 150
+    },
+    "desc": "Sicherheitsabstand einhalten."
+  },
+  {
+    "id": "pb_kraft_4",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Singularitätskraftwerk",
+    "req": "energie_reaktor_7",
+    "stats": {
+      "energie": 320
+    },
+    "desc": "Ein Loch im Keller."
+  },
+  {
+    "id": "pb_kraft_5",
+    "cat": "planet",
+    "tier": 5,
+    "name": "Nullpunktkraftwerk",
+    "req": "energie_reaktor_8",
+    "stats": {
+      "energie": 600,
+      "brennstofflos": 1
+    },
+    "desc": "Die Stadt läuft aus dem Nichts."
+  },
+  {
+    "id": "pb_fabrik_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Fabrikhalle",
+    "req": "ind_fertigung_1",
+    "stats": {
+      "produktion": 8
+    },
+    "desc": "Wo Schiffe beginnen."
+  },
+  {
+    "id": "pb_fabrik_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Industriekomplex",
+    "req": "ind_fertigung_2",
+    "stats": {
+      "produktion": 20
+    },
+    "desc": "Mehr Hallen, mehr Lärm."
+  },
+  {
+    "id": "pb_fabrik_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Roboterwerk",
+    "req": "ind_fertigung_3",
+    "stats": {
+      "produktion": 42,
+      "arbeiterReduktion": 10
+    },
+    "desc": "Licht aus, Roboter an."
+  },
+  {
+    "id": "pb_fabrik_4",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Nanofabrik",
+    "req": "ind_fertigung_4",
+    "stats": {
+      "produktion": 80
+    },
+    "desc": "Was gebaut wird, baut sich selbst."
+  },
+  {
+    "id": "pb_fabrik_5",
+    "cat": "planet",
+    "tier": 5,
+    "name": "Replikatorwerk",
+    "req": "ind_fertigung_6",
+    "stats": {
+      "produktion": 150,
+      "selbstreparatur": 1
+    },
+    "desc": "Material aus Energie."
+  },
+  {
+    "id": "pb_fabrik_6",
+    "cat": "planet",
+    "tier": 6,
+    "name": "Materiedrucker",
+    "req": "ind_fertigung_7",
+    "stats": {
+      "produktion": 260
+    },
+    "desc": "Teile erscheinen fertig."
+  },
+  {
+    "id": "pb_raffinerie_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Raffinerie",
+    "req": "ind_materialien_1",
+    "stats": {
+      "veredelung": 15
+    },
+    "desc": "Erz wird erst hier wertvoll."
+  },
+  {
+    "id": "pb_raffinerie_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Schmelzkomplex",
+    "req": "ind_materialien_2",
+    "stats": {
+      "veredelung": 35
+    },
+    "desc": "Hitze als Produktionsmittel."
+  },
+  {
+    "id": "pb_raffinerie_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Supraleitergießerei",
+    "req": "ind_materialien_4",
+    "stats": {
+      "veredelung": 60,
+      "handel": 5
+    },
+    "desc": "Material für die nächste Stufe."
+  },
+  {
+    "id": "pb_raffinerie_4",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Neutroniumschmiede",
+    "req": "ind_materialien_6",
+    "stats": {
+      "veredelung": 100
+    },
+    "desc": "Schmieden unter Sternendruck."
+  },
+  {
+    "id": "pb_labor_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Forschungslabor",
+    "req": "soz_verwaltung_1",
+    "stats": {
+      "forschung": 10
+    },
+    "desc": "Der Anfang jeder Technologie."
+  },
+  {
+    "id": "pb_labor_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Forschungszentrum",
+    "req": "el_ki_3",
+    "stats": {
+      "forschung": 25
+    },
+    "desc": "Viele Labore, ein Programm."
+  },
+  {
+    "id": "pb_labor_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Akademie",
+    "req": "el_ki_5",
+    "stats": {
+      "forschung": 50,
+      "bauzeitReduktion": 10
+    },
+    "desc": "Wissen wird weitergegeben."
+  },
+  {
+    "id": "pb_labor_4",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Quanteninstitut",
+    "req": "el_ki_7",
+    "stats": {
+      "forschung": 95
+    },
+    "desc": "Forschung an den Grundlagen selbst."
+  },
+  {
+    "id": "pb_labor_5",
+    "cat": "planet",
+    "tier": 5,
+    "name": "Hyperintelligenz-Labor",
+    "req": "el_ki_9",
+    "stats": {
+      "forschung": 180
+    },
+    "desc": "Der Computer forscht mit."
+  },
+  {
+    "id": "pb_handel_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Marktplatz",
+    "req": "soz_wirtschaft_1",
+    "stats": {
+      "credits": 8
+    },
+    "desc": "Der ehrlichste Ort einer Kolonie."
+  },
+  {
+    "id": "pb_handel_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Handelszentrum",
+    "req": "soz_wirtschaft_2",
+    "stats": {
+      "credits": 22
+    },
+    "desc": "Steuern ohne Gewalt."
+  },
+  {
+    "id": "pb_handel_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Börse",
+    "req": "soz_wirtschaft_4",
+    "stats": {
+      "credits": 50,
+      "forschungsetat": 5
+    },
+    "desc": "Preise als Sprache."
+  },
+  {
+    "id": "pb_handel_4",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Interstellarer Handelshub",
+    "req": "soz_wirtschaft_5",
+    "stats": {
+      "credits": 110,
+      "handelsrouten": 1
+    },
+    "desc": "Ein Knoten im Netz des Reiches."
+  },
+  {
+    "id": "pb_verw_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Kolonialamt",
+    "req": "soz_verwaltung_1",
+    "stats": {
+      "verwaltung": 1
+    },
+    "desc": "Ein Schreibtisch regiert."
+  },
+  {
+    "id": "pb_verw_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Provinzregierung",
+    "req": "soz_verwaltung_2",
+    "stats": {
+      "verwaltung": 2,
+      "unruhe": -5
+    },
+    "desc": "Verwaltung mit eigenem Budget."
+  },
+  {
+    "id": "pb_verw_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Autonomes Verwaltungsnetz",
+    "req": "soz_verwaltung_4",
+    "stats": {
+      "verwaltung": 4,
+      "unterhaltReduktion": 15
+    },
+    "desc": "Die Verwaltung verwaltet sich."
+  },
+  {
+    "id": "pb_verw_4",
+    "cat": "planet",
+    "tier": 4,
+    "name": "KI-Präfektur",
+    "req": "soz_verwaltung_5",
+    "stats": {
+      "verwaltung": 7,
+      "korruption": -100
+    },
+    "desc": "Ein Präfekt ohne Interessen."
+  },
+  {
+    "id": "pb_kaserne_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Garnison",
+    "req": "soz_militaer_1",
+    "stats": {
+      "truppen": 10
+    },
+    "desc": "Stehende Truppen, stehende Kosten."
+  },
+  {
+    "id": "pb_kaserne_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Militärbasis",
+    "req": "soz_militaer_2",
+    "stats": {
+      "truppen": 30,
+      "verteidigung": 10
+    },
+    "desc": "Der Planet wird zur Festung."
+  },
+  {
+    "id": "pb_kaserne_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Landungsakademie",
+    "req": "soz_militaer_3",
+    "stats": {
+      "truppen": 60,
+      "invasionVerlusteReduktion": 15
+    },
+    "desc": "Angriff ist auch Handwerk."
+  },
+  {
+    "id": "pb_kaserne_4",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Planetare Festung",
+    "req": "soz_militaer_5",
+    "stats": {
+      "truppen": 120,
+      "orbitalSchutz": 30
+    },
+    "desc": "Belagerung wird zäh."
+  },
+  {
+    "id": "pb_abwehr_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Abwehrbatterie",
+    "req": "waf_laser_1",
+    "stats": {
+      "orbitalabwehr": 20
+    },
+    "desc": "Etwas wartet über der Stadt."
+  },
+  {
+    "id": "pb_abwehr_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Laserbunker",
+    "req": "waf_laser_3",
+    "stats": {
+      "orbitalabwehr": 55
+    },
+    "desc": "Aus dem Boden ins All."
+  },
+  {
+    "id": "pb_abwehr_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Raketensilo",
+    "req": "waf_torpedo_3",
+    "stats": {
+      "orbitalabwehr": 110
+    },
+    "desc": "Was nicht trifft, wird auch nicht abgefangen."
+  },
+  {
+    "id": "pb_abwehr_4",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Ionenkanone",
+    "req": "waf_ion_3",
+    "stats": {
+      "orbitalabwehr": 190,
+      "systemausfall": 5
+    },
+    "desc": "Der Orbit wird unbequem."
+  },
+  {
+    "id": "pb_abwehr_5",
+    "cat": "planet",
+    "tier": 5,
+    "name": "Gravitonbatterie",
+    "req": "waf_graviton_5",
+    "stats": {
+      "orbitalabwehr": 300,
+      "schildDurchdringung": 100
+    },
+    "desc": "Der Planet wehrt sich ernsthaft."
+  },
+  {
+    "id": "pb_schild_1",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Planetarer Schildgenerator",
+    "req": "sch_planetar_3",
+    "stats": {
+      "planetarSchild": 25
+    },
+    "desc": "Eine Kuppel über der Hauptstadt."
+  },
+  {
+    "id": "pb_schild_2",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Schildkuppel",
+    "req": "sch_planetar_5",
+    "stats": {
+      "planetarSchild": 50
+    },
+    "desc": "Der Himmel ist jetzt eine Wand."
+  },
+  {
+    "id": "pb_schild_3",
+    "cat": "planet",
+    "tier": 5,
+    "name": "Kontinentalschild",
+    "req": "sch_planetar_7",
+    "stats": {
+      "planetarSchild": 75
+    },
+    "desc": "Vom Orbit sieht man nichts mehr."
+  },
+  {
+    "id": "pb_schild_4",
+    "cat": "planet",
+    "tier": 6,
+    "name": "Planetarer Nullschild",
+    "req": "sch_planetar_9",
+    "stats": {
+      "planetarSchild": 95,
+      "reflexion": 1
+    },
+    "desc": "Belagerung wird sinnlos."
+  },
+  {
+    "id": "pb_med_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Krankenstation",
+    "req": "bio_medizin_1",
+    "stats": {
+      "wachstum": 5
+    },
+    "desc": "Kleine Hilfe, große Wirkung."
+  },
+  {
+    "id": "pb_med_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Krankenhaus",
+    "req": "bio_medizin_2",
+    "stats": {
+      "wachstum": 12,
+      "seuchenrisikoReduktion": 10
+    },
+    "desc": "Gesundheit wird Stadtplanung."
+  },
+  {
+    "id": "pb_med_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Regenerationsklinik",
+    "req": "bio_medizin_4",
+    "stats": {
+      "wachstum": 25,
+      "heilung": 1
+    },
+    "desc": "Verletzungen verlieren ihren Schrecken."
+  },
+  {
+    "id": "pb_unter_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Unterhaltungszentrum",
+    "req": "soz_verwaltung_1",
+    "stats": {
+      "moral": 8
+    },
+    "desc": "Zufriedenheit ist Infrastruktur."
+  },
+  {
+    "id": "pb_unter_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Holodeck-Komplex",
+    "req": "el_ki_3",
+    "stats": {
+      "moral": 18,
+      "unruhe": -10
+    },
+    "desc": "Der Planet träumt gemeinsam."
+  },
+  {
+    "id": "pb_polizei_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Ordnungsamt",
+    "req": "soz_verwaltung_2",
+    "stats": {
+      "unruhe": -10
+    },
+    "desc": "Regeln, die niemand liest."
+  },
+  {
+    "id": "pb_polizei_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Überwachungsnetz",
+    "req": "bio_psyche_2",
+    "stats": {
+      "unruhe": -25,
+      "moral": -5
+    },
+    "desc": "Sicherheit hat einen Preis."
+  },
+  {
+    "id": "pb_lager_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Lagerhalle",
+    "req": "ind_logistik_1",
+    "stats": {
+      "lager": 500
+    },
+    "desc": "Vorrat ist eine Waffe."
+  },
+  {
+    "id": "pb_lager_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Umschlaglager",
+    "req": "ind_logistik_2",
+    "stats": {
+      "lager": 1500
+    },
+    "desc": "Kisten in Bewegung."
+  },
+  {
+    "id": "pb_lager_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Orbitalaufzug-Terminal",
+    "req": "ind_logistik_4",
+    "stats": {
+      "lager": 4000,
+      "handel": 10
+    },
+    "desc": "Fracht fährt ohne Rakete."
+  },
+  {
+    "id": "pb_werft_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Planetare Werft",
+    "req": "kon_huelle_1",
+    "stats": {
+      "maxSlots": 4
+    },
+    "desc": "Der Rumpf entsteht am Boden."
+  },
+  {
+    "id": "pb_werft_2",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Planetare Großwerft",
+    "req": "kon_huelle_3",
+    "stats": {
+      "maxSlots": 8
+    },
+    "desc": "Für größere Rümpfe braucht es Platz."
+  },
+  {
+    "id": "pb_terra_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Terraforming-Station",
+    "req": "bio_terraforming_1",
+    "stats": {
+      "klima": 1
+    },
+    "desc": "Der Planet wird bearbeitet."
+  },
+  {
+    "id": "pb_terra_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Atmosphärenprozessor",
+    "req": "bio_terraforming_2",
+    "stats": {
+      "klima": 1
+    },
+    "desc": "Luft nach Rezept."
+  },
+  {
+    "id": "pb_terra_3",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Biosphärenkuppel",
+    "req": "bio_terraforming_3",
+    "stats": {
+      "klima": 1,
+      "wachstum": 5
+    },
+    "desc": "Leben wird angesiedelt."
+  },
+  {
+    "id": "pb_terra_4",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Gaia-Kern",
+    "req": "bio_terraforming_5",
+    "stats": {
+      "klima": 2,
+      "habitatfrei": 1
+    },
+    "desc": "Der Planet wird umgebaut."
+  },
+  {
+    "id": "pb_gen_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Genlabor",
+    "req": "bio_bevoelkerung_5",
+    "stats": {
+      "wachstum": 15,
+      "kolonieKlasse": 4
+    },
+    "desc": "Der Mensch wird angepasst."
+  },
+  {
+    "id": "pb_gen_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Klonbank",
+    "req": "bio_bevoelkerung_6",
+    "stats": {
+      "wachstum": 35,
+      "moral": -8
+    },
+    "desc": "Bevölkerung auf Bestellung."
+  },
+  {
+    "id": "pb_rech_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Rechenzentrum",
+    "req": "el_ki_3",
+    "stats": {
+      "forschungBonus": 10,
+      "produktionBonus": 5
+    },
+    "desc": "Denken als Gebäude."
+  },
+  {
+    "id": "pb_rech_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Quantenrechner",
+    "req": "el_ki_5",
+    "stats": {
+      "forschungBonus": 25,
+      "bauzeitReduktion": 10
+    },
+    "desc": "Rechnen in allen Möglichkeiten."
+  },
+  {
+    "id": "pb_spion_1",
+    "cat": "planet",
+    "tier": 1,
+    "name": "Geheimdienstzentrale",
+    "req": "el_spionage_1",
+    "stats": {
+      "agenten": 1,
+      "aufklaerung": 10
+    },
+    "desc": "Ein Büro ohne Schild."
+  },
+  {
+    "id": "pb_spion_2",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Sabotageschule",
+    "req": "el_spionage_3",
+    "stats": {
+      "agenten": 2,
+      "sabotage": 1
+    },
+    "desc": "Handwerk für den Frieden."
+  },
+  {
+    "id": "ob_station_1",
+    "cat": "orbital",
+    "tier": 1,
+    "name": "Raumstation",
+    "req": "kon_huelle_2",
+    "stats": {
+      "forschung": 10,
+      "dockplaetze": 1
+    },
+    "desc": "Der erste Halt im Orbit."
+  },
+  {
+    "id": "ob_station_2",
+    "cat": "orbital",
+    "tier": 2,
+    "name": "Orbitalstation",
+    "req": "kon_huelle_4",
+    "stats": {
+      "forschung": 25,
+      "dockplaetze": 2
+    },
+    "desc": "Ein Ort, der nicht fällt."
+  },
+  {
+    "id": "ob_station_3",
+    "cat": "orbital",
+    "tier": 3,
+    "name": "Sternenbasis",
+    "req": "kon_huelle_6",
+    "stats": {
+      "forschung": 50,
+      "dockplaetze": 4,
+      "verteidigung": 20
+    },
+    "desc": "Militär und Wissenschaft unter einem Dach."
+  },
+  {
+    "id": "ob_station_4",
+    "cat": "orbital",
+    "tier": 4,
+    "name": "Tiefraumbasis",
+    "req": "kon_huelle_8",
+    "stats": {
+      "forschung": 90,
+      "dockplaetze": 6,
+      "versorgungsreichweite": 1
+    },
+    "desc": "Ein Hafen weit draußen."
+  },
+  {
+    "id": "ob_werft_1",
+    "cat": "orbital",
+    "tier": 1,
+    "name": "Orbitalwerft",
+    "req": "kon_huelle_1",
+    "stats": {
+      "maxSlots": 6
+    },
+    "desc": "Schwerelosigkeit hilft beim Rumpf."
+  },
+  {
+    "id": "ob_werft_2",
+    "cat": "orbital",
+    "tier": 2,
+    "name": "Großwerft",
+    "req": "kon_huelle_3",
+    "stats": {
+      "maxSlots": 9,
+      "baukostenReduktion": 10
+    },
+    "desc": "Mehr Platz, mehr Schiffe."
+  },
+  {
+    "id": "ob_werft_3",
+    "cat": "orbital",
+    "tier": 3,
+    "name": "Titanwerft",
+    "req": "kon_huelle_5",
+    "stats": {
+      "maxSlots": 16
+    },
+    "desc": "Für Rümpfe mit eigenem Wetter."
+  },
+  {
+    "id": "ob_werft_4",
+    "cat": "orbital",
+    "tier": 4,
+    "name": "Superschiff-Dock",
+    "req": "kon_huelle_9",
+    "stats": {
+      "maxSlots": 40,
+      "schiffeProWerftslot": 1
+    },
+    "desc": "Hier entstehen Flotten."
+  },
+  {
+    "id": "ob_dock_1",
+    "cat": "orbital",
+    "tier": 1,
+    "name": "Reparaturdock",
+    "req": "kon_module_2",
+    "stats": {
+      "reparatur": 20
+    },
+    "desc": "Zurück in den Kampf."
+  },
+  {
+    "id": "ob_dock_2",
+    "cat": "orbital",
+    "tier": 2,
+    "name": "Wartungsring",
+    "req": "kon_module_4",
+    "stats": {
+      "reparatur": 50,
+      "huelleRegeneration": 3
+    },
+    "desc": "Stillstand ist teurer als Reparatur."
+  },
+  {
+    "id": "ob_plattform_1",
+    "cat": "orbital",
+    "tier": 1,
+    "name": "Verteidigungsplattform",
+    "req": "waf_laser_2",
+    "stats": {
+      "orbitalabwehr": 40
+    },
+    "desc": "Ein Auge, das schießt."
+  },
+  {
+    "id": "ob_plattform_2",
+    "cat": "orbital",
+    "tier": 2,
+    "name": "Waffenplattform",
+    "req": "waf_laser_4",
+    "stats": {
+      "orbitalabwehr": 90
+    },
+    "desc": "Der Orbit gehört jetzt jemandem."
+  },
+  {
+    "id": "ob_plattform_3",
+    "cat": "orbital",
+    "tier": 3,
+    "name": "Orbitalfort",
+    "req": "waf_plasma_3",
+    "stats": {
+      "orbitalabwehr": 180,
+      "ziele": 3
+    },
+    "desc": "Eine Festung ohne Boden."
+  },
+  {
+    "id": "ob_plattform_4",
+    "cat": "orbital",
+    "tier": 4,
+    "name": "Sternenfestung",
+    "req": "waf_graviton_5",
+    "stats": {
+      "orbitalabwehr": 350,
+      "schildDurchdringung": 100
+    },
+    "desc": "Der Zugang zum System ist bezahlt."
+  },
+  {
+    "id": "ob_schild_1",
+    "cat": "orbital",
+    "tier": 1,
+    "name": "Schildsatellit",
+    "req": "sch_deflektor_3",
+    "stats": {
+      "systemSchild": 15
+    },
+    "desc": "Schutz, der sich verteilt."
+  },
+  {
+    "id": "ob_schild_2",
+    "cat": "orbital",
+    "tier": 2,
+    "name": "Schildgürtel",
+    "req": "sch_deflektor_5",
+    "stats": {
+      "systemSchild": 35
+    },
+    "desc": "Ein Ring aus Feldern."
+  },
+  {
+    "id": "ob_schild_3",
+    "cat": "orbital",
+    "tier": 3,
+    "name": "Planetarer Schutzring",
+    "req": "sch_deflektor_7",
+    "stats": {
+      "systemSchild": 60,
+      "planetarSchild": 20
+    },
+    "desc": "Zwei Ebenen, ein Schild."
+  },
+  {
+    "id": "ob_sensor_1",
+    "cat": "orbital",
+    "tier": 1,
+    "name": "Sensorphalanx",
+    "req": "el_sensoren_2",
+    "stats": {
+      "sichtweite": 2
+    },
+    "desc": "Frühwarnung als Bauwerk."
+  },
+  {
+    "id": "ob_sensor_2",
+    "cat": "orbital",
+    "tier": 2,
+    "name": "Tiefraumscanner",
+    "req": "el_sensoren_4",
+    "stats": {
+      "sichtweite": 4,
+      "sprungErkennung": 1
+    },
+    "desc": "Man sieht sie kommen."
+  },
+  {
+    "id": "ob_sensor_3",
+    "cat": "orbital",
+    "tier": 3,
+    "name": "Omnisensor-Array",
+    "req": "el_sensoren_6",
+    "stats": {
+      "sichtweite": 8,
+      "tarnungIgnorieren": 1
+    },
+    "desc": "Nichts bleibt draußen."
+  },
+  {
+    "id": "ob_handel_1",
+    "cat": "orbital",
+    "tier": 1,
+    "name": "Handelsstation",
+    "req": "soz_wirtschaft_2",
+    "stats": {
+      "credits": 20
+    },
+    "desc": "Umschlag ohne Schwerkraft."
+  },
+  {
+    "id": "ob_handel_2",
+    "cat": "orbital",
+    "tier": 2,
+    "name": "Freihafen",
+    "req": "soz_wirtschaft_3",
+    "stats": {
+      "credits": 55,
+      "handelsrouten": 1
+    },
+    "desc": "Hier gelten andere Regeln."
+  },
+  {
+    "id": "ob_forsch_1",
+    "cat": "orbital",
+    "tier": 1,
+    "name": "Forschungssatellit",
+    "req": "el_sensoren_3",
+    "stats": {
+      "forschung": 8,
+      "sichtweite": 1
+    },
+    "desc": "Wissenschaft im Orbit."
+  },
+  {
+    "id": "ob_forsch_2",
+    "cat": "orbital",
+    "tier": 2,
+    "name": "Orbitalinstitut",
+    "req": "el_ki_5",
+    "stats": {
+      "forschung": 30,
+      "projektkostenReduktion": 5
+    },
+    "desc": "Labore ohne Grenzen."
+  },
+  {
+    "id": "ob_treib_1",
+    "cat": "orbital",
+    "tier": 1,
+    "name": "Treibstoffdepot",
+    "req": "energie_reaktor_3",
+    "stats": {
+      "versorgungsreichweite": 1
+    },
+    "desc": "Flotten tanken, nicht betteln."
+  },
+  {
+    "id": "ob_treib_2",
+    "cat": "orbital",
+    "tier": 2,
+    "name": "Antimaterietank",
+    "req": "energie_reaktor_5",
+    "stats": {
+      "versorgungsreichweite": 2,
+      "sprungladung": 20
+    },
+    "desc": "Gefährlich, aber effektiv."
+  },
+  {
+    "id": "ob_bergbau_1",
+    "cat": "orbital",
+    "tier": 1,
+    "name": "Asteroiden-Extraktor",
+    "req": "ind_bergbau_3",
+    "stats": {
+      "erz": 30
+    },
+    "desc": "Der Gürtel wird ausgebeutet."
+  },
+  {
+    "id": "ob_bergbau_2",
+    "cat": "orbital",
+    "tier": 2,
+    "name": "Schürfring",
+    "req": "ind_bergbau_5",
+    "stats": {
+      "erz": 80
+    },
+    "desc": "Ein Ring um einen Stein."
+  },
+  {
+    "id": "ob_hab_1",
+    "cat": "orbital",
+    "tier": 1,
+    "name": "Orbitalhabitat",
+    "req": "bio_bevoelkerung_3",
+    "stats": {
+      "wohnraum": 6
+    },
+    "desc": "Wohnraum im Nichts."
+  },
+  {
+    "id": "ob_hab_2",
+    "cat": "orbital",
+    "tier": 2,
+    "name": "Wohnring",
+    "req": "bio_bevoelkerung_4",
+    "stats": {
+      "wohnraum": 18
+    },
+    "desc": "Schwerkraft durch Drehung."
+  },
+  {
+    "id": "ob_hab_3",
+    "cat": "orbital",
+    "tier": 3,
+    "name": "O'Neill-Zylinder",
+    "req": "bio_bevoelkerung_6",
+    "stats": {
+      "wohnraum": 40,
+      "biosphaere": 1
+    },
+    "desc": "Eine Welt in einer Röhre."
+  },
+  {
+    "id": "ob_hafen_1",
+    "cat": "orbital",
+    "tier": 1,
+    "name": "Raumhafen",
+    "req": "ind_logistik_1",
+    "stats": {
+      "dockplaetze": 1,
+      "handel": 10
+    },
+    "desc": "Der erste Kontakt zur Kolonie."
+  },
+  {
+    "id": "ob_hafen_2",
+    "cat": "orbital",
+    "tier": 2,
+    "name": "Umschlagstation",
+    "req": "ind_logistik_2",
+    "stats": {
+      "dockplaetze": 3,
+      "handel": 20
+    },
+    "desc": "Fracht wechselt die Richtung."
+  },
+  {
+    "id": "ob_hafen_3",
+    "cat": "orbital",
+    "tier": 3,
+    "name": "Massetreiber-Terminal",
+    "req": "ind_logistik_5",
+    "stats": {
+      "versorgungsreichweite": 1,
+      "frachtkostenReduktion": 15
+    },
+    "desc": "Fracht ohne Treibstoff."
+  },
+  {
+    "id": "sb_verteidigung_1",
+    "cat": "system",
+    "tier": 1,
+    "name": "Systempatrouille",
+    "req": "soz_militaer_2",
+    "stats": {
+      "systemverteidigung": 50
+    },
+    "desc": "Wacht im Vorbeiflug."
+  },
+  {
+    "id": "sb_verteidigung_2",
+    "cat": "system",
+    "tier": 2,
+    "name": "Verteidigungsnetz",
+    "req": "el_sensoren_3",
+    "stats": {
+      "systemverteidigung": 150,
+      "koordination": 4
+    },
+    "desc": "Aus Posten wird ein Netz."
+  },
+  {
+    "id": "sb_verteidigung_3",
+    "cat": "system",
+    "tier": 3,
+    "name": "Sternenfestungsring",
+    "req": "kon_huelle_6",
+    "stats": {
+      "systemverteidigung": 400,
+      "verlangsamung": 1
+    },
+    "desc": "Ein System, das nicht betreten wird."
+  },
+  {
+    "id": "sb_kommando_1",
+    "cat": "system",
+    "tier": 1,
+    "name": "Systemkommando",
+    "req": "soz_verwaltung_2",
+    "stats": {
+      "flottenkapazitaet": 1
+    },
+    "desc": "Ein Stab für viele Schiffe."
+  },
+  {
+    "id": "sb_kommando_2",
+    "cat": "system",
+    "tier": 2,
+    "name": "Flottenhauptquartier",
+    "req": "el_kommunikation_3",
+    "stats": {
+      "flottenkapazitaet": 2,
+      "initiative": 10
+    },
+    "desc": "Befehle kommen vor dem Gefecht."
+  },
+  {
+    "id": "sb_kommando_3",
+    "cat": "system",
+    "tier": 3,
+    "name": "Admiralität",
+    "req": "el_ki_5",
+    "stats": {
+      "flottenkapazitaet": 3,
+      "initiative": 20
+    },
+    "desc": "Der Krieg wird geplant, nicht geführt."
+  },
+  {
+    "id": "sb_bergbau_1",
+    "cat": "system",
+    "tier": 1,
+    "name": "Asteroidengürtel-Minen",
+    "req": "ind_bergbau_3",
+    "stats": {
+      "erz": 50
+    },
+    "desc": "Der ganze Gürtel als Lager."
+  },
+  {
+    "id": "sb_bergbau_2",
+    "cat": "system",
+    "tier": 2,
+    "name": "Gasriesen-Skimmer",
+    "req": "ind_bergbau_4",
+    "stats": {
+      "treibstoff": 60
+    },
+    "desc": "Treibstoff aus der Atmosphäre."
+  },
+  {
+    "id": "sb_bergbau_3",
+    "cat": "system",
+    "tier": 3,
+    "name": "Kometenfänger",
+    "req": "ind_bergbau_5",
+    "stats": {
+      "wasser": 80
+    },
+    "desc": "Wasser ist die wertvollste Fracht."
+  },
+  {
+    "id": "sb_energie_1",
+    "cat": "system",
+    "tier": 1,
+    "name": "Sonnenkollektor-Array",
+    "req": "energie_reaktor_3",
+    "stats": {
+      "energie": 120
+    },
+    "desc": "Der Stern arbeitet für das System."
+  },
+  {
+    "id": "sb_energie_2",
+    "cat": "system",
+    "tier": 7,
+    "name": "Dyson-Ring",
+    "req": "energie_reaktor_8",
+    "stats": {
+      "energie": 1500,
+      "systemversorgung": 1
+    },
+    "desc": "Ein Bauwerk um eine Sonne."
+  },
+  {
+    "id": "sb_logistik_1",
+    "cat": "system",
+    "tier": 1,
+    "name": "Nachschubdepot",
+    "req": "ind_logistik_3",
+    "stats": {
+      "versorgungsreichweite": 1
+    },
+    "desc": "Der Nachschub beginnt hier."
+  },
+  {
+    "id": "sb_logistik_2",
+    "cat": "system",
+    "tier": 2,
+    "name": "Versorgungsring",
+    "req": "ind_logistik_4",
+    "stats": {
+      "versorgungsreichweite": 2,
+      "feldreparatur": 1
+    },
+    "desc": "Die Flotte wird im Feld versorgt."
+  },
+  {
+    "id": "sb_logistik_3",
+    "cat": "system",
+    "tier": 3,
+    "name": "Materietransmitter-Netz",
+    "req": "ind_logistik_7",
+    "stats": {
+      "materietransmitter": 1
+    },
+    "desc": "Entfernung als Altlast."
+  },
+  {
+    "id": "sb_handel_1",
+    "cat": "system",
+    "tier": 1,
+    "name": "Handelsknoten",
+    "req": "soz_wirtschaft_3",
+    "stats": {
+      "credits": 40
+    },
+    "desc": "Hier kreuzt sich der Handel."
+  },
+  {
+    "id": "sb_handel_2",
+    "cat": "system",
+    "tier": 2,
+    "name": "Sprunghafen",
+    "req": "soz_wirtschaft_4",
+    "stats": {
+      "credits": 100,
+      "handelsrouten": 1
+    },
+    "desc": "Ein Hafen für Sternenschiffe."
+  },
+  {
+    "id": "sb_komm_1",
+    "cat": "system",
+    "tier": 1,
+    "name": "Warp-Bojen-Kette",
+    "req": "el_kommunikation_3",
+    "stats": {
+      "sichtweite": 1
+    },
+    "desc": "Sensoren an Schnüren."
+  },
+  {
+    "id": "sb_komm_2",
+    "cat": "system",
+    "tier": 2,
+    "name": "Subraumrelais-Netz",
+    "req": "el_kommunikation_5",
+    "stats": {
+      "initiative": 20,
+      "echtzeit": 1
+    },
+    "desc": "Kein Befehl kommt zu spät."
+  },
+  {
+    "id": "sb_tor_1",
+    "cat": "system",
+    "tier": 6,
+    "name": "Sprungtor",
+    "req": "antrieb_ueberlicht_6",
+    "stats": {
+      "sprungtor": 1
+    },
+    "desc": "Infrastruktur statt Flotte."
+  },
+  {
+    "id": "sb_tor_2",
+    "cat": "system",
+    "tier": 7,
+    "name": "Tor-Netzwerk",
+    "req": "antrieb_ueberlicht_7",
+    "stats": {
+      "torvernetzung": 1,
+      "sprungweite": 1
+    },
+    "desc": "Ein Reich aus Türen."
+  },
+  {
+    "id": "sb_werft_1",
+    "cat": "system",
+    "tier": 5,
+    "name": "Systemwerft",
+    "req": "kon_huelle_5",
+    "stats": {
+      "werftBonus": 20
+    },
+    "desc": "Eine Werft für alle."
+  },
+  {
+    "id": "sb_werft_2",
+    "cat": "system",
+    "tier": 6,
+    "name": "Mobilwerft",
+    "req": "kon_huelle_8",
+    "stats": {
+      "feldwerft": 1,
+      "reparatur": 30
+    },
+    "desc": "Die Werft reist mit."
+  },
+  {
+    "id": "sb_spion_1",
+    "cat": "system",
+    "tier": 1,
+    "name": "Aufklärungsnetz",
+    "req": "el_spionage_1",
+    "stats": {
+      "sichtweite": 1,
+      "agenten": 1
+    },
+    "desc": "Augen in jedem Hafen."
+  },
+  {
+    "id": "sb_spion_2",
+    "cat": "system",
+    "tier": 2,
+    "name": "Schwarzmarkt",
+    "req": "soz_wirtschaft_3",
+    "stats": {
+      "credits": 30,
+      "spionagekapazitaet": 1
+    },
+    "desc": "Wo niemand fragt, wird viel verkauft."
+  },
+  {
+    "id": "sb_forsch_1",
+    "cat": "system",
+    "tier": 1,
+    "name": "Systemobservatorium",
+    "req": "el_sensoren_5",
+    "stats": {
+      "forschung": 40,
+      "sichtweite": 2
+    },
+    "desc": "Wissenschaft mit Überblick."
+  },
+  {
+    "id": "pb_org_brutkammer",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Brutkammer",
+    "req": "bio_bevoelkerung_4",
+    "stats": {
+      "wachstum": 20,
+      "moral": -3
+    },
+    "desc": "Bevölkerung wächst ohne Klinik.",
+    "race": "organisch"
+  },
+  {
+    "id": "pb_org_schleim",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Nährschleimbecken",
+    "req": "bio_terraforming_2",
+    "stats": {
+      "nahrung": 40
+    },
+    "desc": "Ernährung als Biotop.",
+    "race": "organisch"
+  },
+  {
+    "id": "pb_org_herzbaum",
+    "cat": "planet",
+    "tier": 4,
+    "name": "Herzbaum",
+    "req": "bio_medizin_4",
+    "stats": {
+      "heilung": 1,
+      "wachstum": 10
+    },
+    "desc": "Ein Baum, der Wunden schließt.",
+    "race": "organisch"
+  },
+  {
+    "id": "pb_kri_garten",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Kristallgarten",
+    "req": "bio_terraforming_3",
+    "stats": {
+      "nahrung": 30,
+      "klima": 1
+    },
+    "desc": "Nahrung wächst zwischen Kristall.",
+    "race": "kristallin"
+  },
+  {
+    "id": "pb_kri_resonanz",
+    "cat": "orbital",
+    "tier": 3,
+    "name": "Resonanzhalle",
+    "req": "el_kommunikation_3",
+    "stats": {
+      "forschung": 40
+    },
+    "desc": "Denken als Schwingung.",
+    "race": "kristallin"
+  },
+  {
+    "id": "pb_kri_schild",
+    "cat": "orbital",
+    "tier": 4,
+    "name": "Schilddom",
+    "req": "sch_planetar_3",
+    "stats": {
+      "planetarSchild": 50
+    },
+    "desc": "Ein Dach aus einem einzigen Kristall.",
+    "race": "kristallin"
+  },
+  {
+    "id": "pb_ter_werft",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Serienwerft",
+    "stats": {
+      "produktion": 50
+    },
+    "req": "ras_serie_3",
+    "race": "terran",
+    "desc": "Genormte Rümpfe am Fließband: mehr Produktion je Werftslot."
+  },
+  {
+    "id": "pb_ter_akademie",
+    "cat": "planet",
+    "tier": 3,
+    "name": "Ingenieursakademie",
+    "stats": {
+      "forschung": 40
+    },
+    "req": "ras_serie_2",
+    "race": "terran",
+    "desc": "Papier statt Plasma – terranische Forschung ist organisiert, nicht erleuchtet."
+  },
+  {
+    "id": "pb_ter_garnison",
+    "cat": "planet",
+    "tier": 2,
+    "name": "Garnison",
+    "stats": {
+      "truppen": 25,
+      "moral": 4
+    },
+    "req": "soz_militaer_2",
+    "race": "terran",
+    "desc": "Stehende Verbände statt Miliz: billig aufzustellen, langsam zu bewegen."
+  }
+]

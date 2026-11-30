@@ -1,0 +1,432 @@
+{
+  "name": "sh_fregatte",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Industrial\\sh_fregatte.fbx",
+  "fbx_sha256": "437104b668f6e8a5e02d4cab5f43e44b4cb2428f690dabe849dda1fd0f68b539",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Industrial\\sh_fregatte.blend",
+  "source_sha256": "9b2aa4467163b35c1d340d2b8c2d1ed7686c57318fb7929ea43036a735811a5d",
+  "lods": [
+    {
+      "name": "sh_fregatte_LOD0",
+      "triangles": 712,
+      "vertices": 424,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -8.57526969909668,
+          -2.1092700958251953,
+          -0.6818159818649292
+        ],
+        [
+          8.206000328063965,
+          2.1092700958251953,
+          0.9723290205001831
+        ]
+      ],
+      "dimensions_metres": [
+        16.781270027160645,
+        4.218540191650391,
+        1.6541450023651123
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_fregatte_LOD1",
+      "triangles": 520,
+      "vertices": 312,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -8.57526969909668,
+          -2.1092700958251953,
+          -0.6818159818649292
+        ],
+        [
+          8.206000328063965,
+          2.1092700958251953,
+          0.9723290205001831
+        ]
+      ],
+      "dimensions_metres": [
+        16.781270027160645,
+        4.218540191650391,
+        1.6541450023651123
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_fregatte_LOD2",
+      "triangles": 384,
+      "vertices": 232,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -8.57526969909668,
+          -2.1092700958251953,
+          -0.6818159818649292
+        ],
+        [
+          8.206000328063965,
+          2.1092700958251953,
+          0.9723290205001831
+        ]
+      ],
+      "dimensions_metres": [
+        16.781270027160645,
+        4.218540191650391,
+        1.6541450023651123
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_fregatte",
+    "id": 3004,
+    "style": "Industrial",
+    "tier": 2,
+    "architecture": "line",
+    "dimensions_m": [
+      16.412000000000003,
+      3.3480480000000004,
+      1.1857670000000002
+    ],
+    "module_slots": 4,
+    "hardpoint_capacity": 9,
+    "race": "terran",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -525.184,
+          -30.1324,
+          97.2329
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -525.184,
+          30.1324,
+          97.2329
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -295.416,
+          -30.1324,
+          97.2329
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -295.416,
+          30.1324,
+          97.2329
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -65.648,
+          -30.1324,
+          97.2329
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          -65.648,
+          30.1324,
+          97.2329
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          164.12,
+          -30.1324,
+          97.2329
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          164.12,
+          30.1324,
+          97.2329
+        ]
+      },
+      {
+        "slot": 8,
+        "position": [
+          393.888,
+          -30.1324,
+          97.2329
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -5.25184,
+          -0.3013243,
+          0.9723289
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -5.25184,
+          0.3013243,
+          0.9723289
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -2.95416,
+          -0.3013243,
+          0.9723289
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -2.95416,
+          0.3013243,
+          0.9723289
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -0.65648,
+          -0.3013243,
+          0.9723289
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          -0.65648,
+          0.3013243,
+          0.9723289
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          1.6412,
+          -0.3013243,
+          0.9723289
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          1.6412,
+          0.3013243,
+          0.9723289
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 8,
+        "position_m": [
+          3.93888,
+          -0.3013243,
+          0.9723289
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      0,
+      0,
+      -68.77448600000001
+    ],
+    "core_transform": {
+      "position_m": [
+        0,
+        0,
+        -0.6877448600000001
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Fregatte",
+    "asset_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_fregatte",
+    "relative_file": "Styles/Industrial/sh_fregatte.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "00a68fb6bfa3251f8f62075393248f8c0b3e609712d3caf9985f8187049d3eb0",
+    "aa6677a1625e8ffd3778ee16e19e593c4d9d362455621127962d8b330700b42f",
+    "fd446592e8f22be4b53cf3d0ea555b579f1da0347a099181c54f7f4c49c8f64e"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_fregatte",
+  "elapsed_seconds": 0.086
+}

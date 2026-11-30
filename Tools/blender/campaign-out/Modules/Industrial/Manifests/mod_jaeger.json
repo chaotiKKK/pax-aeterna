@@ -1,0 +1,129 @@
+{
+  "name": "mod_jaeger",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Industrial\\mod_jaeger.fbx",
+  "fbx_sha256": "0f9fe6be698775b08501470b1b85f3157d81736740213798d0b498fb223c511d",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Industrial\\mod_jaeger.blend",
+  "source_sha256": "f6631308e003125df2520e0b18218c477fe6647802d767a27d007ca0d6dff69c",
+  "lods": [
+    {
+      "name": "mod_jaeger_LOD0",
+      "triangles": 152,
+      "vertices": 96,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5299999713897705,
+          -0.5,
+          0.0
+        ],
+        [
+          1.2949999570846558,
+          0.5,
+          0.5550000071525574
+        ]
+      ],
+      "dimensions_metres": [
+        1.8249999284744263,
+        1.0,
+        0.5550000071525574
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_jaeger_LOD1",
+      "triangles": 112,
+      "vertices": 72,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5299999713897705,
+          -0.5,
+          0.0
+        ],
+        [
+          1.2949999570846558,
+          0.5,
+          0.5550000071525574
+        ]
+      ],
+      "dimensions_metres": [
+        1.8249999284744263,
+        1.0,
+        0.5550000071525574
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_jaeger_LOD2",
+      "triangles": 60,
+      "vertices": 40,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          1.2949999570846558,
+          0.4000000059604645,
+          0.7200000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        1.7949999570846558,
+        0.800000011920929,
+        0.7200000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_planets.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true
+}

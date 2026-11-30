@@ -1,0 +1,166 @@
+{
+  "name": "ob_handel_2",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Orbital\\ob_handel_2.fbx",
+  "fbx_sha256": "1d5ceb56be769bd4f580331ea471adaf6e1c45003c76cd336bae9aec0a56573b",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Orbital\\ob_handel_2.blend",
+  "source_sha256": "77d6b94580f81df4b269c8fa1e7eb5027a2f8ee49452c09f909595ab34b91b51",
+  "lods": [
+    {
+      "name": "ob_handel_2_LOD0",
+      "triangles": 1200,
+      "vertices": 648,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.825000047683716,
+          -3.825000047683716,
+          -0.8450000286102295
+        ],
+        [
+          3.825000047683716,
+          3.825000047683716,
+          1.9500000476837158
+        ]
+      ],
+      "dimensions_metres": [
+        7.650000095367432,
+        7.650000095367432,
+        2.7950000762939453
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_handel_2_LOD1",
+      "triangles": 496,
+      "vertices": 280,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.825000047683716,
+          -3.7290992736816406,
+          -0.8450000286102295
+        ],
+        [
+          3.825000047683716,
+          3.7290992736816406,
+          1.9500000476837158
+        ]
+      ],
+      "dimensions_metres": [
+        7.650000095367432,
+        7.458198547363281,
+        2.7950000762939453
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_handel_2_LOD2",
+      "triangles": 144,
+      "vertices": 84,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.825000047683716,
+          -3.825000047683716,
+          -0.8450000286102295
+        ],
+        [
+          3.825000047683716,
+          3.825000047683716,
+          1.1440000534057617
+        ]
+      ],
+      "dimensions_metres": [
+        7.650000095367432,
+        7.650000095367432,
+        1.9890000820159912
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "ob_handel_2",
+    "id": 2013,
+    "scope": "Orbital",
+    "style": "Industrial",
+    "tier": 2,
+    "race": "",
+    "family": "ob_handel",
+    "source_name": "Freihafen",
+    "asset_path": "/Game/Pax/Buildings/Orbital/SM_ob_handel_2",
+    "relative_file": "Buildings/Orbital/ob_handel_2.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "5ea062e922216fbde55523eb6129a642488eeae014e4f6db199d0ddbc67439a5",
+    "be5f52f9635c76e2613214bd578cf62efebada5ed324ce11c9d447e23c3dd539",
+    "fa1535dbf6e70e95f83dc2d83f1bd780ca66cb87f2a850f11e5e62b5a6ff580a"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Orbital/SM_ob_handel_2",
+  "elapsed_seconds": 0.112
+}

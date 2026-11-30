@@ -1,0 +1,98 @@
+{
+  "expectedCounts": {
+    "buildings": 147,
+    "categories": 10,
+    "families": 9,
+    "hulls": 57,
+    "lines": 43,
+    "modules": 16,
+    "races": 3,
+    "stats": 198,
+    "technologies": 270
+  },
+  "files": {
+    "README.md": {
+      "bytes": 3504,
+      "sha256": "ffd2fd69cfbc64f5fa536653fcb2959749ad4a01ceb0a274f8a1bb54c03dc8f7"
+    },
+    "data/balance.json": {
+      "bytes": 705,
+      "sha256": "d681f604b804d6b9af642a804a72dfc85d12494ad0a0c442987208882abef8c3"
+    },
+    "data/budget.json": {
+      "bytes": 3341,
+      "sha256": "49504de5bc16b5e1fdcaa4f799f7384c6704a49c4e8cbe1eccdbec70f08b23ee"
+    },
+    "data/buildings.json": {
+      "bytes": 34138,
+      "sha256": "06cdced2859d14f6173e5ccd2845e6be2c5d81c12c2b1c1eab2c20a942ec6dd1"
+    },
+    "data/ids.lock.json": {
+      "bytes": 10390,
+      "sha256": "8981c74e38746ca00fe1f882c764c7d15d263e391e1cadb86ca1639ea00095a9"
+    },
+    "data/meta.json": {
+      "bytes": 5493,
+      "sha256": "b1a159219c5dc51be26380d663a6712f1aacd8796ae0f89ba6aafecfcf4a8d66"
+    },
+    "data/modules.json": {
+      "bytes": 2524,
+      "sha256": "d2563ebcace2791ee6ea60e6d9811eb1fb5e131587f27f0713d0c7908f6a9f94"
+    },
+    "data/races.json": {
+      "bytes": 2329,
+      "sha256": "680305de3b7a6d31634388f1c4fbb18c27ee908c6cc4378a386bf846b0291504"
+    },
+    "data/research.json": {
+      "bytes": 69592,
+      "sha256": "e85234cd2f116754f1b4771d755589478fe2174aa5b73b56cd9ae4a865504508"
+    },
+    "data/ships.json": {
+      "bytes": 15104,
+      "sha256": "e3856985add4bf7aaa7edd16b58c89e5fe88114bc5467e5c9f04f9331a5d9fb6"
+    },
+    "data/stats.json": {
+      "bytes": 18153,
+      "sha256": "231d7e322dea649d4c8b13823b5b0bebd391278d2703f3d252a10ce4c4e9926a"
+    },
+    "design/00_ueberblick.md": {
+      "bytes": 16527,
+      "sha256": "bc72e8370d25da21996d3fe1a1c785ca6054be7593edcaef84fc6c2a77cacafe"
+    },
+    "design/01_forschungsbaum.md": {
+      "bytes": 31081,
+      "sha256": "edbcafdfdae80774808a4541cc7ca8b8ce5e76d51163933c7079eaf44088fb73"
+    },
+    "design/02_gebaeude.md": {
+      "bytes": 14500,
+      "sha256": "2713babe9d7b2dff265aff60548612054d30da36836922aba994bd33ab205571"
+    },
+    "design/03_schiffe.md": {
+      "bytes": 7203,
+      "sha256": "15ff5db57dbf0a680ded8b21e8481747f71b3012689457a6e13d740b94d1681c"
+    },
+    "design/04_budget.md": {
+      "bytes": 9757,
+      "sha256": "bc70f83f89a4c6040b85e9b80756e6c1459aff04863e0206abda328a363a555c"
+    },
+    "design/05_module.md": {
+      "bytes": 5164,
+      "sha256": "2ff547a82f70fbaa770bf1da4974082a30c958b28ee9bd1c0ab243aae2cb6d23"
+    },
+    "design/06_wirtschaft.md": {
+      "bytes": 1874,
+      "sha256": "8494476cb744772cc6e10930b89af7e2a9e2f7d91500384eaca0042c21f20085"
+    },
+    "design/07_rassen.md": {
+      "bytes": 8639,
+      "sha256": "e883dd39632deb9418fc2032752bbbcb03a7bad11776bcabba1f7fd00edf7e3b"
+    },
+    "tools/generate-docs.mjs": {
+      "bytes": 57873,
+      "sha256": "21db35e1f81cb78c2e4ac40edd28cdc3f359af118754b54a09a83f801b44382d"
+    }
+  },
+  "previousCatalogHash": "5d2e8d31ec9517695ce45b4c220ab6b6c6e0fbf7ddae8e38b0700d0854a8aeb2",
+  "schemaVersion": 2,
+  "sourceProjectId": "17f062aa-3579-46b0-a4d4-36583cdd014a"
+}

@@ -1,0 +1,640 @@
+{
+  "name": "sh_traeger",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Industrial\\sh_traeger.fbx",
+  "fbx_sha256": "1ad3f4eb2573734317128881744990f879335176331989abf30a6dcc5ac7c35e",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Industrial\\sh_traeger.blend",
+  "source_sha256": "f90a61ff3ca3d58121a50ba6a92f7b7d929432ad23a23e999ca162b30afdb0a4",
+  "lods": [
+    {
+      "name": "sh_traeger_LOD0",
+      "triangles": 832,
+      "vertices": 504,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -16.800464630126953,
+          -7.6397905349731445,
+          -1.4143741130828857
+        ],
+        [
+          16.07699966430664,
+          7.6397905349731445,
+          2.0170199871063232
+        ]
+      ],
+      "dimensions_metres": [
+        32.877464294433594,
+        15.279581069946289,
+        3.431394100189209
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_traeger_LOD1",
+      "triangles": 640,
+      "vertices": 392,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -16.800464630126953,
+          -7.6397905349731445,
+          -1.4143741130828857
+        ],
+        [
+          16.07699966430664,
+          7.6397905349731445,
+          2.0170199871063232
+        ]
+      ],
+      "dimensions_metres": [
+        32.877464294433594,
+        15.279581069946289,
+        3.431394100189209
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_traeger_LOD2",
+      "triangles": 504,
+      "vertices": 312,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -16.800464630126953,
+          -7.6397905349731445,
+          -1.4143741130828857
+        ],
+        [
+          16.07699966430664,
+          7.6397905349731445,
+          2.0170199871063232
+        ]
+      ],
+      "dimensions_metres": [
+        32.877464294433594,
+        15.279581069946289,
+        3.431394100189209
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_traeger",
+    "id": 3022,
+    "style": "Industrial",
+    "tier": 5,
+    "architecture": "carrier",
+    "dimensions_m": [
+      32.153999999999996,
+      11.575439999999997,
+      2.459781
+    ],
+    "module_slots": 12,
+    "hardpoint_capacity": 17,
+    "race": "terran",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -1028.928,
+          -312.5369,
+          201.702
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -1028.928,
+          -104.179,
+          201.702
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -1028.928,
+          104.179,
+          201.702
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -1028.928,
+          312.5369,
+          201.702
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -578.772,
+          -312.5369,
+          201.702
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          -578.772,
+          -104.179,
+          201.702
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          -578.772,
+          104.179,
+          201.702
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          -578.772,
+          312.5369,
+          201.702
+        ]
+      },
+      {
+        "slot": 8,
+        "position": [
+          -128.616,
+          -312.5369,
+          201.702
+        ]
+      },
+      {
+        "slot": 9,
+        "position": [
+          -128.616,
+          -104.179,
+          201.702
+        ]
+      },
+      {
+        "slot": 10,
+        "position": [
+          -128.616,
+          104.179,
+          201.702
+        ]
+      },
+      {
+        "slot": 11,
+        "position": [
+          -128.616,
+          312.5369,
+          201.702
+        ]
+      },
+      {
+        "slot": 12,
+        "position": [
+          321.54,
+          -312.5369,
+          201.702
+        ]
+      },
+      {
+        "slot": 13,
+        "position": [
+          321.54,
+          -104.179,
+          201.702
+        ]
+      },
+      {
+        "slot": 14,
+        "position": [
+          321.54,
+          104.179,
+          201.702
+        ]
+      },
+      {
+        "slot": 15,
+        "position": [
+          321.54,
+          312.5369,
+          201.702
+        ]
+      },
+      {
+        "slot": 16,
+        "position": [
+          771.696,
+          -312.5369,
+          201.702
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -10.28928,
+          -3.1253688,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -10.28928,
+          -1.0417896,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -10.28928,
+          1.0417896,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -10.28928,
+          3.1253688,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -5.78772,
+          -3.1253688,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          -5.78772,
+          -1.0417896,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          -5.78772,
+          1.0417896,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          -5.78772,
+          3.1253688,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 8,
+        "position_m": [
+          -1.28616,
+          -3.1253688,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 9,
+        "position_m": [
+          -1.28616,
+          -1.0417896,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 10,
+        "position_m": [
+          -1.28616,
+          1.0417896,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 11,
+        "position_m": [
+          -1.28616,
+          3.1253688,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 12,
+        "position_m": [
+          3.2154,
+          -3.1253688,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 13,
+        "position_m": [
+          3.2154,
+          -1.0417896,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 14,
+        "position_m": [
+          3.2154,
+          1.0417896,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 15,
+        "position_m": [
+          3.2154,
+          3.1253688,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 16,
+        "position_m": [
+          7.71696,
+          -3.1253688,
+          2.0170204
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      0,
+      0,
+      -142.667298
+    ],
+    "core_transform": {
+      "position_m": [
+        0,
+        0,
+        -1.42667298
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Träger",
+    "asset_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_traeger",
+    "relative_file": "Styles/Industrial/sh_traeger.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "6ff1850d45951cded62be3cc338b8d3579c3b5333469aebc219268ea60e00d7e",
+    "fd8d053f2bf383a33354511705833b47acd97d208312f1116e4e1efd6d399ddb",
+    "05fbdc4da091078238d6547b9d9d4f3353513d1bb1978a1f47f58136d4401e60"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_traeger",
+  "elapsed_seconds": 0.118
+}

@@ -1,0 +1,166 @@
+{
+  "name": "ob_station_2",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Orbital\\ob_station_2.fbx",
+  "fbx_sha256": "fe18232d1a1ba433e8d68a09fa5d6c631f8229b46193f4ece2a2b05cc79a4950",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Orbital\\ob_station_2.blend",
+  "source_sha256": "9da533fbfc626720697f40414e7aa0aa3207e4bc608d8cca48c7f8fec2c5d2bd",
+  "lods": [
+    {
+      "name": "ob_station_2_LOD0",
+      "triangles": 2160,
+      "vertices": 1128,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.825000047683716,
+          -3.825000047683716,
+          -0.7799999713897705
+        ],
+        [
+          3.825000047683716,
+          3.825000047683716,
+          1.9500000476837158
+        ]
+      ],
+      "dimensions_metres": [
+        7.650000095367432,
+        7.650000095367432,
+        2.7300000190734863
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_station_2_LOD1",
+      "triangles": 736,
+      "vertices": 400,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.825000047683716,
+          -3.7290992736816406,
+          -0.7799999713897705
+        ],
+        [
+          3.825000047683716,
+          3.7290992736816406,
+          1.9500000476837158
+        ]
+      ],
+      "dimensions_metres": [
+        7.650000095367432,
+        7.458198547363281,
+        2.7300000190734863
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_station_2_LOD2",
+      "triangles": 168,
+      "vertices": 96,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.825000047683716,
+          -3.825000047683716,
+          -0.7799999713897705
+        ],
+        [
+          3.825000047683716,
+          3.825000047683716,
+          1.1440000534057617
+        ]
+      ],
+      "dimensions_metres": [
+        7.650000095367432,
+        7.650000095367432,
+        1.9240000247955322
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "ob_station_2",
+    "id": 2025,
+    "scope": "Orbital",
+    "style": "Industrial",
+    "tier": 2,
+    "race": "",
+    "family": "ob_station",
+    "source_name": "Orbitalstation",
+    "asset_path": "/Game/Pax/Buildings/Orbital/SM_ob_station_2",
+    "relative_file": "Buildings/Orbital/ob_station_2.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "095f89d8b16abc496520e029b1428a8c09b02022ec367f375ff77c6100de3eb3",
+    "1fd8264e4003737038b830ff4feb321e5be8ff2901290a92062ad10409936731",
+    "476e4cc46c178d343caac6df9ea40352e3e4565ec908f19cab28197a78a02206"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Orbital/SM_ob_station_2",
+  "elapsed_seconds": 0.129
+}

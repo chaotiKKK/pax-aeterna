@@ -1,0 +1,354 @@
+{
+  "name": "sh_kri_nadel",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Crystalline\\sh_kri_nadel.fbx",
+  "fbx_sha256": "e4685705c2798eb229f544b40ae7f451cc52a315bf318e892c1d62ad4d1eecbd",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Crystalline\\sh_kri_nadel.blend",
+  "source_sha256": "df33b2738354ec2853eeb24f46fe6fa986e767ac3a3c0495f689a13bf7ed1737",
+  "lods": [
+    {
+      "name": "sh_kri_nadel_LOD0",
+      "triangles": 932,
+      "vertices": 516,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.068960189819336,
+          -3.275503396987915,
+          -0.1658490002155304
+        ],
+        [
+          4.068960189819336,
+          3.275503396987915,
+          0.3415108919143677
+        ]
+      ],
+      "dimensions_metres": [
+        8.137920379638672,
+        6.55100679397583,
+        0.5073598921298981
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kri_nadel_LOD1",
+      "triangles": 650,
+      "vertices": 375,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.068960189819336,
+          -3.275503396987915,
+          -0.1743839979171753
+        ],
+        [
+          4.068960189819336,
+          3.275503396987915,
+          0.34789609909057617
+        ]
+      ],
+      "dimensions_metres": [
+        8.137920379638672,
+        6.55100679397583,
+        0.5222800970077515
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kri_nadel_LOD2",
+      "triangles": 350,
+      "vertices": 213,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.068960189819336,
+          -3.275503396987915,
+          -0.1739480048418045
+        ],
+        [
+          4.068960189819336,
+          3.275503396987915,
+          0.1764909029006958
+        ]
+      ],
+      "dimensions_metres": [
+        8.137920379638672,
+        6.55100679397583,
+        0.3504389077425003
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_kri_nadel",
+    "id": 3033,
+    "style": "Crystalline",
+    "tier": 1,
+    "architecture": "probe",
+    "dimensions_m": [
+      7.266,
+      7.266,
+      0.483189
+    ],
+    "module_slots": 1,
+    "hardpoint_capacity": 6,
+    "race": "kristallin",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          138.054,
+          0.0,
+          18.3612
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          69.027,
+          119.5583,
+          18.3612
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -69.027,
+          119.5583,
+          18.3612
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -138.054,
+          0.0,
+          18.3612
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -69.027,
+          -119.5583,
+          18.3612
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          69.027,
+          -119.5583,
+          18.3612
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          1.38054,
+          0.0,
+          0.1836118
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          0.69027,
+          1.1955827,
+          0.1836118
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -0.69027,
+          1.1955827,
+          0.1836118
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -1.38054,
+          0.0,
+          0.1836118
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -0.69027,
+          -1.1955827,
+          0.1836118
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          0.69027,
+          -1.1955827,
+          0.1836118
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          300
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      -145.32,
+      0,
+      -8.697402
+    ],
+    "core_transform": {
+      "position_m": [
+        -1.4532,
+        0,
+        -0.08697402
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Nadelschwarm",
+    "asset_path": "/Game/Pax/Ships/Styles/Crystalline/SM_sh_kri_nadel",
+    "relative_file": "Styles/Crystalline/sh_kri_nadel.fbx",
+    "material": "/Game/Pax/Materials/M_PaxCrystal",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "ef89e0efe454e94949b5f7f6e962fc73e7c4b5140c9a50ee614f801c08e99e26",
+    "c753b9b9b5899043b854ee47a1ebaaf2990bb7f4d97b5e0d388aa63f80ae47fd",
+    "0ee7233f7384ca1d0dc3f826ac83d535470ac82b3dbd52da18d52453160e1c64"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Crystalline/SM_sh_kri_nadel",
+  "elapsed_seconds": 0.114
+}

@@ -2,6 +2,7 @@
 
 #include "Engine/Engine.h"
 #include "Logging/LogMacros.h"
+#include "MaterialDomain.h"
 #include "MaterialExpressionIO.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionVectorParameter.h"
@@ -102,14 +103,17 @@ UMaterialInterface* UPaxMaterialLibrary::LoadMaster(const TCHAR* Name)
 	return LoadObject<UMaterialInterface>(nullptr, *Path);
 }
 
-UMaterialInstanceDynamic* UPaxMaterialLibrary::CreateHullInstance(UObject* Outer, const FLinearColor& Base, const FLinearColor& Accent)
+UMaterialInstanceDynamic* UPaxMaterialLibrary::CreateHullInstance(UObject* Outer, const FLinearColor& Base, const FLinearColor& Accent, int32 Style)
 {
-	if (UMaterialInterface* Master = LoadMaster(TEXT("M_PaxHull")))
+	const TCHAR* MaterialName = Style == 1 ? TEXT("M_PaxOrganic") : Style == 2 ? TEXT("M_PaxCrystal") : TEXT("M_PaxHull");
+	if (UMaterialInterface* Master = LoadMaster(MaterialName))
 	{
 		if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Master, Outer))
 		{
 			MID->SetVectorParameterValue(TEXT("BaseColor"), Base);
 			MID->SetVectorParameterValue(TEXT("AccentColor"), Accent);
+			MID->SetVectorParameterValue(TEXT("Color"), Base);
+			MID->SetVectorParameterValue(TEXT("Accent"), Accent);
 			return MID;
 		}
 	}
@@ -132,7 +136,8 @@ UMaterialInstanceDynamic* UPaxMaterialLibrary::CreatePlanetInstance(UObject* Out
 		{
 			MID->SetVectorParameterValue(TEXT("ColorA"), Colors[Index][0]);
 			MID->SetVectorParameterValue(TEXT("ColorB"), Colors[Index][1]);
-			MID->SetScalarParameterValue(TEXT("Glow"), 0.25f);
+			MID->SetScalarParameterValue(TEXT("Glow"), 0.0f);
+			MID->SetScalarParameterValue(TEXT("PlanetType"), static_cast<float>(Index));
 			return MID;
 		}
 	}

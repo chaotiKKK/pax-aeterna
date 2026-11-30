@@ -1,5 +1,7 @@
 #include "PaxNetGameMode.h"
 
+#include "Engine/GameInstance.h"
+#include "UObject/Package.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/GameStateBase.h"

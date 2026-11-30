@@ -1,0 +1,166 @@
+{
+  "name": "pb_org_herzbaum",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_org_herzbaum.fbx",
+  "fbx_sha256": "1c2b5d556d7e2c03164dc81aa1d1af7d499d9632fa4d7ab681236bf07d381680",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_org_herzbaum.blend",
+  "source_sha256": "d5a8935c84daf0a9a3237b5242c8775ad515af6ab697a5fa2c989f1ffce6c4d3",
+  "lods": [
+    {
+      "name": "pb_org_herzbaum_LOD0",
+      "triangles": 1864,
+      "vertices": 954,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.203304767608643,
+          -4.349999904632568,
+          -0.3190000057220459
+        ],
+        [
+          5.203304767608643,
+          4.349999904632568,
+          5.335999965667725
+        ]
+      ],
+      "dimensions_metres": [
+        10.406609535217285,
+        8.699999809265137,
+        5.6549999713897705
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_org_herzbaum_LOD1",
+      "triangles": 444,
+      "vertices": 236,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.203304767608643,
+          -4.349999904632568,
+          -0.25512880086898804
+        ],
+        [
+          5.203304767608643,
+          4.349999904632568,
+          5.222451210021973
+        ]
+      ],
+      "dimensions_metres": [
+        10.406609535217285,
+        8.699999809265137,
+        5.477580010890961
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_org_herzbaum_LOD2",
+      "triangles": 64,
+      "vertices": 36,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.203304767608643,
+          -4.349999904632568,
+          -0.14416320621967316
+        ],
+        [
+          5.203304767608643,
+          4.349999904632568,
+          5.025178909301758
+        ]
+      ],
+      "dimensions_metres": [
+        10.406609535217285,
+        8.699999809265137,
+        5.169342115521431
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_org_herzbaum",
+    "id": 2142,
+    "scope": "Planet",
+    "style": "Organic",
+    "tier": 4,
+    "race": "organisch",
+    "family": "pb_org_herzbaum",
+    "source_name": "Herzbaum",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_org_herzbaum",
+    "relative_file": "Buildings/Planet/pb_org_herzbaum.fbx",
+    "material": "/Game/Pax/Materials/M_PaxOrganic",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "5581f6f4c78b0491884bc32064d72e23900058a077270411c5337f9b59f9960f",
+    "5f94ecceb82ad94e501c25bdd128669bd424cfda77cb30096da9a9ff2feec647",
+    "2e54e17bf545bfd10a17a5a4eed0bd23c24a9fcbaed53a85911cf36d04e85bab"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_org_herzbaum",
+  "elapsed_seconds": 0.153
+}

@@ -54,15 +54,15 @@ protected:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Corona;
 
-	/** Key-Light (Task 7): sonst bleiben PBR-Buehnen schwarz. */
+	/** Shared world key light; the stage does not create a parallel light rig. */
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDirectionalLightComponent> KeyLight;
 
-	/** Fill-Light als Gegenstueck (weich, kühl). */
+	/** Shared shadowless fill light. */
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDirectionalLightComponent> FillLight;
 
-	/** Rim-Light (Task 7): Silhouetten im Gefecht. */
+	/** Shared shadowless rim light for readable silhouettes. */
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDirectionalLightComponent> RimLight;
 

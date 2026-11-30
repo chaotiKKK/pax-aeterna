@@ -1,0 +1,166 @@
+{
+  "name": "ob_werft_2",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Orbital\\ob_werft_2.fbx",
+  "fbx_sha256": "864961678afdc20a31933ed8b9467ba01be063f5dd3b48ace7206aa4a6ea0ef7",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Orbital\\ob_werft_2.blend",
+  "source_sha256": "4016a9b6dcec764d4e54b44530cefa2b02cf1f83cc07ff97a9f07d91cfee4d24",
+  "lods": [
+    {
+      "name": "ob_werft_2_LOD0",
+      "triangles": 228,
+      "vertices": 152,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.386000156402588,
+          -3.106750011444092,
+          -0.5849999785423279
+        ],
+        [
+          4.386000156402588,
+          3.106750011444092,
+          1.1440000534057617
+        ]
+      ],
+      "dimensions_metres": [
+        8.772000312805176,
+        6.213500022888184,
+        1.7290000319480896
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_werft_2_LOD1",
+      "triangles": 156,
+      "vertices": 104,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.386000156402588,
+          -3.106750011444092,
+          -0.5849999785423279
+        ],
+        [
+          4.386000156402588,
+          3.106750011444092,
+          1.1440000534057617
+        ]
+      ],
+      "dimensions_metres": [
+        8.772000312805176,
+        6.213500022888184,
+        1.7290000319480896
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_werft_2_LOD2",
+      "triangles": 72,
+      "vertices": 48,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.386000156402588,
+          -3.106750011444092,
+          -0.5849999785423279
+        ],
+        [
+          4.386000156402588,
+          3.106750011444092,
+          1.1440000534057617
+        ]
+      ],
+      "dimensions_metres": [
+        8.772000312805176,
+        6.213500022888184,
+        1.7290000319480896
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "ob_werft_2",
+    "id": 2031,
+    "scope": "Orbital",
+    "style": "Industrial",
+    "tier": 2,
+    "race": "",
+    "family": "ob_werft",
+    "source_name": "Großwerft",
+    "asset_path": "/Game/Pax/Buildings/Orbital/SM_ob_werft_2",
+    "relative_file": "Buildings/Orbital/ob_werft_2.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "8b2bc701e3664aef9e8f70fd109366a42038e90977053ddfb748560352b1eaa7",
+    "8952f881ec547f98a367dbb101ec5b5d47203c12dc34b5ae4dda502a92791afa",
+    "3c077dc6cbb13461260071ebdd9feafe37ffbe25e5b6fe4aa9779bf71cb06257"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Orbital/SM_ob_werft_2",
+  "elapsed_seconds": 0.087
+}

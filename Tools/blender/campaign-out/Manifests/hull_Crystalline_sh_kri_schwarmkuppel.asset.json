@@ -1,0 +1,640 @@
+{
+  "name": "sh_kri_schwarmkuppel",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Crystalline\\sh_kri_schwarmkuppel.fbx",
+  "fbx_sha256": "61a963f11b247d0b4fe069c9e51106b53ae221a9f33d0337878a0218b929bed8",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Crystalline\\sh_kri_schwarmkuppel.blend",
+  "source_sha256": "525ece02d1f942630c3022849cb537e09595b712cab4efcec953b092a75e65ae",
+  "lods": [
+    {
+      "name": "sh_kri_schwarmkuppel_LOD0",
+      "triangles": 1218,
+      "vertices": 681,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -17.223360061645508,
+          -13.874991416931152,
+          -1.0931199789047241
+        ],
+        [
+          17.223360061645508,
+          13.874991416931152,
+          2.478119134902954
+        ]
+      ],
+      "dimensions_metres": [
+        34.446720123291016,
+        27.749982833862305,
+        3.5712391138076782
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kri_schwarmkuppel_LOD1",
+      "triangles": 870,
+      "vertices": 507,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -17.223360061645508,
+          -13.874991416931152,
+          -1.2004485130310059
+        ],
+        [
+          17.223360061645508,
+          13.874991416931152,
+          2.5244524478912354
+        ]
+      ],
+      "dimensions_metres": [
+        34.446720123291016,
+        27.749982833862305,
+        3.724900960922241
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kri_schwarmkuppel_LOD2",
+      "triangles": 504,
+      "vertices": 312,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -17.223360061645508,
+          -13.874991416931152,
+          -1.2622262239456177
+        ],
+        [
+          17.223360061645508,
+          13.874991416931152,
+          1.2806785106658936
+        ]
+      ],
+      "dimensions_metres": [
+        34.446720123291016,
+        27.749982833862305,
+        2.5429047346115112
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_kri_schwarmkuppel",
+    "id": 3036,
+    "style": "Crystalline",
+    "tier": 5,
+    "architecture": "carrier",
+    "dimensions_m": [
+      30.756000000000004,
+      30.756000000000004,
+      3.506184
+    ],
+    "module_slots": 12,
+    "hardpoint_capacity": 17,
+    "race": "kristallin",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          584.364,
+          0.0,
+          133.235
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          292.182,
+          506.0741,
+          133.235
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -292.182,
+          506.0741,
+          133.235
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -584.364,
+          0.0,
+          133.235
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -292.182,
+          -506.0741,
+          133.235
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          292.182,
+          -506.0741,
+          133.235
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          891.924,
+          0.0,
+          133.235
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          445.962,
+          772.4288,
+          133.235
+        ]
+      },
+      {
+        "slot": 8,
+        "position": [
+          -445.962,
+          772.4288,
+          133.235
+        ]
+      },
+      {
+        "slot": 9,
+        "position": [
+          -891.924,
+          0.0,
+          133.235
+        ]
+      },
+      {
+        "slot": 10,
+        "position": [
+          -445.962,
+          -772.4288,
+          133.235
+        ]
+      },
+      {
+        "slot": 11,
+        "position": [
+          445.962,
+          -772.4288,
+          133.235
+        ]
+      },
+      {
+        "slot": 12,
+        "position": [
+          1199.484,
+          0.0,
+          133.235
+        ]
+      },
+      {
+        "slot": 13,
+        "position": [
+          599.742,
+          1038.7836,
+          133.235
+        ]
+      },
+      {
+        "slot": 14,
+        "position": [
+          -599.742,
+          1038.7836,
+          133.235
+        ]
+      },
+      {
+        "slot": 15,
+        "position": [
+          -1199.484,
+          0.0,
+          133.235
+        ]
+      },
+      {
+        "slot": 16,
+        "position": [
+          -599.742,
+          -1038.7836,
+          133.235
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          5.84364,
+          0.0,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          2.92182,
+          5.0607407,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -2.92182,
+          5.0607407,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -5.84364,
+          0.0,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -2.92182,
+          -5.0607407,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          2.92182,
+          -5.0607407,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          300
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          8.91924,
+          0.0,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          4.45962,
+          7.7242884,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 8,
+        "position_m": [
+          -4.45962,
+          7.7242884,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 9,
+        "position_m": [
+          -8.91924,
+          0.0,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 10,
+        "position_m": [
+          -4.45962,
+          -7.7242884,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 11,
+        "position_m": [
+          4.45962,
+          -7.7242884,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          300
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 12,
+        "position_m": [
+          11.99484,
+          0.0,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 13,
+        "position_m": [
+          5.99742,
+          10.3878362,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 14,
+        "position_m": [
+          -5.99742,
+          10.3878362,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 15,
+        "position_m": [
+          -11.99484,
+          0.0,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 16,
+        "position_m": [
+          -5.99742,
+          -10.3878362,
+          1.3323499
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      -615.1200000000001,
+      0,
+      -63.111312
+    ],
+    "core_transform": {
+      "position_m": [
+        -6.151200000000001,
+        0,
+        -0.63111312
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Schwarmkuppel",
+    "asset_path": "/Game/Pax/Ships/Styles/Crystalline/SM_sh_kri_schwarmkuppel",
+    "relative_file": "Styles/Crystalline/sh_kri_schwarmkuppel.fbx",
+    "material": "/Game/Pax/Materials/M_PaxCrystal",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "ca1f55fb569f9b44a7832e443dc8ba1a5f589074cf8f4483ddfcc8b196e3561b",
+    "41cffc3ea45e053e0627d94dd62226913d764e94b7cc8e065b9798cbec0f0dda",
+    "2d136a8cdd6c6adce4ab184ab5c428dd58b4e733f8fc95a9e8df0ffc622ee697"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Crystalline/SM_sh_kri_schwarmkuppel",
+  "elapsed_seconds": 0.131
+}

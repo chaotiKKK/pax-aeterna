@@ -1,36 +1,27 @@
 #include "PaxLookDev.h"
 
 #include "Components/DirectionalLightComponent.h"
-#include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/UObjectGlobals.h"
 
 #include "PaxAssetLibrary.h"
 #include "PaxMaterialLibrary.h"
+#include "PaxSceneLighting.h"
 
 namespace
 {
 	// Buehnen-Masse (UE-Einheiten, 1 uu = 1 cm).
-	constexpr float StarScale = 400.0f;
-	const float PlanetOrbit[3] = { 9000.0f, 14000.0f, 20000.0f };
+	constexpr float StarScale = 24.0f;
+	const float PlanetOrbit[3] = { 4800.0f, 9000.0f, 14000.0f };
 	constexpr float ShipOffset = 5000.0f;
 
 	const TCHAR* SpherePath = TEXT("/Engine/BasicShapes/Sphere.Sphere");
 
 	const FLinearColor Concordia(0.21f, 0.78f, 1.0f);
 	const FLinearColor Korrath(1.0f, 0.42f, 0.16f);
-
-	// Task 7: Buehnen-Licht. Sterne sind emissive, Planeten/Schiffe brauchen PBR-Licht.
-	constexpr float KeyIntensity = 22.0f;
-	constexpr float FillIntensity = 9.0f;
-	constexpr float RimIntensity = 14.0f;
-	const FLinearColor KeyColor(1.0f, 0.94f, 0.86f);
-	const FLinearColor FillColor(0.55f, 0.72f, 1.0f);
 
 	// Task 7: moderate Stern-Emission; bei 12 frisst Bloom die Szene (251er-Weiss).
 	constexpr float StarEmission = 3.0f;
@@ -56,28 +47,6 @@ APaxLookDevActor::APaxLookDevActor()
 	Corona->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (Sphere != nullptr) { Corona->SetStaticMesh(Sphere); }
 
-	// Task 7: Key + Fill. Ohne Licht bleiben die PBR-Buehnen schwarz.
-	KeyLight = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("KeyLight"));
-	KeyLight->SetupAttachment(StageRoot);
-	KeyLight->SetMobility(EComponentMobility::Movable);
-	KeyLight->SetIntensity(KeyIntensity);
-	KeyLight->SetLightColor(KeyColor);
-	KeyLight->SetWorldRotation(FRotator(-35.0f, 200.0f, 0.0f));
-
-	FillLight = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("FillLight"));
-	FillLight->SetupAttachment(StageRoot);
-	FillLight->SetMobility(EComponentMobility::Movable);
-	FillLight->SetIntensity(FillIntensity);
-	FillLight->SetLightColor(FillColor);
-	FillLight->SetWorldRotation(FRotator(-25.0f, 215.0f, 0.0f));
-
-	// Task 7: Rim-Light aus dem Kamera-Raum, damit Silhouetten im Gefecht lesen.
-	RimLight = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("RimLight"));
-	RimLight->SetupAttachment(StageRoot);
-	RimLight->SetMobility(EComponentMobility::Movable);
-	RimLight->SetIntensity(RimIntensity);
-	RimLight->SetLightColor(FLinearColor(0.75f, 0.85f, 1.0f));
-	RimLight->SetWorldRotation(FRotator(-20.0f, 150.0f, 0.0f));
 }
 
 APaxLookDevActor* APaxLookDevActor::BuildStage(UWorld* World, int32 Mode)
@@ -85,29 +54,6 @@ APaxLookDevActor* APaxLookDevActor::BuildStage(UWorld* World, int32 Mode)
 	if (World == nullptr)
 	{
 		return nullptr;
-	}
-
-	// Task 7: Ambient (SkyLight) verhindert schwarze Schattenseiten.
-	bool bHasSky = false;
-	for (TActorIterator<ASkyLight> It(World); It; ++It) { bHasSky = true; break; }
-	if (!bHasSky)
-	{
-		FActorSpawnParameters SkyParams;
-		SkyParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		if (ASkyLight* Sky = World->SpawnActor<ASkyLight>(ASkyLight::StaticClass(),
-			FVector::ZeroVector, FRotator::ZeroRotator, SkyParams))
-		{
-			if (USkyLightComponent* SkyComp = Sky->GetLightComponent())
-			{
-				// SLS_CapturedScene statt SLS_SpecifiedCubemap: die Engine-Default-
-				// Cubemap liefert im Headless-Modus kein Licht.
-				SkyComp->SetIntensity(1.8f);
-				SkyComp->SetLightColor(FLinearColor(0.45f, 0.58f, 0.82f));
-				SkyComp->SourceType = ESkyLightSourceType::SLS_CapturedScene;
-				SkyComp->bLowerHemisphereIsBlack = false;
-				SkyComp->RecaptureSky();
-			}
-		}
 	}
 
 	FActorSpawnParameters Params;
@@ -129,6 +75,10 @@ APaxLookDevActor* APaxLookDevActor::BuildStage(UWorld* World, int32 Mode)
 
 void APaxLookDevActor::RebuildStage()
 {
+	const FPaxSceneLights Lights = PaxSceneLighting::EnsureForWorld(GetWorld());
+	KeyLight = Lights.Key;
+	FillLight = Lights.Fill;
+	RimLight = Lights.Rim;
 	if (bBuilt)
 	{
 		return;
@@ -169,7 +119,7 @@ UStaticMeshComponent* APaxLookDevActor::AddMesh(const FString& Name, UStaticMesh
 
 	if (Material != nullptr)
 	{
-		Component->SetMaterial(0, Material);
+		for (int32 Slot=0; Slot<FMath::Max(1,Component->GetNumMaterials()); ++Slot) { Component->SetMaterial(Slot,Material); }
 	}
 	return Component;
 }
@@ -241,7 +191,7 @@ void APaxLookDevActor::BuildPlanets()
 	// Modus 1 + 3: Planeten bauen (Modus 3 = eine Welt + Hero-Schiff).
 
 	const float Angles[3] = { 20.0f, 140.0f, 260.0f };
-	const float Scales[3] = { 5.0f, 7.0f, 9.0f };
+	const float Radii[3] = { 550.0f, 800.0f, 1100.0f };
 	// Task 7: Karte = 3 Planeten, Detail = 1 Welt (Hero).
 	const int32 PlanetTotal = (StageMode == 3) ? 1 : 3;
 
@@ -249,18 +199,29 @@ void APaxLookDevActor::BuildPlanets()
 	{
 		const float Radians = FMath::DegreesToRadians(Angles[Index]);
 		// Modus 1 und 3 nutzen dieselben Orbits; nur die Kamera unterscheidet.
-		const FVector Location(FMath::Cos(Radians) * PlanetOrbit[Index],
-			FMath::Sin(Radians) * PlanetOrbit[Index], 0.0f);
-		const float Scale = Scales[Index];
+		const FVector MapPositions[3] = {FVector(-8000.f,-2500.f,0.f),FVector(8000.f,6500.f,0.f),FVector(0.f,14000.f,0.f)};
+		const FVector Location = StageMode == 3 ? FVector(0.f,0.f,0.f) : MapPositions[Index];
 
-		UStaticMesh* Mesh = UPaxAssetLibrary::LoadPlanetMesh(Index);
+		const int32 PlanetType = StageMode == 3 ? 1 : Index;
+		UStaticMesh* Mesh = UPaxAssetLibrary::LoadPlanetMesh(PlanetType);
 		if (Mesh != nullptr) { ++ImportedMeshCount; }
 		else { Mesh = Sphere; }
 
-		UMaterialInstanceDynamic* Material = UPaxMaterialLibrary::CreatePlanetInstance(this, Index);
+		const float Scale = (StageMode == 3 ? 1900.f : Radii[Index]) / FMath::Max(1.f,Mesh->GetBounds().BoxExtent.GetMax());
+		UMaterialInstanceDynamic* Material = UPaxMaterialLibrary::CreatePlanetInstance(this, PlanetType);
 		if (UStaticMeshComponent* Component = AddMesh(FString::Printf(TEXT("Planet%d"), Index), Mesh, Location, Scale, Material))
 		{
 			PlanetMeshes.Add(Component);
+			if (PlanetType == 1)
+			{
+				if (UMaterialInterface* Atmosphere = UPaxMaterialLibrary::LoadMaster(TEXT("M_PaxAtmosphere")))
+				{
+					UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Atmosphere,this);
+					MID->SetVectorParameterValue(TEXT("Color"),FLinearColor(.12f,.42f,1.f));
+					MID->SetScalarParameterValue(TEXT("Density"),.65f);
+					AddMesh(FString::Printf(TEXT("Atmosphere%d"),Index),Mesh,Location,Scale*1.04f,MID);
+				}
+			}
 		}
 	}
 
@@ -308,25 +269,25 @@ void APaxLookDevActor::BuildShips()
 	if (StageMode == 2)
 	{
 		// Zwei Formationen (je 3 Kugeln), mittig im Blickfeld der Karte.
-		const float Offsets[3] = { -6000.0f, 0.0f, 6000.0f };
+		const float Offsets[3] = { -2400.0f, 0.0f, 2400.0f };
 		for (int32 Index = 0; Index < 3; ++Index)
 		{
-			AddShip(FString::Printf(TEXT("Concordia%d"), Index), nullptr,
-				FVector(-8000.0f, Offsets[Index], 0.0f), 40.0f, FRotator::ZeroRotator, Concordia);
-			AddShip(FString::Printf(TEXT("Korrath%d"), Index), nullptr,
-				FVector(8000.0f, Offsets[Index], 0.0f), 40.0f, FRotator::ZeroRotator, Korrath);
+			AddShip(FString::Printf(TEXT("Concordia%d"), Index), CruiserMesh,
+				FVector(-4000.0f, Offsets[Index], 0.0f), 2400.f/FMath::Max(1.f,(CruiserMesh ? CruiserMesh->GetBounds().BoxExtent.X*2.f : 100.f)), FRotator::ZeroRotator, Concordia);
+			AddShip(FString::Printf(TEXT("Korrath%d"), Index), CorvetteMesh,
+				FVector(4000.0f, Offsets[Index], 0.0f), 1800.f/FMath::Max(1.f,(CorvetteMesh ? CorvetteMesh->GetBounds().BoxExtent.X*2.f : 100.f)), FRotator(0.f,180.f,0.f), Korrath);
 		}
 	}
 	else if (StageMode == 3)
 	{
 		// Detail: eine Welt + ein Hero-Schiff im Orbit.
-		AddShip(TEXT("Hero"), nullptr, FVector(9000.0f, 0.0f, 1200.0f), 26.0f,
+		AddShip(TEXT("Hero"), CruiserMesh, FVector(-2000.0f, -3000.0f, 700.0f), 2600.f/FMath::Max(1.f,(CruiserMesh ? CruiserMesh->GetBounds().BoxExtent.X*2.f : 100.f)),
 			FRotator(0.0f, 45.0f, 0.0f), Concordia);
 	}
 	else
 	{
-		AddShip(TEXT("Concordia"), CruiserMesh, FVector(-ShipOffset, 0.0f, 600.0f), 10.0f, FRotator::ZeroRotator, Concordia);
-		AddShip(TEXT("Korrath"), CorvetteMesh, FVector(ShipOffset, 0.0f, 600.0f), 10.0f, FRotator(0.0f, 180.0f, 0.0f), Korrath);
+		AddShip(TEXT("Concordia"), CruiserMesh, FVector(-ShipOffset, 0.0f, 600.0f), 2400.f/FMath::Max(1.f,(CruiserMesh ? CruiserMesh->GetBounds().BoxExtent.X*2.f : 100.f)), FRotator::ZeroRotator, Concordia);
+		AddShip(TEXT("Korrath"), CorvetteMesh, FVector(ShipOffset, 0.0f, 600.0f), 1800.f/FMath::Max(1.f,(CorvetteMesh ? CorvetteMesh->GetBounds().BoxExtent.X*2.f : 100.f)), FRotator(0.0f, 180.0f, 0.0f), Korrath);
 	}
 
 	ShipCount = ShipMeshes.Num();
@@ -337,7 +298,8 @@ void APaxLookDevActor::UpdateCamera()
 	// Task 1/7 (M7): 3/4-Blick je Modus (Spec §3.4). Die Kamera schaut auf den
 	// jeweiligen Fokus (bei Gefecht/Detail nicht auf den Ursprung!).
 	FVector Focus = GetActorLocation();
-	CameraLocation = GetActorLocation() + FVector(0.0f, -34000.0f, 14000.0f);
+	CameraLocation = GetActorLocation() + (StageMode == 2 ? FVector(-10500.f,-15500.f,14000.f)
+		: StageMode == 3 ? FVector(-3500.f,-9500.f,5500.f) : FVector(0.f,-25000.f,25000.f));
 	CameraRotation = (Focus - CameraLocation).Rotation();
 	CameraRotation = (Focus - CameraLocation).Rotation();  // Blick auf den Fokus
 }

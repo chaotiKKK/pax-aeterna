@@ -1,0 +1,166 @@
+{
+  "name": "sb_kommando_1",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\System\\sb_kommando_1.fbx",
+  "fbx_sha256": "bd75a3b9a47ef4ca61878ac4063187e93210a8c7fc8cb9fef963adf5a9f382b8",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\System\\sb_kommando_1.blend",
+  "source_sha256": "57bb969e18e836cb1fee1ffc4465b00dce552722c0ba95fb2b79bba69ba35fea",
+  "lods": [
+    {
+      "name": "sb_kommando_1_LOD0",
+      "triangles": 1200,
+      "vertices": 648,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.082499980926514,
+          -5.082499980926514,
+          -0.6499999761581421
+        ],
+        [
+          5.082499980926514,
+          5.082499980926514,
+          1.5
+        ]
+      ],
+      "dimensions_metres": [
+        10.164999961853027,
+        10.164999961853027,
+        2.149999976158142
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_kommando_1_LOD1",
+      "triangles": 496,
+      "vertices": 280,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.082499980926514,
+          -4.955070972442627,
+          -0.6499999761581421
+        ],
+        [
+          5.082499980926514,
+          4.955070972442627,
+          1.5
+        ]
+      ],
+      "dimensions_metres": [
+        10.164999961853027,
+        9.910141944885254,
+        2.149999976158142
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_kommando_1_LOD2",
+      "triangles": 144,
+      "vertices": 84,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.082499980926514,
+          -5.082499980926514,
+          -0.6499999761581421
+        ],
+        [
+          5.082499980926514,
+          5.082499980926514,
+          0.8799999952316284
+        ]
+      ],
+      "dimensions_metres": [
+        10.164999961853027,
+        10.164999961853027,
+        1.5299999713897705
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "sb_kommando_1",
+    "id": 2123,
+    "scope": "System",
+    "style": "Industrial",
+    "tier": 1,
+    "race": "",
+    "family": "sb_kommando",
+    "source_name": "Systemkommando",
+    "asset_path": "/Game/Pax/Buildings/System/SM_sb_kommando_1",
+    "relative_file": "Buildings/System/sb_kommando_1.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "d02cb789de6fdc5cf2bcfb6d8125f26db011bb33a088057303669044ece209a2",
+    "9b166908297e0385f17f54e7e3198be372ab6aea4cdb4ab10fb9e23b18710d15",
+    "79cbdc087ecc5f49cd01a10c4fb838cb8d622a674501b61c6bda2d49e8bb207b"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/System/SM_sb_kommando_1",
+  "elapsed_seconds": 0.107
+}

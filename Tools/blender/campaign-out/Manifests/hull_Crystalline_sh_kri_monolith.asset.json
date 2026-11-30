@@ -1,0 +1,1056 @@
+{
+  "name": "sh_kri_monolith",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Crystalline\\sh_kri_monolith.fbx",
+  "fbx_sha256": "48d58b2ac0318a6a43e80ef520b775b358026f37e2adc23706b562317f2c4cd2",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Crystalline\\sh_kri_monolith.blend",
+  "source_sha256": "73aa395c0d255ae6e32cc21434b2ec4e019c3fb74b41cd6740b2542d148456a8",
+  "lods": [
+    {
+      "name": "sh_kri_monolith_LOD0",
+      "triangles": 1634,
+      "vertices": 921,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -30.670080184936523,
+          -24.7148380279541,
+          -2.2709712982177734
+        ],
+        [
+          30.670080184936523,
+          24.7148380279541,
+          5.148325443267822
+        ]
+      ],
+      "dimensions_metres": [
+        61.34016036987305,
+        49.4296760559082,
+        7.419296741485596
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kri_monolith_LOD1",
+      "triangles": 1190,
+      "vertices": 699,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -30.670080184936523,
+          -24.7148380279541,
+          -2.493947744369507
+        ],
+        [
+          30.670080184936523,
+          24.7148380279541,
+          5.244583606719971
+        ]
+      ],
+      "dimensions_metres": [
+        61.34016036987305,
+        49.4296760559082,
+        7.7385313510894775
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kri_monolith_LOD2",
+      "triangles": 728,
+      "vertices": 456,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -30.670080184936523,
+          -24.7148380279541,
+          -2.6222918033599854
+        ],
+        [
+          30.670080184936523,
+          24.7148380279541,
+          2.6606268882751465
+        ]
+      ],
+      "dimensions_metres": [
+        61.34016036987305,
+        49.4296760559082,
+        5.282918691635132
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_kri_monolith",
+    "id": 3032,
+    "style": "Crystalline",
+    "tier": 8,
+    "architecture": "capital",
+    "dimensions_m": [
+      54.768,
+      54.768,
+      7.2841439999999995
+    ],
+    "module_slots": 28,
+    "hardpoint_capacity": 33,
+    "race": "kristallin",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          1040.592,
+          0.0,
+          276.7975
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          520.296,
+          901.1791,
+          276.7975
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -520.296,
+          901.1791,
+          276.7975
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -1040.592,
+          0.0,
+          276.7975
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -520.296,
+          -901.1791,
+          276.7975
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          520.296,
+          -901.1791,
+          276.7975
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          1259.664,
+          0.0,
+          276.7975
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          629.832,
+          1090.901,
+          276.7975
+        ]
+      },
+      {
+        "slot": 8,
+        "position": [
+          -629.832,
+          1090.901,
+          276.7975
+        ]
+      },
+      {
+        "slot": 9,
+        "position": [
+          -1259.664,
+          0.0,
+          276.7975
+        ]
+      },
+      {
+        "slot": 10,
+        "position": [
+          -629.832,
+          -1090.901,
+          276.7975
+        ]
+      },
+      {
+        "slot": 11,
+        "position": [
+          629.832,
+          -1090.901,
+          276.7975
+        ]
+      },
+      {
+        "slot": 12,
+        "position": [
+          1478.736,
+          0.0,
+          276.7975
+        ]
+      },
+      {
+        "slot": 13,
+        "position": [
+          739.368,
+          1280.6229,
+          276.7975
+        ]
+      },
+      {
+        "slot": 14,
+        "position": [
+          -739.368,
+          1280.6229,
+          276.7975
+        ]
+      },
+      {
+        "slot": 15,
+        "position": [
+          -1478.736,
+          0.0,
+          276.7975
+        ]
+      },
+      {
+        "slot": 16,
+        "position": [
+          -739.368,
+          -1280.6229,
+          276.7975
+        ]
+      },
+      {
+        "slot": 17,
+        "position": [
+          739.368,
+          -1280.6229,
+          276.7975
+        ]
+      },
+      {
+        "slot": 18,
+        "position": [
+          1697.808,
+          0.0,
+          276.7975
+        ]
+      },
+      {
+        "slot": 19,
+        "position": [
+          848.904,
+          1470.3449,
+          276.7975
+        ]
+      },
+      {
+        "slot": 20,
+        "position": [
+          -848.904,
+          1470.3449,
+          276.7975
+        ]
+      },
+      {
+        "slot": 21,
+        "position": [
+          -1697.808,
+          0.0,
+          276.7975
+        ]
+      },
+      {
+        "slot": 22,
+        "position": [
+          -848.904,
+          -1470.3449,
+          276.7975
+        ]
+      },
+      {
+        "slot": 23,
+        "position": [
+          848.904,
+          -1470.3449,
+          276.7975
+        ]
+      },
+      {
+        "slot": 24,
+        "position": [
+          1916.88,
+          0.0,
+          276.7975
+        ]
+      },
+      {
+        "slot": 25,
+        "position": [
+          958.44,
+          1660.0668,
+          276.7975
+        ]
+      },
+      {
+        "slot": 26,
+        "position": [
+          -958.44,
+          1660.0668,
+          276.7975
+        ]
+      },
+      {
+        "slot": 27,
+        "position": [
+          -1916.88,
+          0.0,
+          276.7975
+        ]
+      },
+      {
+        "slot": 28,
+        "position": [
+          -958.44,
+          -1660.0668,
+          276.7975
+        ]
+      },
+      {
+        "slot": 29,
+        "position": [
+          958.44,
+          -1660.0668,
+          276.7975
+        ]
+      },
+      {
+        "slot": 30,
+        "position": [
+          2135.952,
+          0.0,
+          276.7975
+        ]
+      },
+      {
+        "slot": 31,
+        "position": [
+          1067.976,
+          1849.7887,
+          276.7975
+        ]
+      },
+      {
+        "slot": 32,
+        "position": [
+          -1067.976,
+          1849.7887,
+          276.7975
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          10.40592,
+          0.0,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          5.20296,
+          9.0117911,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -5.20296,
+          9.0117911,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -10.40592,
+          0.0,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -5.20296,
+          -9.0117911,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          5.20296,
+          -9.0117911,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          300
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          12.59664,
+          0.0,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          6.29832,
+          10.9090102,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 8,
+        "position_m": [
+          -6.29832,
+          10.9090102,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 9,
+        "position_m": [
+          -12.59664,
+          0.0,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 10,
+        "position_m": [
+          -6.29832,
+          -10.9090102,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 11,
+        "position_m": [
+          6.29832,
+          -10.9090102,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          300
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 12,
+        "position_m": [
+          14.78736,
+          0.0,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 13,
+        "position_m": [
+          7.39368,
+          12.8062294,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 14,
+        "position_m": [
+          -7.39368,
+          12.8062294,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 15,
+        "position_m": [
+          -14.78736,
+          0.0,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 16,
+        "position_m": [
+          -7.39368,
+          -12.8062294,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 17,
+        "position_m": [
+          7.39368,
+          -12.8062294,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          300
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 18,
+        "position_m": [
+          16.97808,
+          0.0,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 19,
+        "position_m": [
+          8.48904,
+          14.7034486,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 20,
+        "position_m": [
+          -8.48904,
+          14.7034486,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 21,
+        "position_m": [
+          -16.97808,
+          0.0,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 22,
+        "position_m": [
+          -8.48904,
+          -14.7034486,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 23,
+        "position_m": [
+          8.48904,
+          -14.7034486,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          300
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 24,
+        "position_m": [
+          19.1688,
+          0.0,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 25,
+        "position_m": [
+          9.5844,
+          16.6006678,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 26,
+        "position_m": [
+          -9.5844,
+          16.6006678,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 27,
+        "position_m": [
+          -19.1688,
+          0.0,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 28,
+        "position_m": [
+          -9.5844,
+          -16.6006678,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 29,
+        "position_m": [
+          9.5844,
+          -16.6006678,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          300
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 30,
+        "position_m": [
+          21.35952,
+          0.0,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 31,
+        "position_m": [
+          10.67976,
+          18.4978869,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 32,
+        "position_m": [
+          -10.67976,
+          18.4978869,
+          2.7679747
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      -1095.3600000000001,
+      0,
+      -131.114592
+    ],
+    "core_transform": {
+      "position_m": [
+        -10.953600000000002,
+        0,
+        -1.31114592
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Monolith",
+    "asset_path": "/Game/Pax/Ships/Styles/Crystalline/SM_sh_kri_monolith",
+    "relative_file": "Styles/Crystalline/sh_kri_monolith.fbx",
+    "material": "/Game/Pax/Materials/M_PaxCrystal",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "0d546379580ac4a479b0521d1d1934dedc58aac27a64c62e307bc649aae03ed6",
+    "aae79119eb325c972a91e6c7ad9f3ef7fe763ce5030830903709409f688a3705",
+    "6707f0e97bf4cb659af6037be6a75fc44c244044ddc324003a494bcee7e4921f"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Crystalline/SM_sh_kri_monolith",
+  "elapsed_seconds": 0.148
+}

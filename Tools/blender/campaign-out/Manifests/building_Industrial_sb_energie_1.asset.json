@@ -1,0 +1,166 @@
+{
+  "name": "sb_energie_1",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\System\\sb_energie_1.fbx",
+  "fbx_sha256": "d3bcc8ccc23cfff6b4b0ae84a0f8a6603450c434c0538fa7b4b5b015aa2fa82c",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\System\\sb_energie_1.blend",
+  "source_sha256": "5514e51ad53d50183c17b4532efa0afe014135009bafe229f6fcec856e324693",
+  "lods": [
+    {
+      "name": "sb_energie_1_LOD0",
+      "triangles": 1200,
+      "vertices": 648,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.082499980926514,
+          -5.082499980926514,
+          -0.6499999761581421
+        ],
+        [
+          5.082499980926514,
+          5.082499980926514,
+          1.5
+        ]
+      ],
+      "dimensions_metres": [
+        10.164999961853027,
+        10.164999961853027,
+        2.149999976158142
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_energie_1_LOD1",
+      "triangles": 496,
+      "vertices": 280,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.082499980926514,
+          -4.955070972442627,
+          -0.6499999761581421
+        ],
+        [
+          5.082499980926514,
+          4.955070972442627,
+          1.5
+        ]
+      ],
+      "dimensions_metres": [
+        10.164999961853027,
+        9.910141944885254,
+        2.149999976158142
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_energie_1_LOD2",
+      "triangles": 144,
+      "vertices": 84,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.082499980926514,
+          -5.082499980926514,
+          -0.6499999761581421
+        ],
+        [
+          5.082499980926514,
+          5.082499980926514,
+          0.8799999952316284
+        ]
+      ],
+      "dimensions_metres": [
+        10.164999961853027,
+        10.164999961853027,
+        1.5299999713897705
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "sb_energie_1",
+    "id": 2116,
+    "scope": "System",
+    "style": "Industrial",
+    "tier": 1,
+    "race": "",
+    "family": "sb_energie",
+    "source_name": "Sonnenkollektor-Array",
+    "asset_path": "/Game/Pax/Buildings/System/SM_sb_energie_1",
+    "relative_file": "Buildings/System/sb_energie_1.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "7eed281fbf8967e692f684c37883d3b257de7f729aac3f60fd9ac310bf2913cd",
+    "9d756d8164b5d5188664ddce73f890749be3cb64b4826e5b5dd07792f8e0e909",
+    "54c9d5927c6ecb8f8919922c1477ca1c5da71e3baa96d2f303199fbc62c598fd"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/System/SM_sb_energie_1",
+  "elapsed_seconds": 0.105
+}

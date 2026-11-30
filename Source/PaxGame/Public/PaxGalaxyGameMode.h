@@ -5,6 +5,7 @@
 
 #include "PaxGalaxyGameMode.generated.h"
 
+struct FActorSpawnParameters;
 class APaxGalaxyMapActor;
 class APaxGalaxyCameraRig;
 class UPaxSelectionComponent;
@@ -32,6 +33,9 @@ public:
 
 	virtual void StartPlay() override;
 	virtual void BeginPlay() override;
+	virtual void PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage) override;
+	virtual void PostLogin(APlayerController* NewPlayer) override;
+	virtual void Logout(AController* Exiting) override;
 
 	/**
 	 * Baut Galaxie, Kamera-Rig und Auswahl in die Welt (idempotent).
@@ -46,7 +50,7 @@ public:
 	 */
 	static APaxGalaxyMapActor* SpawnGalaxy(UWorld* World, int32 Seed, int32 SystemCount,
 		APaxGalaxyCameraRig*& OutRig, UPaxSelectionComponent*& OutSelection,
-		float StartDistance = 30000.0f, float StartPitch = -55.0f);
+		float StartDistance = 110000.0f, float StartPitch = -55.0f);
 
 	/** Simulations-Seed des Starts. */
 	int32 GetGalaxySeed() const { return GalaxySeed; }
@@ -79,6 +83,10 @@ public:
 	void StartBattle(int32 PlayerTactic);
 
 protected:
+	/** Restores the strategic view after natural completion or Skip. */
+	UFUNCTION()
+	void HandleBattleFinished();
+
 	/** Simulations-Seed (deterministisch, Default 42). */
 	UPROPERTY(EditAnywhere, Category = "Pax|Galaxie")
 	int32 GalaxySeed = 42;
@@ -88,7 +96,7 @@ protected:
 
 	/** Startabstand der Kamera (cm) - sieht die komplette Karte. */
 	UPROPERTY(EditAnywhere, Category = "Pax|Galaxie")
-	float StartDistance = 30000.0f;
+	float StartDistance = 110000.0f;
 
 	/** Start-Pitch der Kamera (Grad, negativ = von oben). */
 	UPROPERTY(EditAnywhere, Category = "Pax|Galaxie")
@@ -102,6 +110,12 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<APaxGalaxyMapActor> GalaxyMap;
+
+	UPROPERTY()
+	TObjectPtr<APaxGalaxyCameraRig> GalaxyRig;
+
+	UPROPERTY()
+	TObjectPtr<AActor> BattleReturnViewTarget;
 
 	/** Session (Task 4/M4). */
 	UPROPERTY()
@@ -131,4 +145,6 @@ protected:
 	/** 3D-Sequenz (M5), wird pro Gefecht neu erzeugt. */
 	UPROPERTY()
 	TObjectPtr<APaxBattleSequenceActor> BattleSequence;
+
+	bool bDemoStarted = false;
 };

@@ -1,0 +1,194 @@
+{
+  "name": "sh_kolonie",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Crystalline\\sh_kolonie.fbx",
+  "fbx_sha256": "4aa2401b797ef506b4ed3f8f4374e5a172c567a4d5a515cc1839d2f557caacb8",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Crystalline\\sh_kolonie.blend",
+  "source_sha256": "497050402f4ee21e220f47c64f53a6564199bd6c746e4193cbbdb304e8c12ea7",
+  "lods": [
+    {
+      "name": "sh_kolonie_LOD0",
+      "triangles": 1520,
+      "vertices": 816,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.438799858093262,
+          -1.8082605600357056,
+          -0.7783902883529663
+        ],
+        [
+          5.326560020446777,
+          1.8082605600357056,
+          1.2677212953567505
+        ]
+      ],
+      "dimensions_metres": [
+        9.765359878540039,
+        3.616521120071411,
+        2.046111583709717
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kolonie_LOD1",
+      "triangles": 660,
+      "vertices": 370,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.438799858093262,
+          -1.6759488582611084,
+          -0.7783902883529663
+        ],
+        [
+          5.326560020446777,
+          1.6759488582611084,
+          1.2677212953567505
+        ]
+      ],
+      "dimensions_metres": [
+        9.765359878540039,
+        3.351897716522217,
+        2.046111583709717
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kolonie_LOD2",
+      "triangles": 200,
+      "vertices": 120,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.438799858093262,
+          -1.6759488582611084,
+          -0.7783902883529663
+        ],
+        [
+          5.326560020446777,
+          1.6759488582611084,
+          1.1000330448150635
+        ]
+      ],
+      "dimensions_metres": [
+        9.765359878540039,
+        3.351897716522217,
+        1.8784233331680298
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_kolonie",
+    "id": 3007,
+    "style": "Crystalline",
+    "tier": 1,
+    "architecture": "habitat",
+    "dimensions_m": [
+      9.864,
+      2.9402611200000006,
+      1.3415040000000003
+    ],
+    "module_slots": 2,
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -315.648,
+          -26.4624,
+          110.0033
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -315.648,
+          26.4624,
+          110.0033
+        ]
+      }
+    ],
+    "core_cm": [
+      0,
+      0,
+      -77.807232
+    ],
+    "source_name": "Kolonieschiff",
+    "asset_path": "/Game/Pax/Ships/Styles/Crystalline/SM_sh_kolonie",
+    "relative_file": "Styles/Crystalline/sh_kolonie.fbx",
+    "material": "/Game/Pax/Materials/M_PaxCrystal",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "7658cc7e2fd12021e58476b1e692c4adf137b85e54ef65f92a68a65a95e39d86",
+    "72a15fb334d4e86e4bdab1181b7efd2166f20b44c630b1111a5e81f483a604b3",
+    "6093ebc9f36409dfc7dab8b510717efcbaf93c5e28598cc2ad445d029678f779"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "2b2980a09486055c2fe22d1188dc0d6323f7431c6a79a88027adacc0c4218eca",
+    "Tools\\blender\\campaign_visual_plan.py": "f40c766965d5b5ee74a53ada3e1e3f6ab57d4b48ca9cbf72daeca2bdbe55c0aa",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Crystalline/SM_sh_kolonie",
+  "elapsed_seconds": 0.157,
+  "preview": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Previews\\Crystalline_sh_kolonie_hero.png"
+}

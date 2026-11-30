@@ -30,5 +30,13 @@
 			"LoadingPhase": "PostEngineInit"
 		}
 	],
-	"EnabledByDefault": true
+	"EnabledByDefault": true,
+	"Plugins": [
+		{"Name": "Niagara", "Enabled": true},
+		{"Name": "OnlineSubsystemNull", "Enabled": true},
+		{"Name": "GameInput", "Enabled": true, "PlatformAllowList": ["Win64"], "SupportedTargetPlatforms": ["Win64"]},
+		{"Name": "GameInputWindows", "Enabled": true, "PlatformAllowList": ["Win64"], "SupportedTargetPlatforms": ["Win64"]},
+		{"Name": "XInputDevice", "Enabled": false, "PlatformAllowList": ["Win64"]},
+		{"Name": "Rodin", "Enabled": true, "PlatformAllowList": ["Win64"], "TargetAllowList": ["Editor"]}
+	]
 }

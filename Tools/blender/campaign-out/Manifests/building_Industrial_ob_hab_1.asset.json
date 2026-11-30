@@ -1,0 +1,166 @@
+{
+  "name": "ob_hab_1",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Orbital\\ob_hab_1.fbx",
+  "fbx_sha256": "dd5a546e2fcfe8445869d489a0340c3d832623f20dbbf11bf9f9ed621dc41241",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Orbital\\ob_hab_1.blend",
+  "source_sha256": "c6efeb34d566f28f6ce9187202b7987bad81f87812cc7bd52fa460fe531646c8",
+  "lods": [
+    {
+      "name": "ob_hab_1_LOD0",
+      "triangles": 2160,
+      "vertices": 1128,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.257499933242798,
+          -3.257499933242798,
+          -0.6000000238418579
+        ],
+        [
+          3.257499933242798,
+          3.257499933242798,
+          1.5
+        ]
+      ],
+      "dimensions_metres": [
+        6.514999866485596,
+        6.514999866485596,
+        2.100000023841858
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_hab_1_LOD1",
+      "triangles": 736,
+      "vertices": 400,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.257499933242798,
+          -3.175827741622925,
+          -0.6000000238418579
+        ],
+        [
+          3.257499933242798,
+          3.175827741622925,
+          1.5
+        ]
+      ],
+      "dimensions_metres": [
+        6.514999866485596,
+        6.35165548324585,
+        2.100000023841858
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "ob_hab_1_LOD2",
+      "triangles": 168,
+      "vertices": 96,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -3.257499933242798,
+          -3.257499933242798,
+          -0.6000000238418579
+        ],
+        [
+          3.257499933242798,
+          3.257499933242798,
+          0.8799999952316284
+        ]
+      ],
+      "dimensions_metres": [
+        6.514999866485596,
+        6.514999866485596,
+        1.4800000190734863
+      ],
+      "accent_range": [
+        0.0,
+        0.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "ob_hab_1",
+    "id": 2006,
+    "scope": "Orbital",
+    "style": "Industrial",
+    "tier": 1,
+    "race": "",
+    "family": "ob_hab",
+    "source_name": "Orbitalhabitat",
+    "asset_path": "/Game/Pax/Buildings/Orbital/SM_ob_hab_1",
+    "relative_file": "Buildings/Orbital/ob_hab_1.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "a950aeac3a97c252e8c2fc1b4bb1ddef64414f810f37d137936705732f3bd55d",
+    "ef33568c5893217253b207c641216b69fc99a015b803ec166113fd0485e1f0ab",
+    "a86a5cbad41717b43d122c067dd049b5e260b7e150f65d391be3e8f4ff68ec0a"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Orbital/SM_ob_hab_1",
+  "elapsed_seconds": 0.093
+}

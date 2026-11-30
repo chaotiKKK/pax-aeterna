@@ -1,0 +1,138 @@
+{
+  "name": "MOD_Core_Fusion_01",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\out\\MOD_Core_Fusion_01.fbx",
+  "fbx_sha256": "05a1c19d5d61e89cfe065a5509bbc9c718019fede5f0df3e21418045c7762d2c",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\source\\MOD_Core_Fusion_01.blend",
+  "source_sha256": "a455cea6dab7dc15498dab15088036c671afa3ab7772d5f058aa8146c730683c",
+  "lods": [
+    {
+      "name": "MOD_Core_Fusion_01_LOD0",
+      "triangles": 728,
+      "vertices": 376,
+      "material_slots": [
+        "M_PaxHull",
+        "M_PaxAccent"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.8999999761581421,
+          -0.6499999761581421,
+          -0.7849999666213989
+        ],
+        [
+          0.8999999761581421,
+          0.6499999761581421,
+          -0.009999997913837433
+        ]
+      ],
+      "dimensions_metres": [
+        1.7999999523162842,
+        1.2999999523162842,
+        0.7749999687075615
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "MOD_Core_Fusion_01_LOD1",
+      "triangles": 328,
+      "vertices": 176,
+      "material_slots": [
+        "M_PaxHull",
+        "M_PaxAccent"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.8999999761581421,
+          -0.6499999761581421,
+          -0.7849999666213989
+        ],
+        [
+          0.8999999761581421,
+          0.6499999761581421,
+          -0.009999997913837433
+        ]
+      ],
+      "dimensions_metres": [
+        1.7999999523162842,
+        1.2999999523162842,
+        0.7749999687075615
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "MOD_Core_Fusion_01_LOD2",
+      "triangles": 44,
+      "vertices": 28,
+      "material_slots": [
+        "M_PaxHull",
+        "M_PaxAccent"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.8999999761581421,
+          -0.625,
+          -0.7849999666213989
+        ],
+        [
+          0.8999999761581421,
+          0.625,
+          -0.009999997913837433
+        ]
+      ],
+      "dimensions_metres": [
+        1.7999999523162842,
+        1.25,
+        0.7749999687075615
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_modular_ships.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "asset_kind": "core",
+  "triangle_limits": [
+    4000,
+    1200,
+    240
+  ]
+}

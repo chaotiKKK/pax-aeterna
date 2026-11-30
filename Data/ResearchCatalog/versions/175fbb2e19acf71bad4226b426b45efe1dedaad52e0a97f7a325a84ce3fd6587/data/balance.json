@@ -1,0 +1,44 @@
+{
+  "maxStufe": 10,
+  "kostenBasis": 40,
+  "kostenWachstum": 2.1,
+  "kostenRundung": 5,
+  "modulKostenWachstum": 1.21,
+  "unterhaltAnteil": 0.01,
+  "modulRegel": {
+    "schadenProCredit": 0.32,
+    "reichweiteGewicht": 0.05
+  },
+  "masseGewicht": 0.4,
+  "forschungEinheit": "FP pro Minute",
+  "kategorieFaktor": {
+    "waffen": 1,
+    "schilde": 1.05,
+    "konstruktion": 1.1,
+    "antrieb": 1.15,
+    "energie": 0.9,
+    "elektronik": 0.95,
+    "industrie": 0.95,
+    "biologie": 0.9,
+    "sozial": 0.85,
+    "rassen": 1
+  },
+  "gebaeudeKosten": [
+    100,
+    250,
+    600,
+    1400,
+    3200,
+    7500,
+    18000
+  ],
+  "gebaeudeUnterhalt": [
+    1,
+    3,
+    6,
+    12,
+    25,
+    55,
+    120
+  ]
+}

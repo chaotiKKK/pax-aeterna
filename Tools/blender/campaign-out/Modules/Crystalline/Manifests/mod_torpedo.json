@@ -1,0 +1,129 @@
+{
+  "name": "mod_torpedo",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Crystalline\\mod_torpedo.fbx",
+  "fbx_sha256": "e16b32afa120898838db56593cdcf7c7241a5584086a399deb8c7ac21719713b",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Crystalline\\mod_torpedo.blend",
+  "source_sha256": "986350a0e550e08b82b9bc3aafacbec69c2673644553a18a0017e8d539915497",
+  "lods": [
+    {
+      "name": "mod_torpedo_LOD0",
+      "triangles": 194,
+      "vertices": 111,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.4929507076740265,
+          -0.5290347933769226,
+          0.0
+        ],
+        [
+          0.5175741910934448,
+          0.45685088634490967,
+          0.9419999718666077
+        ]
+      ],
+      "dimensions_metres": [
+        1.0105248987674713,
+        0.9858856797218323,
+        0.9419999718666077
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_torpedo_LOD1",
+      "triangles": 112,
+      "vertices": 66,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5300759077072144,
+          -0.4707928001880646,
+          0.0
+        ],
+        [
+          0.3199999928474426,
+          0.45685088634490967,
+          0.9419999718666077
+        ]
+      ],
+      "dimensions_metres": [
+        0.850075900554657,
+        0.9276436865329742,
+        0.9419999718666077
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_torpedo_LOD2",
+      "triangles": 42,
+      "vertices": 27,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.1599999964237213,
+          -0.27712810039520264,
+          0.0
+        ],
+        [
+          0.3199999928474426,
+          0.45685088634490967,
+          0.9419999718666077
+        ]
+      ],
+      "dimensions_metres": [
+        0.47999998927116394,
+        0.7339789867401123,
+        0.9419999718666077
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_planets.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true
+}

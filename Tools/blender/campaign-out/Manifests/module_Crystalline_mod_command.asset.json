@@ -1,0 +1,163 @@
+{
+  "name": "mod_command",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Crystalline\\mod_command.fbx",
+  "fbx_sha256": "860fb4f810bd193d2b8ab573f8ab75c53206fd00a01dce81d4a18c8dea5f7536",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Crystalline\\mod_command.blend",
+  "source_sha256": "ace1ea4b1b686f56766a83f5ae6738014fff3a3f7edfeb9f75508a8aed564a1d",
+  "lods": [
+    {
+      "name": "mod_command_LOD0",
+      "triangles": 290,
+      "vertices": 159,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5300902724266052,
+          -0.5047863125801086,
+          0.0
+        ],
+        [
+          0.43804681301116943,
+          0.5088375806808472,
+          1.0770000219345093
+        ]
+      ],
+      "dimensions_metres": [
+        0.9681370854377747,
+        1.0136238932609558,
+        1.0770000219345093
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_command_LOD1",
+      "triangles": 160,
+      "vertices": 90,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.4050000011920929,
+          -0.4050000011920929,
+          0.0
+        ],
+        [
+          0.5189375281333923,
+          0.509400486946106,
+          1.0770000219345093
+        ]
+      ],
+      "dimensions_metres": [
+        0.9239375293254852,
+        0.9144004881381989,
+        1.0770000219345093
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_command_LOD2",
+      "triangles": 42,
+      "vertices": 27,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.16577820479869843,
+          -0.27712810039520264,
+          0.0
+        ],
+        [
+          0.3199999928474426,
+          0.5079267024993896,
+          1.0770000219345093
+        ]
+      ],
+      "dimensions_metres": [
+        0.48577819764614105,
+        0.7850548028945923,
+        1.0770000219345093
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_command",
+    "family": "Command",
+    "style": "Crystalline",
+    "id": 11,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Crystalline/SM_mod_command",
+    "relative_file": "Modules/Crystalline/mod_command.fbx",
+    "material": "/Game/Pax/Materials/M_PaxCrystal",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "d89031082d2bfe9e2c64ffe0e6b6f39131c79bd38040d97b7bf8269f4ee3050f",
+    "582c806c4fabac168120d72810a023486a4133ae18e8b34f7447b4ea3fdb09f4",
+    "160027606d19f09d5d1009a9e5967be7f077c2f648c34761992709fd895e653e"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Crystalline/SM_mod_command",
+  "elapsed_seconds": 0.094
+}

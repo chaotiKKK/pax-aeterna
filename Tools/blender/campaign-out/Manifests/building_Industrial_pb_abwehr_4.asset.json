@@ -1,0 +1,166 @@
+{
+  "name": "pb_abwehr_4",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_abwehr_4.fbx",
+  "fbx_sha256": "7a6268fa4f85fe0b68d9e62f73fda98517688e1e9917bdbe269eef141e7c43a1",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_abwehr_4.blend",
+  "source_sha256": "bd17909515a413d10aec3c510d28f7b2bd8c5032b1c309fc4b5a38d15da770aa",
+  "lods": [
+    {
+      "name": "pb_abwehr_4_LOD0",
+      "triangles": 484,
+      "vertices": 272,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.039999961853027,
+          -4.199999809265137,
+          0.0
+        ],
+        [
+          5.039999961853027,
+          4.199999809265137,
+          4.119999885559082
+        ]
+      ],
+      "dimensions_metres": [
+        10.079999923706055,
+        8.399999618530273,
+        4.119999885559082
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_abwehr_4_LOD1",
+      "triangles": 284,
+      "vertices": 164,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.039999961853027,
+          -4.199999809265137,
+          0.0
+        ],
+        [
+          5.039999961853027,
+          4.199999809265137,
+          4.119999885559082
+        ]
+      ],
+      "dimensions_metres": [
+        10.079999923706055,
+        8.399999618530273,
+        4.119999885559082
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_abwehr_4_LOD2",
+      "triangles": 92,
+      "vertices": 54,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.039999961853027,
+          -4.199999809265137,
+          0.0
+        ],
+        [
+          5.039999961853027,
+          4.199999809265137,
+          4.119999885559082
+        ]
+      ],
+      "dimensions_metres": [
+        10.079999923706055,
+        8.399999618530273,
+        4.119999885559082
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_abwehr_4",
+    "id": 2037,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 4,
+    "race": "",
+    "family": "pb_abwehr",
+    "source_name": "Ionenkanone",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_abwehr_4",
+    "relative_file": "Buildings/Planet/pb_abwehr_4.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "6e8996c6265212f8c473210daf007ce248ad603228dc106568ba4032b1ce1ce6",
+    "fdbef79040b9e80ee7b3032903bf6be28301a5fa0792570f0be628443b4c91d2",
+    "de648cfa4811a3bcab1c13bc52e57d71ee2708e91ead2b0ce7981355fdb9c192"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_abwehr_4",
+  "elapsed_seconds": 0.09
+}

@@ -1,0 +1,796 @@
+{
+  "name": "sh_kri_kathedrale",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Crystalline\\sh_kri_kathedrale.fbx",
+  "fbx_sha256": "33abf2ce74ee3fe3d33c4159874491e0ce463a2128b4b526d3ee4b5b4bcd3a01",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Crystalline\\sh_kri_kathedrale.blend",
+  "source_sha256": "94455a89d6b841043dd46173ba3b52902b778b3a54c7b4224fb1f071f99102b7",
+  "lods": [
+    {
+      "name": "sh_kri_kathedrale_LOD0",
+      "triangles": 1374,
+      "vertices": 771,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -20.133119583129883,
+          -16.226242065429688,
+          -1.5972431898117065
+        ],
+        [
+          20.133119583129883,
+          16.226242065429688,
+          3.620974063873291
+        ]
+      ],
+      "dimensions_metres": [
+        40.266239166259766,
+        32.452484130859375,
+        5.218217253684998
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kri_kathedrale_LOD1",
+      "triangles": 990,
+      "vertices": 579,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -20.133119583129883,
+          -16.226242065429688,
+          -1.7540693283081055
+        ],
+        [
+          20.133119583129883,
+          16.226242065429688,
+          3.6886751651763916
+        ]
+      ],
+      "dimensions_metres": [
+        40.266239166259766,
+        32.452484130859375,
+        5.442744493484497
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kri_kathedrale_LOD2",
+      "triangles": 588,
+      "vertices": 366,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -20.133119583129883,
+          -16.226242065429688,
+          -1.8443375825881958
+        ],
+        [
+          20.133119583129883,
+          16.226242065429688,
+          1.8712997436523438
+        ]
+      ],
+      "dimensions_metres": [
+        40.266239166259766,
+        32.452484130859375,
+        3.7156373262405396
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_kri_kathedrale",
+    "id": 3031,
+    "style": "Crystalline",
+    "tier": 6,
+    "architecture": "capital",
+    "dimensions_m": [
+      35.952,
+      35.952,
+      5.1231599999999995
+    ],
+    "module_slots": 18,
+    "hardpoint_capacity": 23,
+    "race": "kristallin",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          683.088,
+          0.0,
+          194.6801
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          341.544,
+          591.5716,
+          194.6801
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -341.544,
+          591.5716,
+          194.6801
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -683.088,
+          0.0,
+          194.6801
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          -341.544,
+          -591.5716,
+          194.6801
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          341.544,
+          -591.5716,
+          194.6801
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          922.768,
+          0.0,
+          194.6801
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          461.384,
+          799.1405,
+          194.6801
+        ]
+      },
+      {
+        "slot": 8,
+        "position": [
+          -461.384,
+          799.1405,
+          194.6801
+        ]
+      },
+      {
+        "slot": 9,
+        "position": [
+          -922.768,
+          0.0,
+          194.6801
+        ]
+      },
+      {
+        "slot": 10,
+        "position": [
+          -461.384,
+          -799.1405,
+          194.6801
+        ]
+      },
+      {
+        "slot": 11,
+        "position": [
+          461.384,
+          -799.1405,
+          194.6801
+        ]
+      },
+      {
+        "slot": 12,
+        "position": [
+          1162.448,
+          0.0,
+          194.6801
+        ]
+      },
+      {
+        "slot": 13,
+        "position": [
+          581.224,
+          1006.7095,
+          194.6801
+        ]
+      },
+      {
+        "slot": 14,
+        "position": [
+          -581.224,
+          1006.7095,
+          194.6801
+        ]
+      },
+      {
+        "slot": 15,
+        "position": [
+          -1162.448,
+          0.0,
+          194.6801
+        ]
+      },
+      {
+        "slot": 16,
+        "position": [
+          -581.224,
+          -1006.7095,
+          194.6801
+        ]
+      },
+      {
+        "slot": 17,
+        "position": [
+          581.224,
+          -1006.7095,
+          194.6801
+        ]
+      },
+      {
+        "slot": 18,
+        "position": [
+          1402.128,
+          0.0,
+          194.6801
+        ]
+      },
+      {
+        "slot": 19,
+        "position": [
+          701.064,
+          1214.2785,
+          194.6801
+        ]
+      },
+      {
+        "slot": 20,
+        "position": [
+          -701.064,
+          1214.2785,
+          194.6801
+        ]
+      },
+      {
+        "slot": 21,
+        "position": [
+          -1402.128,
+          0.0,
+          194.6801
+        ]
+      },
+      {
+        "slot": 22,
+        "position": [
+          -701.064,
+          -1214.2785,
+          194.6801
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          6.83088,
+          0.0,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          3.41544,
+          5.9157156,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -3.41544,
+          5.9157156,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -6.83088,
+          0.0,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          -3.41544,
+          -5.9157156,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          3.41544,
+          -5.9157156,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          300
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          9.22768,
+          0.0,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          4.61384,
+          7.9914053,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 8,
+        "position_m": [
+          -4.61384,
+          7.9914053,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 9,
+        "position_m": [
+          -9.22768,
+          0.0,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 10,
+        "position_m": [
+          -4.61384,
+          -7.9914053,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 11,
+        "position_m": [
+          4.61384,
+          -7.9914053,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          300
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 12,
+        "position_m": [
+          11.62448,
+          0.0,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 13,
+        "position_m": [
+          5.81224,
+          10.067095,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 14,
+        "position_m": [
+          -5.81224,
+          10.067095,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 15,
+        "position_m": [
+          -11.62448,
+          0.0,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 16,
+        "position_m": [
+          -5.81224,
+          -10.067095,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 17,
+        "position_m": [
+          5.81224,
+          -10.067095,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          300
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 18,
+        "position_m": [
+          14.02128,
+          0.0,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 19,
+        "position_m": [
+          7.01064,
+          12.1427847,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          60
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 20,
+        "position_m": [
+          -7.01064,
+          12.1427847,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          120
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 21,
+        "position_m": [
+          -14.02128,
+          0.0,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          180
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 22,
+        "position_m": [
+          -7.01064,
+          -12.1427847,
+          1.9468008
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          240
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      -719.0400000000001,
+      0,
+      -92.21687999999999
+    ],
+    "core_transform": {
+      "position_m": [
+        -7.1904,
+        0,
+        -0.9221687999999999
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Kristallkathedrale",
+    "asset_path": "/Game/Pax/Ships/Styles/Crystalline/SM_sh_kri_kathedrale",
+    "relative_file": "Styles/Crystalline/sh_kri_kathedrale.fbx",
+    "material": "/Game/Pax/Materials/M_PaxCrystal",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "ac9c7e38498d87e314525489438985221bf33b7dce8ab7e1b66217c840b68f2f",
+    "94a9065e7379de4119ad313ad7ecf2c8456d304cd257753aaa99a21d828b2cc9",
+    "f9329153785babf9a530aa6d832bcf353ea6b470cefc84b7e0839dc668f0b449"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Crystalline/SM_sh_kri_kathedrale",
+  "elapsed_seconds": 0.128
+}

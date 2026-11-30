@@ -1,0 +1,322 @@
+{
+  "schema": 1,
+  "policy": "3LODs; UV0; ships LOD2<=5000",
+  "passed": false,
+  "errors": [
+    "ARK_01_LOD2: 12036 triangles exceeds 5000",
+    "CRL_Vigil_01_LOD2: 20162 triangles exceeds 5000",
+    "CRV_Lance_01_LOD2: 14512 triangles exceeds 5000"
+  ],
+  "assets": [
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\ARK_01.fbx",
+      "sha256": "7e9d5ed9fbfbcd7ce5714a59e53d89c0c4b64bdca0df03ca41b1476266e12df8",
+      "fbx_version": 7400,
+      "meshes": [
+        {
+          "geometry_name": "Cylinder.014",
+          "triangles": 45284,
+          "vertices": 22742,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "ARK_01_LOD0"
+        },
+        {
+          "geometry_name": "Cylinder.015",
+          "triangles": 27042,
+          "vertices": 13621,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "ARK_01_LOD1"
+        },
+        {
+          "geometry_name": "Cylinder.016",
+          "triangles": 12036,
+          "vertices": 6118,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "ARK_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\AST_01.fbx",
+      "sha256": "cb55f0c77c16fc7427a890b402a39f68292e0ae3d58734783081fc525f05e9c1",
+      "fbx_version": 7400,
+      "meshes": [
+        {
+          "geometry_name": "Icosphere.009",
+          "triangles": 1280,
+          "vertices": 642,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "AST_01_LOD0"
+        },
+        {
+          "geometry_name": "Icosphere.010",
+          "triangles": 448,
+          "vertices": 226,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "AST_01_LOD1"
+        },
+        {
+          "geometry_name": "Icosphere.011",
+          "triangles": 128,
+          "vertices": 66,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "AST_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\AST_02.fbx",
+      "sha256": "86cc2d9389fd28f72c6df52515db6824047c525e749926b743bf69f7ffe423db",
+      "fbx_version": 7400,
+      "meshes": [
+        {
+          "geometry_name": "Icosphere.012",
+          "triangles": 1280,
+          "vertices": 642,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "AST_02_LOD0"
+        },
+        {
+          "geometry_name": "Icosphere.013",
+          "triangles": 448,
+          "vertices": 226,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "AST_02_LOD1"
+        },
+        {
+          "geometry_name": "Icosphere.014",
+          "triangles": 128,
+          "vertices": 66,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "AST_02_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\AST_03.fbx",
+      "sha256": "88a606db1b52bef0695c94764159996fc53fcc9577b8c27fb8cb1c64ebdf2f80",
+      "fbx_version": 7400,
+      "meshes": [
+        {
+          "geometry_name": "Icosphere.015",
+          "triangles": 1280,
+          "vertices": 642,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "AST_03_LOD0"
+        },
+        {
+          "geometry_name": "Icosphere.016",
+          "triangles": 448,
+          "vertices": 226,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "AST_03_LOD1"
+        },
+        {
+          "geometry_name": "Icosphere.017",
+          "triangles": 128,
+          "vertices": 66,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "AST_03_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\CRL_Vigil_01.fbx",
+      "sha256": "4f0a49f065645351075f63bd13e525664d65bf599d5ecd6d7b0ec8059172f449",
+      "fbx_version": 7400,
+      "meshes": [
+        {
+          "geometry_name": "Cube.093",
+          "triangles": 66328,
+          "vertices": 33280,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRL_Vigil_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.094",
+          "triangles": 35612,
+          "vertices": 17922,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRL_Vigil_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.095",
+          "triangles": 20162,
+          "vertices": 10197,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRL_Vigil_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\CRV_Lance_01.fbx",
+      "sha256": "bcd923e8521dd86baa052a871fce6b5759830687ddea019c42f58d8dbdc59eae",
+      "fbx_version": 7400,
+      "meshes": [
+        {
+          "geometry_name": "Cube.039",
+          "triangles": 49304,
+          "vertices": 24736,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRV_Lance_01_LOD0"
+        },
+        {
+          "geometry_name": "Cube.040",
+          "triangles": 26182,
+          "vertices": 13175,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRV_Lance_01_LOD1"
+        },
+        {
+          "geometry_name": "Cube.041",
+          "triangles": 14512,
+          "vertices": 7340,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "name": "CRV_Lance_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\PLN_Gas_01.fbx",
+      "sha256": "ca5999170649e919149f24533be91d7191cce4844b2f54ba00d2d89dc7df1511",
+      "fbx_version": 7400,
+      "meshes": [
+        {
+          "geometry_name": "Icosphere.006",
+          "triangles": 20480,
+          "vertices": 10242,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "PLN_Gas_01_LOD0"
+        },
+        {
+          "geometry_name": "Icosphere.007",
+          "triangles": 7168,
+          "vertices": 3586,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "PLN_Gas_01_LOD1"
+        },
+        {
+          "geometry_name": "Icosphere.008",
+          "triangles": 2048,
+          "vertices": 1026,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "PLN_Gas_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\PLN_Ocean_01.fbx",
+      "sha256": "856bba19f9eaf1d195e353a63b540ba45d93d85c84857495ca1fa2b4d20ed9a4",
+      "fbx_version": 7400,
+      "meshes": [
+        {
+          "geometry_name": "Icosphere.003",
+          "triangles": 20480,
+          "vertices": 10242,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "PLN_Ocean_01_LOD0"
+        },
+        {
+          "geometry_name": "Icosphere.004",
+          "triangles": 7168,
+          "vertices": 3586,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "PLN_Ocean_01_LOD1"
+        },
+        {
+          "geometry_name": "Icosphere.005",
+          "triangles": 2048,
+          "vertices": 1026,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "PLN_Ocean_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\PLN_Rock_01.fbx",
+      "sha256": "3e4ee12608d3379a99e6d00524eb067fce0cdb6173462e9b374367c8cc1dd414",
+      "fbx_version": 7400,
+      "meshes": [
+        {
+          "geometry_name": "Icosphere",
+          "triangles": 20480,
+          "vertices": 10242,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "PLN_Rock_01_LOD0"
+        },
+        {
+          "geometry_name": "Icosphere.001",
+          "triangles": 7168,
+          "vertices": 3586,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "PLN_Rock_01_LOD1"
+        },
+        {
+          "geometry_name": "Icosphere.002",
+          "triangles": 2048,
+          "vertices": 1026,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "PLN_Rock_01_LOD2"
+        }
+      ]
+    },
+    {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\out\\STN_Ring_01.fbx",
+      "sha256": "498429d4d25ca1f81bbb530263b828a1c5cc15cfe8bb6175af51956140960fcf",
+      "fbx_version": 7400,
+      "meshes": [
+        {
+          "geometry_name": "Torus",
+          "triangles": 3396,
+          "vertices": 1712,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "STN_Ring_01_LOD0"
+        },
+        {
+          "geometry_name": "Torus.002",
+          "triangles": 1188,
+          "vertices": 608,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "STN_Ring_01_LOD1"
+        },
+        {
+          "geometry_name": "Torus.003",
+          "triangles": 338,
+          "vertices": 183,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "name": "STN_Ring_01_LOD2"
+        }
+      ]
+    }
+  ]
+}

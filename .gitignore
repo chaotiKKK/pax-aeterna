@@ -8,5 +8,6 @@ Content/
 .vsconfig
 *.sln
 *.slnx
+Tools/cmake/PaxSimTest/build-*/
 __pycache__/
 *.pyc

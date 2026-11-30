@@ -1,0 +1,380 @@
+{
+  "name": "sh_kolonie",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Industrial\\sh_kolonie.fbx",
+  "fbx_sha256": "1b67cb8e9151951b35ca7f0cd8c95c27ce9565e9493a4da9edfb9a672ebbe9f7",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Industrial\\sh_kolonie.blend",
+  "source_sha256": "46066f93a90ca7e5ac452f98499043a874f470e2d8f256d86d0875cdfcbd6d4f",
+  "lods": [
+    {
+      "name": "sh_kolonie_LOD0",
+      "triangles": 1672,
+      "vertices": 912,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.153940200805664,
+          -2.013439655303955,
+          -0.7713648080825806
+        ],
+        [
+          4.932000160217285,
+          2.013439655303955,
+          1.1000330448150635
+        ]
+      ],
+      "dimensions_metres": [
+        10.08594036102295,
+        4.02687931060791,
+        1.871397852897644
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kolonie_LOD1",
+      "triangles": 800,
+      "vertices": 456,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.153940200805664,
+          -2.013439655303955,
+          -0.7713648080825806
+        ],
+        [
+          4.932000160217285,
+          2.013439655303955,
+          1.1000330448150635
+        ]
+      ],
+      "dimensions_metres": [
+        10.08594036102295,
+        4.02687931060791,
+        1.871397852897644
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kolonie_LOD2",
+      "triangles": 400,
+      "vertices": 240,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -5.153940200805664,
+          -2.013439655303955,
+          -0.7713648080825806
+        ],
+        [
+          4.932000160217285,
+          2.013439655303955,
+          1.1000330448150635
+        ]
+      ],
+      "dimensions_metres": [
+        10.08594036102295,
+        4.02687931060791,
+        1.871397852897644
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_kolonie",
+    "id": 3007,
+    "style": "Industrial",
+    "tier": 1,
+    "architecture": "habitat",
+    "dimensions_m": [
+      9.864,
+      3.1959360000000006,
+      1.3415040000000003
+    ],
+    "module_slots": 2,
+    "hardpoint_capacity": 7,
+    "race": "terran",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -315.648,
+          -28.7634,
+          110.0033
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -315.648,
+          28.7634,
+          110.0033
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -131.52,
+          -28.7634,
+          110.0033
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -131.52,
+          28.7634,
+          110.0033
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          52.608,
+          -28.7634,
+          110.0033
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          52.608,
+          28.7634,
+          110.0033
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          236.736,
+          -28.7634,
+          110.0033
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -3.15648,
+          -0.2876342,
+          1.1000333
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -3.15648,
+          0.2876342,
+          1.1000333
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -1.3152,
+          -0.2876342,
+          1.1000333
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -1.3152,
+          0.2876342,
+          1.1000333
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          0.52608,
+          -0.2876342,
+          1.1000333
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          0.52608,
+          0.2876342,
+          1.1000333
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          2.36736,
+          -0.2876342,
+          1.1000333
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      0,
+      0,
+      -77.807232
+    ],
+    "core_transform": {
+      "position_m": [
+        0,
+        0,
+        -0.77807232
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Kolonieschiff",
+    "asset_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_kolonie",
+    "relative_file": "Styles/Industrial/sh_kolonie.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "614b86f75c4eda8ca091462089a6aae159c2b518e17a9279b85b68e96b7d07fa",
+    "22d69243b475d44098d74ad4e529e631321b9e7141593891b3031097e86f69f2",
+    "5b0b2ce49abc14da73862d083eb5aeda8b4966201ba510661a34a3e62ea015b2"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_kolonie",
+  "elapsed_seconds": 0.091
+}

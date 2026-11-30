@@ -1,0 +1,406 @@
+{
+  "name": "sh_org_regenerator",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Organic\\sh_org_regenerator.fbx",
+  "fbx_sha256": "cf8127090d78d25cff134c7162ad09d32cd811615945f3c8831bc7408c4e627d",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Organic\\sh_org_regenerator.blend",
+  "source_sha256": "20e6e04eca9900b8ad4d9c8063ef5fbd0072f80b02d7dc5982d4e7227603d323",
+  "lods": [
+    {
+      "name": "sh_org_regenerator_LOD0",
+      "triangles": 3880,
+      "vertices": 2008,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -13.40505313873291,
+          -12.941060066223145,
+          -1.0659923553466797
+        ],
+        [
+          8.368748664855957,
+          12.941060066223145,
+          1.0864580869674683
+        ]
+      ],
+      "dimensions_metres": [
+        21.773801803588867,
+        25.88212013244629,
+        2.152450442314148
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_org_regenerator_LOD1",
+      "triangles": 1800,
+      "vertices": 952,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -13.404728889465332,
+          -12.941060066223145,
+          -1.0659923553466797
+        ],
+        [
+          8.368748664855957,
+          12.941060066223145,
+          1.067944884300232
+        ]
+      ],
+      "dimensions_metres": [
+        21.77347755432129,
+        25.88212013244629,
+        2.1339372396469116
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_org_regenerator_LOD2",
+      "triangles": 456,
+      "vertices": 268,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -13.404728889465332,
+          -12.941060066223145,
+          -0.9475488066673279
+        ],
+        [
+          8.368748664855957,
+          12.941060066223145,
+          1.067944884300232
+        ]
+      ],
+      "dimensions_metres": [
+        21.77347755432129,
+        25.88212013244629,
+        2.01549369096756
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_org_regenerator",
+    "id": 3048,
+    "style": "Organic",
+    "tier": 4,
+    "architecture": "repair",
+    "dimensions_m": [
+      16.669839999999997,
+      21.933999999999997,
+      1.9740599999999995
+    ],
+    "module_slots": 3,
+    "hardpoint_capacity": 8,
+    "race": "organisch",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -533.4349,
+          -197.406,
+          81.1512
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -533.4349,
+          197.406,
+          81.1512
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -222.2645,
+          -197.406,
+          108.6458
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -222.2645,
+          197.406,
+          108.6458
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          88.9058,
+          -197.406,
+          107.3057
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          88.9058,
+          197.406,
+          107.3057
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          400.0762,
+          -197.406,
+          75.2724
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          400.0762,
+          197.406,
+          75.2724
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -5.3343488,
+          -1.97406,
+          0.8115119
+        ],
+        "rotation_euler_degrees": [
+          8.03811,
+          -9.23601,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -5.3343488,
+          1.97406,
+          0.8115119
+        ],
+        "rotation_euler_degrees": [
+          -8.03811,
+          -9.23601,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -2.2226453,
+          -1.97406,
+          1.0864581
+        ],
+        "rotation_euler_degrees": [
+          5.79716,
+          -2.04095,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -2.2226453,
+          1.97406,
+          1.0864581
+        ],
+        "rotation_euler_degrees": [
+          -5.79716,
+          -2.04095,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          0.8890581,
+          -1.97406,
+          1.0730566
+        ],
+        "rotation_euler_degrees": [
+          5.87753,
+          2.56643,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          0.8890581,
+          1.97406,
+          1.0730566
+        ],
+        "rotation_euler_degrees": [
+          -5.87753,
+          2.56643,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          4.0007616,
+          -1.97406,
+          0.7527241
+        ],
+        "rotation_euler_degrees": [
+          8.75293,
+          10.8333,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          4.0007616,
+          1.97406,
+          0.7527241
+        ],
+        "rotation_euler_degrees": [
+          -8.75293,
+          10.8333,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      -200.03807999999995,
+      0,
+      -94.75487999999997
+    ],
+    "core_transform": {
+      "position_m": [
+        -2.0003807999999994,
+        0,
+        -0.9475487999999997
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Regenerator",
+    "asset_path": "/Game/Pax/Ships/Styles/Organic/SM_sh_org_regenerator",
+    "relative_file": "Styles/Organic/sh_org_regenerator.fbx",
+    "material": "/Game/Pax/Materials/M_PaxOrganic",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "f484fa25688317636a458ff2778a586de2202c30b3bba9a60c53b715cf181c68",
+    "30d8064773c1900091ec7b09318cf2a6960e7c71ebb5a9dc5b8dd4c6b54ba8fc",
+    "643cc5f51ad6fb41f3e33156133ef4ef9b6615bfeb126fc8b1455ec92708b2df"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Organic/SM_sh_org_regenerator",
+  "elapsed_seconds": 0.19
+}

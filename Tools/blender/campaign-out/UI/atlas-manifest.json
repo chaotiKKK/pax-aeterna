@@ -1,0 +1,6610 @@
+{
+  "schema": 1,
+  "files": {
+    "T_ResearchAtlas": {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\UI\\T_ResearchAtlas.png",
+      "sha256": "d995e38ff57a15e15a9e6e39f871e7880440a2e84fc54310033fe2a96a4b87b8",
+      "pixels_sha256": "b40b704d9de0ecaef0aab94926a28e4000c623f8e1281d69b64d0d32b4beac93",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "RGBA",
+      "asset_path": "/Game/Pax/UI/T_ResearchAtlas",
+      "srgb": true,
+      "texture_group": "UI",
+      "mipmaps": "NoMipmaps",
+      "address": "Clamp",
+      "generator_sha256": "30ab72f87957e03396030e44c70456b6b1fb496d8c9e42fa8a23af316328f8f5"
+    },
+    "T_ControlAtlas": {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\UI\\T_ControlAtlas.png",
+      "sha256": "6fffa24aa50004190a21ff0042ecd0ba2619a063100511bdac4d640eca4820b0",
+      "pixels_sha256": "8493a6598a9ec16a9663ec6cc3fbf108ff3ab9a48106d35f7f987f37417be7d8",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "asset_path": "/Game/Pax/UI/T_ControlAtlas",
+      "srgb": true,
+      "texture_group": "UI",
+      "mipmaps": "NoMipmaps",
+      "address": "Clamp",
+      "generator_sha256": "30ab72f87957e03396030e44c70456b6b1fb496d8c9e42fa8a23af316328f8f5"
+    },
+    "T_PanelFrame": {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\UI\\T_PanelFrame.png",
+      "sha256": "994669079e4ee23e13e1c26b117f236988b1b1297a14647c6b1c3079d7bad23b",
+      "pixels_sha256": "5d9aecacf0e518d32ddb940215913ab177b2083769343cfa280bd8296fe0462e",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "asset_path": "/Game/Pax/UI/T_PanelFrame",
+      "srgb": true,
+      "texture_group": "UI",
+      "mipmaps": "NoMipmaps",
+      "address": "Clamp",
+      "generator_sha256": "30ab72f87957e03396030e44c70456b6b1fb496d8c9e42fa8a23af316328f8f5"
+    },
+    "T_TitlePanorama": {
+      "file": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\UI\\T_TitlePanorama.png",
+      "sha256": "d7f5beddbfb72ebca34ebfa54b3f6351927cf01f4b196cb80be12582720195bc",
+      "pixels_sha256": "45bb8979ef12d0d9062bdc8af4143b72b719ee9fcda5ac33a79dece2d5fe560a",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "asset_path": "/Game/Pax/UI/T_TitlePanorama",
+      "srgb": true,
+      "texture_group": "UI",
+      "mipmaps": "NoMipmaps",
+      "address": "Clamp",
+      "generator_sha256": null,
+      "provenance": {
+        "kind": "Host native ImageGen",
+        "source": "F:\\PaxAeterna\\Tools\\art\\sources\\Pax-Title-Cinematic.png",
+        "source_sha256": "d7f5beddbfb72ebca34ebfa54b3f6351927cf01f4b196cb80be12582720195bc",
+        "prompt_file": "F:\\PaxAeterna\\Tools\\art\\sources\\Pax-Title-Cinematic.exact-prompt.txt",
+        "prompt_sha256": "13d1b86367c6469b647047d01a2aea518e13e8d02a638ac0148b77519a8ac19c",
+        "source_bytes_preserved": true,
+        "pixel_transforms": "None; byte-for-byte source copy",
+        "previous_procedural_source": "Tools/art/sources/Pax-Title-Procedural-v1.png",
+        "prompt_kind": "Exact original host ImageGen tool prompt",
+        "descriptive_prompt_file": "F:\\PaxAeterna\\Tools\\art\\sources\\Pax-Title-Cinematic.prompt.txt"
+      }
+    }
+  },
+  "provenance": "Original local procedural vector/raster art; no external images/provider calls",
+  "license": "LicenseRef-ProjectOriginal",
+  "pillow_version": "12.3.0",
+  "generator_sha256": "30ab72f87957e03396030e44c70456b6b1fb496d8c9e42fa8a23af316328f8f5",
+  "id_lock_sha256": "57f59a9a1d7ff200df5a1935adee007899e4b1f6eb4a533af82bc710b8bfd835",
+  "researchAtlas": {
+    "columns": 32,
+    "rows": 32,
+    "cellPixels": 128,
+    "indexFormula": "TechId - 1000",
+    "paddingPixels": 5,
+    "entries": [
+      {
+        "index": 0,
+        "key": "antrieb_manoever_3",
+        "pixel_rect": [
+          0,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.0
+        ],
+        "uv_max": [
+          0.03125,
+          0.03125
+        ],
+        "tech_id": 1000,
+        "name": "Reaktionssteuerdüsen",
+        "tier": 3,
+        "category": "antrieb",
+        "line": "manoever"
+      },
+      {
+        "index": 1,
+        "key": "antrieb_manoever_5",
+        "pixel_rect": [
+          128,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.03125,
+          0.0
+        ],
+        "uv_max": [
+          0.0625,
+          0.03125
+        ],
+        "tech_id": 1001,
+        "name": "Trägheitsdämpfer",
+        "tier": 5,
+        "category": "antrieb",
+        "line": "manoever"
+      },
+      {
+        "index": 2,
+        "key": "antrieb_manoever_7",
+        "pixel_rect": [
+          256,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0625,
+          0.0
+        ],
+        "uv_max": [
+          0.09375,
+          0.03125
+        ],
+        "tech_id": 1002,
+        "name": "Vektor-Schubdüsen",
+        "tier": 7,
+        "category": "antrieb",
+        "line": "manoever"
+      },
+      {
+        "index": 3,
+        "key": "antrieb_ueberlicht_2",
+        "pixel_rect": [
+          384,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.09375,
+          0.0
+        ],
+        "uv_max": [
+          0.125,
+          0.03125
+        ],
+        "tech_id": 1003,
+        "name": "Hyperraumspule",
+        "tier": 2,
+        "category": "antrieb",
+        "line": "ueberlicht"
+      },
+      {
+        "index": 4,
+        "key": "antrieb_ueberlicht_3",
+        "pixel_rect": [
+          512,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.125,
+          0.0
+        ],
+        "uv_max": [
+          0.15625,
+          0.03125
+        ],
+        "tech_id": 1004,
+        "name": "Hyperraum-Tuning",
+        "tier": 3,
+        "category": "antrieb",
+        "line": "ueberlicht"
+      },
+      {
+        "index": 5,
+        "key": "antrieb_ueberlicht_4",
+        "pixel_rect": [
+          640,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.15625,
+          0.0
+        ],
+        "uv_max": [
+          0.1875,
+          0.03125
+        ],
+        "tech_id": 1005,
+        "name": "Warpfeld-Generator",
+        "tier": 4,
+        "category": "antrieb",
+        "line": "ueberlicht"
+      },
+      {
+        "index": 6,
+        "key": "antrieb_ueberlicht_5",
+        "pixel_rect": [
+          768,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.1875,
+          0.0
+        ],
+        "uv_max": [
+          0.21875,
+          0.03125
+        ],
+        "tech_id": 1006,
+        "name": "Transwarp-Knoten",
+        "tier": 5,
+        "category": "antrieb",
+        "line": "ueberlicht"
+      },
+      {
+        "index": 7,
+        "key": "antrieb_ueberlicht_6",
+        "pixel_rect": [
+          896,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.21875,
+          0.0
+        ],
+        "uv_max": [
+          0.25,
+          0.03125
+        ],
+        "tech_id": 1007,
+        "name": "Sprungtor-Technik",
+        "tier": 6,
+        "category": "antrieb",
+        "line": "ueberlicht"
+      },
+      {
+        "index": 8,
+        "key": "antrieb_ueberlicht_7",
+        "pixel_rect": [
+          1024,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.0
+        ],
+        "uv_max": [
+          0.28125,
+          0.03125
+        ],
+        "tech_id": 1008,
+        "name": "Wurmloch-Navigation",
+        "tier": 7,
+        "category": "antrieb",
+        "line": "ueberlicht"
+      },
+      {
+        "index": 9,
+        "key": "antrieb_ueberlicht_8",
+        "pixel_rect": [
+          1152,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.28125,
+          0.0
+        ],
+        "uv_max": [
+          0.3125,
+          0.03125
+        ],
+        "tech_id": 1009,
+        "name": "Foldspace-Antrieb",
+        "tier": 8,
+        "category": "antrieb",
+        "line": "ueberlicht"
+      },
+      {
+        "index": 10,
+        "key": "antrieb_unterlicht_1",
+        "pixel_rect": [
+          1280,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.3125,
+          0.0
+        ],
+        "uv_max": [
+          0.34375,
+          0.03125
+        ],
+        "tech_id": 1010,
+        "name": "Chemischer Antrieb",
+        "tier": 1,
+        "category": "antrieb",
+        "line": "unterlicht"
+      },
+      {
+        "index": 11,
+        "key": "antrieb_unterlicht_2",
+        "pixel_rect": [
+          1408,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.34375,
+          0.0
+        ],
+        "uv_max": [
+          0.375,
+          0.03125
+        ],
+        "tech_id": 1011,
+        "name": "Nuklearer Impulsantrieb",
+        "tier": 2,
+        "category": "antrieb",
+        "line": "unterlicht"
+      },
+      {
+        "index": 12,
+        "key": "antrieb_unterlicht_3",
+        "pixel_rect": [
+          1536,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.375,
+          0.0
+        ],
+        "uv_max": [
+          0.40625,
+          0.03125
+        ],
+        "tech_id": 1012,
+        "name": "Ionenantrieb",
+        "tier": 3,
+        "category": "antrieb",
+        "line": "unterlicht"
+      },
+      {
+        "index": 13,
+        "key": "antrieb_unterlicht_4",
+        "pixel_rect": [
+          1664,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.40625,
+          0.0
+        ],
+        "uv_max": [
+          0.4375,
+          0.03125
+        ],
+        "tech_id": 1013,
+        "name": "Magnetoplasmadüse",
+        "tier": 4,
+        "category": "antrieb",
+        "line": "unterlicht"
+      },
+      {
+        "index": 14,
+        "key": "antrieb_unterlicht_5",
+        "pixel_rect": [
+          1792,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.4375,
+          0.0
+        ],
+        "uv_max": [
+          0.46875,
+          0.03125
+        ],
+        "tech_id": 1014,
+        "name": "Fusionsantrieb",
+        "tier": 5,
+        "category": "antrieb",
+        "line": "unterlicht"
+      },
+      {
+        "index": 15,
+        "key": "antrieb_unterlicht_6",
+        "pixel_rect": [
+          1920,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.46875,
+          0.0
+        ],
+        "uv_max": [
+          0.5,
+          0.03125
+        ],
+        "tech_id": 1015,
+        "name": "Antimaterie-Antrieb",
+        "tier": 6,
+        "category": "antrieb",
+        "line": "unterlicht"
+      },
+      {
+        "index": 16,
+        "key": "antrieb_unterlicht_7",
+        "pixel_rect": [
+          2048,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5,
+          0.0
+        ],
+        "uv_max": [
+          0.53125,
+          0.03125
+        ],
+        "tech_id": 1016,
+        "name": "Gravitationsantrieb",
+        "tier": 7,
+        "category": "antrieb",
+        "line": "unterlicht"
+      },
+      {
+        "index": 17,
+        "key": "antrieb_unterlicht_8",
+        "pixel_rect": [
+          2176,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.53125,
+          0.0
+        ],
+        "uv_max": [
+          0.5625,
+          0.03125
+        ],
+        "tech_id": 1017,
+        "name": "Trägheitsloser Antrieb",
+        "tier": 8,
+        "category": "antrieb",
+        "line": "unterlicht"
+      },
+      {
+        "index": 18,
+        "key": "bio_bevoelkerung_1",
+        "pixel_rect": [
+          2304,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5625,
+          0.0
+        ],
+        "uv_max": [
+          0.59375,
+          0.03125
+        ],
+        "tech_id": 1018,
+        "name": "Lebenserhaltung",
+        "tier": 1,
+        "category": "biologie",
+        "line": "bevoelkerung"
+      },
+      {
+        "index": 19,
+        "key": "bio_bevoelkerung_2",
+        "pixel_rect": [
+          2432,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.59375,
+          0.0
+        ],
+        "uv_max": [
+          0.625,
+          0.03125
+        ],
+        "tech_id": 1019,
+        "name": "Wasseraufbereitung",
+        "tier": 2,
+        "category": "biologie",
+        "line": "bevoelkerung"
+      },
+      {
+        "index": 20,
+        "key": "bio_bevoelkerung_3",
+        "pixel_rect": [
+          2560,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.625,
+          0.0
+        ],
+        "uv_max": [
+          0.65625,
+          0.03125
+        ],
+        "tech_id": 1020,
+        "name": "Habitattechnik",
+        "tier": 3,
+        "category": "biologie",
+        "line": "bevoelkerung"
+      },
+      {
+        "index": 21,
+        "key": "bio_bevoelkerung_4",
+        "pixel_rect": [
+          2688,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.65625,
+          0.0
+        ],
+        "uv_max": [
+          0.6875,
+          0.03125
+        ],
+        "tech_id": 1021,
+        "name": "Kryoschlaf",
+        "tier": 4,
+        "category": "biologie",
+        "line": "bevoelkerung"
+      },
+      {
+        "index": 22,
+        "key": "bio_bevoelkerung_5",
+        "pixel_rect": [
+          2816,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.6875,
+          0.0
+        ],
+        "uv_max": [
+          0.71875,
+          0.03125
+        ],
+        "tech_id": 1022,
+        "name": "Genetische Anpassung",
+        "tier": 5,
+        "category": "biologie",
+        "line": "bevoelkerung"
+      },
+      {
+        "index": 23,
+        "key": "bio_bevoelkerung_6",
+        "pixel_rect": [
+          2944,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.71875,
+          0.0
+        ],
+        "uv_max": [
+          0.75,
+          0.03125
+        ],
+        "tech_id": 1023,
+        "name": "Klonbevölkerung",
+        "tier": 6,
+        "category": "biologie",
+        "line": "bevoelkerung"
+      },
+      {
+        "index": 24,
+        "key": "bio_bevoelkerung_7",
+        "pixel_rect": [
+          3072,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.75,
+          0.0
+        ],
+        "uv_max": [
+          0.78125,
+          0.03125
+        ],
+        "tech_id": 1024,
+        "name": "Digitale Seelen",
+        "tier": 7,
+        "category": "biologie",
+        "line": "bevoelkerung"
+      },
+      {
+        "index": 25,
+        "key": "bio_medizin_1",
+        "pixel_rect": [
+          3200,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.78125,
+          0.0
+        ],
+        "uv_max": [
+          0.8125,
+          0.03125
+        ],
+        "tech_id": 1025,
+        "name": "Erste Hilfe",
+        "tier": 1,
+        "category": "biologie",
+        "line": "medizin"
+      },
+      {
+        "index": 26,
+        "key": "bio_medizin_2",
+        "pixel_rect": [
+          3328,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.8125,
+          0.0
+        ],
+        "uv_max": [
+          0.84375,
+          0.03125
+        ],
+        "tech_id": 1026,
+        "name": "Krankenhauswesen",
+        "tier": 2,
+        "category": "biologie",
+        "line": "medizin"
+      },
+      {
+        "index": 27,
+        "key": "bio_medizin_3",
+        "pixel_rect": [
+          3456,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.84375,
+          0.0
+        ],
+        "uv_max": [
+          0.875,
+          0.03125
+        ],
+        "tech_id": 1027,
+        "name": "Genidentifikation",
+        "tier": 3,
+        "category": "biologie",
+        "line": "medizin"
+      },
+      {
+        "index": 28,
+        "key": "bio_medizin_4",
+        "pixel_rect": [
+          3584,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.875,
+          0.0
+        ],
+        "uv_max": [
+          0.90625,
+          0.03125
+        ],
+        "tech_id": 1028,
+        "name": "Regeneration",
+        "tier": 4,
+        "category": "biologie",
+        "line": "medizin"
+      },
+      {
+        "index": 29,
+        "key": "bio_medizin_5",
+        "pixel_rect": [
+          3712,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.90625,
+          0.0
+        ],
+        "uv_max": [
+          0.9375,
+          0.03125
+        ],
+        "tech_id": 1029,
+        "name": "Nanomedizin",
+        "tier": 5,
+        "category": "biologie",
+        "line": "medizin"
+      },
+      {
+        "index": 30,
+        "key": "bio_medizin_6",
+        "pixel_rect": [
+          3840,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.9375,
+          0.0
+        ],
+        "uv_max": [
+          0.96875,
+          0.03125
+        ],
+        "tech_id": 1030,
+        "name": "Unsterblichkeit",
+        "tier": 6,
+        "category": "biologie",
+        "line": "medizin"
+      },
+      {
+        "index": 31,
+        "key": "bio_psyche_2",
+        "pixel_rect": [
+          3968,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.96875,
+          0.0
+        ],
+        "uv_max": [
+          1.0,
+          0.03125
+        ],
+        "tech_id": 1031,
+        "name": "Propaganda",
+        "tier": 2,
+        "category": "biologie",
+        "line": "psyche"
+      },
+      {
+        "index": 32,
+        "key": "bio_psyche_4",
+        "pixel_rect": [
+          0,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.03125
+        ],
+        "uv_max": [
+          0.03125,
+          0.0625
+        ],
+        "tech_id": 1032,
+        "name": "Meinungssteuerung",
+        "tier": 4,
+        "category": "biologie",
+        "line": "psyche"
+      },
+      {
+        "index": 33,
+        "key": "bio_psyche_6",
+        "pixel_rect": [
+          128,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.03125,
+          0.03125
+        ],
+        "uv_max": [
+          0.0625,
+          0.0625
+        ],
+        "tech_id": 1033,
+        "name": "Bewusstseinslenkung",
+        "tier": 6,
+        "category": "biologie",
+        "line": "psyche"
+      },
+      {
+        "index": 34,
+        "key": "bio_terraforming_1",
+        "pixel_rect": [
+          256,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0625,
+          0.03125
+        ],
+        "uv_max": [
+          0.09375,
+          0.0625
+        ],
+        "tech_id": 1034,
+        "name": "Atmosphärenanalyse",
+        "tier": 1,
+        "category": "biologie",
+        "line": "terraforming"
+      },
+      {
+        "index": 35,
+        "key": "bio_terraforming_2",
+        "pixel_rect": [
+          384,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.09375,
+          0.03125
+        ],
+        "uv_max": [
+          0.125,
+          0.0625
+        ],
+        "tech_id": 1035,
+        "name": "Treibhausgase",
+        "tier": 2,
+        "category": "biologie",
+        "line": "terraforming"
+      },
+      {
+        "index": 36,
+        "key": "bio_terraforming_3",
+        "pixel_rect": [
+          512,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.125,
+          0.03125
+        ],
+        "uv_max": [
+          0.15625,
+          0.0625
+        ],
+        "tech_id": 1036,
+        "name": "Biosphären-Impfung",
+        "tier": 3,
+        "category": "biologie",
+        "line": "terraforming"
+      },
+      {
+        "index": 37,
+        "key": "bio_terraforming_4",
+        "pixel_rect": [
+          640,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.15625,
+          0.03125
+        ],
+        "uv_max": [
+          0.1875,
+          0.0625
+        ],
+        "tech_id": 1037,
+        "name": "Vollterraforming",
+        "tier": 4,
+        "category": "biologie",
+        "line": "terraforming"
+      },
+      {
+        "index": 38,
+        "key": "bio_terraforming_5",
+        "pixel_rect": [
+          768,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.1875,
+          0.03125
+        ],
+        "uv_max": [
+          0.21875,
+          0.0625
+        ],
+        "tech_id": 1038,
+        "name": "Gaia-Formung",
+        "tier": 5,
+        "category": "biologie",
+        "line": "terraforming"
+      },
+      {
+        "index": 39,
+        "key": "bio_terraforming_6",
+        "pixel_rect": [
+          896,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.21875,
+          0.03125
+        ],
+        "uv_max": [
+          0.25,
+          0.0625
+        ],
+        "tech_id": 1039,
+        "name": "Planetenkonstruktion",
+        "tier": 6,
+        "category": "biologie",
+        "line": "terraforming"
+      },
+      {
+        "index": 40,
+        "key": "el_ecm_2",
+        "pixel_rect": [
+          1024,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.03125
+        ],
+        "uv_max": [
+          0.28125,
+          0.0625
+        ],
+        "tech_id": 1040,
+        "name": "Störsender",
+        "tier": 2,
+        "category": "elektronik",
+        "line": "ecm"
+      },
+      {
+        "index": 41,
+        "key": "el_ecm_4",
+        "pixel_rect": [
+          1152,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.28125,
+          0.03125
+        ],
+        "uv_max": [
+          0.3125,
+          0.0625
+        ],
+        "tech_id": 1041,
+        "name": "Täuschkörper",
+        "tier": 4,
+        "category": "elektronik",
+        "line": "ecm"
+      },
+      {
+        "index": 42,
+        "key": "el_ecm_6",
+        "pixel_rect": [
+          1280,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.3125,
+          0.03125
+        ],
+        "uv_max": [
+          0.34375,
+          0.0625
+        ],
+        "tech_id": 1042,
+        "name": "Holo-Projektion",
+        "tier": 6,
+        "category": "elektronik",
+        "line": "ecm"
+      },
+      {
+        "index": 43,
+        "key": "el_ecm_8",
+        "pixel_rect": [
+          1408,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.34375,
+          0.03125
+        ],
+        "uv_max": [
+          0.375,
+          0.0625
+        ],
+        "tech_id": 1043,
+        "name": "Realitätsstörung",
+        "tier": 8,
+        "category": "elektronik",
+        "line": "ecm"
+      },
+      {
+        "index": 44,
+        "key": "el_feuerleitung_1",
+        "pixel_rect": [
+          1536,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.375,
+          0.03125
+        ],
+        "uv_max": [
+          0.40625,
+          0.0625
+        ],
+        "tech_id": 1044,
+        "name": "Zielcomputer",
+        "tier": 1,
+        "category": "elektronik",
+        "line": "feuerleitung"
+      },
+      {
+        "index": 45,
+        "key": "el_feuerleitung_2",
+        "pixel_rect": [
+          1664,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.40625,
+          0.03125
+        ],
+        "uv_max": [
+          0.4375,
+          0.0625
+        ],
+        "tech_id": 1045,
+        "name": "Analogrechner",
+        "tier": 2,
+        "category": "elektronik",
+        "line": "feuerleitung"
+      },
+      {
+        "index": 46,
+        "key": "el_feuerleitung_3",
+        "pixel_rect": [
+          1792,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.4375,
+          0.03125
+        ],
+        "uv_max": [
+          0.46875,
+          0.0625
+        ],
+        "tech_id": 1046,
+        "name": "Feuerleitrechner",
+        "tier": 3,
+        "category": "elektronik",
+        "line": "feuerleitung"
+      },
+      {
+        "index": 47,
+        "key": "el_feuerleitung_4",
+        "pixel_rect": [
+          1920,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.46875,
+          0.03125
+        ],
+        "uv_max": [
+          0.5,
+          0.0625
+        ],
+        "tech_id": 1047,
+        "name": "Neuronale Zielerfassung",
+        "tier": 4,
+        "category": "elektronik",
+        "line": "feuerleitung"
+      },
+      {
+        "index": 48,
+        "key": "el_feuerleitung_5",
+        "pixel_rect": [
+          2048,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5,
+          0.03125
+        ],
+        "uv_max": [
+          0.53125,
+          0.0625
+        ],
+        "tech_id": 1048,
+        "name": "KI-Feuerleitung",
+        "tier": 5,
+        "category": "elektronik",
+        "line": "feuerleitung"
+      },
+      {
+        "index": 49,
+        "key": "el_feuerleitung_6",
+        "pixel_rect": [
+          2176,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.53125,
+          0.03125
+        ],
+        "uv_max": [
+          0.5625,
+          0.0625
+        ],
+        "tech_id": 1049,
+        "name": "Schwarmkoordination",
+        "tier": 6,
+        "category": "elektronik",
+        "line": "feuerleitung"
+      },
+      {
+        "index": 50,
+        "key": "el_feuerleitung_7",
+        "pixel_rect": [
+          2304,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5625,
+          0.03125
+        ],
+        "uv_max": [
+          0.59375,
+          0.0625
+        ],
+        "tech_id": 1050,
+        "name": "Prädiktive Feuerleitung",
+        "tier": 7,
+        "category": "elektronik",
+        "line": "feuerleitung"
+      },
+      {
+        "index": 51,
+        "key": "el_ki_3",
+        "pixel_rect": [
+          2432,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.59375,
+          0.03125
+        ],
+        "uv_max": [
+          0.625,
+          0.0625
+        ],
+        "tech_id": 1051,
+        "name": "Expertensysteme",
+        "tier": 3,
+        "category": "elektronik",
+        "line": "ki"
+      },
+      {
+        "index": 52,
+        "key": "el_ki_5",
+        "pixel_rect": [
+          2560,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.625,
+          0.03125
+        ],
+        "uv_max": [
+          0.65625,
+          0.0625
+        ],
+        "tech_id": 1052,
+        "name": "Neuronale Netze",
+        "tier": 5,
+        "category": "elektronik",
+        "line": "ki"
+      },
+      {
+        "index": 53,
+        "key": "el_ki_7",
+        "pixel_rect": [
+          2688,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.65625,
+          0.03125
+        ],
+        "uv_max": [
+          0.6875,
+          0.0625
+        ],
+        "tech_id": 1053,
+        "name": "Bewusste KI",
+        "tier": 7,
+        "category": "elektronik",
+        "line": "ki"
+      },
+      {
+        "index": 54,
+        "key": "el_ki_9",
+        "pixel_rect": [
+          2816,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.6875,
+          0.03125
+        ],
+        "uv_max": [
+          0.71875,
+          0.0625
+        ],
+        "tech_id": 1054,
+        "name": "Hyperintelligenz",
+        "tier": 9,
+        "category": "elektronik",
+        "line": "ki"
+      },
+      {
+        "index": 55,
+        "key": "el_kommunikation_1",
+        "pixel_rect": [
+          2944,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.71875,
+          0.03125
+        ],
+        "uv_max": [
+          0.75,
+          0.0625
+        ],
+        "tech_id": 1055,
+        "name": "Funk",
+        "tier": 1,
+        "category": "elektronik",
+        "line": "kommunikation"
+      },
+      {
+        "index": 56,
+        "key": "el_kommunikation_3",
+        "pixel_rect": [
+          3072,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.75,
+          0.03125
+        ],
+        "uv_max": [
+          0.78125,
+          0.0625
+        ],
+        "tech_id": 1056,
+        "name": "Hyperfunk",
+        "tier": 3,
+        "category": "elektronik",
+        "line": "kommunikation"
+      },
+      {
+        "index": 57,
+        "key": "el_kommunikation_5",
+        "pixel_rect": [
+          3200,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.78125,
+          0.03125
+        ],
+        "uv_max": [
+          0.8125,
+          0.0625
+        ],
+        "tech_id": 1057,
+        "name": "Quantenverschränkung",
+        "tier": 5,
+        "category": "elektronik",
+        "line": "kommunikation"
+      },
+      {
+        "index": 58,
+        "key": "el_kommunikation_7",
+        "pixel_rect": [
+          3328,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.8125,
+          0.03125
+        ],
+        "uv_max": [
+          0.84375,
+          0.0625
+        ],
+        "tech_id": 1058,
+        "name": "Subraumrelais",
+        "tier": 7,
+        "category": "elektronik",
+        "line": "kommunikation"
+      },
+      {
+        "index": 59,
+        "key": "el_sensoren_1",
+        "pixel_rect": [
+          3456,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.84375,
+          0.03125
+        ],
+        "uv_max": [
+          0.875,
+          0.0625
+        ],
+        "tech_id": 1059,
+        "name": "Radar",
+        "tier": 1,
+        "category": "elektronik",
+        "line": "sensoren"
+      },
+      {
+        "index": 60,
+        "key": "el_sensoren_2",
+        "pixel_rect": [
+          3584,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.875,
+          0.03125
+        ],
+        "uv_max": [
+          0.90625,
+          0.0625
+        ],
+        "tech_id": 1060,
+        "name": "Tachyon-Scanner",
+        "tier": 2,
+        "category": "elektronik",
+        "line": "sensoren"
+      },
+      {
+        "index": 61,
+        "key": "el_sensoren_3",
+        "pixel_rect": [
+          3712,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.90625,
+          0.03125
+        ],
+        "uv_max": [
+          0.9375,
+          0.0625
+        ],
+        "tech_id": 1061,
+        "name": "Subraumsonde",
+        "tier": 3,
+        "category": "elektronik",
+        "line": "sensoren"
+      },
+      {
+        "index": 62,
+        "key": "el_sensoren_4",
+        "pixel_rect": [
+          3840,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.9375,
+          0.03125
+        ],
+        "uv_max": [
+          0.96875,
+          0.0625
+        ],
+        "tech_id": 1062,
+        "name": "Gravitationsdetektor",
+        "tier": 4,
+        "category": "elektronik",
+        "line": "sensoren"
+      },
+      {
+        "index": 63,
+        "key": "el_sensoren_5",
+        "pixel_rect": [
+          3968,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.96875,
+          0.03125
+        ],
+        "uv_max": [
+          1.0,
+          0.0625
+        ],
+        "tech_id": 1063,
+        "name": "Quantenradar",
+        "tier": 5,
+        "category": "elektronik",
+        "line": "sensoren"
+      },
+      {
+        "index": 64,
+        "key": "el_sensoren_6",
+        "pixel_rect": [
+          0,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.0625
+        ],
+        "uv_max": [
+          0.03125,
+          0.09375
+        ],
+        "tech_id": 1064,
+        "name": "Präkognitiver Scanner",
+        "tier": 6,
+        "category": "elektronik",
+        "line": "sensoren"
+      },
+      {
+        "index": 65,
+        "key": "el_sensoren_7",
+        "pixel_rect": [
+          128,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.03125,
+          0.0625
+        ],
+        "uv_max": [
+          0.0625,
+          0.09375
+        ],
+        "tech_id": 1065,
+        "name": "Omnisensor",
+        "tier": 7,
+        "category": "elektronik",
+        "line": "sensoren"
+      },
+      {
+        "index": 66,
+        "key": "el_spionage_1",
+        "pixel_rect": [
+          256,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0625,
+          0.0625
+        ],
+        "uv_max": [
+          0.09375,
+          0.09375
+        ],
+        "tech_id": 1066,
+        "name": "Spionagenetz",
+        "tier": 1,
+        "category": "elektronik",
+        "line": "spionage"
+      },
+      {
+        "index": 67,
+        "key": "el_spionage_3",
+        "pixel_rect": [
+          384,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.09375,
+          0.0625
+        ],
+        "uv_max": [
+          0.125,
+          0.09375
+        ],
+        "tech_id": 1067,
+        "name": "Sabotage",
+        "tier": 3,
+        "category": "elektronik",
+        "line": "spionage"
+      },
+      {
+        "index": 68,
+        "key": "el_spionage_5",
+        "pixel_rect": [
+          512,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.125,
+          0.0625
+        ],
+        "uv_max": [
+          0.15625,
+          0.09375
+        ],
+        "tech_id": 1068,
+        "name": "Wirtschaftsspionage",
+        "tier": 5,
+        "category": "elektronik",
+        "line": "spionage"
+      },
+      {
+        "index": 69,
+        "key": "el_spionage_7",
+        "pixel_rect": [
+          640,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.15625,
+          0.0625
+        ],
+        "uv_max": [
+          0.1875,
+          0.09375
+        ],
+        "tech_id": 1069,
+        "name": "Maulwurf-Programm",
+        "tier": 7,
+        "category": "elektronik",
+        "line": "spionage"
+      },
+      {
+        "index": 70,
+        "key": "el_spionage_9",
+        "pixel_rect": [
+          768,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.1875,
+          0.0625
+        ],
+        "uv_max": [
+          0.21875,
+          0.09375
+        ],
+        "tech_id": 1070,
+        "name": "Gedankenkontrolle",
+        "tier": 9,
+        "category": "elektronik",
+        "line": "spionage"
+      },
+      {
+        "index": 71,
+        "key": "energie_reaktor_1",
+        "pixel_rect": [
+          896,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.21875,
+          0.0625
+        ],
+        "uv_max": [
+          0.25,
+          0.09375
+        ],
+        "tech_id": 1071,
+        "name": "Fissionsspaltreaktor",
+        "tier": 1,
+        "category": "energie",
+        "line": "reaktoren"
+      },
+      {
+        "index": 72,
+        "key": "energie_reaktor_2",
+        "pixel_rect": [
+          1024,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.0625
+        ],
+        "uv_max": [
+          0.28125,
+          0.09375
+        ],
+        "tech_id": 1072,
+        "name": "Druckwasserreaktor",
+        "tier": 2,
+        "category": "energie",
+        "line": "reaktoren"
+      },
+      {
+        "index": 73,
+        "key": "energie_reaktor_3",
+        "pixel_rect": [
+          1152,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.28125,
+          0.0625
+        ],
+        "uv_max": [
+          0.3125,
+          0.09375
+        ],
+        "tech_id": 1073,
+        "name": "Fusionsreaktor",
+        "tier": 3,
+        "category": "energie",
+        "line": "reaktoren"
+      },
+      {
+        "index": 74,
+        "key": "energie_reaktor_4",
+        "pixel_rect": [
+          1280,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.3125,
+          0.0625
+        ],
+        "uv_max": [
+          0.34375,
+          0.09375
+        ],
+        "tech_id": 1074,
+        "name": "Trägheitsfusion",
+        "tier": 4,
+        "category": "energie",
+        "line": "reaktoren"
+      },
+      {
+        "index": 75,
+        "key": "energie_reaktor_5",
+        "pixel_rect": [
+          1408,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.34375,
+          0.0625
+        ],
+        "uv_max": [
+          0.375,
+          0.09375
+        ],
+        "tech_id": 1075,
+        "name": "Antimaterie-Reaktor",
+        "tier": 5,
+        "category": "energie",
+        "line": "reaktoren"
+      },
+      {
+        "index": 76,
+        "key": "energie_reaktor_6",
+        "pixel_rect": [
+          1536,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.375,
+          0.0625
+        ],
+        "uv_max": [
+          0.40625,
+          0.09375
+        ],
+        "tech_id": 1076,
+        "name": "Antimaterie-Katalyse",
+        "tier": 6,
+        "category": "energie",
+        "line": "reaktoren"
+      },
+      {
+        "index": 77,
+        "key": "energie_reaktor_7",
+        "pixel_rect": [
+          1664,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.40625,
+          0.0625
+        ],
+        "uv_max": [
+          0.4375,
+          0.09375
+        ],
+        "tech_id": 1077,
+        "name": "Singularitätsreaktor",
+        "tier": 7,
+        "category": "energie",
+        "line": "reaktoren"
+      },
+      {
+        "index": 78,
+        "key": "energie_reaktor_8",
+        "pixel_rect": [
+          1792,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.4375,
+          0.0625
+        ],
+        "uv_max": [
+          0.46875,
+          0.09375
+        ],
+        "tech_id": 1078,
+        "name": "Nullpunktfeld-Generator",
+        "tier": 8,
+        "category": "energie",
+        "line": "reaktoren"
+      },
+      {
+        "index": 79,
+        "key": "energie_verteilung_2",
+        "pixel_rect": [
+          1920,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.46875,
+          0.0625
+        ],
+        "uv_max": [
+          0.5,
+          0.09375
+        ],
+        "tech_id": 1079,
+        "name": "Reaktor-Overdrive",
+        "tier": 2,
+        "category": "energie",
+        "line": "verteilung"
+      },
+      {
+        "index": 80,
+        "key": "energie_verteilung_3",
+        "pixel_rect": [
+          2048,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5,
+          0.0625
+        ],
+        "uv_max": [
+          0.53125,
+          0.09375
+        ],
+        "tech_id": 1080,
+        "name": "Gepufferte Kondensatoren",
+        "tier": 3,
+        "category": "energie",
+        "line": "verteilung"
+      },
+      {
+        "index": 81,
+        "key": "energie_verteilung_4",
+        "pixel_rect": [
+          2176,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.53125,
+          0.0625
+        ],
+        "uv_max": [
+          0.5625,
+          0.09375
+        ],
+        "tech_id": 1081,
+        "name": "Supraleitendes Bordnetz",
+        "tier": 4,
+        "category": "energie",
+        "line": "verteilung"
+      },
+      {
+        "index": 82,
+        "key": "energie_verteilung_5",
+        "pixel_rect": [
+          2304,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5625,
+          0.0625
+        ],
+        "uv_max": [
+          0.59375,
+          0.09375
+        ],
+        "tech_id": 1082,
+        "name": "Notenergie-Kreislauf",
+        "tier": 5,
+        "category": "energie",
+        "line": "verteilung"
+      },
+      {
+        "index": 83,
+        "key": "energie_verteilung_6",
+        "pixel_rect": [
+          2432,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.59375,
+          0.0625
+        ],
+        "uv_max": [
+          0.625,
+          0.09375
+        ],
+        "tech_id": 1083,
+        "name": "Fusionsinjektoren",
+        "tier": 6,
+        "category": "energie",
+        "line": "verteilung"
+      },
+      {
+        "index": 84,
+        "key": "energie_verteilung_7",
+        "pixel_rect": [
+          2560,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.625,
+          0.0625
+        ],
+        "uv_max": [
+          0.65625,
+          0.09375
+        ],
+        "tech_id": 1084,
+        "name": "Quantenverteiler",
+        "tier": 7,
+        "category": "energie",
+        "line": "verteilung"
+      },
+      {
+        "index": 85,
+        "key": "ind_bergbau_1",
+        "pixel_rect": [
+          2688,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.65625,
+          0.0625
+        ],
+        "uv_max": [
+          0.6875,
+          0.09375
+        ],
+        "tech_id": 1085,
+        "name": "Tagebau",
+        "tier": 1,
+        "category": "industrie",
+        "line": "bergbau"
+      },
+      {
+        "index": 86,
+        "key": "ind_bergbau_2",
+        "pixel_rect": [
+          2816,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.6875,
+          0.0625
+        ],
+        "uv_max": [
+          0.71875,
+          0.09375
+        ],
+        "tech_id": 1086,
+        "name": "Tiefenbergbau",
+        "tier": 2,
+        "category": "industrie",
+        "line": "bergbau"
+      },
+      {
+        "index": 87,
+        "key": "ind_bergbau_3",
+        "pixel_rect": [
+          2944,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.71875,
+          0.0625
+        ],
+        "uv_max": [
+          0.75,
+          0.09375
+        ],
+        "tech_id": 1087,
+        "name": "Asteroidenbergbau",
+        "tier": 3,
+        "category": "industrie",
+        "line": "bergbau"
+      },
+      {
+        "index": 88,
+        "key": "ind_bergbau_4",
+        "pixel_rect": [
+          3072,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.75,
+          0.0625
+        ],
+        "uv_max": [
+          0.78125,
+          0.09375
+        ],
+        "tech_id": 1088,
+        "name": "Automatisierter Abbau",
+        "tier": 4,
+        "category": "industrie",
+        "line": "bergbau"
+      },
+      {
+        "index": 89,
+        "key": "ind_bergbau_5",
+        "pixel_rect": [
+          3200,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.78125,
+          0.0625
+        ],
+        "uv_max": [
+          0.8125,
+          0.09375
+        ],
+        "tech_id": 1089,
+        "name": "Plasma-Bohrer",
+        "tier": 5,
+        "category": "industrie",
+        "line": "bergbau"
+      },
+      {
+        "index": 90,
+        "key": "ind_bergbau_6",
+        "pixel_rect": [
+          3328,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.8125,
+          0.0625
+        ],
+        "uv_max": [
+          0.84375,
+          0.09375
+        ],
+        "tech_id": 1090,
+        "name": "Kernbohrung",
+        "tier": 6,
+        "category": "industrie",
+        "line": "bergbau"
+      },
+      {
+        "index": 91,
+        "key": "ind_bergbau_7",
+        "pixel_rect": [
+          3456,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.84375,
+          0.0625
+        ],
+        "uv_max": [
+          0.875,
+          0.09375
+        ],
+        "tech_id": 1091,
+        "name": "Molekularer Abbau",
+        "tier": 7,
+        "category": "industrie",
+        "line": "bergbau"
+      },
+      {
+        "index": 92,
+        "key": "ind_fertigung_1",
+        "pixel_rect": [
+          3584,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.875,
+          0.0625
+        ],
+        "uv_max": [
+          0.90625,
+          0.09375
+        ],
+        "tech_id": 1092,
+        "name": "Manufaktur",
+        "tier": 1,
+        "category": "industrie",
+        "line": "fertigung"
+      },
+      {
+        "index": 93,
+        "key": "ind_fertigung_2",
+        "pixel_rect": [
+          3712,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.90625,
+          0.0625
+        ],
+        "uv_max": [
+          0.9375,
+          0.09375
+        ],
+        "tech_id": 1093,
+        "name": "Fließband",
+        "tier": 2,
+        "category": "industrie",
+        "line": "fertigung"
+      },
+      {
+        "index": 94,
+        "key": "ind_fertigung_3",
+        "pixel_rect": [
+          3840,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.9375,
+          0.0625
+        ],
+        "uv_max": [
+          0.96875,
+          0.09375
+        ],
+        "tech_id": 1094,
+        "name": "Robotik",
+        "tier": 3,
+        "category": "industrie",
+        "line": "fertigung"
+      },
+      {
+        "index": 95,
+        "key": "ind_fertigung_4",
+        "pixel_rect": [
+          3968,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.96875,
+          0.0625
+        ],
+        "uv_max": [
+          1.0,
+          0.09375
+        ],
+        "tech_id": 1095,
+        "name": "Nanofabrikation",
+        "tier": 4,
+        "category": "industrie",
+        "line": "fertigung"
+      },
+      {
+        "index": 96,
+        "key": "ind_fertigung_5",
+        "pixel_rect": [
+          0,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.09375
+        ],
+        "uv_max": [
+          0.03125,
+          0.125
+        ],
+        "tech_id": 1096,
+        "name": "Molekularfertigung",
+        "tier": 5,
+        "category": "industrie",
+        "line": "fertigung"
+      },
+      {
+        "index": 97,
+        "key": "ind_fertigung_6",
+        "pixel_rect": [
+          128,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.03125,
+          0.09375
+        ],
+        "uv_max": [
+          0.0625,
+          0.125
+        ],
+        "tech_id": 1097,
+        "name": "Replikatoren",
+        "tier": 6,
+        "category": "industrie",
+        "line": "fertigung"
+      },
+      {
+        "index": 98,
+        "key": "ind_fertigung_7",
+        "pixel_rect": [
+          256,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0625,
+          0.09375
+        ],
+        "uv_max": [
+          0.09375,
+          0.125
+        ],
+        "tech_id": 1098,
+        "name": "Materiedruck",
+        "tier": 7,
+        "category": "industrie",
+        "line": "fertigung"
+      },
+      {
+        "index": 99,
+        "key": "ind_logistik_1",
+        "pixel_rect": [
+          384,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.09375,
+          0.09375
+        ],
+        "uv_max": [
+          0.125,
+          0.125
+        ],
+        "tech_id": 1099,
+        "name": "Frachtraum",
+        "tier": 1,
+        "category": "industrie",
+        "line": "logistik"
+      },
+      {
+        "index": 100,
+        "key": "ind_logistik_2",
+        "pixel_rect": [
+          512,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.125,
+          0.09375
+        ],
+        "uv_max": [
+          0.15625,
+          0.125
+        ],
+        "tech_id": 1100,
+        "name": "Containersystem",
+        "tier": 2,
+        "category": "industrie",
+        "line": "logistik"
+      },
+      {
+        "index": 101,
+        "key": "ind_logistik_3",
+        "pixel_rect": [
+          640,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.15625,
+          0.09375
+        ],
+        "uv_max": [
+          0.1875,
+          0.125
+        ],
+        "tech_id": 1101,
+        "name": "Nachschubkette",
+        "tier": 3,
+        "category": "industrie",
+        "line": "logistik"
+      },
+      {
+        "index": 102,
+        "key": "ind_logistik_4",
+        "pixel_rect": [
+          768,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.1875,
+          0.09375
+        ],
+        "uv_max": [
+          0.21875,
+          0.125
+        ],
+        "tech_id": 1102,
+        "name": "Orbitalaufzug",
+        "tier": 4,
+        "category": "industrie",
+        "line": "logistik"
+      },
+      {
+        "index": 103,
+        "key": "ind_logistik_5",
+        "pixel_rect": [
+          896,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.21875,
+          0.09375
+        ],
+        "uv_max": [
+          0.25,
+          0.125
+        ],
+        "tech_id": 1103,
+        "name": "Massetreiber-Katapult",
+        "tier": 5,
+        "category": "industrie",
+        "line": "logistik"
+      },
+      {
+        "index": 104,
+        "key": "ind_logistik_6",
+        "pixel_rect": [
+          1024,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.09375
+        ],
+        "uv_max": [
+          0.28125,
+          0.125
+        ],
+        "tech_id": 1104,
+        "name": "Antigrav-Transporter",
+        "tier": 6,
+        "category": "industrie",
+        "line": "logistik"
+      },
+      {
+        "index": 105,
+        "key": "ind_logistik_7",
+        "pixel_rect": [
+          1152,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.28125,
+          0.09375
+        ],
+        "uv_max": [
+          0.3125,
+          0.125
+        ],
+        "tech_id": 1105,
+        "name": "Materietransmitter",
+        "tier": 7,
+        "category": "industrie",
+        "line": "logistik"
+      },
+      {
+        "index": 106,
+        "key": "ind_materialien_1",
+        "pixel_rect": [
+          1280,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.3125,
+          0.09375
+        ],
+        "uv_max": [
+          0.34375,
+          0.125
+        ],
+        "tech_id": 1106,
+        "name": "Stahllegierung",
+        "tier": 1,
+        "category": "industrie",
+        "line": "materialien"
+      },
+      {
+        "index": 107,
+        "key": "ind_materialien_2",
+        "pixel_rect": [
+          1408,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.34375,
+          0.09375
+        ],
+        "uv_max": [
+          0.375,
+          0.125
+        ],
+        "tech_id": 1107,
+        "name": "Keramik",
+        "tier": 2,
+        "category": "industrie",
+        "line": "materialien"
+      },
+      {
+        "index": 108,
+        "key": "ind_materialien_3",
+        "pixel_rect": [
+          1536,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.375,
+          0.09375
+        ],
+        "uv_max": [
+          0.40625,
+          0.125
+        ],
+        "tech_id": 1108,
+        "name": "Kohlenstofffaser",
+        "tier": 3,
+        "category": "industrie",
+        "line": "materialien"
+      },
+      {
+        "index": 109,
+        "key": "ind_materialien_4",
+        "pixel_rect": [
+          1664,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.40625,
+          0.09375
+        ],
+        "uv_max": [
+          0.4375,
+          0.125
+        ],
+        "tech_id": 1109,
+        "name": "Supraleiter",
+        "tier": 4,
+        "category": "industrie",
+        "line": "materialien"
+      },
+      {
+        "index": 110,
+        "key": "ind_materialien_5",
+        "pixel_rect": [
+          1792,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.4375,
+          0.09375
+        ],
+        "uv_max": [
+          0.46875,
+          0.125
+        ],
+        "tech_id": 1110,
+        "name": "Metamaterialien",
+        "tier": 5,
+        "category": "industrie",
+        "line": "materialien"
+      },
+      {
+        "index": 111,
+        "key": "ind_materialien_6",
+        "pixel_rect": [
+          1920,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.46875,
+          0.09375
+        ],
+        "uv_max": [
+          0.5,
+          0.125
+        ],
+        "tech_id": 1111,
+        "name": "Neutroniumlegierung",
+        "tier": 6,
+        "category": "industrie",
+        "line": "materialien"
+      },
+      {
+        "index": 112,
+        "key": "ind_materialien_7",
+        "pixel_rect": [
+          2048,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5,
+          0.09375
+        ],
+        "uv_max": [
+          0.53125,
+          0.125
+        ],
+        "tech_id": 1112,
+        "name": "Exotische Materie",
+        "tier": 7,
+        "category": "industrie",
+        "line": "materialien"
+      },
+      {
+        "index": 113,
+        "key": "kon_huelle_1",
+        "pixel_rect": [
+          2176,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.53125,
+          0.09375
+        ],
+        "uv_max": [
+          0.5625,
+          0.125
+        ],
+        "tech_id": 1113,
+        "name": "Korvettenrumpf",
+        "tier": 1,
+        "category": "konstruktion",
+        "line": "huelle"
+      },
+      {
+        "index": 114,
+        "key": "kon_huelle_10",
+        "pixel_rect": [
+          2304,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5625,
+          0.09375
+        ],
+        "uv_max": [
+          0.59375,
+          0.125
+        ],
+        "tech_id": 1114,
+        "name": "Mobile Festung",
+        "tier": 10,
+        "category": "konstruktion",
+        "line": "huelle"
+      },
+      {
+        "index": 115,
+        "key": "kon_huelle_2",
+        "pixel_rect": [
+          2432,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.59375,
+          0.09375
+        ],
+        "uv_max": [
+          0.625,
+          0.125
+        ],
+        "tech_id": 1115,
+        "name": "Fregattenrumpf",
+        "tier": 2,
+        "category": "konstruktion",
+        "line": "huelle"
+      },
+      {
+        "index": 116,
+        "key": "kon_huelle_3",
+        "pixel_rect": [
+          2560,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.625,
+          0.09375
+        ],
+        "uv_max": [
+          0.65625,
+          0.125
+        ],
+        "tech_id": 1116,
+        "name": "Zerstörerrumpf",
+        "tier": 3,
+        "category": "konstruktion",
+        "line": "huelle"
+      },
+      {
+        "index": 117,
+        "key": "kon_huelle_4",
+        "pixel_rect": [
+          2688,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.65625,
+          0.09375
+        ],
+        "uv_max": [
+          0.6875,
+          0.125
+        ],
+        "tech_id": 1117,
+        "name": "Kreuzerrumpf",
+        "tier": 4,
+        "category": "konstruktion",
+        "line": "huelle"
+      },
+      {
+        "index": 118,
+        "key": "kon_huelle_5",
+        "pixel_rect": [
+          2816,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.6875,
+          0.09375
+        ],
+        "uv_max": [
+          0.71875,
+          0.125
+        ],
+        "tech_id": 1118,
+        "name": "Schwerer Kreuzer",
+        "tier": 5,
+        "category": "konstruktion",
+        "line": "huelle"
+      },
+      {
+        "index": 119,
+        "key": "kon_huelle_6",
+        "pixel_rect": [
+          2944,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.71875,
+          0.09375
+        ],
+        "uv_max": [
+          0.75,
+          0.125
+        ],
+        "tech_id": 1119,
+        "name": "Schlachtschiffrumpf",
+        "tier": 6,
+        "category": "konstruktion",
+        "line": "huelle"
+      },
+      {
+        "index": 120,
+        "key": "kon_huelle_7",
+        "pixel_rect": [
+          3072,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.75,
+          0.09375
+        ],
+        "uv_max": [
+          0.78125,
+          0.125
+        ],
+        "tech_id": 1120,
+        "name": "Titanrumpf",
+        "tier": 7,
+        "category": "konstruktion",
+        "line": "huelle"
+      },
+      {
+        "index": 121,
+        "key": "kon_huelle_8",
+        "pixel_rect": [
+          3200,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.78125,
+          0.09375
+        ],
+        "uv_max": [
+          0.8125,
+          0.125
+        ],
+        "tech_id": 1121,
+        "name": "Leviathanrumpf",
+        "tier": 8,
+        "category": "konstruktion",
+        "line": "huelle"
+      },
+      {
+        "index": 122,
+        "key": "kon_huelle_9",
+        "pixel_rect": [
+          3328,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.8125,
+          0.09375
+        ],
+        "uv_max": [
+          0.84375,
+          0.125
+        ],
+        "tech_id": 1122,
+        "name": "Dreadnought-Rumpf",
+        "tier": 9,
+        "category": "konstruktion",
+        "line": "huelle"
+      },
+      {
+        "index": 123,
+        "key": "kon_module_2",
+        "pixel_rect": [
+          3456,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.84375,
+          0.09375
+        ],
+        "uv_max": [
+          0.875,
+          0.125
+        ],
+        "tech_id": 1123,
+        "name": "Modulbauweise",
+        "tier": 2,
+        "category": "konstruktion",
+        "line": "module"
+      },
+      {
+        "index": 124,
+        "key": "kon_module_4",
+        "pixel_rect": [
+          3584,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.875,
+          0.09375
+        ],
+        "uv_max": [
+          0.90625,
+          0.125
+        ],
+        "tech_id": 1124,
+        "name": "Autonome Reparaturdrohnen",
+        "tier": 4,
+        "category": "konstruktion",
+        "line": "module"
+      },
+      {
+        "index": 125,
+        "key": "kon_module_6",
+        "pixel_rect": [
+          3712,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.90625,
+          0.09375
+        ],
+        "uv_max": [
+          0.9375,
+          0.125
+        ],
+        "tech_id": 1125,
+        "name": "Selbstheilende Hülle",
+        "tier": 6,
+        "category": "konstruktion",
+        "line": "module"
+      },
+      {
+        "index": 126,
+        "key": "kon_module_8",
+        "pixel_rect": [
+          3840,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.9375,
+          0.09375
+        ],
+        "uv_max": [
+          0.96875,
+          0.125
+        ],
+        "tech_id": 1126,
+        "name": "Materie-Replikation",
+        "tier": 8,
+        "category": "konstruktion",
+        "line": "module"
+      },
+      {
+        "index": 127,
+        "key": "kon_panzerung_1",
+        "pixel_rect": [
+          3968,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.96875,
+          0.09375
+        ],
+        "uv_max": [
+          1.0,
+          0.125
+        ],
+        "tech_id": 1127,
+        "name": "Stahlhülle",
+        "tier": 1,
+        "category": "konstruktion",
+        "line": "panzerung"
+      },
+      {
+        "index": 128,
+        "key": "kon_panzerung_2",
+        "pixel_rect": [
+          0,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.125
+        ],
+        "uv_max": [
+          0.03125,
+          0.15625
+        ],
+        "tech_id": 1128,
+        "name": "Keramikpanzerung",
+        "tier": 2,
+        "category": "konstruktion",
+        "line": "panzerung"
+      },
+      {
+        "index": 129,
+        "key": "kon_panzerung_3",
+        "pixel_rect": [
+          128,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.03125,
+          0.125
+        ],
+        "uv_max": [
+          0.0625,
+          0.15625
+        ],
+        "tech_id": 1129,
+        "name": "Verbundpanzerung",
+        "tier": 3,
+        "category": "konstruktion",
+        "line": "panzerung"
+      },
+      {
+        "index": 130,
+        "key": "kon_panzerung_4",
+        "pixel_rect": [
+          256,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0625,
+          0.125
+        ],
+        "uv_max": [
+          0.09375,
+          0.15625
+        ],
+        "tech_id": 1130,
+        "name": "Ablative Panzerung",
+        "tier": 4,
+        "category": "konstruktion",
+        "line": "panzerung"
+      },
+      {
+        "index": 131,
+        "key": "kon_panzerung_5",
+        "pixel_rect": [
+          384,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.09375,
+          0.125
+        ],
+        "uv_max": [
+          0.125,
+          0.15625
+        ],
+        "tech_id": 1131,
+        "name": "Nanofaserpanzerung",
+        "tier": 5,
+        "category": "konstruktion",
+        "line": "panzerung"
+      },
+      {
+        "index": 132,
+        "key": "kon_panzerung_6",
+        "pixel_rect": [
+          512,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.125,
+          0.125
+        ],
+        "uv_max": [
+          0.15625,
+          0.15625
+        ],
+        "tech_id": 1132,
+        "name": "Neutroniumpanzerung",
+        "tier": 6,
+        "category": "konstruktion",
+        "line": "panzerung"
+      },
+      {
+        "index": 133,
+        "key": "kon_panzerung_7",
+        "pixel_rect": [
+          640,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.15625,
+          0.125
+        ],
+        "uv_max": [
+          0.1875,
+          0.15625
+        ],
+        "tech_id": 1133,
+        "name": "Metamaterialpanzerung",
+        "tier": 7,
+        "category": "konstruktion",
+        "line": "panzerung"
+      },
+      {
+        "index": 134,
+        "key": "kon_panzerung_8",
+        "pixel_rect": [
+          768,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.1875,
+          0.125
+        ],
+        "uv_max": [
+          0.21875,
+          0.15625
+        ],
+        "tech_id": 1134,
+        "name": "Monopolhülle",
+        "tier": 8,
+        "category": "konstruktion",
+        "line": "panzerung"
+      },
+      {
+        "index": 135,
+        "key": "sch_deflektor_1",
+        "pixel_rect": [
+          896,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.21875,
+          0.125
+        ],
+        "uv_max": [
+          0.25,
+          0.15625
+        ],
+        "tech_id": 1135,
+        "name": "Deflektorschild",
+        "tier": 1,
+        "category": "schilde",
+        "line": "deflektor"
+      },
+      {
+        "index": 136,
+        "key": "sch_deflektor_2",
+        "pixel_rect": [
+          1024,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.125
+        ],
+        "uv_max": [
+          0.28125,
+          0.15625
+        ],
+        "tech_id": 1136,
+        "name": "Mehrschicht-Deflektor",
+        "tier": 2,
+        "category": "schilde",
+        "line": "deflektor"
+      },
+      {
+        "index": 137,
+        "key": "sch_deflektor_3",
+        "pixel_rect": [
+          1152,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.28125,
+          0.125
+        ],
+        "uv_max": [
+          0.3125,
+          0.15625
+        ],
+        "tech_id": 1137,
+        "name": "Frequenzmodulation",
+        "tier": 3,
+        "category": "schilde",
+        "line": "deflektor"
+      },
+      {
+        "index": 138,
+        "key": "sch_deflektor_4",
+        "pixel_rect": [
+          1280,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.3125,
+          0.125
+        ],
+        "uv_max": [
+          0.34375,
+          0.15625
+        ],
+        "tech_id": 1138,
+        "name": "Phasenschild",
+        "tier": 4,
+        "category": "schilde",
+        "line": "deflektor"
+      },
+      {
+        "index": 139,
+        "key": "sch_deflektor_5",
+        "pixel_rect": [
+          1408,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.34375,
+          0.125
+        ],
+        "uv_max": [
+          0.375,
+          0.15625
+        ],
+        "tech_id": 1139,
+        "name": "Absorptionsschild",
+        "tier": 5,
+        "category": "schilde",
+        "line": "deflektor"
+      },
+      {
+        "index": 140,
+        "key": "sch_deflektor_6",
+        "pixel_rect": [
+          1536,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.375,
+          0.125
+        ],
+        "uv_max": [
+          0.40625,
+          0.15625
+        ],
+        "tech_id": 1140,
+        "name": "Adaptiver Schild",
+        "tier": 6,
+        "category": "schilde",
+        "line": "deflektor"
+      },
+      {
+        "index": 141,
+        "key": "sch_deflektor_7",
+        "pixel_rect": [
+          1664,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.40625,
+          0.125
+        ],
+        "uv_max": [
+          0.4375,
+          0.15625
+        ],
+        "tech_id": 1141,
+        "name": "Quantenschild",
+        "tier": 7,
+        "category": "schilde",
+        "line": "deflektor"
+      },
+      {
+        "index": 142,
+        "key": "sch_deflektor_8",
+        "pixel_rect": [
+          1792,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.4375,
+          0.125
+        ],
+        "uv_max": [
+          0.46875,
+          0.15625
+        ],
+        "tech_id": 1142,
+        "name": "Nullfeld-Schild",
+        "tier": 8,
+        "category": "schilde",
+        "line": "deflektor"
+      },
+      {
+        "index": 143,
+        "key": "sch_planetar_3",
+        "pixel_rect": [
+          1920,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.46875,
+          0.125
+        ],
+        "uv_max": [
+          0.5,
+          0.15625
+        ],
+        "tech_id": 1143,
+        "name": "Planetarer Schild I",
+        "tier": 3,
+        "category": "schilde",
+        "line": "planetar"
+      },
+      {
+        "index": 144,
+        "key": "sch_planetar_5",
+        "pixel_rect": [
+          2048,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5,
+          0.125
+        ],
+        "uv_max": [
+          0.53125,
+          0.15625
+        ],
+        "tech_id": 1144,
+        "name": "Planetarer Schild II",
+        "tier": 5,
+        "category": "schilde",
+        "line": "planetar"
+      },
+      {
+        "index": 145,
+        "key": "sch_planetar_7",
+        "pixel_rect": [
+          2176,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.53125,
+          0.125
+        ],
+        "uv_max": [
+          0.5625,
+          0.15625
+        ],
+        "tech_id": 1145,
+        "name": "Planetarer Schild III",
+        "tier": 7,
+        "category": "schilde",
+        "line": "planetar"
+      },
+      {
+        "index": 146,
+        "key": "sch_planetar_9",
+        "pixel_rect": [
+          2304,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5625,
+          0.125
+        ],
+        "uv_max": [
+          0.59375,
+          0.15625
+        ],
+        "tech_id": 1146,
+        "name": "Planetarer Nullschild",
+        "tier": 9,
+        "category": "schilde",
+        "line": "planetar"
+      },
+      {
+        "index": 147,
+        "key": "sch_punktverteidigung_2",
+        "pixel_rect": [
+          2432,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.59375,
+          0.125
+        ],
+        "uv_max": [
+          0.625,
+          0.15625
+        ],
+        "tech_id": 1147,
+        "name": "PD-Laser",
+        "tier": 2,
+        "category": "schilde",
+        "line": "punktverteidigung"
+      },
+      {
+        "index": 148,
+        "key": "sch_punktverteidigung_4",
+        "pixel_rect": [
+          2560,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.625,
+          0.125
+        ],
+        "uv_max": [
+          0.65625,
+          0.15625
+        ],
+        "tech_id": 1148,
+        "name": "PD-Gitter",
+        "tier": 4,
+        "category": "schilde",
+        "line": "punktverteidigung"
+      },
+      {
+        "index": 149,
+        "key": "sch_punktverteidigung_6",
+        "pixel_rect": [
+          2688,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.65625,
+          0.125
+        ],
+        "uv_max": [
+          0.6875,
+          0.15625
+        ],
+        "tech_id": 1149,
+        "name": "Drohnenabwehr",
+        "tier": 6,
+        "category": "schilde",
+        "line": "punktverteidigung"
+      },
+      {
+        "index": 150,
+        "key": "sch_punktverteidigung_8",
+        "pixel_rect": [
+          2816,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.6875,
+          0.125
+        ],
+        "uv_max": [
+          0.71875,
+          0.15625
+        ],
+        "tech_id": 1150,
+        "name": "Gravitationsschirm",
+        "tier": 8,
+        "category": "schilde",
+        "line": "punktverteidigung"
+      },
+      {
+        "index": 151,
+        "key": "sch_tarnung_2",
+        "pixel_rect": [
+          2944,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.71875,
+          0.125
+        ],
+        "uv_max": [
+          0.75,
+          0.15625
+        ],
+        "tech_id": 1151,
+        "name": "Emissionsdämpfung",
+        "tier": 2,
+        "category": "schilde",
+        "line": "tarnung"
+      },
+      {
+        "index": 152,
+        "key": "sch_tarnung_4",
+        "pixel_rect": [
+          3072,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.75,
+          0.125
+        ],
+        "uv_max": [
+          0.78125,
+          0.15625
+        ],
+        "tech_id": 1152,
+        "name": "Tarnfeld",
+        "tier": 4,
+        "category": "schilde",
+        "line": "tarnung"
+      },
+      {
+        "index": 153,
+        "key": "sch_tarnung_6",
+        "pixel_rect": [
+          3200,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.78125,
+          0.125
+        ],
+        "uv_max": [
+          0.8125,
+          0.15625
+        ],
+        "tech_id": 1153,
+        "name": "Phasentarnung",
+        "tier": 6,
+        "category": "schilde",
+        "line": "tarnung"
+      },
+      {
+        "index": 154,
+        "key": "sch_tarnung_8",
+        "pixel_rect": [
+          3328,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.8125,
+          0.125
+        ],
+        "uv_max": [
+          0.84375,
+          0.15625
+        ],
+        "tech_id": 1154,
+        "name": "Quantentarnung",
+        "tier": 8,
+        "category": "schilde",
+        "line": "tarnung"
+      },
+      {
+        "index": 155,
+        "key": "soz_diplomatie_1",
+        "pixel_rect": [
+          3456,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.84375,
+          0.125
+        ],
+        "uv_max": [
+          0.875,
+          0.15625
+        ],
+        "tech_id": 1155,
+        "name": "Kontaktprotokoll",
+        "tier": 1,
+        "category": "sozial",
+        "line": "diplomatie"
+      },
+      {
+        "index": 156,
+        "key": "soz_diplomatie_2",
+        "pixel_rect": [
+          3584,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.875,
+          0.125
+        ],
+        "uv_max": [
+          0.90625,
+          0.15625
+        ],
+        "tech_id": 1156,
+        "name": "Botschaften",
+        "tier": 2,
+        "category": "sozial",
+        "line": "diplomatie"
+      },
+      {
+        "index": 157,
+        "key": "soz_diplomatie_3",
+        "pixel_rect": [
+          3712,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.90625,
+          0.125
+        ],
+        "uv_max": [
+          0.9375,
+          0.15625
+        ],
+        "tech_id": 1157,
+        "name": "Handelsverträge",
+        "tier": 3,
+        "category": "sozial",
+        "line": "diplomatie"
+      },
+      {
+        "index": 158,
+        "key": "soz_diplomatie_4",
+        "pixel_rect": [
+          3840,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.9375,
+          0.125
+        ],
+        "uv_max": [
+          0.96875,
+          0.15625
+        ],
+        "tech_id": 1158,
+        "name": "Bündnisse",
+        "tier": 4,
+        "category": "sozial",
+        "line": "diplomatie"
+      },
+      {
+        "index": 159,
+        "key": "soz_diplomatie_5",
+        "pixel_rect": [
+          3968,
+          512,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.96875,
+          0.125
+        ],
+        "uv_max": [
+          1.0,
+          0.15625
+        ],
+        "tech_id": 1159,
+        "name": "Föderation",
+        "tier": 5,
+        "category": "sozial",
+        "line": "diplomatie"
+      },
+      {
+        "index": 160,
+        "key": "soz_diplomatie_6",
+        "pixel_rect": [
+          0,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.15625
+        ],
+        "uv_max": [
+          0.03125,
+          0.1875
+        ],
+        "tech_id": 1160,
+        "name": "Galaktisches Konzil",
+        "tier": 6,
+        "category": "sozial",
+        "line": "diplomatie"
+      },
+      {
+        "index": 161,
+        "key": "soz_militaer_1",
+        "pixel_rect": [
+          128,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.03125,
+          0.15625
+        ],
+        "uv_max": [
+          0.0625,
+          0.1875
+        ],
+        "tech_id": 1161,
+        "name": "Truppenausbildung",
+        "tier": 1,
+        "category": "sozial",
+        "line": "militaer"
+      },
+      {
+        "index": 162,
+        "key": "soz_militaer_2",
+        "pixel_rect": [
+          256,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0625,
+          0.15625
+        ],
+        "uv_max": [
+          0.09375,
+          0.1875
+        ],
+        "tech_id": 1162,
+        "name": "Planetare Verteidigung",
+        "tier": 2,
+        "category": "sozial",
+        "line": "militaer"
+      },
+      {
+        "index": 163,
+        "key": "soz_militaer_3",
+        "pixel_rect": [
+          384,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.09375,
+          0.15625
+        ],
+        "uv_max": [
+          0.125,
+          0.1875
+        ],
+        "tech_id": 1163,
+        "name": "Landungstruppen",
+        "tier": 3,
+        "category": "sozial",
+        "line": "militaer"
+      },
+      {
+        "index": 164,
+        "key": "soz_militaer_4",
+        "pixel_rect": [
+          512,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.125,
+          0.15625
+        ],
+        "uv_max": [
+          0.15625,
+          0.1875
+        ],
+        "tech_id": 1164,
+        "name": "Blitzkrieg",
+        "tier": 4,
+        "category": "sozial",
+        "line": "militaer"
+      },
+      {
+        "index": 165,
+        "key": "soz_militaer_5",
+        "pixel_rect": [
+          640,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.15625,
+          0.15625
+        ],
+        "uv_max": [
+          0.1875,
+          0.1875
+        ],
+        "tech_id": 1165,
+        "name": "Orbitalbombardement-Doktrin",
+        "tier": 5,
+        "category": "sozial",
+        "line": "militaer"
+      },
+      {
+        "index": 166,
+        "key": "soz_militaer_6",
+        "pixel_rect": [
+          768,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.1875,
+          0.15625
+        ],
+        "uv_max": [
+          0.21875,
+          0.1875
+        ],
+        "tech_id": 1166,
+        "name": "Totaler Krieg",
+        "tier": 6,
+        "category": "sozial",
+        "line": "militaer"
+      },
+      {
+        "index": 167,
+        "key": "soz_verwaltung_1",
+        "pixel_rect": [
+          896,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.21875,
+          0.15625
+        ],
+        "uv_max": [
+          0.25,
+          0.1875
+        ],
+        "tech_id": 1167,
+        "name": "Kolonialverwaltung",
+        "tier": 1,
+        "category": "sozial",
+        "line": "verwaltung"
+      },
+      {
+        "index": 168,
+        "key": "soz_verwaltung_2",
+        "pixel_rect": [
+          1024,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.15625
+        ],
+        "uv_max": [
+          0.28125,
+          0.1875
+        ],
+        "tech_id": 1168,
+        "name": "Provinzverwaltung",
+        "tier": 2,
+        "category": "sozial",
+        "line": "verwaltung"
+      },
+      {
+        "index": 169,
+        "key": "soz_verwaltung_3",
+        "pixel_rect": [
+          1152,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.28125,
+          0.15625
+        ],
+        "uv_max": [
+          0.3125,
+          0.1875
+        ],
+        "tech_id": 1169,
+        "name": "Bürokratieabbau",
+        "tier": 3,
+        "category": "sozial",
+        "line": "verwaltung"
+      },
+      {
+        "index": 170,
+        "key": "soz_verwaltung_4",
+        "pixel_rect": [
+          1280,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.3125,
+          0.15625
+        ],
+        "uv_max": [
+          0.34375,
+          0.1875
+        ],
+        "tech_id": 1170,
+        "name": "Autonome Verwaltung",
+        "tier": 4,
+        "category": "sozial",
+        "line": "verwaltung"
+      },
+      {
+        "index": 171,
+        "key": "soz_verwaltung_5",
+        "pixel_rect": [
+          1408,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.34375,
+          0.15625
+        ],
+        "uv_max": [
+          0.375,
+          0.1875
+        ],
+        "tech_id": 1171,
+        "name": "KI-Regierung",
+        "tier": 5,
+        "category": "sozial",
+        "line": "verwaltung"
+      },
+      {
+        "index": 172,
+        "key": "soz_verwaltung_6",
+        "pixel_rect": [
+          1536,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.375,
+          0.15625
+        ],
+        "uv_max": [
+          0.40625,
+          0.1875
+        ],
+        "tech_id": 1172,
+        "name": "Hive-Verwaltung",
+        "tier": 6,
+        "category": "sozial",
+        "line": "verwaltung"
+      },
+      {
+        "index": 173,
+        "key": "soz_wirtschaft_1",
+        "pixel_rect": [
+          1664,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.40625,
+          0.15625
+        ],
+        "uv_max": [
+          0.4375,
+          0.1875
+        ],
+        "tech_id": 1173,
+        "name": "Tauschhandel",
+        "tier": 1,
+        "category": "sozial",
+        "line": "wirtschaft"
+      },
+      {
+        "index": 174,
+        "key": "soz_wirtschaft_2",
+        "pixel_rect": [
+          1792,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.4375,
+          0.15625
+        ],
+        "uv_max": [
+          0.46875,
+          0.1875
+        ],
+        "tech_id": 1174,
+        "name": "Währung",
+        "tier": 2,
+        "category": "sozial",
+        "line": "wirtschaft"
+      },
+      {
+        "index": 175,
+        "key": "soz_wirtschaft_3",
+        "pixel_rect": [
+          1920,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.46875,
+          0.15625
+        ],
+        "uv_max": [
+          0.5,
+          0.1875
+        ],
+        "tech_id": 1175,
+        "name": "Interstellarer Handel",
+        "tier": 3,
+        "category": "sozial",
+        "line": "wirtschaft"
+      },
+      {
+        "index": 176,
+        "key": "soz_wirtschaft_4",
+        "pixel_rect": [
+          2048,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5,
+          0.15625
+        ],
+        "uv_max": [
+          0.53125,
+          0.1875
+        ],
+        "tech_id": 1176,
+        "name": "Börse",
+        "tier": 4,
+        "category": "sozial",
+        "line": "wirtschaft"
+      },
+      {
+        "index": 177,
+        "key": "soz_wirtschaft_5",
+        "pixel_rect": [
+          2176,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.53125,
+          0.15625
+        ],
+        "uv_max": [
+          0.5625,
+          0.1875
+        ],
+        "tech_id": 1177,
+        "name": "Wirtschaftsprognose",
+        "tier": 5,
+        "category": "sozial",
+        "line": "wirtschaft"
+      },
+      {
+        "index": 178,
+        "key": "soz_wirtschaft_6",
+        "pixel_rect": [
+          2304,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5625,
+          0.15625
+        ],
+        "uv_max": [
+          0.59375,
+          0.1875
+        ],
+        "tech_id": 1178,
+        "name": "Post-Knappheit",
+        "tier": 6,
+        "category": "sozial",
+        "line": "wirtschaft"
+      },
+      {
+        "index": 179,
+        "key": "waf_bombardement_3",
+        "pixel_rect": [
+          2432,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.59375,
+          0.15625
+        ],
+        "uv_max": [
+          0.625,
+          0.1875
+        ],
+        "tech_id": 1179,
+        "name": "Massenbombardement",
+        "tier": 3,
+        "category": "waffen",
+        "line": "bombardement"
+      },
+      {
+        "index": 180,
+        "key": "waf_bombardement_5",
+        "pixel_rect": [
+          2560,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.625,
+          0.15625
+        ],
+        "uv_max": [
+          0.65625,
+          0.1875
+        ],
+        "tech_id": 1180,
+        "name": "Virusbombe",
+        "tier": 5,
+        "category": "waffen",
+        "line": "bombardement"
+      },
+      {
+        "index": 181,
+        "key": "waf_bombardement_7",
+        "pixel_rect": [
+          2688,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.65625,
+          0.15625
+        ],
+        "uv_max": [
+          0.6875,
+          0.1875
+        ],
+        "tech_id": 1181,
+        "name": "Nanitenwolke",
+        "tier": 7,
+        "category": "waffen",
+        "line": "bombardement"
+      },
+      {
+        "index": 182,
+        "key": "waf_bombardement_9",
+        "pixel_rect": [
+          2816,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.6875,
+          0.15625
+        ],
+        "uv_max": [
+          0.71875,
+          0.1875
+        ],
+        "tech_id": 1182,
+        "name": "Planetenzerstörer",
+        "tier": 9,
+        "category": "waffen",
+        "line": "bombardement"
+      },
+      {
+        "index": 183,
+        "key": "waf_graviton_5",
+        "pixel_rect": [
+          2944,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.71875,
+          0.15625
+        ],
+        "uv_max": [
+          0.75,
+          0.1875
+        ],
+        "tech_id": 1183,
+        "name": "Graviton-Impulsor",
+        "tier": 5,
+        "category": "waffen",
+        "line": "graviton"
+      },
+      {
+        "index": 184,
+        "key": "waf_graviton_6",
+        "pixel_rect": [
+          3072,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.75,
+          0.15625
+        ],
+        "uv_max": [
+          0.78125,
+          0.1875
+        ],
+        "tech_id": 1184,
+        "name": "Krümmungswaffe",
+        "tier": 6,
+        "category": "waffen",
+        "line": "graviton"
+      },
+      {
+        "index": 185,
+        "key": "waf_graviton_7",
+        "pixel_rect": [
+          3200,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.78125,
+          0.15625
+        ],
+        "uv_max": [
+          0.8125,
+          0.1875
+        ],
+        "tech_id": 1185,
+        "name": "Raumfalten-Projektor",
+        "tier": 7,
+        "category": "waffen",
+        "line": "graviton"
+      },
+      {
+        "index": 186,
+        "key": "waf_graviton_8",
+        "pixel_rect": [
+          3328,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.8125,
+          0.15625
+        ],
+        "uv_max": [
+          0.84375,
+          0.1875
+        ],
+        "tech_id": 1186,
+        "name": "Schwarze-Loch-Kanone",
+        "tier": 8,
+        "category": "waffen",
+        "line": "graviton"
+      },
+      {
+        "index": 187,
+        "key": "waf_graviton_9",
+        "pixel_rect": [
+          3456,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.84375,
+          0.15625
+        ],
+        "uv_max": [
+          0.875,
+          0.1875
+        ],
+        "tech_id": 1187,
+        "name": "Raum-Zeit-Riss",
+        "tier": 9,
+        "category": "waffen",
+        "line": "graviton"
+      },
+      {
+        "index": 188,
+        "key": "waf_ion_1",
+        "pixel_rect": [
+          3584,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.875,
+          0.15625
+        ],
+        "uv_max": [
+          0.90625,
+          0.1875
+        ],
+        "tech_id": 1188,
+        "name": "Ionisator",
+        "tier": 1,
+        "category": "waffen",
+        "line": "ion"
+      },
+      {
+        "index": 189,
+        "key": "waf_ion_2",
+        "pixel_rect": [
+          3712,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.90625,
+          0.15625
+        ],
+        "uv_max": [
+          0.9375,
+          0.1875
+        ],
+        "tech_id": 1189,
+        "name": "EMP-Generator",
+        "tier": 2,
+        "category": "waffen",
+        "line": "ion"
+      },
+      {
+        "index": 190,
+        "key": "waf_ion_3",
+        "pixel_rect": [
+          3840,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.9375,
+          0.15625
+        ],
+        "uv_max": [
+          0.96875,
+          0.1875
+        ],
+        "tech_id": 1190,
+        "name": "Ionenstrahler",
+        "tier": 3,
+        "category": "waffen",
+        "line": "ion"
+      },
+      {
+        "index": 191,
+        "key": "waf_ion_4",
+        "pixel_rect": [
+          3968,
+          640,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.96875,
+          0.15625
+        ],
+        "uv_max": [
+          1.0,
+          0.1875
+        ],
+        "tech_id": 1191,
+        "name": "Systemstörer",
+        "tier": 4,
+        "category": "waffen",
+        "line": "ion"
+      },
+      {
+        "index": 192,
+        "key": "waf_ion_5",
+        "pixel_rect": [
+          0,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.1875
+        ],
+        "uv_max": [
+          0.03125,
+          0.21875
+        ],
+        "tech_id": 1192,
+        "name": "Neutronen-Ionisator",
+        "tier": 5,
+        "category": "waffen",
+        "line": "ion"
+      },
+      {
+        "index": 193,
+        "key": "waf_ion_6",
+        "pixel_rect": [
+          128,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.03125,
+          0.1875
+        ],
+        "uv_max": [
+          0.0625,
+          0.21875
+        ],
+        "tech_id": 1193,
+        "name": "Nullfeld-Projektor",
+        "tier": 6,
+        "category": "waffen",
+        "line": "ion"
+      },
+      {
+        "index": 194,
+        "key": "waf_jaeger_1",
+        "pixel_rect": [
+          256,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0625,
+          0.1875
+        ],
+        "uv_max": [
+          0.09375,
+          0.21875
+        ],
+        "tech_id": 1194,
+        "name": "Jägerrumpf",
+        "tier": 1,
+        "category": "waffen",
+        "line": "jaeger"
+      },
+      {
+        "index": 195,
+        "key": "waf_jaeger_2",
+        "pixel_rect": [
+          384,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.09375,
+          0.1875
+        ],
+        "uv_max": [
+          0.125,
+          0.21875
+        ],
+        "tech_id": 1195,
+        "name": "Brutstaffel",
+        "tier": 2,
+        "category": "waffen",
+        "line": "jaeger"
+      },
+      {
+        "index": 196,
+        "key": "waf_jaeger_3",
+        "pixel_rect": [
+          512,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.125,
+          0.1875
+        ],
+        "uv_max": [
+          0.15625,
+          0.21875
+        ],
+        "tech_id": 1196,
+        "name": "Schwarmraketen",
+        "tier": 3,
+        "category": "waffen",
+        "line": "jaeger"
+      },
+      {
+        "index": 197,
+        "key": "waf_jaeger_4",
+        "pixel_rect": [
+          640,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.15625,
+          0.1875
+        ],
+        "uv_max": [
+          0.1875,
+          0.21875
+        ],
+        "tech_id": 1197,
+        "name": "Stealth-Jäger",
+        "tier": 4,
+        "category": "waffen",
+        "line": "jaeger"
+      },
+      {
+        "index": 198,
+        "key": "waf_jaeger_5",
+        "pixel_rect": [
+          768,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.1875,
+          0.1875
+        ],
+        "uv_max": [
+          0.21875,
+          0.21875
+        ],
+        "tech_id": 1198,
+        "name": "Drohnenschwarm",
+        "tier": 5,
+        "category": "waffen",
+        "line": "jaeger"
+      },
+      {
+        "index": 199,
+        "key": "waf_jaeger_6",
+        "pixel_rect": [
+          896,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.21875,
+          0.1875
+        ],
+        "uv_max": [
+          0.25,
+          0.21875
+        ],
+        "tech_id": 1199,
+        "name": "Autonome Killerdrohnen",
+        "tier": 6,
+        "category": "waffen",
+        "line": "jaeger"
+      },
+      {
+        "index": 200,
+        "key": "waf_kinetik_1",
+        "pixel_rect": [
+          1024,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.1875
+        ],
+        "uv_max": [
+          0.28125,
+          0.21875
+        ],
+        "tech_id": 1200,
+        "name": "Massetreiber",
+        "tier": 1,
+        "category": "waffen",
+        "line": "kinetik"
+      },
+      {
+        "index": 201,
+        "key": "waf_kinetik_2",
+        "pixel_rect": [
+          1152,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.28125,
+          0.1875
+        ],
+        "uv_max": [
+          0.3125,
+          0.21875
+        ],
+        "tech_id": 1201,
+        "name": "Railgun",
+        "tier": 2,
+        "category": "waffen",
+        "line": "kinetik"
+      },
+      {
+        "index": 202,
+        "key": "waf_kinetik_3",
+        "pixel_rect": [
+          1280,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.3125,
+          0.1875
+        ],
+        "uv_max": [
+          0.34375,
+          0.21875
+        ],
+        "tech_id": 1202,
+        "name": "Gauß-Batterie",
+        "tier": 3,
+        "category": "waffen",
+        "line": "kinetik"
+      },
+      {
+        "index": 203,
+        "key": "waf_kinetik_4",
+        "pixel_rect": [
+          1408,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.34375,
+          0.1875
+        ],
+        "uv_max": [
+          0.375,
+          0.21875
+        ],
+        "tech_id": 1203,
+        "name": "Wolfram-Salve",
+        "tier": 4,
+        "category": "waffen",
+        "line": "kinetik"
+      },
+      {
+        "index": 204,
+        "key": "waf_kinetik_5",
+        "pixel_rect": [
+          1536,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.375,
+          0.1875
+        ],
+        "uv_max": [
+          0.40625,
+          0.21875
+        ],
+        "tech_id": 1204,
+        "name": "Relativistische Kanone",
+        "tier": 5,
+        "category": "waffen",
+        "line": "kinetik"
+      },
+      {
+        "index": 205,
+        "key": "waf_kinetik_6",
+        "pixel_rect": [
+          1664,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.40625,
+          0.1875
+        ],
+        "uv_max": [
+          0.4375,
+          0.21875
+        ],
+        "tech_id": 1205,
+        "name": "Gravitationsbeschleuniger",
+        "tier": 6,
+        "category": "waffen",
+        "line": "kinetik"
+      },
+      {
+        "index": 206,
+        "key": "waf_kinetik_7",
+        "pixel_rect": [
+          1792,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.4375,
+          0.1875
+        ],
+        "uv_max": [
+          0.46875,
+          0.21875
+        ],
+        "tech_id": 1206,
+        "name": "Massebrecher",
+        "tier": 7,
+        "category": "waffen",
+        "line": "kinetik"
+      },
+      {
+        "index": 207,
+        "key": "waf_kinetik_8",
+        "pixel_rect": [
+          1920,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.46875,
+          0.1875
+        ],
+        "uv_max": [
+          0.5,
+          0.21875
+        ],
+        "tech_id": 1207,
+        "name": "Impaktorkanone",
+        "tier": 8,
+        "category": "waffen",
+        "line": "kinetik"
+      },
+      {
+        "index": 208,
+        "key": "waf_laser_1",
+        "pixel_rect": [
+          2048,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5,
+          0.1875
+        ],
+        "uv_max": [
+          0.53125,
+          0.21875
+        ],
+        "tech_id": 1208,
+        "name": "Kohärenzlaser",
+        "tier": 1,
+        "category": "waffen",
+        "line": "laser"
+      },
+      {
+        "index": 209,
+        "key": "waf_laser_2",
+        "pixel_rect": [
+          2176,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.53125,
+          0.1875
+        ],
+        "uv_max": [
+          0.5625,
+          0.21875
+        ],
+        "tech_id": 1209,
+        "name": "Gaslaser",
+        "tier": 2,
+        "category": "waffen",
+        "line": "laser"
+      },
+      {
+        "index": 210,
+        "key": "waf_laser_3",
+        "pixel_rect": [
+          2304,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5625,
+          0.1875
+        ],
+        "uv_max": [
+          0.59375,
+          0.21875
+        ],
+        "tech_id": 1210,
+        "name": "Freie-Elektronen-Laser",
+        "tier": 3,
+        "category": "waffen",
+        "line": "laser"
+      },
+      {
+        "index": 211,
+        "key": "waf_laser_4",
+        "pixel_rect": [
+          2432,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.59375,
+          0.1875
+        ],
+        "uv_max": [
+          0.625,
+          0.21875
+        ],
+        "tech_id": 1211,
+        "name": "Röntgenlaser",
+        "tier": 4,
+        "category": "waffen",
+        "line": "laser"
+      },
+      {
+        "index": 212,
+        "key": "waf_laser_5",
+        "pixel_rect": [
+          2560,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.625,
+          0.1875
+        ],
+        "uv_max": [
+          0.65625,
+          0.21875
+        ],
+        "tech_id": 1212,
+        "name": "Gepulster Fusionslaser",
+        "tier": 5,
+        "category": "waffen",
+        "line": "laser"
+      },
+      {
+        "index": 213,
+        "key": "waf_laser_6",
+        "pixel_rect": [
+          2688,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.65625,
+          0.1875
+        ],
+        "uv_max": [
+          0.6875,
+          0.21875
+        ],
+        "tech_id": 1213,
+        "name": "Gamma-Strahler",
+        "tier": 6,
+        "category": "waffen",
+        "line": "laser"
+      },
+      {
+        "index": 214,
+        "key": "waf_laser_7",
+        "pixel_rect": [
+          2816,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.6875,
+          0.1875
+        ],
+        "uv_max": [
+          0.71875,
+          0.21875
+        ],
+        "tech_id": 1214,
+        "name": "Phasenlaser",
+        "tier": 7,
+        "category": "waffen",
+        "line": "laser"
+      },
+      {
+        "index": 215,
+        "key": "waf_laser_8",
+        "pixel_rect": [
+          2944,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.71875,
+          0.1875
+        ],
+        "uv_max": [
+          0.75,
+          0.21875
+        ],
+        "tech_id": 1215,
+        "name": "Singularitätslaser",
+        "tier": 8,
+        "category": "waffen",
+        "line": "laser"
+      },
+      {
+        "index": 216,
+        "key": "waf_maser_1",
+        "pixel_rect": [
+          3072,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.75,
+          0.1875
+        ],
+        "uv_max": [
+          0.78125,
+          0.21875
+        ],
+        "tech_id": 1216,
+        "name": "Maserkanone",
+        "tier": 1,
+        "category": "waffen",
+        "line": "maser"
+      },
+      {
+        "index": 217,
+        "key": "waf_maser_2",
+        "pixel_rect": [
+          3200,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.78125,
+          0.1875
+        ],
+        "uv_max": [
+          0.8125,
+          0.21875
+        ],
+        "tech_id": 1217,
+        "name": "Gyrotron-Maser",
+        "tier": 2,
+        "category": "waffen",
+        "line": "maser"
+      },
+      {
+        "index": 218,
+        "key": "waf_maser_3",
+        "pixel_rect": [
+          3328,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.8125,
+          0.1875
+        ],
+        "uv_max": [
+          0.84375,
+          0.21875
+        ],
+        "tech_id": 1218,
+        "name": "Kohärenter Mikrowellenstrahl",
+        "tier": 3,
+        "category": "waffen",
+        "line": "maser"
+      },
+      {
+        "index": 219,
+        "key": "waf_maser_4",
+        "pixel_rect": [
+          3456,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.84375,
+          0.1875
+        ],
+        "uv_max": [
+          0.875,
+          0.21875
+        ],
+        "tech_id": 1219,
+        "name": "Gepulster Maser",
+        "tier": 4,
+        "category": "waffen",
+        "line": "maser"
+      },
+      {
+        "index": 220,
+        "key": "waf_maser_5",
+        "pixel_rect": [
+          3584,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.875,
+          0.1875
+        ],
+        "uv_max": [
+          0.90625,
+          0.21875
+        ],
+        "tech_id": 1220,
+        "name": "Terahertz-Maser",
+        "tier": 5,
+        "category": "waffen",
+        "line": "maser"
+      },
+      {
+        "index": 221,
+        "key": "waf_maser_6",
+        "pixel_rect": [
+          3712,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.90625,
+          0.1875
+        ],
+        "uv_max": [
+          0.9375,
+          0.21875
+        ],
+        "tech_id": 1221,
+        "name": "Synchrotron-Maser",
+        "tier": 6,
+        "category": "waffen",
+        "line": "maser"
+      },
+      {
+        "index": 222,
+        "key": "waf_maser_7",
+        "pixel_rect": [
+          3840,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.9375,
+          0.1875
+        ],
+        "uv_max": [
+          0.96875,
+          0.21875
+        ],
+        "tech_id": 1222,
+        "name": "Maser-Gitter",
+        "tier": 7,
+        "category": "waffen",
+        "line": "maser"
+      },
+      {
+        "index": 223,
+        "key": "waf_plasma_1",
+        "pixel_rect": [
+          3968,
+          768,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.96875,
+          0.1875
+        ],
+        "uv_max": [
+          1.0,
+          0.21875
+        ],
+        "tech_id": 1223,
+        "name": "Plasmabrenner",
+        "tier": 1,
+        "category": "waffen",
+        "line": "plasma"
+      },
+      {
+        "index": 224,
+        "key": "waf_plasma_2",
+        "pixel_rect": [
+          0,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.21875
+        ],
+        "uv_max": [
+          0.03125,
+          0.25
+        ],
+        "tech_id": 1224,
+        "name": "Plasma-Injektor",
+        "tier": 2,
+        "category": "waffen",
+        "line": "plasma"
+      },
+      {
+        "index": 225,
+        "key": "waf_plasma_3",
+        "pixel_rect": [
+          128,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.03125,
+          0.21875
+        ],
+        "uv_max": [
+          0.0625,
+          0.25
+        ],
+        "tech_id": 1225,
+        "name": "Fusionsplasmakanone",
+        "tier": 3,
+        "category": "waffen",
+        "line": "plasma"
+      },
+      {
+        "index": 226,
+        "key": "waf_plasma_4",
+        "pixel_rect": [
+          256,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0625,
+          0.21875
+        ],
+        "uv_max": [
+          0.09375,
+          0.25
+        ],
+        "tech_id": 1226,
+        "name": "Geführter Plasmastrom",
+        "tier": 4,
+        "category": "waffen",
+        "line": "plasma"
+      },
+      {
+        "index": 227,
+        "key": "waf_plasma_5",
+        "pixel_rect": [
+          384,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.09375,
+          0.21875
+        ],
+        "uv_max": [
+          0.125,
+          0.25
+        ],
+        "tech_id": 1227,
+        "name": "Sternenplasmawerfer",
+        "tier": 5,
+        "category": "waffen",
+        "line": "plasma"
+      },
+      {
+        "index": 228,
+        "key": "waf_plasma_6",
+        "pixel_rect": [
+          512,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.125,
+          0.21875
+        ],
+        "uv_max": [
+          0.15625,
+          0.25
+        ],
+        "tech_id": 1228,
+        "name": "Plasmoid-Kanone",
+        "tier": 6,
+        "category": "waffen",
+        "line": "plasma"
+      },
+      {
+        "index": 229,
+        "key": "waf_plasma_7",
+        "pixel_rect": [
+          640,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.15625,
+          0.21875
+        ],
+        "uv_max": [
+          0.1875,
+          0.25
+        ],
+        "tech_id": 1229,
+        "name": "Nova-Kanone",
+        "tier": 7,
+        "category": "waffen",
+        "line": "plasma"
+      },
+      {
+        "index": 230,
+        "key": "waf_torpedo_1",
+        "pixel_rect": [
+          768,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.1875,
+          0.21875
+        ],
+        "uv_max": [
+          0.21875,
+          0.25
+        ],
+        "tech_id": 1230,
+        "name": "Chemische Rakete",
+        "tier": 1,
+        "category": "waffen",
+        "line": "torpedo"
+      },
+      {
+        "index": 231,
+        "key": "waf_torpedo_2",
+        "pixel_rect": [
+          896,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.21875,
+          0.21875
+        ],
+        "uv_max": [
+          0.25,
+          0.25
+        ],
+        "tech_id": 1231,
+        "name": "Nuklearsprengkopf",
+        "tier": 2,
+        "category": "waffen",
+        "line": "torpedo"
+      },
+      {
+        "index": 232,
+        "key": "waf_torpedo_3",
+        "pixel_rect": [
+          1024,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.21875
+        ],
+        "uv_max": [
+          0.28125,
+          0.25
+        ],
+        "tech_id": 1232,
+        "name": "Fusions-Torpedo",
+        "tier": 3,
+        "category": "waffen",
+        "line": "torpedo"
+      },
+      {
+        "index": 233,
+        "key": "waf_torpedo_4",
+        "pixel_rect": [
+          1152,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.28125,
+          0.21875
+        ],
+        "uv_max": [
+          0.3125,
+          0.25
+        ],
+        "tech_id": 1233,
+        "name": "Antimaterie-Torpedo",
+        "tier": 4,
+        "category": "waffen",
+        "line": "torpedo"
+      },
+      {
+        "index": 234,
+        "key": "waf_torpedo_5",
+        "pixel_rect": [
+          1280,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.3125,
+          0.21875
+        ],
+        "uv_max": [
+          0.34375,
+          0.25
+        ],
+        "tech_id": 1234,
+        "name": "Schwarmtorpedo",
+        "tier": 5,
+        "category": "waffen",
+        "line": "torpedo"
+      },
+      {
+        "index": 235,
+        "key": "waf_torpedo_6",
+        "pixel_rect": [
+          1408,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.34375,
+          0.21875
+        ],
+        "uv_max": [
+          0.375,
+          0.25
+        ],
+        "tech_id": 1235,
+        "name": "Dunkle-Materie-Sprengkopf",
+        "tier": 6,
+        "category": "waffen",
+        "line": "torpedo"
+      },
+      {
+        "index": 236,
+        "key": "waf_torpedo_7",
+        "pixel_rect": [
+          1536,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.375,
+          0.21875
+        ],
+        "uv_max": [
+          0.40625,
+          0.25
+        ],
+        "tech_id": 1236,
+        "name": "Singularitätstorpedo",
+        "tier": 7,
+        "category": "waffen",
+        "line": "torpedo"
+      },
+      {
+        "index": 237,
+        "key": "waf_torpedo_8",
+        "pixel_rect": [
+          1664,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.40625,
+          0.21875
+        ],
+        "uv_max": [
+          0.4375,
+          0.25
+        ],
+        "tech_id": 1237,
+        "name": "Raumriss-Torpedo",
+        "tier": 8,
+        "category": "waffen",
+        "line": "torpedo"
+      },
+      {
+        "index": 238,
+        "key": "ras_brut_1",
+        "pixel_rect": [
+          1792,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.4375,
+          0.21875
+        ],
+        "uv_max": [
+          0.46875,
+          0.25
+        ],
+        "tech_id": 1238,
+        "name": "Sporenkultur",
+        "tier": 1,
+        "category": "rassen",
+        "line": "brut"
+      },
+      {
+        "index": 239,
+        "key": "ras_brut_2",
+        "pixel_rect": [
+          1920,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.46875,
+          0.21875
+        ],
+        "uv_max": [
+          0.5,
+          0.25
+        ],
+        "tech_id": 1239,
+        "name": "Brutkammern",
+        "tier": 2,
+        "category": "rassen",
+        "line": "brut"
+      },
+      {
+        "index": 240,
+        "key": "ras_brut_3",
+        "pixel_rect": [
+          2048,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5,
+          0.21875
+        ],
+        "uv_max": [
+          0.53125,
+          0.25
+        ],
+        "tech_id": 1240,
+        "name": "Selbstheilung",
+        "tier": 3,
+        "category": "rassen",
+        "line": "brut"
+      },
+      {
+        "index": 241,
+        "key": "ras_brut_4",
+        "pixel_rect": [
+          2176,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.53125,
+          0.21875
+        ],
+        "uv_max": [
+          0.5625,
+          0.25
+        ],
+        "tech_id": 1241,
+        "name": "Nährschleim",
+        "tier": 4,
+        "category": "rassen",
+        "line": "brut"
+      },
+      {
+        "index": 242,
+        "key": "ras_brut_5",
+        "pixel_rect": [
+          2304,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5625,
+          0.21875
+        ],
+        "uv_max": [
+          0.59375,
+          0.25
+        ],
+        "tech_id": 1242,
+        "name": "Regenerationsknoten",
+        "tier": 5,
+        "category": "rassen",
+        "line": "brut"
+      },
+      {
+        "index": 243,
+        "key": "ras_brut_6",
+        "pixel_rect": [
+          2432,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.59375,
+          0.21875
+        ],
+        "uv_max": [
+          0.625,
+          0.25
+        ],
+        "tech_id": 1243,
+        "name": "Volkskörper",
+        "tier": 6,
+        "category": "rassen",
+        "line": "brut"
+      },
+      {
+        "index": 244,
+        "key": "ras_resonanz_1",
+        "pixel_rect": [
+          2560,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.625,
+          0.21875
+        ],
+        "uv_max": [
+          0.65625,
+          0.25
+        ],
+        "tech_id": 1244,
+        "name": "Kristallgitter",
+        "tier": 1,
+        "category": "rassen",
+        "line": "resonanz"
+      },
+      {
+        "index": 245,
+        "key": "ras_resonanz_2",
+        "pixel_rect": [
+          2688,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.65625,
+          0.21875
+        ],
+        "uv_max": [
+          0.6875,
+          0.25
+        ],
+        "tech_id": 1245,
+        "name": "Resonanzkammer",
+        "tier": 2,
+        "category": "rassen",
+        "line": "resonanz"
+      },
+      {
+        "index": 246,
+        "key": "ras_resonanz_3",
+        "pixel_rect": [
+          2816,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.6875,
+          0.21875
+        ],
+        "uv_max": [
+          0.71875,
+          0.25
+        ],
+        "tech_id": 1246,
+        "name": "Schichtharmonie",
+        "tier": 3,
+        "category": "rassen",
+        "line": "resonanz"
+      },
+      {
+        "index": 247,
+        "key": "ras_resonanz_4",
+        "pixel_rect": [
+          2944,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.71875,
+          0.21875
+        ],
+        "uv_max": [
+          0.75,
+          0.25
+        ],
+        "tech_id": 1247,
+        "name": "Gitterwachstum",
+        "tier": 4,
+        "category": "rassen",
+        "line": "resonanz"
+      },
+      {
+        "index": 248,
+        "key": "ras_resonanz_5",
+        "pixel_rect": [
+          3072,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.75,
+          0.21875
+        ],
+        "uv_max": [
+          0.78125,
+          0.25
+        ],
+        "tech_id": 1248,
+        "name": "Kristallherz",
+        "tier": 5,
+        "category": "rassen",
+        "line": "resonanz"
+      },
+      {
+        "index": 249,
+        "key": "ras_resonanz_6",
+        "pixel_rect": [
+          3200,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.78125,
+          0.21875
+        ],
+        "uv_max": [
+          0.8125,
+          0.25
+        ],
+        "tech_id": 1249,
+        "name": "Vollresonanz",
+        "tier": 6,
+        "category": "rassen",
+        "line": "resonanz"
+      },
+      {
+        "index": 250,
+        "key": "ras_serie_1",
+        "pixel_rect": [
+          3328,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.8125,
+          0.21875
+        ],
+        "uv_max": [
+          0.84375,
+          0.25
+        ],
+        "tech_id": 1250,
+        "name": "Normteile",
+        "tier": 1,
+        "category": "rassen",
+        "line": "serie"
+      },
+      {
+        "index": 251,
+        "key": "ras_serie_2",
+        "pixel_rect": [
+          3456,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.84375,
+          0.21875
+        ],
+        "uv_max": [
+          0.875,
+          0.25
+        ],
+        "tech_id": 1251,
+        "name": "Fließband",
+        "tier": 2,
+        "category": "rassen",
+        "line": "serie"
+      },
+      {
+        "index": 252,
+        "key": "ras_serie_3",
+        "pixel_rect": [
+          3584,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.875,
+          0.21875
+        ],
+        "uv_max": [
+          0.90625,
+          0.25
+        ],
+        "tech_id": 1252,
+        "name": "Werftstandorte",
+        "tier": 3,
+        "category": "rassen",
+        "line": "serie"
+      },
+      {
+        "index": 253,
+        "key": "ras_serie_4",
+        "pixel_rect": [
+          3712,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.90625,
+          0.21875
+        ],
+        "uv_max": [
+          0.9375,
+          0.25
+        ],
+        "tech_id": 1253,
+        "name": "Mobilbauweise",
+        "tier": 4,
+        "category": "rassen",
+        "line": "serie"
+      },
+      {
+        "index": 254,
+        "key": "ras_serie_5",
+        "pixel_rect": [
+          3840,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.9375,
+          0.21875
+        ],
+        "uv_max": [
+          0.96875,
+          0.25
+        ],
+        "tech_id": 1254,
+        "name": "Serienwerft",
+        "tier": 5,
+        "category": "rassen",
+        "line": "serie"
+      },
+      {
+        "index": 255,
+        "key": "ras_serie_6",
+        "pixel_rect": [
+          3968,
+          896,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.96875,
+          0.21875
+        ],
+        "uv_max": [
+          1.0,
+          0.25
+        ],
+        "tech_id": 1255,
+        "name": "Kriegsproduktion",
+        "tier": 6,
+        "category": "rassen",
+        "line": "serie"
+      },
+      {
+        "index": 256,
+        "key": "waf_bomber_1",
+        "pixel_rect": [
+          0,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.25
+        ],
+        "uv_max": [
+          0.03125,
+          0.28125
+        ],
+        "tech_id": 1256,
+        "name": "Bombenbucht",
+        "tier": 1,
+        "category": "waffen",
+        "line": "bomber"
+      },
+      {
+        "index": 257,
+        "key": "waf_bomber_2",
+        "pixel_rect": [
+          128,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.03125,
+          0.25
+        ],
+        "uv_max": [
+          0.0625,
+          0.28125
+        ],
+        "tech_id": 1257,
+        "name": "Bomberrumpf",
+        "tier": 2,
+        "category": "waffen",
+        "line": "bomber"
+      },
+      {
+        "index": 258,
+        "key": "waf_bomber_3",
+        "pixel_rect": [
+          256,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0625,
+          0.25
+        ],
+        "uv_max": [
+          0.09375,
+          0.28125
+        ],
+        "tech_id": 1258,
+        "name": "Bombenschwarm",
+        "tier": 3,
+        "category": "waffen",
+        "line": "bomber"
+      },
+      {
+        "index": 259,
+        "key": "waf_bomber_4",
+        "pixel_rect": [
+          384,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.09375,
+          0.25
+        ],
+        "uv_max": [
+          0.125,
+          0.28125
+        ],
+        "tech_id": 1259,
+        "name": "Schwerer Bomber",
+        "tier": 4,
+        "category": "waffen",
+        "line": "bomber"
+      },
+      {
+        "index": 260,
+        "key": "waf_bomber_5",
+        "pixel_rect": [
+          512,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.125,
+          0.25
+        ],
+        "uv_max": [
+          0.15625,
+          0.28125
+        ],
+        "tech_id": 1260,
+        "name": "Staffelbomber",
+        "tier": 5,
+        "category": "waffen",
+        "line": "bomber"
+      },
+      {
+        "index": 261,
+        "key": "waf_bomber_6",
+        "pixel_rect": [
+          640,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.15625,
+          0.25
+        ],
+        "uv_max": [
+          0.1875,
+          0.28125
+        ],
+        "tech_id": 1261,
+        "name": "Präzisionsbomber",
+        "tier": 6,
+        "category": "waffen",
+        "line": "bomber"
+      },
+      {
+        "index": 262,
+        "key": "waf_bomber_7",
+        "pixel_rect": [
+          768,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.1875,
+          0.25
+        ],
+        "uv_max": [
+          0.21875,
+          0.28125
+        ],
+        "tech_id": 1262,
+        "name": "Massenbomber",
+        "tier": 7,
+        "category": "waffen",
+        "line": "bomber"
+      },
+      {
+        "index": 263,
+        "key": "waf_bomber_8",
+        "pixel_rect": [
+          896,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.21875,
+          0.25
+        ],
+        "uv_max": [
+          0.25,
+          0.28125
+        ],
+        "tech_id": 1263,
+        "name": "Todesbomber",
+        "tier": 8,
+        "category": "waffen",
+        "line": "bomber"
+      },
+      {
+        "index": 264,
+        "key": "waf_ion_7",
+        "pixel_rect": [
+          1024,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.25
+        ],
+        "uv_max": [
+          0.28125,
+          0.28125
+        ],
+        "tech_id": 1264,
+        "name": "Nervenknotenwerfer",
+        "tier": 7,
+        "category": "waffen",
+        "line": "ion"
+      },
+      {
+        "index": 265,
+        "key": "waf_ion_8",
+        "pixel_rect": [
+          1152,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.28125,
+          0.25
+        ],
+        "uv_max": [
+          0.3125,
+          0.28125
+        ],
+        "tech_id": 1265,
+        "name": "Synapsenstörer",
+        "tier": 8,
+        "category": "waffen",
+        "line": "ion"
+      },
+      {
+        "index": 266,
+        "key": "waf_jaeger_7",
+        "pixel_rect": [
+          1280,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.3125,
+          0.25
+        ],
+        "uv_max": [
+          0.34375,
+          0.28125
+        ],
+        "tech_id": 1266,
+        "name": "Schwarmkönigin",
+        "tier": 7,
+        "category": "waffen",
+        "line": "jaeger"
+      },
+      {
+        "index": 267,
+        "key": "waf_jaeger_8",
+        "pixel_rect": [
+          1408,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.34375,
+          0.25
+        ],
+        "uv_max": [
+          0.375,
+          0.28125
+        ],
+        "tech_id": 1267,
+        "name": "Hive-Koordination",
+        "tier": 8,
+        "category": "waffen",
+        "line": "jaeger"
+      },
+      {
+        "index": 268,
+        "key": "waf_maser_8",
+        "pixel_rect": [
+          1536,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.375,
+          0.25
+        ],
+        "uv_max": [
+          0.40625,
+          0.28125
+        ],
+        "tech_id": 1268,
+        "name": "Resonanzmaser",
+        "tier": 8,
+        "category": "waffen",
+        "line": "maser"
+      },
+      {
+        "index": 269,
+        "key": "waf_plasma_8",
+        "pixel_rect": [
+          1664,
+          1024,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.40625,
+          0.25
+        ],
+        "uv_max": [
+          0.4375,
+          0.28125
+        ],
+        "tech_id": 1269,
+        "name": "Säurereaktor",
+        "tier": 8,
+        "category": "waffen",
+        "line": "plasma"
+      }
+    ]
+  },
+  "controlAtlas": {
+    "columns": 4,
+    "rows": 4,
+    "cellPixels": 128,
+    "entries": [
+      {
+        "index": 0,
+        "key": "Galaxy",
+        "pixel_rect": [
+          0,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.0
+        ],
+        "uv_max": [
+          0.25,
+          0.25
+        ]
+      },
+      {
+        "index": 1,
+        "key": "Planet",
+        "pixel_rect": [
+          128,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.0
+        ],
+        "uv_max": [
+          0.5,
+          0.25
+        ]
+      },
+      {
+        "index": 2,
+        "key": "Research",
+        "pixel_rect": [
+          256,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5,
+          0.0
+        ],
+        "uv_max": [
+          0.75,
+          0.25
+        ]
+      },
+      {
+        "index": 3,
+        "key": "Shipyard",
+        "pixel_rect": [
+          384,
+          0,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.75,
+          0.0
+        ],
+        "uv_max": [
+          1.0,
+          0.25
+        ]
+      },
+      {
+        "index": 4,
+        "key": "Fleet",
+        "pixel_rect": [
+          0,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.25
+        ],
+        "uv_max": [
+          0.25,
+          0.5
+        ]
+      },
+      {
+        "index": 5,
+        "key": "Battle",
+        "pixel_rect": [
+          128,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.25
+        ],
+        "uv_max": [
+          0.5,
+          0.5
+        ]
+      },
+      {
+        "index": 6,
+        "key": "Empire",
+        "pixel_rect": [
+          256,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5,
+          0.25
+        ],
+        "uv_max": [
+          0.75,
+          0.5
+        ]
+      },
+      {
+        "index": 7,
+        "key": "Menu",
+        "pixel_rect": [
+          384,
+          128,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.75,
+          0.25
+        ],
+        "uv_max": [
+          1.0,
+          0.5
+        ]
+      },
+      {
+        "index": 8,
+        "key": "Pause",
+        "pixel_rect": [
+          0,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.5
+        ],
+        "uv_max": [
+          0.25,
+          0.75
+        ]
+      },
+      {
+        "index": 9,
+        "key": "Play",
+        "pixel_rect": [
+          128,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.5
+        ],
+        "uv_max": [
+          0.5,
+          0.75
+        ]
+      },
+      {
+        "index": 10,
+        "key": "Save",
+        "pixel_rect": [
+          256,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5,
+          0.5
+        ],
+        "uv_max": [
+          0.75,
+          0.75
+        ]
+      },
+      {
+        "index": 11,
+        "key": "Load",
+        "pixel_rect": [
+          384,
+          256,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.75,
+          0.5
+        ],
+        "uv_max": [
+          1.0,
+          0.75
+        ]
+      },
+      {
+        "index": 12,
+        "key": "Plus",
+        "pixel_rect": [
+          0,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.0,
+          0.75
+        ],
+        "uv_max": [
+          0.25,
+          1.0
+        ]
+      },
+      {
+        "index": 13,
+        "key": "Minus",
+        "pixel_rect": [
+          128,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.25,
+          0.75
+        ],
+        "uv_max": [
+          0.5,
+          1.0
+        ]
+      },
+      {
+        "index": 14,
+        "key": "Focus",
+        "pixel_rect": [
+          256,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.5,
+          0.75
+        ],
+        "uv_max": [
+          0.75,
+          1.0
+        ]
+      },
+      {
+        "index": 15,
+        "key": "Orbit",
+        "pixel_rect": [
+          384,
+          384,
+          128,
+          128
+        ],
+        "uv_min": [
+          0.75,
+          0.75
+        ],
+        "uv_max": [
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  "panelFrame": {
+    "size": [
+      256,
+      256
+    ],
+    "sliceMarginPixels": 40,
+    "sliceMarginNormalized": 0.15625,
+    "center": "transparent",
+    "states": "Tint normal/hover/pressed/focused in the UI without resampling the frame"
+  }
+}

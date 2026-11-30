@@ -1,0 +1,294 @@
+{
+  "kategorien": [
+    {
+      "id": "energie",
+      "titel": "Energieversorgung",
+      "kurz": "ENG"
+    },
+    {
+      "id": "antrieb",
+      "titel": "Antrieb & Raumfahrt",
+      "kurz": "ANT"
+    },
+    {
+      "id": "konstruktion",
+      "titel": "Konstruktion & Hüllen",
+      "kurz": "KON"
+    },
+    {
+      "id": "waffen",
+      "titel": "Waffentechnik",
+      "kurz": "WAF"
+    },
+    {
+      "id": "schilde",
+      "titel": "Schild- & Tarntechnik",
+      "kurz": "SCH"
+    },
+    {
+      "id": "elektronik",
+      "titel": "Elektronik & Information",
+      "kurz": "ELE"
+    },
+    {
+      "id": "industrie",
+      "titel": "Industrie & Material",
+      "kurz": "IND"
+    },
+    {
+      "id": "biologie",
+      "titel": "Biologie & Bevölkerung",
+      "kurz": "BIO"
+    },
+    {
+      "id": "sozial",
+      "titel": "Gesellschaft & Wirtschaft",
+      "kurz": "SOZ"
+    },
+    {
+      "id": "rassen",
+      "titel": "Rassenwege",
+      "kurz": "RAS"
+    }
+  ],
+  "linien": [
+    {
+      "id": "reaktoren",
+      "titel": "Reaktoren",
+      "cat": "energie"
+    },
+    {
+      "id": "verteilung",
+      "titel": "Energieverteilung",
+      "cat": "energie"
+    },
+    {
+      "id": "unterlicht",
+      "titel": "Unterlichtantriebe",
+      "cat": "antrieb"
+    },
+    {
+      "id": "ueberlicht",
+      "titel": "Überlichtantriebe",
+      "cat": "antrieb"
+    },
+    {
+      "id": "manoever",
+      "titel": "Manövriertechnik",
+      "cat": "antrieb"
+    },
+    {
+      "id": "huelle",
+      "titel": "Schiffshüllen",
+      "cat": "konstruktion"
+    },
+    {
+      "id": "panzerung",
+      "titel": "Panzerung",
+      "cat": "konstruktion"
+    },
+    {
+      "id": "module",
+      "titel": "Schiffssysteme & Module",
+      "cat": "konstruktion"
+    },
+    {
+      "id": "laser",
+      "titel": "Laserwaffen",
+      "cat": "waffen",
+      "race": "kristallin"
+    },
+    {
+      "id": "maser",
+      "titel": "Maserwaffen",
+      "cat": "waffen",
+      "race": "kristallin"
+    },
+    {
+      "id": "kinetik",
+      "titel": "Kinetikwaffen",
+      "cat": "waffen",
+      "race": "terran"
+    },
+    {
+      "id": "torpedo",
+      "titel": "Torpedos & Raketen",
+      "cat": "waffen",
+      "race": "terran"
+    },
+    {
+      "id": "bomber",
+      "titel": "Bomber",
+      "cat": "waffen",
+      "race": "terran"
+    },
+    {
+      "id": "plasma",
+      "titel": "Plasmawaffen",
+      "cat": "waffen",
+      "race": "organisch"
+    },
+    {
+      "id": "ion",
+      "titel": "Ionen- & EMP-Waffen",
+      "cat": "waffen",
+      "race": "organisch"
+    },
+    {
+      "id": "graviton",
+      "titel": "Gravitationswaffen",
+      "cat": "waffen",
+      "race": "kristallin"
+    },
+    {
+      "id": "jaeger",
+      "titel": "Jäger & Drohnen",
+      "cat": "waffen",
+      "race": "organisch"
+    },
+    {
+      "id": "bombardement",
+      "titel": "Planetare Bombardementwaffen",
+      "cat": "waffen"
+    },
+    {
+      "id": "deflektor",
+      "titel": "Deflektorschilde",
+      "cat": "schilde"
+    },
+    {
+      "id": "planetar",
+      "titel": "Planetare Schilde",
+      "cat": "schilde"
+    },
+    {
+      "id": "tarnung",
+      "titel": "Tarnung",
+      "cat": "schilde"
+    },
+    {
+      "id": "punktverteidigung",
+      "titel": "Punktverteidigung",
+      "cat": "schilde"
+    },
+    {
+      "id": "sensoren",
+      "titel": "Sensoren",
+      "cat": "elektronik"
+    },
+    {
+      "id": "feuerleitung",
+      "titel": "Feuerleitung",
+      "cat": "elektronik"
+    },
+    {
+      "id": "ecm",
+      "titel": "Elektronische Kampfführung",
+      "cat": "elektronik"
+    },
+    {
+      "id": "spionage",
+      "titel": "Spionage",
+      "cat": "elektronik"
+    },
+    {
+      "id": "ki",
+      "titel": "Künstliche Intelligenz",
+      "cat": "elektronik"
+    },
+    {
+      "id": "kommunikation",
+      "titel": "Kommunikation",
+      "cat": "elektronik"
+    },
+    {
+      "id": "bergbau",
+      "titel": "Bergbau",
+      "cat": "industrie"
+    },
+    {
+      "id": "fertigung",
+      "titel": "Fertigung",
+      "cat": "industrie"
+    },
+    {
+      "id": "materialien",
+      "titel": "Materialien",
+      "cat": "industrie"
+    },
+    {
+      "id": "logistik",
+      "titel": "Logistik",
+      "cat": "industrie"
+    },
+    {
+      "id": "bevoelkerung",
+      "titel": "Bevölkerung & Habitat",
+      "cat": "biologie"
+    },
+    {
+      "id": "terraforming",
+      "titel": "Terraforming",
+      "cat": "biologie"
+    },
+    {
+      "id": "medizin",
+      "titel": "Medizin",
+      "cat": "biologie"
+    },
+    {
+      "id": "psyche",
+      "titel": "Psychologie & Kontrolle",
+      "cat": "biologie"
+    },
+    {
+      "id": "verwaltung",
+      "titel": "Verwaltung",
+      "cat": "sozial"
+    },
+    {
+      "id": "wirtschaft",
+      "titel": "Wirtschaft",
+      "cat": "sozial"
+    },
+    {
+      "id": "diplomatie",
+      "titel": "Diplomatie",
+      "cat": "sozial"
+    },
+    {
+      "id": "militaer",
+      "titel": "Militärdoktrin",
+      "cat": "sozial"
+    },
+    {
+      "id": "serie",
+      "titel": "Serienfertigung",
+      "cat": "rassen",
+      "race": "terran"
+    },
+    {
+      "id": "brut",
+      "titel": "Brutzyklen",
+      "cat": "rassen",
+      "race": "organisch"
+    },
+    {
+      "id": "resonanz",
+      "titel": "Resonanz",
+      "cat": "rassen",
+      "race": "kristallin"
+    }
+  ],
+  "rollen": [
+    "Aufklärung",
+    "Jäger",
+    "Eskorte",
+    "Linie",
+    "Träger",
+    "Kapital",
+    "Zivil",
+    "Support",
+    "Spezial"
+  ]
+}

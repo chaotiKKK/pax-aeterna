@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "weaponFamilies": {
+    "laser": {
+      "damagePermille": 1000,
+      "cooldownTicks": 7,
+      "salvoDelta": 0,
+      "hitBonusPercent": 4
+    },
+    "maser": {
+      "damagePermille": 900,
+      "cooldownTicks": 7,
+      "salvoDelta": 0,
+      "hitBonusPercent": 8
+    },
+    "kinetik": {
+      "damagePermille": 1100,
+      "cooldownTicks": 8,
+      "salvoDelta": 0,
+      "hitBonusPercent": 0
+    },
+    "plasma": {
+      "damagePermille": 950,
+      "cooldownTicks": 8,
+      "salvoDelta": 0,
+      "hitBonusPercent": 0
+    },
+    "ion": {
+      "damagePermille": 400,
+      "cooldownTicks": 6,
+      "salvoDelta": 0,
+      "hitBonusPercent": 4
+    },
+    "graviton": {
+      "damagePermille": 1250,
+      "cooldownTicks": 10,
+      "salvoDelta": 0,
+      "hitBonusPercent": 2
+    },
+    "torpedo": {
+      "damagePermille": 1000,
+      "cooldownTicks": 10,
+      "salvoDelta": 0,
+      "hitBonusPercent": -4
+    },
+    "jaeger": {
+      "damagePermille": 900,
+      "cooldownTicks": 7,
+      "salvoDelta": 0,
+      "hitBonusPercent": 6
+    },
+    "bomber": {
+      "damagePermille": 1100,
+      "cooldownTicks": 9,
+      "salvoDelta": 0,
+      "hitBonusPercent": 2
+    },
+    "bombardement": {
+      "damagePermille": 1000,
+      "cooldownTicks": 12,
+      "salvoDelta": 0,
+      "hitBonusPercent": 0
+    }
+  },
+  "shield": {
+    "strengthPermille": 1100
+  },
+  "armour": {
+    "strengthPermille": 1100
+  },
+  "engine": {
+    "speedPermille": 1000
+  }
+}

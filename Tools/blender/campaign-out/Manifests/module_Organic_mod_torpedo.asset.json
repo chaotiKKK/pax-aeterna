@@ -1,0 +1,163 @@
+{
+  "name": "mod_torpedo",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Modules\\Organic\\mod_torpedo.fbx",
+  "fbx_sha256": "0da4e48cd7cf329a65304aabd0452d0c2c28cbba109a8e052650d00227ccb995",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Modules\\Organic\\mod_torpedo.blend",
+  "source_sha256": "cdf138192d30e8160219ebf72c27f0e00a065fe090f3bd652a96b23619c76416",
+  "lods": [
+    {
+      "name": "mod_torpedo_LOD0",
+      "triangles": 480,
+      "vertices": 248,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5980809926986694,
+          -0.5,
+          0.0
+        ],
+        [
+          1.0950000286102295,
+          0.5,
+          0.6050000190734863
+        ]
+      ],
+      "dimensions_metres": [
+        1.693081021308899,
+        1.0,
+        0.6050000190734863
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_torpedo_LOD1",
+      "triangles": 224,
+      "vertices": 120,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5980809926986694,
+          -0.5,
+          0.0
+        ],
+        [
+          1.0903109312057495,
+          0.5,
+          0.6050000190734863
+        ]
+      ],
+      "dimensions_metres": [
+        1.688391923904419,
+        1.0,
+        0.6050000190734863
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "mod_torpedo_LOD2",
+      "triangles": 76,
+      "vertices": 44,
+      "material_slots": [
+        "M_PaxOrganic"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -0.5980809926986694,
+          -0.4000000059604645,
+          0.0
+        ],
+        [
+          1.0903109312057495,
+          0.4000000059604645,
+          0.7200000286102295
+        ]
+      ],
+      "dimensions_metres": [
+        1.688391923904419,
+        0.800000011920929,
+        0.7200000286102295
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "module",
+    "key": "mod_torpedo",
+    "family": "torpedo",
+    "style": "Organic",
+    "id": 6,
+    "tier": 1,
+    "asset_path": "/Game/Pax/Ships/Modules/Organic/SM_mod_torpedo",
+    "relative_file": "Modules/Organic/mod_torpedo.fbx",
+    "material": "/Game/Pax/Materials/M_PaxOrganic",
+    "lod_triangle_limits": [
+      600,
+      250,
+      80
+    ]
+  },
+  "geometry_sha256": [
+    "647f84c1421b7a64773c9d2c816fec64ae7f5cb7b94958a0c8f7983c76c90eb5",
+    "76db30a271ce930add75f518ac8530f0a531f78cf4868723aa48288287056b9a",
+    "494527e057d70749fd4906bd45f699ceb9c217fd49381b5351d947813ef52583"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "module",
+  "triangle_limits": [
+    600,
+    250,
+    80
+  ],
+  "canonical_path": "/Game/Pax/Ships/Modules/Organic/SM_mod_torpedo",
+  "elapsed_seconds": 0.118
+}

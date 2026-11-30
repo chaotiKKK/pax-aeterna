@@ -1,0 +1,129 @@
+{
+  "name": "sh_kri_urkristall",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Crystalline\\sh_kri_urkristall.fbx",
+  "fbx_sha256": "aaae207fbfb5e04f253d009e62a67f5c564c08d70c3291062755db9077def1f3",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Crystalline\\sh_kri_urkristall.blend",
+  "source_sha256": "ed57fd2a7f393b4504388c4b62a228dea036efcdcb4333ad610f1e48987ea9a5",
+  "lods": [
+    {
+      "name": "sh_kri_urkristall_LOD0",
+      "triangles": 1998,
+      "vertices": 1131,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -33.241600036621094,
+          -26.798885345458984,
+          -2.988818645477295
+        ],
+        [
+          33.241600036621094,
+          26.798885345458984,
+          6.77569580078125
+        ]
+      ],
+      "dimensions_metres": [
+        66.48320007324219,
+        53.59777069091797,
+        9.764514446258545
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kri_urkristall_LOD1",
+      "triangles": 1470,
+      "vertices": 867,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -33.241600036621094,
+          -26.798885345458984,
+          -3.2822771072387695
+        ],
+        [
+          33.241600036621094,
+          26.798885345458984,
+          6.90238094329834
+        ]
+      ],
+      "dimensions_metres": [
+        66.48320007324219,
+        53.59777069091797,
+        10.18465805053711
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_kri_urkristall_LOD2",
+      "triangles": 924,
+      "vertices": 582,
+      "material_slots": [
+        "M_PaxCrystal"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -33.241600036621094,
+          -26.798885345458984,
+          -3.45119047164917
+        ],
+        [
+          33.241600036621094,
+          26.798885345458984,
+          3.501642942428589
+        ]
+      ],
+      "dimensions_metres": [
+        66.48320007324219,
+        53.59777069091797,
+        6.952833414077759
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_planets.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true
+}

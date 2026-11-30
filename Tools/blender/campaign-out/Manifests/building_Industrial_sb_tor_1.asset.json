@@ -1,0 +1,166 @@
+{
+  "name": "sb_tor_1",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\System\\sb_tor_1.fbx",
+  "fbx_sha256": "1f90bee2b987c359c93cb1c3fa9e37a59b5fcb797d2708b361712d6ac92f0eb7",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\System\\sb_tor_1.blend",
+  "source_sha256": "42604a1ed5d518e05bcd3eb8599e407cb10db17a5beaac6e080e6bd4ade30b2a",
+  "lods": [
+    {
+      "name": "sb_tor_1_LOD0",
+      "triangles": 1200,
+      "vertices": 648,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -9.545000076293945,
+          -9.545000076293945,
+          -1.625
+        ],
+        [
+          9.545000076293945,
+          9.545000076293945,
+          3.75
+        ]
+      ],
+      "dimensions_metres": [
+        19.09000015258789,
+        19.09000015258789,
+        5.375
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_tor_1_LOD1",
+      "triangles": 496,
+      "vertices": 280,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -9.545000076293945,
+          -9.305686950683594,
+          -1.625
+        ],
+        [
+          9.545000076293945,
+          9.305686950683594,
+          3.75
+        ]
+      ],
+      "dimensions_metres": [
+        19.09000015258789,
+        18.611373901367188,
+        5.375
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sb_tor_1_LOD2",
+      "triangles": 144,
+      "vertices": 84,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -9.545000076293945,
+          -9.545000076293945,
+          -1.625
+        ],
+        [
+          9.545000076293945,
+          9.545000076293945,
+          2.200000047683716
+        ]
+      ],
+      "dimensions_metres": [
+        19.09000015258789,
+        19.09000015258789,
+        3.825000047683716
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "sb_tor_1",
+    "id": 2131,
+    "scope": "System",
+    "style": "Industrial",
+    "tier": 6,
+    "race": "",
+    "family": "sb_tor",
+    "source_name": "Sprungtor",
+    "asset_path": "/Game/Pax/Buildings/System/SM_sb_tor_1",
+    "relative_file": "Buildings/System/sb_tor_1.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "a78949314bbae2c61935b6e3bc1cbacba97c3905c77de60aadafb733bc7f454a",
+    "d8a3d3088ce4edefb57d2bd5ce81971c7770048520534ec605f9dde187bec659",
+    "c2c70597fa2ba07fb6baed1d3d2ad102b40ae2a224b78e40e42791a93c9f1621"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/System/SM_sb_tor_1",
+  "elapsed_seconds": 0.128
+}

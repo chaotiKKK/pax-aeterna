@@ -1,0 +1,406 @@
+{
+  "name": "sh_reparatur",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Industrial\\sh_reparatur.fbx",
+  "fbx_sha256": "13c881df47c4a3510d140ed6dd134842f218f22ec0124ef025ba9736b291cad1",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Industrial\\sh_reparatur.blend",
+  "source_sha256": "b36863c18d3a17a4e95aa587a712d2d4a33949b17bd3d8bf57fd5e10264f7c44",
+  "lods": [
+    {
+      "name": "sh_reparatur_LOD0",
+      "triangles": 724,
+      "vertices": 432,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -10.418649673461914,
+          -5.211518287658691,
+          -0.8771107792854309
+        ],
+        [
+          9.970000267028809,
+          5.211518287658691,
+          1.2508360147476196
+        ]
+      ],
+      "dimensions_metres": [
+        20.388649940490723,
+        10.423036575317383,
+        2.1279467940330505
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_reparatur_LOD1",
+      "triangles": 532,
+      "vertices": 320,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -10.418649673461914,
+          -5.211518287658691,
+          -0.8771107792854309
+        ],
+        [
+          9.970000267028809,
+          5.211518287658691,
+          1.2508360147476196
+        ]
+      ],
+      "dimensions_metres": [
+        20.388649940490723,
+        10.423036575317383,
+        2.1279467940330505
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_reparatur_LOD2",
+      "triangles": 396,
+      "vertices": 240,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -10.418649673461914,
+          -5.211518287658691,
+          -0.8771107792854309
+        ],
+        [
+          9.970000267028809,
+          5.211518287658691,
+          1.2508360147476196
+        ]
+      ],
+      "dimensions_metres": [
+        20.388649940490723,
+        10.423036575317383,
+        2.1279467940330505
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_reparatur",
+    "id": 3014,
+    "style": "Industrial",
+    "tier": 4,
+    "architecture": "repair",
+    "dimensions_m": [
+      19.939999999999998,
+      7.896239999999999,
+      1.52541
+    ],
+    "module_slots": 3,
+    "hardpoint_capacity": 8,
+    "race": "terran",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -638.08,
+          -71.0662,
+          125.0836
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -638.08,
+          71.0662,
+          125.0836
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -265.8667,
+          -71.0662,
+          125.0836
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -265.8667,
+          71.0662,
+          125.0836
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          106.3467,
+          -71.0662,
+          125.0836
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          106.3467,
+          71.0662,
+          125.0836
+        ]
+      },
+      {
+        "slot": 6,
+        "position": [
+          478.56,
+          -71.0662,
+          125.0836
+        ]
+      },
+      {
+        "slot": 7,
+        "position": [
+          478.56,
+          71.0662,
+          125.0836
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -6.3808,
+          -0.7106616,
+          1.2508362
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -6.3808,
+          0.7106616,
+          1.2508362
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -2.6586667,
+          -0.7106616,
+          1.2508362
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -2.6586667,
+          0.7106616,
+          1.2508362
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          1.0634667,
+          -0.7106616,
+          1.2508362
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          1.0634667,
+          0.7106616,
+          1.2508362
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 6,
+        "position_m": [
+          4.7856,
+          -0.7106616,
+          1.2508362
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 7,
+        "position_m": [
+          4.7856,
+          0.7106616,
+          1.2508362
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      0,
+      0,
+      -88.47377999999999
+    ],
+    "core_transform": {
+      "position_m": [
+        0,
+        0,
+        -0.8847377999999999
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Reparaturschiff",
+    "asset_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_reparatur",
+    "relative_file": "Styles/Industrial/sh_reparatur.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "c50b9de781b2f8d295e38579e029a76c5a0310bff10ac46de80cfd40996451d2",
+    "7fb503d5f6f8c46e1e46db49017d35d1d3ffeedeede2e86e27a997eef40aade8",
+    "878a5294bc49ff583d2cfd9bb9b2ff777ceb47f6c8f0c9c01049ce4f371782d3"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_reparatur",
+  "elapsed_seconds": 0.115
+}

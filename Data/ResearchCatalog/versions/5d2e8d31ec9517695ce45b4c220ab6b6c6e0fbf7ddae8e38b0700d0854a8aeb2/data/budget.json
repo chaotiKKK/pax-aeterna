@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "kampf": {
+    "ttkRunden": 6,
+    "waffenAnteilDerSlots": 0.5,
+    "trefferquoteBasis": 75,
+    "panzerungKonstante": 1000,
+    "schildAnteilDerHuelle": 0.39,
+    "schildRegenerationBasis": 5,
+    "nachschadenRunden": 2,
+    "reichweitenBaender": 4,
+    "reichweiteUnbegrenzt": 99
+  },
+  "schadenProRunde": {
+    "1": 40,
+    "2": 46,
+    "3": 55,
+    "4": 67,
+    "5": 81,
+    "6": 99,
+    "7": 121,
+    "8": 148,
+    "9": 182,
+    "10": 221
+  },
+  "familien": {
+    "laser": { "faktor": 1.0, "schadensSchluessel": "laserSchaden", "reichweite": 4, "profil": "Reichweite und Genauigkeit, keine Durchdringung" },
+    "maser": { "faktor": 0.85, "schadensSchluessel": "maserSchaden", "reichweite": 3, "profil": "etwas schwächer, dafür Trefferchance und Systemausfall" },
+    "kinetik": { "faktor": 1.15, "schadensSchluessel": "kinetikSchaden", "reichweite": 1, "profil": "härterer Treffer, muss auf Schlagdistanz" },
+    "plasma": { "faktor": 0.9, "schadensSchluessel": "plasmaSchaden", "reichweite": 2, "profil": "Grundschaden plus Nachschaden über zwei Runden" },
+    "ion": { "faktor": 0.35, "schadensSchluessel": "ionSchaden", "reichweite": 2, "profil": "schwacher Schaden, Wirkung über Systemausfall" },
+    "graviton": { "faktor": 1.25, "schadensSchluessel": "gravitonSchaden", "reichweite": 99, "profil": "ignoriert Panzerung vollständig, erst ab Stufe 5" },
+    "torpedo": { "faktor": 1.3, "schadensSchluessel": "torpedoSchaden", "reichweite": 3, "profil": "höchster Schaden pro Runde, wird von Punktverteidigung abgefangen" },
+    "jaeger": { "faktor": 0.8, "schadensSchluessel": "jaegerSchaden", "reichweite": 2, "profil": "Staffel, abhängig vom Träger" },
+    "bomber": { "faktor": 1.5, "schadensSchluessel": "bomberSchaden", "reichweite": 2, "profil": "Staffel gegen Großschiffe" }
+  },
+  "hinweise": {
+    "schadenProRunde": "Zielwert je Waffenstufe für den Schaden EINES Moduls pro Kampfrunde bei Familienfaktor 1,0.",
+    "familienFaktor": "Multiplikator auf die Leiter. Der Wert ist der Preis für Reichweite, Durchdringung oder Nebenwirkung.",
+    "panzerung": "Schadensreduktion = Panzerung / (Panzerung + panzerungKonstante), reduziert um panzerDurchdringung.",
+    "schild": "Schildstärke einer Stufe entspricht rund 39 % der Hüllenpunkte derselben Stufe.",
+    "torpedoSalven": "Torpedos treffen mehrfach pro Runde; der Einzelschaden sinkt dadurch, der Schaden pro Runde nicht."
+  }
+}

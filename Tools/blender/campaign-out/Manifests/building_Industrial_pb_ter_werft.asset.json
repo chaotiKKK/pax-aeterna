@@ -1,0 +1,166 @@
+{
+  "name": "pb_ter_werft",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Buildings\\Planet\\pb_ter_werft.fbx",
+  "fbx_sha256": "c96d0bd4f6c106d72df930a2ba26cce08bc28030da77bc2323383923df613b64",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Buildings\\Planet\\pb_ter_werft.blend",
+  "source_sha256": "96c9070d48838b0c4dec0aa1642f22c1223379c10912467035320934b320d21a",
+  "lods": [
+    {
+      "name": "pb_ter_werft_LOD0",
+      "triangles": 168,
+      "vertices": 112,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.454999923706055,
+          -3.7125000953674316,
+          0.0
+        ],
+        [
+          4.454999923706055,
+          3.7125000953674316,
+          3.184000015258789
+        ]
+      ],
+      "dimensions_metres": [
+        8.90999984741211,
+        7.425000190734863,
+        3.184000015258789
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_ter_werft_LOD1",
+      "triangles": 120,
+      "vertices": 80,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.454999923706055,
+          -3.7125000953674316,
+          0.0
+        ],
+        [
+          4.454999923706055,
+          3.7125000953674316,
+          3.184000015258789
+        ]
+      ],
+      "dimensions_metres": [
+        8.90999984741211,
+        7.425000190734863,
+        3.184000015258789
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "pb_ter_werft_LOD2",
+      "triangles": 60,
+      "vertices": 40,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.454999923706055,
+          -3.7125000953674316,
+          0.0
+        ],
+        [
+          4.454999923706055,
+          3.7125000953674316,
+          3.184000015258789
+        ]
+      ],
+      "dimensions_metres": [
+        8.90999984741211,
+        7.425000190734863,
+        3.184000015258789
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "building",
+    "key": "pb_ter_werft",
+    "id": 2146,
+    "scope": "Planet",
+    "style": "Industrial",
+    "tier": 3,
+    "race": "terran",
+    "family": "pb_ter_werft",
+    "source_name": "Serienwerft",
+    "asset_path": "/Game/Pax/Buildings/Planet/SM_pb_ter_werft",
+    "relative_file": "Buildings/Planet/pb_ter_werft.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      3500,
+      1200,
+      400
+    ]
+  },
+  "geometry_sha256": [
+    "7cc79d1adaa1b6e371225d38be410c27bf2688a54ecbcab452b999f19919e85a",
+    "dc019a91ef712559decf293b5b24e302840fe40a968f1e7dbe6b28a4e1895218",
+    "50ef82b4b442f9e8af7ab2d014f262778eff467dc06fa92a1307d5ee22aeb5ae"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "building",
+  "triangle_limits": [
+    3500,
+    1200,
+    400
+  ],
+  "canonical_path": "/Game/Pax/Buildings/Planet/SM_pb_ter_werft",
+  "elapsed_seconds": 0.088
+}

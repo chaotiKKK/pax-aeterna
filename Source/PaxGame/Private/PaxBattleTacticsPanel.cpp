@@ -33,9 +33,10 @@ TSharedRef<SWidget> UPaxBattleTacticsPanel::RebuildWidget()
 
 		// Panel rechts (x 1000..1400, y 120..640), Task 5/M7: Rahmen + Typo-Skala.
 		UPanelWidget* Panel = PaxHudFactory::MakeVertical(WidgetTree);
-		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 1000.0f, 120.0f, 400.0f, 520.0f))
+		if (UBorder* Frame = PaxHudFactory::MakePanelFrame(WidgetTree, Panel, 1480.0f, 112.0f, 420.0f, 600.0f))
 		{
 			Canvas->AddChild(Frame);
+			PaxHudFactory::Place(Frame,1480.f,112.f,420.f,600.f);
 		}
 		else
 		{

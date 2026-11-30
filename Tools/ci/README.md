@@ -13,6 +13,28 @@ unabhängig vom aktuellen Arbeitsverzeichnis funktionieren.
 | Android-APK | `Tools\ci\build_android.ps1` | Unreal Automation Tool (`BuildCookRun`) für Android |
 | Bootstrap | `Tools\unreal\Bootstrap\bootstrap.py` | Graubild-Szene per Editor-Skript (`UnrealEditor-Cmd -ExecCmds`) |
 | PaxSimTest | `Tools\cmake\PaxSimTest` | Eigenständiges C++-Testprogramm des PaxSim-Kerns (CMake, ohne Engine-Abhängigkeit) |
+| Taktik-Balance | `Tools\ci\run_tactic_balance.ps1` | 200-Seed-Guardrail für alle Rassen-, Doktrin-Paarungen und AI-Profile, inkl. 95-%-CI |
+
+## Taktik-Balance-Guardrail
+
+Der Harness prüft alle Rassen aus `FPaxCampaignCatalog::ExpandedRaces()` als
+explizite Spieler-/Gegnerachse, 4 × 4 Doktrin-Paarungen über die Profile
+`standard`, `aggressive` und `defensive` mit 200 Seeds je Zelle. Er schreibt eine
+maschinenlesbare Matrix (JSON/CSV) mit Rassenachse und beendet sich bei einer
+Bandverletzung mit Exit-Code 1. Methodik, Zielband und die finale Matrix stehen in
+[`Docs/TacticBalance.md`](../../Docs/TacticBalance.md).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools/ci/run_tactic_balance.ps1
+```
+
+Optional ohne erneute CMake-Konfiguration direkt:
+
+```powershell
+Tools/cmake/PaxSimTest/build-tactic-msvc/Release/PaxTacticBalance.exe `
+  --seeds=200 --seed-base=730000 `
+  --out=Saved/Automation/TacticBalance-race-200-final4
+```
 
 ## Windows-Build
 

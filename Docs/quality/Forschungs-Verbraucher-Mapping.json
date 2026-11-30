@@ -1,0 +1,2916 @@
+{
+  "catalogHash": "f34010c2abaccc671df14a2ba2998649b770d0fe40f2e77e0f9e3a6248a145e8",
+  "count": 198,
+  "scope": "Quellenbindung aller Schluessel; kein Ersatz fuer isolierte Einzelverhaltenstests aller Zahlenwerte.",
+  "entries": [
+    {
+      "key": "ablation",
+      "label": "ablative Schadensaufnahme",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 220,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "abraumfrei",
+      "label": "kein Abraum",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 114,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "agenten",
+      "label": "Agenten",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 174,
+          "function": "Find"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "angriffAusTarnung",
+      "label": "Angriff aus der Tarnung",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 162,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 192,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 244,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "angriffsrunden",
+      "label": "Angriffsrunden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 203,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "arbeiterReduktion",
+      "label": "Arbeiterbedarf",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 113,
+          "function": "AdvanceExpandedEconomy"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 129,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Senkt den Arbeitskräftebedarf; positive Werte erleichtern die Produktion kleiner Kolonien."
+    },
+    {
+      "key": "asteroidenZugang",
+      "label": "Asteroidenfelder nutzbar",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 123,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "aufklaerung",
+      "label": "Aufklärung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 174,
+          "function": "Find"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 66,
+          "function": "AdvanceExpandedBattles"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "ausweichen",
+      "label": "Ausweichen",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 212,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "ausweichenIgnorieren",
+      "label": "ignoriertes Ausweichen",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 198,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "autark",
+      "label": "autark",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 321,
+          "function": "AdvanceAbilities"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 104,
+          "function": "AdvanceExpandedEconomy"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 77,
+          "function": "IsShipSupplied"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "autonomeSchiffe",
+      "label": "autonome Schiffsentscheidungen",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 117,
+          "function": "Hull"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 172,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 252,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "autonomeVerteidigung",
+      "label": "autonome Verteidigung",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 215,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "baugewicht",
+      "label": "Baugewicht",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 16,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 104,
+          "function": "GetTravelFuelCost"
+        }
+      ],
+      "policy": "Positive Baugewichtswerte sind Gewichtsreduktion (Kohlenstofffaser); negative huelleGewicht-Werte senken die Masse ebenfalls. Masse und Treibstoff verwenden dieselbe Vorzeichenregel."
+    },
+    {
+      "key": "baukostenReduktion",
+      "label": "Baukosten",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 130,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 72,
+          "function": "Building"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "bauzeitReduktion",
+      "label": "Bauzeit",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 201,
+          "function": "Building"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "bergbau",
+      "label": "Bergbauertrag",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 123,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "besatzungSchaden",
+      "label": "Besatzungsschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 233,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "bevoelkerungToetung",
+      "label": "getötete Bevölkerung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 220,
+          "function": "Find"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "bevoelkerungsverlusteReduktion",
+      "label": "Bevölkerungsverluste",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 221,
+          "function": "Find"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 145,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "bewegung",
+      "label": "Bewegungspunkte",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 152,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "biosphaere",
+      "label": "eigene Biosphäre",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 105,
+          "function": "AdvanceExpandedEconomy"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 110,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "bomberSchaden",
+      "label": "Bomberschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 148,
+          "function": "Modules"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 149,
+          "function": "Modules"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "brennstofflos",
+      "label": "kein Brennstoffbedarf",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 321,
+          "function": "AdvanceAbilities"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 103,
+          "function": "GetTravelFuelCost"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "buendnisflotten",
+      "label": "gemeinsame Flotten",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 22,
+          "function": "Definitions"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "credits",
+      "label": "Credits",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 135,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "diplomatieOptionen",
+      "label": "Diplomatieoptionen",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 20,
+          "function": "Definitions"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 21,
+          "function": "Definitions"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "dockplaetze",
+      "label": "Dockplätze",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 56,
+          "function": "GetShipyardCapacity"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "drohnenAutonom",
+      "label": "Drohnen autonom",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 183,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "echtzeit",
+      "label": "Echtzeitkommunikation",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 244,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "ecm",
+      "label": "feindliche Trefferchance",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 217,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 159,
+          "function": "Modules"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "einnahmen",
+      "label": "Einnahmen",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 135,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "energie",
+      "label": "Energie",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 131,
+          "function": "Cores"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 122,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "energieEffizienz",
+      "label": "Energieeffizienz",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 145,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 239,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "erz",
+      "label": "Erz",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 115,
+          "function": "AdvanceExpandedEconomy"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 123,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "feindMoral",
+      "label": "feindliche Moral",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 104,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "feldreparatur",
+      "label": "Reparatur im Feld",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 28,
+          "function": "Definitions"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 318,
+          "function": "AdvanceAbilities"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "feldwerft",
+      "label": "Werft im Feld",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 170,
+          "function": "Modules"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 174,
+          "function": "Modules"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 56,
+          "function": "HasShipyard"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 57,
+          "function": "HasShipyard"
+        }
+      ],
+      "policy": "Lokale Systemwerft oder ausgerüstetes Unterstützerschiff; mobile Variante besitzt denselben Source-Forschungsunlock."
+    },
+    {
+      "key": "flottenkapazitaet",
+      "label": "Flottenkapazität",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 45,
+          "function": "GetFleetCapacity"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "flottensabotage",
+      "label": "Flottensabotage",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 16,
+          "function": "Definitions"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "forschung",
+      "label": "Forschungspunkte",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 177,
+          "function": "AdvanceExpandedAI"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 79,
+          "function": "GetResearchRateFPPerMinute"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "forschungBonus",
+      "label": "Forschung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 80,
+          "function": "GetResearchRateFPPerMinute"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "forschungsetat",
+      "label": "Forschungsetat",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 136,
+          "function": "AdvanceExpandedEconomy"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 80,
+          "function": "GetResearchRateFPPerMinute"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "frachtkostenReduktion",
+      "label": "Frachtkosten",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 135,
+          "function": "Hull"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 80,
+          "function": "Building"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "frachtraum",
+      "label": "Frachtraum",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 50,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "gebaeudeHaerte",
+      "label": "Gebäudehärte",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 24,
+          "function": "InvalidateDerivedStats"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "gebaeudeschaden",
+      "label": "Gebäudeschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 223,
+          "function": "Find"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "gedankenkontrolle",
+      "label": "Gedankenkontrolle",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 17,
+          "function": "Definitions"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "geschwindigkeit",
+      "label": "Geschwindigkeit",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 152,
+          "function": "Hull"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 27,
+          "function": "Hull"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 29,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "gravitationsbau",
+      "label": "Gravitationsbauten",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 202,
+          "function": "Building"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "gravitonReichweite",
+      "label": "Reichweite (Graviton)",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "gravitonSchaden",
+      "label": "Gravitonschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "grundgueterFrei",
+      "label": "Grundgüter kostenlos",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 110,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "habitatfrei",
+      "label": "keine Habitatkosten",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 78,
+          "function": "Building"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "handel",
+      "label": "Handel",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 135,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "handelsrouten",
+      "label": "Handelsrouten",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 135,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "heilung",
+      "label": "Heilung (Runden)",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 322,
+          "function": "AdvanceAbilities"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "huelle",
+      "label": "Hüllenpunkte",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 118,
+          "function": "Hulls"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 121,
+          "function": "Hulls"
+        }
+      ],
+      "policy": "Basis-HP des Rumpfs stammen aus dem Forschungstemplate seiner Stufe; individuelle Boni werden danach berechnet."
+    },
+    {
+      "key": "huelleBonus",
+      "label": "Hüllenstärke",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 142,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "huelleGewicht",
+      "label": "Hüllengewicht",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 16,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 104,
+          "function": "GetTravelFuelCost"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "huelleRegeneration",
+      "label": "Hüllenregeneration",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 109,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "initiative",
+      "label": "Initiative",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 153,
+          "function": "Hull"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 244,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "integration",
+      "label": "Integration eroberter Planeten",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 31,
+          "function": "Definitions"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 118,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "invasionVerlusteReduktion",
+      "label": "Invasionsverluste",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 264,
+          "function": "Building"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "ionReichweite",
+      "label": "Reichweite (Ion)",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "ionSchaden",
+      "label": "Ionenschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "jaegerAusweichen",
+      "label": "Jäger-Ausweichen",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 216,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "jaegerKoordination",
+      "label": "Jäger-Koordination",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 196,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "jaegerSchaden",
+      "label": "Jägerschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 149,
+          "function": "Modules"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "jaegerStaffel",
+      "label": "Jäger je Staffel",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 195,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "kapernImmun",
+      "label": "kapernimmun",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 131,
+          "function": "Core"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "kinetikReichweite",
+      "label": "Reichweite (Kinetik)",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "kinetikSchaden",
+      "label": "Kinetikschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "klima",
+      "label": "Klimastufen",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 12,
+          "function": "Definitions"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 122,
+          "function": "Find"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "klimaUnabhaengig",
+      "label": "klimaunabhängig",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 105,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "kolonieKlasse",
+      "label": "bewohnbare Planetklasse",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 499,
+          "function": "Hull"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 187,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "kommunikationsReichweite",
+      "label": "Kommunikationsreichweite",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 75,
+          "function": "AdvanceExpandedBattles"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "koordination",
+      "label": "koordinierte Schiffe",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 193,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "korruption",
+      "label": "Korruption",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 121,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "kriegsmoral",
+      "label": "Moral bei Kriegserklärung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 236,
+          "function": "Find"
+        }
+      ],
+      "policy": "Moraländerung eigener lebender Schiffe beim angenommenen Kriegserklärungsbefehl."
+    },
+    {
+      "key": "kritChance",
+      "label": "kritische Trefferchance",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 201,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "ladung",
+      "label": "Ladung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 51,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "lager",
+      "label": "Lagerkapazität",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 43,
+          "function": "GetStockCapacity"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "landungsverlusteReduktion",
+      "label": "Landungsverluste",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 264,
+          "function": "Building"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "laserReichweite",
+      "label": "Reichweite (Laser)",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "laserSchaden",
+      "label": "Laserschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "maserReichweite",
+      "label": "Reichweite (Maser)",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "maserSchaden",
+      "label": "Maserschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "materietransmitter",
+      "label": "Materietransmitter",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 83,
+          "function": "Building"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 77,
+          "function": "IsShipSupplied"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "maxSlots",
+      "label": "max. Rumpfgröße (Slots)",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 177,
+          "function": "AdvanceExpandedAI"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 64,
+          "function": "GetShipyardMaxHullSlots"
+        }
+      ],
+      "policy": "Stationaere strukturelle Werftgroesse; GetShipyardMaxHullSlots addiert erforschte systemSlots, bis maximal64."
+    },
+    {
+      "key": "moral",
+      "label": "Moral",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 117,
+          "function": "AdvanceExpandedEconomy"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 120,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "moralDistanz",
+      "label": "kein Moralverlust über Distanz",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 323,
+          "function": "AdvanceAbilities"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "moralSchaden",
+      "label": "Moralverlust",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 233,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "munitionNachschub",
+      "label": "Munitionsnachschub",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 320,
+          "function": "AdvanceAbilities"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 187,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 239,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "munitionslos",
+      "label": "munitionslos",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 187,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 239,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "nahrung",
+      "label": "Nahrung",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 106,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "nahrungBonus",
+      "label": "Nahrungsertrag",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 106,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "nebelSicht",
+      "label": "Sicht durch Nebel",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 69,
+          "function": "AdvanceExpandedBattles"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "notenergie",
+      "label": "Kampffähigkeit bei Hüllenschaden",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 191,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "orbitalSchaden",
+      "label": "Orbitalschaden",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 209,
+          "function": "Find"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "orbitalSchutz",
+      "label": "Schutz gegen Orbitalfeuer",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 210,
+          "function": "Find"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "orbitalabwehr",
+      "label": "Orbitalabwehr",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 23,
+          "function": "InvalidateDerivedStats"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "orbitalaufzug",
+      "label": "Orbitalaufzug",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 82,
+          "function": "Building"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "panzerDurchdringung",
+      "label": "Panzerdurchdringung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 200,
+          "function": "Module"
+        }
+      ],
+      "policy": "Metadatenwert bleibt erhalten; ResolveHit begrenzt den tatsächlich angewandten Prozentanteil auf 0..100."
+    },
+    {
+      "key": "panzerung",
+      "label": "Panzerung",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 211,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 156,
+          "function": "Modules"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "panzerungBonus",
+      "label": "Panzerungsbonus",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 211,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "phantomziele",
+      "label": "Phantomziele",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 212,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "planetZerstoerung",
+      "label": "Planetenzerstörung",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 19,
+          "function": "Definitions"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 135,
+          "function": "Core"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "planetarSchild",
+      "label": "planetarer Schild",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 210,
+          "function": "Find"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "planetenanalyse",
+      "label": "Planetenanalyse",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 11,
+          "function": "Definitions"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "planetenkonstruktion",
+      "label": "Planetenkonstruktion",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 13,
+          "function": "Definitions"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "planetenschaden",
+      "label": "Planetenschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 18,
+          "function": "Definitions"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 135,
+          "function": "Core"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 209,
+          "function": "Find"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 144,
+          "function": "Modules"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "plasmaNachschaden",
+      "label": "Plasma-Nachschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 202,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "plasmaReichweite",
+      "label": "Reichweite (Plasma)",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "plasmaSchaden",
+      "label": "Plasmaschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "positionsfaelschung",
+      "label": "Positionsfälschung",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 210,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "produktion",
+      "label": "Produktion",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 604,
+          "function": "Tech"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 131,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "produktionBonus",
+      "label": "Produktionsbonus",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 603,
+          "function": "Tech"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "projektkostenReduktion",
+      "label": "Projektkosten",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 95,
+          "function": "Tech"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "punktverteidigung",
+      "label": "Punktverteidigung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 214,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 159,
+          "function": "Modules"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "reflexion",
+      "label": "reflektiert Orbitalfeuer",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 212,
+          "function": "Find"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "reparatur",
+      "label": "Reparatur je Runde",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 109,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "resistenzLaser",
+      "label": "Laserresistenz",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 218,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "rohstoffhandel",
+      "label": "Rohstoffhandel",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 27,
+          "function": "Definitions"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "sabotage",
+      "label": "Sabotage",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 14,
+          "function": "Definitions"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "schiffeProWerftslot",
+      "label": "Schiffe je Werftslot",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 57,
+          "function": "GetShipyardCapacity"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "schildAbschaltung",
+      "label": "Runden Schildabschaltung",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 202,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "schildAbsorption",
+      "label": "Schadensabsorption",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 218,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "schildAdaption",
+      "label": "Adaption je Runde",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 219,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 228,
+          "function": "Module"
+        }
+      ],
+      "policy": "Lernt je Schildtreffer 5 Prozentpunkte bis zur ausgerüsteten Obergrenze; gespeicherter Gefechtszustand."
+    },
+    {
+      "key": "schildBonus",
+      "label": "Schildstärke",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 150,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "schildDurchdringung",
+      "label": "Schilddurchdringung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 199,
+          "function": "Module"
+        }
+      ],
+      "policy": "Metadatenwert bleibt erhalten; ResolveHit begrenzt den tatsächlich angewandten Prozentanteil auf 0..100."
+    },
+    {
+      "key": "schildImmunitaet",
+      "label": "immun gegen Treffer je Runde",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 225,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "schildOffline",
+      "label": "Schilde offline",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 163,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "schildRegeneration",
+      "label": "Schildregeneration",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 112,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "schildSchichten",
+      "label": "Schildschichten",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 112,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Multipliziert Schildregeneration entsprechend design/04_budget.md; kein zusätzlicher HP-Multiplikator."
+    },
+    {
+      "key": "schildStaerke",
+      "label": "Schildstärke",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 147,
+          "function": "GetDesignShield"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "selbstreparatur",
+      "label": "Selbstreparatur",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 318,
+          "function": "AdvanceAbilities"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "seuchenfrei",
+      "label": "seuchenfrei",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 148,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "seuchenrisikoReduktion",
+      "label": "Seuchenrisiko",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 144,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "sichtweite",
+      "label": "Sichtweite",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 66,
+          "function": "AdvanceExpandedBattles"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 184,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "siedlerkostenReduktion",
+      "label": "Siedlerkosten",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 137,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "signatur",
+      "label": "Sensorsignatur",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 67,
+          "function": "AdvanceExpandedBattles"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 209,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "slots",
+      "label": "Slots",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 29,
+          "function": "CachedStats (generisches Forschungsarchetyp-Attribut)"
+        }
+      ],
+      "policy": "Generisches Forschungsarchetyp-Attribut fuer die Forschungsanzeige. Alle57 konkreten Rumpfslots sind ausdruecklich definiert und haben einschliesslich0 Vorrang; kein zusaetzlicher Reichsbonus und kein Null-Fallback."
+    },
+    {
+      "key": "sofortToetung",
+      "label": "Sofortvernichtungschance",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 201,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "spionagekapazitaet",
+      "label": "Spionagekapazität",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 174,
+          "function": "Find"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "spitzenlast",
+      "label": "Spitzenlast",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 156,
+          "function": "Core"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "sprungErkennung",
+      "label": "Sprungerkennung",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 342,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "sprungFlottengroesse",
+      "label": "Schiffe je Sprung",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 548,
+          "function": "ApplyShipGroup"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "sprunggenauigkeit",
+      "label": "Sprunggenauigkeit",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 645,
+          "function": "Tech"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "sprungladung",
+      "label": "Sprungladung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 335,
+          "function": "Hull"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 336,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Forschungswert ist die relative Ladezeit; lokale Depotwerte verkürzen sie, statt sie zu verlängern."
+    },
+    {
+      "key": "sprungtor",
+      "label": "Sprungtore baubar",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignFleets.cpp",
+          "line": 30,
+          "function": "GetReachableSystemIds"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "sprungweite",
+      "label": "Sprungweite",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignFleets.cpp",
+          "line": 20,
+          "function": "GetReachableSystemIds"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "steuern",
+      "label": "Steuereinnahmen",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 135,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "superwaffenSlots",
+      "label": "Superwaffenslots",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 137,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "systemSchild",
+      "label": "Systemschild",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 210,
+          "function": "Find"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "systemSlots",
+      "label": "Systemslots",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 67,
+          "function": "GetShipyardMaxHullSlots"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 137,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "systemausfall",
+      "label": "Systemausfallchance",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 202,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "systemversorgung",
+      "label": "versorgt alle Planeten",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 29,
+          "function": "Definitions"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 320,
+          "function": "AdvanceAbilities"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 321,
+          "function": "AdvanceAbilities"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 83,
+          "function": "IsShipSupplied"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "systemverteidigung",
+      "label": "Systemverteidigung",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 23,
+          "function": "InvalidateDerivedStats"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "tarnung",
+      "label": "Tarnung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 68,
+          "function": "AdvanceExpandedBattles"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 162,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 213,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 159,
+          "function": "Modules"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "tarnungAufdecken",
+      "label": "deckt Tarnung auf",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 64,
+          "function": "AdvanceExpandedBattles"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "tarnungIgnorieren",
+      "label": "ignoriert Tarnung",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 64,
+          "function": "AdvanceExpandedBattles"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "technologieTeilen",
+      "label": "Technologieteilung",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 23,
+          "function": "Definitions"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 26,
+          "function": "Definitions"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "technologiediebstahl",
+      "label": "Technologiediebstahl",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 15,
+          "function": "Definitions"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "tiefenlager",
+      "label": "erreicht Tiefenlager",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 124,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "torpedoReichweite",
+      "label": "Reichweite (Torpedo)",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "torpedoSalven",
+      "label": "Salven (Torpedo)",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 153,
+          "function": "Modules"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "torpedoSchaden",
+      "label": "Torpedoschaden",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCatalog.cpp",
+          "line": 143,
+          "function": "Modules (dynamischer Familienschluessel)"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "torvernetzung",
+      "label": "Torvernetzung",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignFleets.cpp",
+          "line": 27,
+          "function": "GetReachableSystemIds"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "traegheitslos",
+      "label": "ignoriert Trägheit",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 153,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "trefferchance",
+      "label": "Trefferchance",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 193,
+          "function": "Module"
+        }
+      ],
+      "policy": "Metadatenwert bleibt erhalten; ResolveHit begrenzt den tatsächlich angewandten Prozentanteil auf 0..100."
+    },
+    {
+      "key": "treibstoff",
+      "label": "Treibstoff",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 160,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "treibstoffVerbrauch",
+      "label": "Treibstoffverbrauch",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 105,
+          "function": "GetTravelFuelCost"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "truppen",
+      "label": "Bodentruppen",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 153,
+          "function": "Core"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 23,
+          "function": "InvalidateDerivedStats"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "truppenBonus",
+      "label": "Truppenstärke",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 153,
+          "function": "Core"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "truppentransport",
+      "label": "Truppentransport",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 30,
+          "function": "Definitions"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 152,
+          "function": "Core"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "umweltneutral",
+      "label": "keine Umweltkosten",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 114,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "unerschoepflich",
+      "label": "unerschöpflich",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 125,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "unruhe",
+      "label": "Unruhe",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 117,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "unsterblich",
+      "label": "keine Alterung",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAbilities.cpp",
+          "line": 322,
+          "function": "AdvanceAbilities"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 150,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "unterhaltReduktion",
+      "label": "Unterhalt",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 103,
+          "function": "AdvanceExpandedEconomy"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 39,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "vakuumUeberleben",
+      "label": "Überleben im Vakuum",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 497,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "veredelung",
+      "label": "Erzveredelung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 123,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "verlangsamung",
+      "label": "Verlangsamung",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 235,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "versorgungsreichweite",
+      "label": "Versorgungsreichweite",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 79,
+          "function": "IsShipSupplied"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignLogistics.cpp",
+          "line": 82,
+          "function": "IsShipSupplied"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "verteidigung",
+      "label": "Verteidigung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignResearch.cpp",
+          "line": 24,
+          "function": "InvalidateDerivedStats"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "verwaltung",
+      "label": "Verwaltungskapazität",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 496,
+          "function": "Hull"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 132,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "vorausschuss",
+      "label": "Schuss vor dem Manöver",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 244,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "vorhersage",
+      "label": "Projektvorhersage",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 193,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 210,
+          "function": "Module"
+        },
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 212,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "vorwarnung",
+      "label": "Vorwarnung 1 Runde",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignCombat.cpp",
+          "line": 124,
+          "function": "DetectBattles"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "wachstum",
+      "label": "Bevölkerungswachstum",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 140,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "waffenSchaden",
+      "label": "Waffenschaden",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 189,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "wasser",
+      "label": "Wasser",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 107,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "wendigkeit",
+      "label": "Wendigkeit",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 152,
+          "function": "Hull"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "werftBonus",
+      "label": "Werftleistung",
+      "kind": "pct",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaign.cpp",
+          "line": 603,
+          "function": "Tech"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "wohnraum",
+      "label": "Wohnraum",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 137,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "wohnraumUnabhaengig",
+      "label": "Wohnraum unabhängig",
+      "kind": "flag",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignEconomy.cpp",
+          "line": 137,
+          "function": "AdvanceExpandedEconomy"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    },
+    {
+      "key": "ziele",
+      "label": "Ziele je Schuss",
+      "kind": "abs",
+      "bindings": [
+        {
+          "file": "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp",
+          "line": 240,
+          "function": "Module"
+        }
+      ],
+      "policy": "Direkter Verbraucher bzw. Definition mit anschließendem Befehls-/Ausrüstungsdispatch; siehe verknüpfte Funktion."
+    }
+  ]
+}

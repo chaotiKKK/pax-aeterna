@@ -1,0 +1,354 @@
+{
+  "name": "sh_jaeger",
+  "fbx": "F:\\PaxAeterna\\Tools\\blender\\campaign-out\\Styles\\Industrial\\sh_jaeger.fbx",
+  "fbx_sha256": "686b2b3d6b884f7b9f33d58ee7fec28d4baff1c28310126719ef21c410f977bd",
+  "source_blend": "F:\\PaxAeterna\\Tools\\blender\\campaign-source\\Styles\\Industrial\\sh_jaeger.blend",
+  "source_sha256": "ab0c2c36054db420dce30c09f84d22759d518ade085478fcf7da27f2ceb24616",
+  "lods": [
+    {
+      "name": "sh_jaeger_LOD0",
+      "triangles": 764,
+      "vertices": 448,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.067662715911865,
+          -1.7956225872039795,
+          -0.2663443088531494
+        ],
+        [
+          3.8924999237060547,
+          1.7956225872039795,
+          0.379830002784729
+        ]
+      ],
+      "dimensions_metres": [
+        7.96016263961792,
+        3.591245174407959,
+        0.6461743116378784
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_jaeger_LOD1",
+      "triangles": 548,
+      "vertices": 324,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.067662715911865,
+          -1.7956225872039795,
+          -0.2663443088531494
+        ],
+        [
+          3.8924999237060547,
+          1.7956225872039795,
+          0.379830002784729
+        ]
+      ],
+      "dimensions_metres": [
+        7.96016263961792,
+        3.591245174407959,
+        0.6461743116378784
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    },
+    {
+      "name": "sh_jaeger_LOD2",
+      "triangles": 388,
+      "vertices": 232,
+      "material_slots": [
+        "M_PaxHull"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "bounds_metres": [
+        [
+          -4.067662715911865,
+          -1.7956225872039795,
+          -0.2663443088531494
+        ],
+        [
+          3.8924999237060547,
+          1.7956225872039795,
+          0.379830002784729
+        ]
+      ],
+      "dimensions_metres": [
+        7.96016263961792,
+        3.591245174407959,
+        0.6461743116378784
+      ],
+      "accent_range": [
+        0.0,
+        1.0
+      ],
+      "negative_scale": false,
+      "pending_modifiers": 0
+    }
+  ],
+  "coordinate_contract": {
+    "blender_units": "metres",
+    "forward": "+X",
+    "up": "+Z",
+    "fbx_axis_forward": "-Y",
+    "fbx_axis_up": "Z",
+    "fbx_unit_scale": 100
+  },
+  "texture_contract": {
+    "normal": "OpenGL +Y; Unreal importer flips green",
+    "orm": "R=AO,G=roughness,B=metallic",
+    "uv": "UV0"
+  },
+  "generator": "build_campaign_visuals.py",
+  "blender": "5.2.1 LTS",
+  "provenance": "Original deterministic procedural project asset; no external asset/provider inputs",
+  "license": "LicenseRef-ProjectOriginal",
+  "validated": true,
+  "recipe": {
+    "kind": "hull",
+    "key": "sh_jaeger",
+    "id": 3006,
+    "style": "Industrial",
+    "tier": 1,
+    "architecture": "fighter",
+    "dimensions_m": [
+      7.785,
+      2.24208,
+      0.4632075
+    ],
+    "module_slots": 1,
+    "hardpoint_capacity": 6,
+    "race": "terran",
+    "hardpoints_cm": [
+      {
+        "slot": 0,
+        "position": [
+          -249.12,
+          -20.1787,
+          37.983
+        ]
+      },
+      {
+        "slot": 1,
+        "position": [
+          -249.12,
+          20.1787,
+          37.983
+        ]
+      },
+      {
+        "slot": 2,
+        "position": [
+          -31.14,
+          -20.1787,
+          37.983
+        ]
+      },
+      {
+        "slot": 3,
+        "position": [
+          -31.14,
+          20.1787,
+          37.983
+        ]
+      },
+      {
+        "slot": 4,
+        "position": [
+          186.84,
+          -20.1787,
+          37.983
+        ]
+      },
+      {
+        "slot": 5,
+        "position": [
+          186.84,
+          20.1787,
+          37.983
+        ]
+      }
+    ],
+    "hardpoints_m": [
+      {
+        "slot": 0,
+        "position_m": [
+          -2.4912,
+          -0.2017872,
+          0.3798301
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 1,
+        "position_m": [
+          -2.4912,
+          0.2017872,
+          0.3798301
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 2,
+        "position_m": [
+          -0.3114,
+          -0.2017872,
+          0.3798301
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 3,
+        "position_m": [
+          -0.3114,
+          0.2017872,
+          0.3798301
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 4,
+        "position_m": [
+          1.8684,
+          -0.2017872,
+          0.3798301
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "slot": 5,
+        "position_m": [
+          1.8684,
+          0.2017872,
+          0.3798301
+        ],
+        "rotation_euler_degrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "core_cm": [
+      0,
+      0,
+      -26.866035
+    ],
+    "core_transform": {
+      "position_m": [
+        0,
+        0,
+        -0.26866035
+      ],
+      "rotation_euler_degrees": [
+        180,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "source_name": "Jäger",
+    "asset_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_jaeger",
+    "relative_file": "Styles/Industrial/sh_jaeger.fbx",
+    "material": "/Game/Pax/Materials/M_PaxHull",
+    "lod_triangle_limits": [
+      10000,
+      4500,
+      1200
+    ]
+  },
+  "geometry_sha256": [
+    "6fb06b64e2e9df312caa1565d5a021948587926a170f5156908a946330ab9f36",
+    "aec7fe93faae577c97c4c5c9271e5e6827fcef486b9df3029eba8dc4eecb1525",
+    "71aba00d09a783bd6b7caec785fa08bd622565b72ef4cfdf660ce36ac1602c67"
+  ],
+  "generator_sources": {
+    "Tools\\blender\\build_campaign_visuals.py": "acc985a2da6c20a64c96e5f8f378170940815175b0ac87c6c63518b899332c33",
+    "Tools\\blender\\campaign_visual_plan.py": "0d7d2064fbd174b1cb6d20e89ce34a726b52f3d86177e99fe12523e15b8158b5",
+    "Tools\\blender\\pax_asset_common.py": "2d78e565d27c29cbfc44f2e336af12965fd01cce243851d45de826dab64ef43f"
+  },
+  "asset_kind": "hull",
+  "triangle_limits": [
+    10000,
+    4500,
+    1200
+  ],
+  "canonical_path": "/Game/Pax/Ships/Styles/Industrial/SM_sh_jaeger",
+  "elapsed_seconds": 0.083
+}
