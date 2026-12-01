@@ -1,0 +1,42 @@
+{
+  "version": "1.0.1",
+  "releaseDate": "2026-12-01",
+  "publicInputsSha256": "48a587de434b0946a8ab81eaaee746dcb80a6c4118953726519caeacabe4f3fc",
+  "publicAssetProfile": "project-original-survival-nasa-title",
+  "meshyRuntimeProfile": "cruisers-and-raid-smart-factory-v1",
+  "meshyDebrisProfile": "smart-topology-debris-v1",
+  "titleRaidVfxProfile": "campaign-and-title-v1",
+  "windowsDefaultRhi": "D3D11",
+  "publicInputFiles": 1430,
+  "artifacts": {
+    "PaxAeterna-1.0.1-Windows.zip": {
+      "size": 681475037,
+      "sha256": "90c7142a26c65ef5d8c944784e376b451380d0ec9ebdf01780bce9606e028333"
+    }
+  },
+  "validation": {
+    "nativeTests": {
+      "passed": 397,
+      "warnings": 0,
+      "failed": 0,
+      "notRun": 0,
+      "scope": "source tree at 59e57c9"
+    },
+    "portableTests": {
+      "passed": 277,
+      "failed": 0
+    },
+    "windowsArchive": {
+      "crcVerified": true,
+      "membersVerified": true,
+      "entries": 39,
+      "shippingExecutableSha256": "15244743e86ad686ec85bd8e3e041853834c0a65a1f82b53a2786d6aed62c40d"
+    },
+    "limitations": [
+      "Android package not built: the Android and Linux SDK installations on the build host are invalid.",
+      "Packaged-stage automation, Windows-Android crossplay and performance acceptance were not re-run for this Windows-only patch.",
+      "The packaged game was not launched interactively after archiving."
+    ]
+  },
+  "assetNotice": "Public build uses the NASA, Kenney, project and Meshy assets included in the verified package. Local models and logos without documented public redistribution rights are excluded. Meshy attribution notices are included in the Windows ZIP."
+}
