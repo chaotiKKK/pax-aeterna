@@ -41,7 +41,7 @@ const std::vector<FPaxCombatBalance::FHull>& HullData()
         {"sh_org_spore", 70, 0, 0, 22, 340, 18},
         {"sh_org_schwarm", 75, 0, 0, 18, 320, 16},
         {"sh_org_verdauer", 135, 0, 0, 18, 320, 16},
-        {"sh_org_kokon", 95, 11, 40, 10, 260, 12},
+        {"sh_org_kokon", 95, 14, 40, 10, 260, 12},
         {"sh_org_ranke", 171, 21, 40, 10, 260, 12},
         {"sh_org_brut", 352, 70, 90, 5, 210, 10},
         {"sh_org_symbiose", 616, 123, 90, 5, 210, 10},
@@ -83,14 +83,14 @@ const std::vector<FPaxCombatBalance::FModule>& ModuleData()
         {"kon_panzerung_6", 0, 0, 0, 0, 0, 0, 0, -1, 407},
         {"kon_panzerung_7", 0, 0, 0, 0, 0, 0, 0, -1, 506},
         {"kon_panzerung_8", 0, 0, 0, 0, 0, 0, 0, -1, 638},
-        {"waf_laser_1", 40, 5000, 7, 1, 4, 0, 0, -1, -1},
-        {"waf_laser_2", 46, 5000, 7, 1, 4, 0, 0, -1, -1},
-        {"waf_laser_3", 55, 7500, 7, 1, 4, 0, 0, -1, -1},
-        {"waf_laser_4", 67, 7500, 7, 1, 4, 0, 0, -1, -1},
-        {"waf_laser_5", 81, 7500, 7, 1, 4, 0, 0, -1, -1},
-        {"waf_laser_6", 99, 10000, 7, 1, 4, 0, 0, -1, -1},
-        {"waf_laser_7", 121, 10000, 7, 1, 4, 0, 0, -1, -1},
-        {"waf_laser_8", 148, 10000, 7, 1, 4, 0, 0, -1, -1},
+        {"waf_laser_1", 40, 2500, 7, 1, 12, 0, 0, -1, -1},
+        {"waf_laser_2", 46, 5000, 7, 1, 12, 0, 0, -1, -1},
+        {"waf_laser_3", 55, 7500, 7, 1, 12, 0, 0, -1, -1},
+        {"waf_laser_4", 67, 7500, 7, 1, 12, 0, 0, -1, -1},
+        {"waf_laser_5", 81, 7500, 7, 1, 12, 0, 0, -1, -1},
+        {"waf_laser_6", 99, 10000, 7, 1, 12, 0, 0, -1, -1},
+        {"waf_laser_7", 121, 10000, 7, 1, 12, 0, 0, -1, -1},
+        {"waf_laser_8", 148, 10000, 7, 1, 12, 0, 0, -1, -1},
         {"waf_maser_1", 31, 5000, 7, 1, 8, 0, 0, -1, -1},
         {"waf_maser_2", 35, 7500, 7, 1, 8, 0, 0, -1, -1},
         {"waf_maser_3", 42, 7500, 7, 1, 8, 0, 0, -1, -1},
@@ -114,13 +114,13 @@ const std::vector<FPaxCombatBalance::FModule>& ModuleData()
         {"waf_torpedo_6", 32, 7500, 10, 4, -4, 0, 0, -1, -1},
         {"waf_torpedo_7", 26, 7500, 10, 6, -4, 0, 0, -1, -1},
         {"waf_torpedo_8", 32, 7500, 10, 6, -4, 0, 0, -1, -1},
-        {"waf_plasma_1", 34, 2500, 8, 1, 0, 0, 0, -1, -1},
-        {"waf_plasma_2", 39, 5000, 8, 1, 0, 0, 0, -1, -1},
-        {"waf_plasma_3", 48, 5000, 8, 1, 0, 0, 0, -1, -1},
-        {"waf_plasma_4", 57, 5000, 8, 1, 0, 0, 0, -1, -1},
-        {"waf_plasma_5", 69, 5000, 8, 1, 0, 0, 0, -1, -1},
-        {"waf_plasma_6", 85, 5000, 8, 1, 0, 0, 0, -1, -1},
-        {"waf_plasma_7", 104, 5000, 8, 1, 0, 0, 0, -1, -1},
+        {"waf_plasma_1", 34, 2500, 8, 1, 2, 0, 0, -1, -1},
+        {"waf_plasma_2", 39, 5000, 8, 1, 2, 0, 0, -1, -1},
+        {"waf_plasma_3", 48, 5000, 8, 1, 2, 0, 0, -1, -1},
+        {"waf_plasma_4", 57, 5000, 8, 1, 2, 0, 0, -1, -1},
+        {"waf_plasma_5", 69, 5000, 8, 1, 2, 0, 0, -1, -1},
+        {"waf_plasma_6", 85, 5000, 8, 1, 2, 0, 0, -1, -1},
+        {"waf_plasma_7", 104, 5000, 8, 1, 2, 0, 0, -1, -1},
         {"waf_ion_1", 6, 5000, 6, 1, 4, 0, 0, -1, -1},
         {"waf_ion_2", 6, 5000, 6, 1, 4, 0, 0, -1, -1},
         {"waf_ion_3", 8, 5000, 6, 1, 4, 0, 0, -1, -1},
@@ -152,7 +152,7 @@ const std::vector<FPaxCombatBalance::FModule>& ModuleData()
         {"waf_bomber_6", 164, 5000, 9, 1, 2, 0, 0, -1, -1},
         {"waf_bomber_7", 200, 5000, 9, 1, 2, 0, 0, -1, -1},
         {"waf_bomber_8", 244, 5000, 9, 1, 2, 0, 0, -1, -1},
-        {"waf_plasma_8", 126, 5000, 8, 1, 0, 0, 0, -1, -1},
+        {"waf_plasma_8", 126, 5000, 8, 1, 2, 0, 0, -1, -1},
         {"waf_ion_7", 17, 5000, 6, 1, 4, 0, 0, -1, -1},
         {"waf_ion_8", 21, 5000, 6, 1, 4, 0, 0, -1, -1},
         {"waf_jaeger_7", 87, 5000, 7, 1, 6, 0, 0, -1, -1},
@@ -166,10 +166,10 @@ const std::vector<FPaxCombatBalance::FModule>& ModuleData()
 const std::vector<FPaxCombatBalance::FFamily>& FamilyData()
 {
     static const std::vector<FPaxCombatBalance::FFamily> Values = {
-        {"laser", "Laser", "Reichweite und Genauigkeit, keine Durchdringung.", 1000, 1000, 4, 7, 0, 0, 0},
-        {"maser", "Maser", "Etwas schw\303\244cher, daf\303\274r genauer und systemst\303\266rend.", 900, 1000, 8, 7, 0, 0, 0},
+        {"laser", "Laser", "Reichweite und Genauigkeit, keine Durchdringung.", 1000, 1000, 12, 7, 0, 0, 0},
+        {"maser", "Maser", "Etwas schw\303\244cher, daf\303\274r genauer und systemst\303\266rend.", 900, 1000, 14, 7, 0, 0, 0},
         {"kinetik", "Kinetik", "Harter Treffer auf kurze Distanz, hohe Panzerdurchdringung.", 1100, 1000, 0, 8, 0, 0, 5},
-        {"plasma", "Plasma", "Grundschaden plus Nachschaden \303\274ber zwei Runden.", 950, 1000, 0, 8, 0, 0, 0},
+        {"plasma", "Plasma", "Grundschaden plus Nachschaden \303\274ber zwei Runden.", 950, 1000, 2, 8, 0, 0, 0},
         {"ion", "Ion", "Schwacher Schaden, Wirkung \303\274ber Systemausfall und Schildabschaltung.", 400, 1000, 4, 6, 0, 0, 0},
         {"graviton", "Graviton", "Ignoriert Panzerung vollst\303\244ndig, langsam und erst ab Stufe 5 verf\303\274gbar.", 1250, 1000, 2, 10, 0, 0, 0},
         {"torpedo", "Torpedo", "Mehrere Treffer pro Runde, anf\303\244llig f\303\274r Punktverteidigung.", 1000, 1000, -4, 10, 0, 0, 0},
@@ -184,7 +184,7 @@ const FPaxCombatBalance::FBudget& BudgetData()
     static const FPaxCombatBalance::FBudget Value = {6, 76, 1000, 390, 5, 2};
     return Value;
 }
-const char Hash[] = "498dd0a8fdbe000ce5e92bd3959b25f9d8a65229db9e928468791def22865771";
+const char Hash[] = "ab53a809c4011d8c364a0fb36741f4c902126718b8b4b2f5cfed84e89051a440";
 }
 
 namespace FPaxCombatBalance

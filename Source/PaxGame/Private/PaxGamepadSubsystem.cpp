@@ -11,6 +11,7 @@
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "Input/Events.h"
 #include "PaxGalaxyPlayerController.h"
+#include "PaxGameUserSettings.h"
 #include "PaxLocalCoopSubsystem.h"
 #include "PaxSectorSurvivalPlayerController.h"
 
@@ -224,13 +225,22 @@ UHapticFeedbackEffect_Curve* UPaxGamepadSubsystem::HapticEffect(PaxHaptics::EKin
 
 void UPaxGamepadSubsystem::PlayHaptic(PaxHaptics::EKind Kind, float Scale)
 {
-    if (Scale <= 0.f) { return; }
+    PlayDirectionalHaptic(Kind, 0.f, Scale);
+}
+
+void UPaxGamepadSubsystem::PlayDirectionalHaptic(PaxHaptics::EKind Kind, float Pan, float Scale)
+{
+    const UPaxGameUserSettings* Preferences = UPaxGameUserSettings::GetPaxSettings();
+    const float Gain = Preferences ? Preferences->GetHapticGain() : 1.f;
+    const bool bMono = Preferences && Preferences->GetHapticMono();
+    const PaxHaptics::FChannelMix Mix = PaxHaptics::MixChannels(Pan, Scale, Gain, bMono);
+    if (Mix.Left <= 0.f && Mix.Right <= 0.f) { return; }
     APlayerController* Player = PrimaryController();
     if (!Player) { return; }
     if (UHapticFeedbackEffect_Curve* Effect = HapticEffect(Kind))
     {
-        Player->PlayHapticEffect(Effect, EControllerHand::Left, Scale, false);
-        Player->PlayHapticEffect(Effect, EControllerHand::Right, Scale, false);
+        if (Mix.Left > 0.f) { Player->PlayHapticEffect(Effect, EControllerHand::Left, Mix.Left, false); }
+        if (Mix.Right > 0.f) { Player->PlayHapticEffect(Effect, EControllerHand::Right, Mix.Right, false); }
     }
 }
 

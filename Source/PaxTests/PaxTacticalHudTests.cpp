@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 #include "PaxAppShellWidget.h"
+#include "PaxGameAudioSubsystem.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxControllerInputTestAdapters.h"
 #include "PaxGalaxyMapActor.h"
@@ -177,6 +178,27 @@ UPaxShellActionButton* FindDockAction(const UPaxTacticalHudWidget& Hud,FName Act
         if(auto* Button=Cast<UPaxShellActionButton>(Child);Button&&Button->Action==Action)return Button;
     return nullptr;
 }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxTacticClashCopyTest,"Pax.Campaign.UI.TacticClashCopy",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxTacticClashCopyTest::RunTest(const FString&)
+{
+    TSet<FString> Copies;
+    for(int32 Index=0;Index<static_cast<int32>(EPaxTacticClashResult::Count);++Index)
+    {
+        const FString Copy=UPaxAppShellWidget::DescribeTacticClash(static_cast<EPaxTacticClashResult>(Index));
+        if(!TestFalse(TEXT("Every clash character owns a non-empty read-out"),Copy.IsEmpty())) {return false;}
+        Copies.Add(Copy);
+    }
+    TestEqual(TEXT("The four clash characters never share a read-out"),Copies.Num(),4);
+    TestEqual(TEXT("Hold vs shield is a counter"),
+        static_cast<int32>(UPaxGameAudioSubsystem::ClassifyTacticClash(EPaxCampaignTactic::Hold,EPaxCampaignTactic::Shield)),
+        static_cast<int32>(EPaxTacticClashResult::Counter));
+    TestEqual(TEXT("Keep range against hold is a stand-off"),
+        static_cast<int32>(UPaxGameAudioSubsystem::ClassifyTacticClash(EPaxCampaignTactic::KeepRange,EPaxCampaignTactic::Hold)),
+        static_cast<int32>(EPaxTacticClashResult::Distance));
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxGalaxyCaptionHudClearance,"Pax.Campaign.UI.GalaxyCaptionHudClearance",
@@ -359,6 +381,9 @@ bool FPaxTacticalHudOrders::RunTest(const FString&)
     if(!TestNotNull(TEXT("Campaign shell constructed the real tactical overlay"),Hud))return false;
     const TSharedRef<SWidget> RetainedWidget=Hud->TakeWidget();
     Hud->Refresh();
+    auto* Readiness=FindTacticalWidget<UTextBlock>(*Hud,TEXT("TacticalReadiness"));
+    TestNotNull(TEXT("The combat dock owns a compact readiness readout"),Readiness);
+    TestFalse(TEXT("Readiness stays out of the strategic galaxy view"),Readiness&&Readiness->IsVisible());
     auto* Move=FindDockAction(*Hud,TEXT("DockMove"));
     if(!TestNotNull(TEXT("Real Move card"),Move))return false;
     PC.SelectCampaignShips({});
@@ -502,5 +527,67 @@ bool FPaxTacticalHudOrders::RunTest(const FString&)
     TestTrue(TEXT("The foreign ship never receives the order"),
         Foreign&&Foreign->SystemId==ForeignBefore.SystemId&&Foreign->DestinationSystemId==ForeignBefore.DestinationSystemId
             &&Foreign->TransitTicks==ForeignBefore.TransitTicks);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxReadinessSummaryTest,"Pax.Campaign.UI.ReadinessSummary",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxReadinessSummaryTest::RunTest(const FString&)
+{
+    FPaxCampaignState State;State.Tick=100;
+    FPaxCampaignShip Lead;Lead.Id=7;Lead.OwnerEmpireId=0;Lead.Hull=60;Lead.Morale=84;Lead.Crew=92;Lead.Ammo=76;
+    State.Ships.push_back(Lead);
+    TestEqual(TEXT("A live selected ship exposes its real readiness")
+        ,UPaxTacticalHudWidget::ReadinessSummary(State,{7}),
+        FString(TEXT("#7 BEREIT · MOR 84 · CREW 92 · AMMO 76")));
+    FPaxCampaignShip Wing=Lead;Wing.Id=8;Wing.Morale=70;State.Ships.push_back(Wing);
+    TestEqual(TEXT("A formation keeps the lead ship and counts its wing")
+        ,UPaxTacticalHudWidget::ReadinessSummary(State,{7,8}),
+        FString(TEXT("#7 BEREIT +1 · MOR 84 · CREW 92 · AMMO 76")));
+    State.Ships[0].Morale=10;State.Ships[0].Crew=20;State.Ships[0].Ammo=0;
+    State.Ships[0].ShieldAdaptationPercent=12;State.Ships[0].ShieldOfflineUntilTick=116;
+    TestEqual(TEXT("Critical morale, crew, ammo, barrier and adaptation are all visible")
+        ,UPaxTacticalHudWidget::ReadinessSummary(State,{7}),
+        FString(TEXT("#7 WARNUNG · MOR 10 · CREW 20 · AMMO 0 · RÜCKZUG · CREW · MAGAZIN · SCHILD · ADAPT 12%")));
+    State.Ships[0].Hull=0;
+    TestTrue(TEXT("A destroyed lead cannot claim readiness"),UPaxTacticalHudWidget::ReadinessSummary(State,{7}).IsEmpty());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxShieldBreakHintTest,"Pax.Campaign.UI.ShieldBreakHint",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxShieldBreakHintTest::RunTest(const FString&)
+{
+    FPaxCampaignState State;
+    State.Tick=100;
+    FPaxCampaignShip Owned;
+    Owned.Id=7;Owned.OwnerEmpireId=0;Owned.BattleId=3;Owned.Hull=50;Owned.ShieldOfflineUntilTick=116;
+    State.Ships.push_back(Owned);
+    TestEqual(TEXT("A failed player barrier produces a live HUD hint"),
+        UPaxTacticalHudWidget::ShieldBreakHint(State,3,0),
+        FString(TEXT("SCHILDBRUCH · Schiff #7 · 4.0 s")));
+
+    // The hint is about the player's own defence, not every offline shield.
+    TestTrue(TEXT("An enemy shield failure is not the player's HUD hint"),
+        UPaxTacticalHudWidget::ShieldBreakHint(State,3,1).IsEmpty());
+    TestTrue(TEXT("Another battle cannot claim this hint"),
+        UPaxTacticalHudWidget::ShieldBreakHint(State,4,0).IsEmpty());
+
+    FPaxCampaignShip Second=Owned;
+    Second.Id=8;Second.ShieldOfflineUntilTick=124;
+    State.Ships.push_back(Second);
+    TestEqual(TEXT("Two failed barriers count and report the last recovery"),
+        UPaxTacticalHudWidget::ShieldBreakHint(State,3,0),
+        FString(TEXT("SCHILDBRUCH · 2 Schiffe · 6.0 s")));
+
+    State.Tick=124;
+    TestTrue(TEXT("A recovered barrier removes the hint"),
+        UPaxTacticalHudWidget::ShieldBreakHint(State,3,0).IsEmpty());
+    State.Tick=100;
+    State.Ships[0].Hull=0;
+    State.Ships[1].ShieldOfflineUntilTick=116;
+    TestEqual(TEXT("A destroyed hull no longer reports a shield failure"),
+        UPaxTacticalHudWidget::ShieldBreakHint(State,3,0),
+        FString(TEXT("SCHILDBRUCH · Schiff #8 · 4.0 s")));
     return true;
 }

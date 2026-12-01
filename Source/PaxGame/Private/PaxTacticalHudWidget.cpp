@@ -95,6 +95,10 @@ TSharedRef<SWidget> UPaxTacticalHudWidget::RebuildWidget()
         auto* Commands=WidgetTree->ConstructWidget<UVerticalBox>();CommandPanel->SetContent(Commands);
         Status=Text(TEXT("Eigene Schiffe auswählen"),11);Status->SetColorAndOpacity(FPaxUiTheme::Secondary());Status->SetAutoWrapText(false);Status->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
         auto* StatusSize=WidgetTree->ConstructWidget<USizeBox>();StatusSize->SetMaxDesiredWidth(360);StatusSize->SetContent(Status);Commands->AddChildToVerticalBox(StatusSize)->SetPadding(FMargin(2,0,0,3));
+        Readiness=Text(FString(),10);Readiness->Rename(TEXT("TacticalReadiness"),WidgetTree.Get());Readiness->SetColorAndOpacity(FPaxUiTheme::Ready());Readiness->SetAutoWrapText(false);
+        Readiness->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);Readiness->SetVisibility(ESlateVisibility::Collapsed);
+        auto* ReadinessSize=WidgetTree->ConstructWidget<USizeBox>();ReadinessSize->SetMaxDesiredWidth(360);ReadinessSize->SetContent(Readiness);
+        Commands->AddChildToVerticalBox(ReadinessSize)->SetPadding(FMargin(2,0,0,3));
         auto* Row=WidgetTree->ConstructWidget<UHorizontalBox>();Commands->AddChildToVerticalBox(Row);
         const struct FCard {const TCHAR* Action;const TCHAR* Key;const TCHAR* Label;EPaxUiGlyph Glyph;} Items[]={
             {TEXT("DockMove"),TEXT("M"),TEXT("Bewegen"),EPaxUiGlyph::Galaxy},{TEXT("DockAttack"),TEXT("A"),TEXT("Angriff"),EPaxUiGlyph::Battle},
@@ -188,6 +192,58 @@ FPaxCampaignCommand UPaxTacticalHudWidget::MakeCommand(int32 TargetId) const
     }
     return Command;
 }
+FString UPaxTacticalHudWidget::ReadinessSummary(const FPaxCampaignState& State,const TArray<int32>& ShipIds)
+{
+    const FPaxCampaignShip* Lead=nullptr;int32 Count=0;
+    for(const FPaxCampaignShip& Ship:State.Ships)
+    {
+        if(Ship.Hull<=0||!ShipIds.Contains(Ship.Id)) {continue;}
+        if(!Lead) {Lead=&Ship;}
+        ++Count;
+    }
+    if(!Lead) {return {};}
+    TArray<FString> Alerts;
+    if(Lead->Morale<=15) {Alerts.Add(TEXT("RÜCKZUG"));}
+    if(Lead->Crew<=25) {Alerts.Add(TEXT("CREW"));}
+    if(Lead->Ammo<=0) {Alerts.Add(TEXT("MAGAZIN"));}
+    if(Lead->ShieldOfflineUntilTick>State.Tick) {Alerts.Add(TEXT("SCHILD"));}
+    if(Lead->ShieldAdaptationPercent>0) {Alerts.Add(FString::Printf(TEXT("ADAPT %d%%"),Lead->ShieldAdaptationPercent));}
+    const bool bWarning=Lead->Morale<=15||Lead->Crew<=25||Lead->Ammo<=0||Lead->ShieldOfflineUntilTick>State.Tick;
+    const FString Formation=Count>1?FString::Printf(TEXT(" +%d"),Count-1):FString();
+    FString Result=FString::Printf(TEXT("#%d %s%s · MOR %d · CREW %d · AMMO %d"),
+        Lead->Id,bWarning?TEXT("WARNUNG"):TEXT("BEREIT"),*Formation,Lead->Morale,Lead->Crew,Lead->Ammo);
+    for(const FString& Alert:Alerts) {Result+=TEXT(" · ")+Alert;}
+    return Result;
+}
+
+FString UPaxTacticalHudWidget::ShieldBreakHint(const FPaxCampaignState& State,const int32 BattleId,
+    const int32 PlayerEmpireId)
+{
+    if(BattleId<=0) {return {};}
+    uint64 Latest=0;
+    int32 Count=0,ShipId=0;
+    for(const FPaxCampaignShip& Ship:State.Ships)
+    {
+        if(Ship.Hull<=0||Ship.BattleId!=BattleId||Ship.OwnerEmpireId!=PlayerEmpireId
+            ||Ship.ShieldOfflineUntilTick<=State.Tick) {continue;}
+        ++Count;
+        ShipId=Ship.Id;
+        if(Ship.ShieldOfflineUntilTick>Latest) {Latest=Ship.ShieldOfflineUntilTick;}
+    }
+    if(Count==0) {return {};}
+    // Seconds are campaign time, not wall time: the hint matches the round clock
+    // that actually decides when the barrier comes back.
+    const double Seconds=double(Latest-State.Tick)*FPaxCampaign::TickSeconds;
+    return Count==1
+        ?FString::Printf(TEXT("SCHILDBRUCH · Schiff #%d · %.1f s"),ShipId,Seconds)
+        :FString::Printf(TEXT("SCHILDBRUCH · %d Schiffe · %.1f s"),Count,Seconds);
+}
+
+FString UPaxTacticalHudWidget::GetStatusTextForTesting() const
+{
+    return Status?Status->GetText().ToString():FString();
+}
+
 void UPaxTacticalHudWidget::Refresh()
 {
     if(!Shell||!Radar||!Status)return;
@@ -225,7 +281,23 @@ void UPaxTacticalHudWidget::Refresh()
     Enable(TEXT("RadarFocus"),!bBattle);
     Enable(TEXT("RadarOut"),RadarZoom>0);
     Enable(TEXT("RadarIn"),RadarZoom<2);
-    if(Order==EPaxTacticalOrder::None)TextValue(Status,Sources.IsEmpty()?TEXT("Eigene Schiffe auswählen"):FString::Printf(TEXT("%d Schiffe · Rechtsklick: direkter Befehl"),Sources.Num()));
+    if(Readiness)
+    {
+        const FString ReadinessText=bBattle?ReadinessSummary(Campaign->GetCampaign()->GetState(),Sources):FString();
+        TextValue(Readiness,ReadinessText);
+        Readiness->SetVisibility(ReadinessText.IsEmpty()?ESlateVisibility::Collapsed:ESlateVisibility::Visible);
+        Readiness->SetColorAndOpacity(ReadinessText.Contains(TEXT("WARNUNG"))?FPaxUiTheme::Coral()
+            :ReadinessText.Contains(TEXT("ADAPT"))?FPaxUiTheme::Amber():FPaxUiTheme::Ready());
+    }
+    if(Order==EPaxTacticalOrder::None)
+    {
+        const FString BreakHint=bBattle?ShieldBreakHint(Campaign->GetCampaign()->GetState(),
+            Shell->GetSelectedBattleId(),Campaign->GetPlayerEmpireId()):FString();
+        TextValue(Status,BreakHint.IsEmpty()
+            ?(Sources.IsEmpty()?TEXT("Eigene Schiffe auswählen"):FString::Printf(TEXT("%d Schiffe · Rechtsklick: direkter Befehl"),Sources.Num()))
+            :BreakHint);
+        Status->SetColorAndOpacity(BreakHint.IsEmpty()?FPaxUiTheme::Secondary():FPaxUiTheme::Amber());
+    }
     else TargetChanged(FString(),ESelectInfo::Direct);
 }
 void UPaxTacticalHudWidget::Activate(UPaxShellActionButton* Control)

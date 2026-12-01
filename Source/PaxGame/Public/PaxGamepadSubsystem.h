@@ -59,6 +59,8 @@ public:
 
     /** Plays one pad sting from the shared table; silent when no controller is routed. */
     void PlayHaptic(PaxHaptics::EKind Kind, float Scale = 1.f);
+    /** Pan is -1 left, +1 right; mono and the comfort gain are applied here. */
+    void PlayDirectionalHaptic(PaxHaptics::EKind Kind, float Pan, float Scale = 1.f);
 
 private:
     friend class FPaxGamepadInputProcessor;

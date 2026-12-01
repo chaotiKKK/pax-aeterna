@@ -41,7 +41,11 @@ void FPaxCampaign::InitializeExpandedGame()
         const auto* Hull=FPaxResearchCatalog::HullByKey(D.HullId==2?CombatKeys[Style]:ColonyKeys[Style]);
         GrantClosure(*E,Hull->RequiredTechId);GrantClosure(*E,KeyTech(WeaponKeys[Style]));
         const bool Combat=D.HullId==2;D.HullId=Hull->Id;D.CoreId=10000+KeyTech("energie_reaktor_1");D.ModuleIds.clear();
-        if(Combat){D.ModuleIds={20000+KeyTech(WeaponKeys[Style])};if(Style!=0)D.ModuleIds.push_back(20000+KeyTech("kon_panzerung_1"));}
+        // All three canonical starters carry a weapon and the common armour
+        // package. Terran kinetic is heavier, so its corvette hull has one extra
+        // mass point; without it the starter overloads and enters the campaign
+        // without the defensive module every other race receives.
+        if(Combat){D.ModuleIds={20000+KeyTech(WeaponKeys[Style]),20000+KeyTech("kon_panzerung_1")};}
     }
     InvalidateDerivedStats();
     for(auto& S:State.Ships){const auto* D=FindDesign(S.DesignId,S.DesignRevision);S.Hull=S.MaxHull=GetDesignHull(*D);S.Shield=S.MaxShield=GetDesignShield(*D);}

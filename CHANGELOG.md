@@ -1,5 +1,44 @@
 # Changelog
 
+## [1.0.1] – 2026-12-01
+
+### Gefechtstiefe und Bericht
+
+- Kompakte Bereitschaftsanzeige im Gefechts-HUD: Moral, Crew, Munition,
+  Schildausfall und Schildadaption des ausgewählten Verbands auf einen Blick.
+- Gefechtsbericht mit vier Seiten: Übersicht, Teilnehmer, Analyse und Verlauf.
+- Reproduzierbares Gefechtsurteil (0–100, Note A–D) aus Sieg, Überlebenden,
+  Trefferquote, Schadensanteil, Moral, Munition und Schildadaption.
+- Automatische Nachbesprechung mit priorisierten, umsetzbaren Hinweisen statt
+  einer reinen Textwand.
+- Waffenwirkung aus dem tatsächlichen Schussjournal: Schüsse, Treffer,
+  abgefangene Salven sowie gedeckter Schild- und Hüllenschaden je Modul.
+- Veteranenakte je überlebendem Schiff aus den vorhandenen abgeschlossenen
+  Berichten: Einsätze, Siege, Überlebensrate, Abschüsse und Schadensbilanz.
+- Gefechtsverlauf als Vier-Sekunden-Schadenspuls mit Treffer- und
+  Schadenssummen; ältere, nicht mehr im Journal vorhandene Pulse werden nicht
+  geschätzt.
+- Schnellaktionen vom Bericht direkt zu Flotte und Werft; der Bericht bleibt
+  schreibgeschützt und verändert keinen Kampagnenzustand.
+
+### Kompatibilität
+
+- Keine neue Save-Formatversion: alle Auswertungen lesen bestehende
+  Telemetrie, Berichte und das vorhandene Schussjournal.
+- Bestehende Spielstände und Profile bleiben unverändert lesbar.
+
+### Qualität
+
+- Editor-Build: erfolgreich.
+- Fokussierte Berichtsrouting- und Bereitschaftstests: erfolgreich.
+- Vollständige Unreal-Automation-Suite: **397 succeeded, 0 failed, 0 not run**.
+- Python-Werkzeuge: **265 Tests OK**, CI-Werkzeuge: **12 Tests OK**.
+
+### Release-Artefakte 1.0.1
+
+- Windows-Patchrelease. Die Android-SDK-Umgebung ist auf diesem Host weiterhin
+  ungültig; für 1.0.1 wird daher kein Android-Paket behauptet.
+
 ## [1.0.0] – 2026-11-30
 
 ### Balance und Taktik

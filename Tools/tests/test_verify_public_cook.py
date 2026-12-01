@@ -291,7 +291,7 @@ class PublicCookArchiveTests(unittest.TestCase):
         self.assertEqual(required_studio_audio({"files": {}}), set())
         inputs = {"files": dict.fromkeys(STUDIO_AUDIO_FILES),
                   "requiredStudioAudioFiles": list(STUDIO_AUDIO_FILES)}
-        self.assertEqual(len(required_studio_audio(inputs)), 26)
+        self.assertEqual(len(required_studio_audio(inputs)), len(STUDIO_AUDIO_FILES))
         inputs["files"].pop(STUDIO_AUDIO_FILES[0])
         with self.assertRaisesRegex(ValueError, "incomplete or unapproved"):
             required_studio_audio(inputs)
@@ -309,7 +309,7 @@ class PublicCookArchiveTests(unittest.TestCase):
     def test_title_combat_audio_requires_all_three_new_packages(self):
         inputs = {"files": dict.fromkeys(STUDIO_AUDIO_WITH_TITLE_FILES),
                   "requiredStudioAudioFiles": list(STUDIO_AUDIO_WITH_TITLE_FILES)}
-        self.assertEqual(len(required_studio_audio(inputs)), 29)
+        self.assertEqual(len(required_studio_audio(inputs)), len(STUDIO_AUDIO_WITH_TITLE_FILES))
         missing = STUDIO_AUDIO_WITH_TITLE_FILES[-1]
         inputs["files"].pop(missing)
         inputs["requiredStudioAudioFiles"].remove(missing)

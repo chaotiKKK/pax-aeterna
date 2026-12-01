@@ -26,10 +26,10 @@ int Design(FPaxCampaign& Game,int Owner,const char* HullKey,const std::vector<co
     const auto Result=Game.DoDesign(Owner,"Feedback fixture",Hull->Id,10000+Tech("energie_reaktor_8"),Modules);
     Require(Result.Ok(),Result.Message.c_str());return Result.EntityId;
 }
-FPaxCampaign Fixture(const std::vector<const char*>& Weapons,const std::vector<const char*>& Defence={},bool Feedback=true,const char* TargetHullKey="sh_org_weltkoerper",bool CurrentBalance=false)
+FPaxCampaign Fixture(const std::vector<const char*>& Weapons,const std::vector<const char*>& Defence={},bool Feedback=true,const char* TargetHullKey="sh_org_weltkoerper",bool CurrentBalance=false,int32_t PlayerPreset=2,const char* SourceHullKey="sh_schlachtschiff")
 {
     FPaxCampaign Game;FPaxCampaignSetup Setup;Setup.bExpandedCatalog=true;Setup.PhysicalWorldVersion=1;
-    Setup.PlayerRace.PresetId=2;Setup.CombatFeedbackVersion=Feedback?1:0;
+    Setup.PlayerRace.PresetId=PlayerPreset;Setup.CombatFeedbackVersion=Feedback?1:0;
     if(CurrentBalance)
     {
         Setup.ResearchPacingVersion=Setup.SalvageVersion=Setup.FreeTravelVersion=1;
@@ -37,7 +37,7 @@ FPaxCampaign Fixture(const std::vector<const char*>& Weapons,const std::vector<c
         Setup.FrontierSectorVersion=Setup.FreePortVersion=1;
     }
     Require(Game.NewGame(Setup).Ok(),"fixture starts");Require(Game.SetEmpireAI(1,false).Ok(),"fixture AI disabled");
-    const int Left=Design(Game,0,"sh_schlachtschiff",Weapons),Right=Design(Game,1,TargetHullKey,Defence);
+    const int Left=Design(Game,0,SourceHullKey,Weapons),Right=Design(Game,1,TargetHullKey,Defence);
     auto& State=FixtureState(Game);State.Ships.clear();State.Battles.clear();State.Jobs.clear();State.Fleets.clear();
     for(int Owner=0;Owner<2;++Owner)
     {
@@ -104,6 +104,44 @@ void EmptyAmmoDoesNotCreateFire()
     auto Game=Fixture({"waf_torpedo_1"});FixtureState(Game).Ships[0].Ammo=0;Game.AdvanceTicks(24);
     Require(Shots(Game).empty()&&Game.GetLastCombatShotSequence()==0,"no ammunition means no shot records");
 }
+void TelemetryFromActualCombat()
+{
+    auto Game=Fixture({"waf_plasma_1","waf_ion_6","waf_jaeger_1"},{"sch_deflektor_8"},true,"sh_kri_urkristall",false,3,"sh_org_weltkoerper");
+    auto& State=FixtureState(Game);
+    // Witness target only: keep it alive so all three real effects can occur.
+    State.Ships[1].Hull=State.Ships[1].MaxHull=100000;
+    State.Ships[0].BattleX=-1000;State.Ships[0].MoveTargetX=-1000;
+    State.Ships[1].BattleX=1000;State.Ships[1].MoveTargetX=1000;
+    for(int Tick=0;Tick<16;++Tick)Game.AdvanceTicks(1);
+    Require(Game.DoRetreat(0,1).Ok(),"telemetry fixture ends through a real retreat");
+    Game.AdvanceTicks(20);
+    const auto& Completed=Game.GetBattleReports();
+    Require(!Completed.empty(),"actual combat leaves a completed report to inspect");
+    const auto& Report=Completed.back();
+    const auto It=std::find_if(Report.Participants.begin(),Report.Participants.end(),[](const auto& P){return P.ShipId==1;});
+    Require(It!=Report.Participants.end(),"the firing ship is a report participant");
+    const auto Target=std::find_if(Report.Participants.begin(),Report.Participants.end(),[](const auto& P){return P.ShipId==2;});
+    Require(Target!=Report.Participants.end(),"the defending ship is a report participant");
+    Require(It->MoraleAtStart==100&&It->CrewAtStart==100&&It->AmmoAtStart==100,"telemetry freezes the real start values");
+    Require(It->AmmoAtEnd<It->AmmoAtStart,"a real fighter sortie is visible as ammunition use");
+    Require(Target->ShieldAdaptationAtEnd>0,"a real shield hit records learned adaptation");
+    Require(Target->ShieldOfflineEvents>0,"a real ion outage records one shield-offline event");
+    Require(Target->DotDamageTaken>0,"real plasma follow-up damage records DoT");
+    const auto AttackerTelemetry=Game.GetCombatTelemetry(Report,0);
+    const auto DefenderTelemetry=Game.GetCombatTelemetry(Report,1);
+    Require(AttackerTelemetry.Ships==1&&AttackerTelemetry.AmmoAtEnd==It->AmmoAtEnd,"the compact side aggregate uses the same participant values");
+    Require(DefenderTelemetry.Ships==1&&DefenderTelemetry.ShieldOfflineEvents==Target->ShieldOfflineEvents&&DefenderTelemetry.DotDamage==Target->DotDamageTaken,"offline and DoT totals are not presentation estimates");
+    // Restore the witness-only hull override before exercising the real save format.
+    auto& TargetShip=State.Ships[1];const auto* TargetDesign=Game.FindDesign(TargetShip.DesignId,TargetShip.DesignRevision);
+    TargetShip.MaxHull=Game.GetDesignHull(*TargetDesign);TargetShip.Hull=std::min(TargetShip.Hull,TargetShip.MaxHull);
+    const auto Bytes=Game.Serialize();Require(Bytes.size()>28&&Bytes[8]==FPaxCampaign::CombatTelemetryFormatVersion,"telemetry report uses format16");
+    FPaxCampaign Loaded;const auto LoadedResult=FPaxCampaign::Deserialize(Bytes,Loaded);Require(LoadedResult.Ok(),LoadedResult.Message.c_str());
+    const auto* LoadedReport=Loaded.GetBattleReport(Report.BattleId);Require(LoadedReport!=nullptr,"format16 keeps the completed report");
+    const auto LoadedTarget=std::find_if(LoadedReport->Participants.begin(),LoadedReport->Participants.end(),[](const auto& P){return P.ShipId==2;});
+    Require(LoadedTarget!=LoadedReport->Participants.end()&&LoadedTarget->ShieldOfflineEvents==Target->ShieldOfflineEvents&&LoadedTarget->DotDamageTaken==Target->DotDamageTaken&&LoadedTarget->ShieldAdaptationAtEnd==Target->ShieldAdaptationAtEnd,"format16 preserves telemetry through save/load");
+    const auto LoadedTelemetry=Loaded.GetCombatTelemetry(*LoadedReport,1);
+    Require(LoadedTelemetry.ShieldOfflineEvents==DefenderTelemetry.ShieldOfflineEvents&&LoadedTelemetry.DotDamage==DefenderTelemetry.DotDamage&&LoadedTelemetry.AmmoAtEnd==DefenderTelemetry.AmmoAtEnd,"the compact aggregate survives save/load");
+}
 void NominalWeaponProfile()
 {
     auto Game=Fixture({"waf_torpedo_1","waf_torpedo_1","waf_kinetik_1"});
@@ -149,7 +187,7 @@ std::string ReportSnapshot(const FPaxCampaignBattleReport& R)
 {
     std::ostringstream Out;
     Out<<R.BattleId<<'/'<<R.SystemId<<'/'<<R.WinnerEmpireId<<'/'<<R.StartedTick<<'/'<<R.EndedTick<<'/'<<int(R.EndReason)<<'/'<<R.bParticipantsTruncated<<'/'<<R.bStatisticsTruncated;
-    for(const auto& P:R.Participants)Out<<'p'<<P.ShipId<<'/'<<P.OwnerEmpireId<<'/'<<P.DesignId<<'/'<<P.DesignRevision<<'/'<<P.HullId<<'/'<<P.HullAtStart<<'/'<<P.ShieldAtStart<<'/'<<P.HullAtEnd<<'/'<<P.ShieldAtEnd<<'/'<<P.bDestroyed<<P.bRetreated<<P.bCaptured;
+    for(const auto& P:R.Participants)Out<<'p'<<P.ShipId<<'/'<<P.OwnerEmpireId<<'/'<<P.DesignId<<'/'<<P.DesignRevision<<'/'<<P.HullId<<'/'<<P.HullAtStart<<'/'<<P.ShieldAtStart<<'/'<<P.HullAtEnd<<'/'<<P.ShieldAtEnd<<'/'<<P.bDestroyed<<P.bRetreated<<P.bCaptured<<'/'<<P.MoraleAtStart<<'/'<<P.MoraleAtEnd<<'/'<<P.CrewAtStart<<'/'<<P.CrewAtEnd<<'/'<<P.AmmoAtStart<<'/'<<P.AmmoAtEnd<<'/'<<P.ShieldAdaptationAtStart<<'/'<<P.ShieldAdaptationAtEnd<<'/'<<P.ShieldOfflineEvents<<'/'<<P.DotDamageTaken;
     for(const auto& S:R.Sides)Out<<'s'<<S.EmpireId<<'/'<<S.JoinedShips<<'/'<<S.SurvivingShips<<'/'<<S.DestroyedShips<<'/'<<S.RetreatedShips<<'/'<<S.CapturedShips<<'/'<<S.Shots<<'/'<<S.Hits<<'/'<<S.Misses<<'/'<<S.Intercepted<<'/'<<S.CriticalHits<<'/'<<S.ShieldDamage<<'/'<<S.HullDamage<<'/'<<S.UnattributedDamageTaken;
     return Out.str();
 }
@@ -298,6 +336,7 @@ int main()
     const std::vector<std::pair<const char*,std::function<void()>>> Cases={
         {"actual weapon slots and salvos",ActualSlotsAndSalvos},{"hit miss and interception",HitMissAndInterception},
         {"capped actual damage and completed report",ActualDamageIsCapped},{"empty ammunition control",EmptyAmmoDoesNotCreateFire},
+        {"actual combat telemetry",TelemetryFromActualCombat},
         {"nominal weapon profile",NominalWeaponProfile},{"feedback preserves gameplay",FeedbackDoesNotChangeGameplay},
         {"format5 and real completion context",OptedInFormatAndRealBuildingContext},
         {"ring and codec continuation",RingAndContinuation},{"retreat and diplomatic completion",RetreatAndDiplomaticEnd},

@@ -2897,8 +2897,14 @@ bool FPaxFrontierSectorOperationsPin::RunTest(const FString&)
         {
             return false;
         }
-        F.Session->AdvanceForTesting(260.0);
-        Site = F.Session->GetCampaign()->GetFrontierSector();
+        // Stop at the actual resolution. Continuing to 260 seconds after an
+        // early defeat lets passive influence income mask the failure penalty;
+        // the test owns the battle outcome, not the unrelated economy window.
+        for (int32 Step = 0; Step != 260 && Site.State != EPaxFrontierSectorState::Resolved; ++Step)
+        {
+            F.Session->AdvanceForTesting(1.0);
+            Site = F.Session->GetCampaign()->GetFrontierSector();
+        }
         if (!TestTrue(TEXT("The normal battle pipeline resolves the gate defence"), Site.State == EPaxFrontierSectorState::Resolved))
         {
             return false;
@@ -2906,8 +2912,11 @@ bool FPaxFrontierSectorOperationsPin::RunTest(const FString&)
         const auto& Stock = F.Session->GetCampaign()->FindEmpire(F.Session->GetPlayerEmpireId())->Stock;
         if (Site.bSuccess)
         {
-            TestTrue(TEXT("A successful gate defence pays the defence reward"),
-                Stock.Influence >= InfluenceBefore + FPaxCampaign::FrontierDefenseReward.Influence);
+            // The gross reward is paid at resolution; the 260-second advance
+            // also charges live fleet upkeep. Compare the net account gain, not
+            // the gross reward in isolation.
+            TestTrue(TEXT("A successful gate defence pays a net defence reward"),
+                Stock.Influence > InfluenceBefore);
         }
         else
         {
@@ -3107,8 +3116,13 @@ bool FPaxFrontierPointerInputPin::RunTest(const FString&)
             return false;
         }
         const int32 InfluenceBefore = Domain->FindEmpire(F.Session->GetPlayerEmpireId())->Stock.Influence;
-        F.Session->AdvanceForTesting(260.0);
-        Site = Domain->GetFrontierSector();
+        // See the keyboard branch: stop at resolution so post-battle income
+        // cannot hide the influence penalty of a lost gate defence.
+        for (int32 Step = 0; Step != 260 && Site.State != EPaxFrontierSectorState::Resolved; ++Step)
+        {
+            F.Session->AdvanceForTesting(1.0);
+            Site = Domain->GetFrontierSector();
+        }
         if (!TestTrue(TEXT("The normal battle pipeline resolves the mouse gate defence"),
             Site.State == EPaxFrontierSectorState::Resolved))
         {
@@ -3117,8 +3131,10 @@ bool FPaxFrontierPointerInputPin::RunTest(const FString&)
         const auto& Stock = Domain->FindEmpire(F.Session->GetPlayerEmpireId())->Stock;
         if (Site.bSuccess)
         {
-            TestTrue(TEXT("A successful mouse gate defence pays the defence reward"),
-                Stock.Influence >= InfluenceBefore + FPaxCampaign::FrontierDefenseReward.Influence);
+            // See the keyboard gate-defence branch: upkeep is charged during
+            // the same 260-second resolution window.
+            TestTrue(TEXT("A successful mouse gate defence pays a net defence reward"),
+                Stock.Influence > InfluenceBefore);
         }
         else
         {

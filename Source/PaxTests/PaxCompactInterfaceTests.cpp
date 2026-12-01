@@ -1526,3 +1526,67 @@ bool FPaxThemeStatePreservationTest::RunTest(const FString& Parameters)
     if (TestNotNull(TEXT("Research filter remains a real entry after restyling"),Search)) {TestEqual(TEXT("Theme preserves the typed research filter"),Search->GetText().ToString(),FString(TEXT("energie")));}
     return true;
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatImpactOptionsTest,
+    "Pax.Campaign.UI.CombatImpactOptions",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxCombatImpactOptionsTest::RunTest(const FString&)
+{
+    FEditorScriptExecutionGuard ScriptExecution;
+    TStrongObjectPtr<UGameUserSettings> PreviousSettings(GEngine ? GEngine->GameUserSettings : nullptr);
+    TStrongObjectPtr<UPaxUiTestSettings> Settings(NewObject<UPaxUiTestSettings>());
+    if (!Settings.IsValid()) { return false; }
+    Settings->SetToDefaults();
+    Settings->IsolatedFile=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()
+        /TEXT("QualityUpgrade")/(TEXT("impact-options-")+FGuid::NewGuid().ToString(EGuidFormats::Digits)+TEXT(".ini")));
+    if (GEngine) { GEngine->GameUserSettings=Settings.Get(); }
+    ON_SCOPE_EXIT
+    {
+        if (GEngine) { GEngine->GameUserSettings=PreviousSettings.Get(); }
+        IFileManager::Get().Delete(*Settings->IsolatedFile,false,true);
+    };
+    TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GetTransientPackage()));
+    TStrongObjectPtr<UPaxCampaignSubsystem> Session(NewObject<UPaxCampaignSubsystem>(Instance.Get()));
+    TStrongObjectPtr<UPaxAppShellWidget> Shell(CreateWidget<UPaxAppShellWidget>(Instance.Get(),UPaxAppShellWidget::StaticClass()));
+    if (!TestNotNull(TEXT("Actual options shell with impact controls"),Shell.Get())) { return false; }
+    Shell->BindCampaign(Session.Get());Shell->SkipStudioIntro();Shell->ShowScreen(EPaxAppScreen::Options);
+    Shell->TakeWidget();
+    auto* Master=CompactAction(Shell.Get(),TEXT("CombatImpact"));
+    auto* Shake=CompactAction(Shell.Get(),TEXT("CombatShake"));
+    auto* Hitstop=CompactAction(Shell.Get(),TEXT("CombatHitstop"));
+    auto* Strength=CompactAction(Shell.Get(),TEXT("HapticStrength"));
+    auto* Mono=CompactAction(Shell.Get(),TEXT("HapticMono"));
+    if (!TestNotNull(TEXT("Master impact switch is a real options action"),Master)
+        ||!TestNotNull(TEXT("Separate shake switch is a real options action"),Shake)
+        ||!TestNotNull(TEXT("Separate hitstop switch is a real options action"),Hitstop)
+        ||!TestNotNull(TEXT("Independent haptic strength is a real options action"),Strength)
+        ||!TestNotNull(TEXT("Haptic mono is a real options action"),Mono)) { return false; }
+    TestTrue(TEXT("Impact defaults on"),Settings->GetCombatImpactEnabled());
+    TestTrue(TEXT("Haptic strength defaults to full"),FMath::IsNearlyEqual(Settings->GetHapticGain(),1.f));
+    TestFalse(TEXT("Haptic mono defaults off"),Settings->GetHapticMono());
+    Master->OnClicked.Broadcast();
+    TestFalse(TEXT("The real action disables the master switch"),Settings->GetCombatImpactEnabled());
+    TestTrue(TEXT("The master action paints its off state"),
+        Cast<UTextBlock>(Master->GetContent())->GetText().ToString().EndsWith(TEXT("aus")));
+    Shake->OnClicked.Broadcast();
+    TestFalse(TEXT("The separate shake action disables shake"),Settings->GetCombatShakeEnabled());
+    Hitstop->OnClicked.Broadcast();
+    TestFalse(TEXT("The separate hitstop action disables hitstop"),Settings->GetCombatHitstopEnabled());
+    Strength->OnClicked.Broadcast();
+    TestTrue(TEXT("The haptic control wraps from full to silence"),Settings->GetHapticGain()==0.f);
+    TestTrue(TEXT("The haptic control paints silence"),
+        Cast<UTextBlock>(Strength->GetContent())->GetText().ToString().EndsWith(TEXT("0 %")));
+    Strength->OnClicked.Broadcast();
+    TestTrue(TEXT("The haptic control steps up independently of audio"),
+        FMath::IsNearlyEqual(Settings->GetHapticGain(),.25f));
+    Strength->OnClicked.Broadcast();
+    TestTrue(TEXT("The haptic control reaches half strength"),
+        FMath::IsNearlyEqual(Settings->GetHapticGain(),.50f));
+    Mono->OnClicked.Broadcast();
+    TestTrue(TEXT("The mono action enables the independent mono mode"),Settings->GetHapticMono());
+    TestTrue(TEXT("The mono action paints its on state"),
+        Cast<UTextBlock>(Mono->GetContent())->GetText().ToString().EndsWith(TEXT("an")));
+    TestTrue(TEXT("Each explicit haptic action persists immediately"),Settings->SaveCount>=7);
+    TestTrue(TEXT("Impact preference changes never create a campaign"),!Session->HasActiveGame());
+    return true;
+}

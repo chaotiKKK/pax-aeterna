@@ -670,6 +670,10 @@ void UPaxAppShellWidget::ShowScreen(EPaxAppScreen Screen)
 {
     EnsureBuilt();
     ResolveHostLayout();
+    // Leaving a completed report is a report close, not merely a generic back
+    // click. The state is reset here so opening the same report again announces a
+    // fresh open interaction.
+    if(CurrentScreen==EPaxAppScreen::Battle&&Screen!=EPaxAppScreen::Battle) {CloseBattleReport();}
     if (Screen != EPaxAppScreen::Planet) { YardJobToReveal.Reset(); }
     if (bScreenSwitchPending)
     {
@@ -1957,6 +1961,9 @@ void UPaxAppShellWidget::NotifyResult(bool bSuccess, const FString& SuccessText)
 {
     LastShellFeedback = bSuccess ? SuccessText : Campaign ? Campaign->GetLastError() : TEXT("Keine Kampagne gebunden.");
     if (StatusText) { StatusText->SetText(FText::FromString(LastShellFeedback)); FPaxUiTheme::SetToolTipText(StatusText, FText::FromString(LastShellFeedback)); }
+    // Command rejection already owns its contextual SFX cue. This layer is the
+    // menu/error acknowledgement for every other result, including save/load/join.
+    if (!bSuccess) { if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyError(TEXT("Result")); } }
 }
 
 void UPaxAppShellWidget::SetOrderFeedback(const FString& Feedback)
@@ -2136,6 +2143,7 @@ void UPaxAppShellWidget::HandleCustomBaseRaceChanged(FString Value,ESelectInfo::
 {
     if (Setup.PlayerRace.PresetId!=-1||!CustomBaseRaceChoice) {return;}
     Setup.VisualStyle=FMath::Clamp(CustomBaseRaceChoice->GetSelectedIndex(),0,2);
+    if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyRaceSelect(Setup.VisualStyle); }
     // Keep the live name field and its focus while changing only the racial
     // profile text. The selected base is persisted through the existing setup.
     if (CustomBaseRaceInfo) {CustomBaseRaceInfo->SetText(FText::FromString(SetupRaceDescription(Setup.VisualStyle)));}
@@ -2195,7 +2203,7 @@ void UPaxAppShellWidget::BuildOptions()
 {
     auto* Body = Bodies[EPaxAppScreen::Options].Get();
     ResetMenuDensityTracking();
-    Heading(Body, TEXT("Optionen"), TEXT("Audio, Oberfläche und Ereignispause wirken sofort. Anzeigeänderungen übernimmst du unten."));
+    Heading(Body, TEXT("Optionen"), TEXT("Audio, Oberfläche, Gefechtsfeedback und Ereignispause wirken sofort. Anzeigeänderungen übernimmst du unten."));
     OptionsMenuDeck = MenuDeck(Body, EPaxAppScreen::Options, TEXT("OptionsMenuScroll"));
     auto* Display = MenuSection(OptionsMenuDeck);
     Heading(Display, TEXT("Anzeige"), FString());
@@ -2223,6 +2231,12 @@ void UPaxAppShellWidget::BuildOptions()
     // One line by design: the section heading is measured without its final width by the
     // wrapping menu deck, so a wrapping subtitle would paint over the first row.
     Heading(Pauses, TEXT("Ereignispause"), TEXT("Markierte Ereignisse pausieren."));
+    Heading(Pauses, TEXT("Gefechtsfeedback"), TEXT("Shake, Hitstop und Pad-Puls; Audio und Zahlen bleiben sichtbar."));
+    OptionValues.Add(TEXT("CombatImpact"), Button(Pauses, TEXT("Gefechts-Impact"), TEXT("CombatImpact")));
+    OptionValues.Add(TEXT("CombatShake"), Button(Pauses, TEXT("Kamera-Shake"), TEXT("CombatShake")));
+    OptionValues.Add(TEXT("CombatHitstop"), Button(Pauses, TEXT("Treffer-Hitstop"), TEXT("CombatHitstop")));
+    OptionValues.Add(TEXT("HapticStrength"), Button(Pauses, TEXT("Haptik-Stärke"), TEXT("HapticStrength")));
+    OptionValues.Add(TEXT("HapticMono"), Button(Pauses, TEXT("Haptik-Mono"), TEXT("HapticMono")));
     for (int32 Kind = 0; Kind <= static_cast<int32>(EPaxCampaignEventKind::JumpDetected); ++Kind)
     {
         OptionPauses.Add(Button(Pauses, EventName(static_cast<EPaxCampaignEventKind>(Kind)), TEXT("AutoPause"), Kind));
@@ -2266,11 +2280,26 @@ void UPaxAppShellWidget::RefreshOptionsControls()
     const int32 Theme = Preferences ? Preferences->GetInterfaceTheme() : 0;
     const bool ReducedMotion = Preferences && Preferences->GetReducedMenuMotion();
     SetNavigationStyle(OptionValues.FindRef(TEXT("ReducedMotion")), ReducedMotion);
+    const bool Impact = Preferences == nullptr || Preferences->GetCombatImpactEnabled();
+    const bool ImpactShake = Preferences == nullptr || Preferences->GetCombatShakeEnabled();
+    const bool ImpactHitstop = Preferences == nullptr || Preferences->GetCombatHitstopEnabled();
+    SetValue(TEXT("CombatImpact"), FString(TEXT("Gefechts-Impact · ")) + (Impact ? TEXT("an") : TEXT("aus")));
+    SetValue(TEXT("CombatShake"), FString(TEXT("Kamera-Shake · ")) + (ImpactShake ? TEXT("an") : TEXT("aus")));
+    SetValue(TEXT("CombatHitstop"), FString(TEXT("Treffer-Hitstop · ")) + (ImpactHitstop ? TEXT("an") : TEXT("aus")));
+    SetNavigationStyle(OptionValues.FindRef(TEXT("CombatImpact")), Impact);
+    SetNavigationStyle(OptionValues.FindRef(TEXT("CombatShake")), ImpactShake);
+    SetNavigationStyle(OptionValues.FindRef(TEXT("CombatHitstop")), ImpactHitstop);
+    const float HapticGain = Preferences ? Preferences->GetHapticGain() : 1.f;
+    const bool HapticMono = Preferences && Preferences->GetHapticMono();
+    SetValue(TEXT("HapticStrength"), FString::Printf(TEXT("Haptik-Stärke · %.0f %%"), HapticGain * 100.f));
+    SetValue(TEXT("HapticMono"), FString(TEXT("Haptik-Mono · ")) + (HapticMono ? TEXT("an") : TEXT("aus")));
+    SetNavigationStyle(OptionValues.FindRef(TEXT("HapticStrength")), HapticGain > 0.f);
+    SetNavigationStyle(OptionValues.FindRef(TEXT("HapticMono")), HapticMono);
     for (int32 Id = 0; Id < OptionThemes.Num(); ++Id)
     {
         SetNavigationStyle(OptionThemes[Id], Theme == Id);
     }
-    const TCHAR* AudioNames[] = {TEXT("Gesamt"), TEXT("Oberfläche"), TEXT("Effekte & Atmosphäre"), TEXT("Meldungen"), TEXT("Musik")};
+    const TCHAR* AudioNames[] = {TEXT("Gesamt"), TEXT("Oberfläche"), TEXT("Effekte & Atmosphäre"), TEXT("Meldungen"), TEXT("Musik"), TEXT("Bericht")};
     for (int32 Bus = 0; Bus < OptionAudio.Num(); ++Bus)
     {
         const float Db = Preferences ? Preferences->GetAudioGainDb(static_cast<EPaxAudioBus>(Bus)) : (Bus == 0 ? -6.f : -12.f);
@@ -2963,6 +2992,7 @@ void UPaxAppShellWidget::BuildBattle()
     BattleTacticTitle.Reset();
     BattleTacticReadout.Reset();
     BattleTacticMeta.Reset();
+    BattleTacticClash.Reset();
     BattleExplicitTarget.Reset();
     BattleEscortState.Reset();
     auto* Body = Bodies[EPaxAppScreen::Battle].Get();
@@ -3076,6 +3106,7 @@ void UPaxAppShellWidget::BuildBattle()
         FPaxUiTheme::ApplyText(BattleTacticTitle.Get(), 17, false, true);
         BattleTacticReadout = Text(Doctrine, FString(), 11, true, TEXT("BattleTacticReadout"));
         BattleTacticMeta = Text(Doctrine, FString(), 10, true, TEXT("BattleTacticMeta"));
+        BattleTacticClash = Text(Doctrine, FString(), 10, true, TEXT("BattleTacticClash"));
         Orders->AddChildToVerticalBox(BattleTacticCard.Get())->SetPadding(FMargin(0, 4, 0, 4));
         if (bIndividualEscort && Selected->EscortTargetShipId > 0)
         {
@@ -3166,6 +3197,38 @@ void UPaxAppShellWidget::BuildBattle()
     RefreshBattleReadouts(*Domain);
 }
 
+const FPaxCampaignShip* UPaxAppShellWidget::BattleTacticTarget(const FPaxCampaign& Domain,
+    const FPaxCampaignShip& Selected) const
+{
+    const auto Valid = [&](const FPaxCampaignShip* Candidate)
+    {
+        return Candidate && Candidate->Id != Selected.Id && Candidate->BattleId == Selected.BattleId
+            && Candidate->Hull > 0 && Candidate->OwnerEmpireId != Selected.OwnerEmpireId
+            && Domain.IsHostile(Selected.OwnerEmpireId, Candidate->OwnerEmpireId);
+    };
+    if (const FPaxCampaignShip* Explicit = Domain.FindShip(Selected.TargetShipId); Valid(Explicit))
+    {
+        return Explicit;
+    }
+    for (const FPaxCampaignShip& Candidate : Domain.GetState().Ships)
+    {
+        if (Valid(&Candidate)) { return &Candidate; }
+    }
+    return nullptr;
+}
+
+FString UPaxAppShellWidget::DescribeTacticClash(EPaxTacticClashResult Result)
+{
+    switch (Result)
+    {
+    case EPaxTacticClashResult::Counter: return TEXT("GEGENSCHLAG · Deckung kontert den Vorstoß");
+    case EPaxTacticClashResult::Breakthrough: return TEXT("DURCHBRUCH · Vorstoß bricht die Linie");
+    case EPaxTacticClashResult::Stalemate: return TEXT("PATT · Kräfte binden sich");
+    case EPaxTacticClashResult::Distance: return TEXT("DISTANZSPIEL · Reichweite gehalten");
+    default: return TEXT("TAKTIK UNKLAR");
+    }
+}
+
 void UPaxAppShellWidget::RefreshBattleReadouts(const FPaxCampaign& Domain)
 {
     const int32 Player = Campaign->GetPlayerEmpireId();
@@ -3214,6 +3277,27 @@ void UPaxAppShellWidget::RefreshBattleReadouts(const FPaxCampaign& Domain)
         {
             const FLinearColor RailTone=Tone.GetSpecifiedColor();
             if (!Rail->GetBrushColor().Equals(RailTone, .001f)) { Rail->SetBrushColor(RailTone); }
+        }
+        if (auto* Clash = BattleTacticClash.Get())
+        {
+            const FPaxCampaignShip* Target = BattleTacticTarget(Domain, *Selected);
+            if (Target)
+            {
+                const EPaxTacticClashResult Result = UPaxGameAudioSubsystem::ClassifyTacticClash(
+                    Selected->Tactic, Target->Tactic);
+                const FString Readout = FString::Printf(TEXT("TAKTIKDUELL · %s"), *DescribeTacticClash(Result));
+                SetTextIfChanged(Clash, Readout);
+                const FSlateColor ClashTone = Result==EPaxTacticClashResult::Counter ? FPaxUiTheme::Coral()
+                    : Result==EPaxTacticClashResult::Breakthrough ? FPaxUiTheme::Amber()
+                    : Result==EPaxTacticClashResult::Distance ? FPaxUiTheme::Cyan() : FPaxUiTheme::Secondary();
+                if (Clash->GetColorAndOpacity() != ClashTone) { Clash->SetColorAndOpacity(ClashTone); }
+            }
+            else
+            {
+                SetTextIfChanged(Clash, TEXT("TAKTIKDUELL · Ziel wählen"));
+                const FSlateColor ClashTone(FPaxUiTheme::Secondary());
+                if (Clash->GetColorAndOpacity() != ClashTone) { Clash->SetColorAndOpacity(ClashTone); }
+            }
         }
         const FText Hint = FText::FromString(DescribeTactic(Selected->Tactic));
         if (auto* Card = BattleTacticCard.Get())
@@ -3339,9 +3423,49 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
                 Audio->RefreshVolumes();
                 // The music group is heard through its running bed, so it needs no preview
                 // one-shot: the loop itself changes level on the next mix tick.
-                const EPaxAudioCue Preview[] = {EPaxAudioCue::Click, EPaxAudioCue::Click, EPaxAudioCue::EnginePulse, EPaxAudioCue::Research};
-                if (Bus < EPaxAudioBus::Music) { Audio->PlayCue(Preview[static_cast<int32>(Bus)], TEXT("VolumePreview"), Id); }
+                const EPaxAudioCue Preview[] = {EPaxAudioCue::Click, EPaxAudioCue::Click, EPaxAudioCue::EnginePulse,
+                    EPaxAudioCue::Research, EPaxAudioCue::Click, EPaxAudioCue::ReportOpen};
+                if (Bus != EPaxAudioBus::Music) { Audio->PlayCue(Preview[static_cast<int32>(Bus)], TEXT("VolumePreview"), Id); }
             }
+            RefreshOptionsControls();
+        }
+        return;
+    }
+    if(Action==TEXT("CombatImpact")||Action==TEXT("CombatShake")||Action==TEXT("CombatHitstop"))
+    {
+        if(auto* Preferences=UPaxGameUserSettings::GetPaxSettings())
+        {
+            if (Action == TEXT("CombatImpact")) { Preferences->SetCombatImpactEnabled(!Preferences->GetCombatImpactEnabled()); }
+            else if (Action == TEXT("CombatShake")) { Preferences->SetCombatShakeEnabled(!Preferences->GetCombatShakeEnabled()); }
+            else { Preferences->SetCombatHitstopEnabled(!Preferences->GetCombatHitstopEnabled()); }
+            Preferences->SaveSettings();
+            PulseOptionValue(Control);
+            RefreshOptionsControls();
+        }
+        return;
+    }
+    if(Action==TEXT("HapticStrength"))
+    {
+        if(auto* Preferences=UPaxGameUserSettings::GetPaxSettings())
+        {
+            const float Steps[]={0.f,.25f,.50f,.75f,1.f};
+            const float Current=Preferences->GetHapticGain();
+            float Next=0.f;
+            for(float Step:Steps){if(Step>Current+.001f){Next=Step;break;}}
+            Preferences->SetHapticGain(Next);
+            Preferences->SaveSettings();
+            PulseOptionValue(Control);
+            RefreshOptionsControls();
+        }
+        return;
+    }
+    if(Action==TEXT("HapticMono"))
+    {
+        if(auto* Preferences=UPaxGameUserSettings::GetPaxSettings())
+        {
+            Preferences->SetHapticMono(!Preferences->GetHapticMono());
+            Preferences->SaveSettings();
+            PulseOptionValue(Control);
             RefreshOptionsControls();
         }
         return;
@@ -3380,7 +3504,11 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         if (auto* PC = Cast<APaxGalaxyPlayerController>(GetOwningPlayer())) { PC->ShowCampaignSystem(SystemId); }
         return;
     }
-    if (Action == TEXT("WorkspaceBack")) { NavigateWorkspaceBack(); return; }
+    if (Action == TEXT("WorkspaceBack"))
+    {
+        if (NavigateWorkspaceBack()) { if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyCancel(TEXT("WorkspaceBack")); } }
+        return;
+    }
     if (Action == TEXT("PlanetDirectory"))
     {
         SetPlanetDirectoryOpen(!bPlanetDirectoryOpen && GetNavigationSystemId() > 0);
@@ -3409,9 +3537,17 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         return;
     }
     if (Action == TEXT("Resume")) { ShowScreen(ReturnScreen >= EPaxAppScreen::Galaxy ? ReturnScreen : EPaxAppScreen::Galaxy); return; }
-    if (Action == TEXT("CloseModal")) { CloseModal(); return; }
+    if (Action == TEXT("CloseModal"))
+    {
+        if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyCancel(TEXT("CloseModal")); }
+        CloseModal(); return;
+    }
     if (Action == TEXT("AskQuit")) { Confirm(TEXT("Pax Aeterna beenden? Ungespeicherte Änderungen gehen verloren."), TEXT("Quit"), 0, Control); return; }
-    if (Action == TEXT("Quit")) { UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false); return; }
+    if (Action == TEXT("Quit"))
+    {
+        if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("Quit")); }
+        UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false); return;
+    }
     if (Action == TEXT("Race"))
     {
         if (Setup.PlayerRace.PresetId == Id) { return; }
@@ -3431,6 +3567,7 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
             {if (Race.PresetId==Id) {Setup.PlayerRace=Race;Setup.VisualStyle=Race.PresetId-2;break;}}
         }
         BuildNewGame();
+        if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyRaceSelect(Id); }
         if (RestoreFocus)
         {
             if (auto* Replacement = NewGameRaceButtons.FindRef(Id).Get()) { Replacement->SetUserFocus(GetOwningPlayer()); }
@@ -3477,6 +3614,7 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
             const FString Message(TEXT("Der Seed muss eine gültige ganze Zahl sein."));
             SetNewGameFeedback(Message);
             StatusText->SetText(FText::FromString(Message));
+            if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyWarning(TEXT("Seed")); }
             return;
         }
         const auto RaceResult = FPaxCampaignCatalog::ValidateRace(Setup.PlayerRace);
@@ -3485,6 +3623,7 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
             const FString Message = Ui(RaceResult.Message);
             SetNewGameFeedback(Message);
             StatusText->SetText(FText::FromString(Message));
+            if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyWarning(TEXT("Race")); }
             return;
         }
         SetNewGameFeedback(FString());
@@ -3498,6 +3637,8 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         }
         const bool Ok = Host ? Campaign->HostCampaign(Setup) : Campaign->NewCampaign(Setup);
         NotifyResult(Ok, Host ? Campaign->GetNetworkStatus() : TEXT("Neue Kampagne gestartet."));
+        if (Ok && (Action == TEXT("StartNow") || Action == TEXT("HostNow")))
+        { if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("NewGame")); } }
         if (Ok) { ReturnScreen = EPaxAppScreen::Galaxy; ShowScreen(EPaxAppScreen::Galaxy); }
         else { CloseModal(); SetNewGameFeedback(Campaign->GetLastError()); }
         return;
@@ -3507,7 +3648,9 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         bool Exists = false;
         for (const auto& SaveInfo : Campaign->GetSaveSlots()) { if (SaveInfo.Slot == Id) { Exists = SaveInfo.bExists; break; } }
         if (Action == TEXT("AskSave") && Exists) { Confirm(FString::Printf(TEXT("Spielstand in Slot %d überschreiben?"), Id), TEXT("SaveNow"), Id, Control); return; }
-        NotifyResult(Campaign->SaveSlot(Id), FString::Printf(TEXT("Kampagne in Slot %d gespeichert."), Id));
+        const bool Saved = Campaign->SaveSlot(Id);
+        NotifyResult(Saved, FString::Printf(TEXT("Kampagne in Slot %d gespeichert."), Id));
+        if (Saved) { if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("Save")); } }
         CloseModal(); Refresh(); return;
     }
     if (Action == TEXT("AskLoad") || Action == TEXT("LoadNow"))
@@ -3515,6 +3658,7 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         if (Action == TEXT("AskLoad") && Campaign->HasActiveGame()) { Confirm(TEXT("Diesen Spielstand laden und die laufende Kampagne ersetzen?"), TEXT("LoadNow"), Id, Control); return; }
         const bool Ok = Campaign->LoadSlot(Id, true);
         NotifyResult(Ok, TEXT("Kampagne geladen."));
+        if (Ok) { if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("Load")); } }
         if (Ok) { ReturnScreen = EPaxAppScreen::Galaxy; ShowScreen(EPaxAppScreen::Galaxy); }
         else { CloseModal(); Refresh(); }
         return;
@@ -3524,6 +3668,7 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         const FString Address = AddressInput ? AddressInput->GetText().ToString().TrimStartAndEnd() : FString();
         const bool Ok = Campaign->JoinCampaign(Address);
         NotifyResult(Ok, Campaign->GetNetworkStatus());
+        if (Ok) { if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("Join")); } }
         return;
     }
     if (Action == TEXT("Pause"))
@@ -3681,7 +3826,17 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
     else if (Action == TEXT("Tactic"))
     {
         auto Cmd = Command(EPaxCampaignCommandKind::Tactic); Cmd.Tactic = static_cast<EPaxCampaignTactic>(Id);
-        if (Submit(Cmd)) { if (auto* Audio=UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyTactic(Cmd.Tactic); } }
+        if (Submit(Cmd))
+        {
+            if (auto* Audio=UPaxGameAudioSubsystem::Get(this))
+            {
+                const FPaxCampaign* Domain = Campaign ? Campaign->GetCampaign() : nullptr;
+                const FPaxCampaignShip* Ship = Domain ? Domain->FindShip(SelectedShipId) : nullptr;
+                const FPaxCampaignShip* Target = Ship ? BattleTacticTarget(*Domain, *Ship) : nullptr;
+                if (Target) { Audio->NotifyTacticClash(Cmd.Tactic, Target->Tactic); }
+                else { Audio->NotifyTactic(Cmd.Tactic); }
+            }
+        }
     }
     else if (Action == TEXT("Target")) { auto Cmd = Command(EPaxCampaignCommandKind::Target); Cmd.TargetShipId = Id; Submit(Cmd); }
     else if (Action == TEXT("EscortShip") && CurrentScreen == EPaxAppScreen::Battle)

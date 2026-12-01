@@ -14,6 +14,10 @@
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 #include "Camera/CameraComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+#include "PaxGameUserSettings.h"
+#include "PaxGamepadSubsystem.h"
 #include <algorithm>
 
 DEFINE_LOG_CATEGORY_STATIC(LogPaxCombatFeedback, Log, All);
@@ -695,6 +699,96 @@ void APaxCampaignVisualsActor::AddBattlePunch(float Degrees)
     BattleImpactPunch=FMath::Clamp(BattleImpactPunch+Degrees,0.f,MaxBattlePunchDegrees);
 }
 
+void APaxCampaignVisualsActor::ResetCombatImpactMotion()
+{
+    BattleShakeRemaining=BattleShakeDuration=0.f;
+    BattleShakeAmplitudeCm=BattleShakeAngleDegrees=BattleShakePhase=0.f;
+    BattleShakeOffset=FVector::ZeroVector;
+    BattleShakeRotation=FRotator::ZeroRotator;
+    BattleHitStopRemaining=0.f;
+}
+
+void APaxCampaignVisualsActor::ApplyCombatImpactPreferences()
+{
+    const UPaxGameUserSettings* Preferences=UPaxGameUserSettings::GetPaxSettings();
+    const bool bEnabled=Preferences==nullptr||Preferences->GetCombatImpactEnabled();
+    const bool bShake=bEnabled&&(Preferences==nullptr||Preferences->GetCombatShakeEnabled());
+    const bool bHitStop=bEnabled&&(Preferences==nullptr||Preferences->GetCombatHitstopEnabled());
+    if (!bShake)
+    {
+        BattleShakeRemaining=BattleShakeDuration=0.f;
+        BattleShakeAmplitudeCm=BattleShakeAngleDegrees=BattleShakePhase=0.f;
+        BattleShakeOffset=FVector::ZeroVector;
+        BattleShakeRotation=FRotator::ZeroRotator;
+    }
+    if (!bHitStop) { BattleHitStopRemaining=0.f; }
+}
+
+void APaxCampaignVisualsActor::TriggerCombatImpact(const int32 TotalDamage,const bool bCritical,
+    const bool bPlayHaptic)
+{
+    bLastImpactHeavy=bCritical||TotalDamage>=30;
+    if (!bLastImpactHeavy) { return; }
+    const UPaxGameUserSettings* Preferences=UPaxGameUserSettings::GetPaxSettings();
+    if (Preferences!=nullptr&&!Preferences->GetCombatImpactEnabled()) { return; }
+    const float Severity=FMath::Clamp(float(TotalDamage)/90.f,.30f,1.f)*(bCritical?1.12f:1.f);
+    // The pad request is independent of the visual shake switch. A missing pad or
+    // controller is handled by PlayHaptic and must never make presentation fail.
+    if (bPlayHaptic)
+    {
+        LastImpactHapticScale=Severity;
+        ++ImpactHapticTriggerCount;
+        if (const UGameInstance* Instance=GetGameInstance())
+        {
+            if (auto* Pads=Instance->GetSubsystem<UPaxGamepadSubsystem>())
+            {
+                Pads->PlayHaptic(PaxHaptics::EKind::Impact,Severity);
+            }
+        }
+    }
+    if (Preferences==nullptr||Preferences->GetCombatShakeEnabled())
+    {
+        BattleShakeDuration=.14f+.14f*Severity;
+        BattleShakeRemaining=BattleShakeDuration;
+        BattleShakeAmplitudeCm=6.f+18.f*Severity;
+        BattleShakeAngleDegrees=.35f+1.05f*Severity;
+        BattleShakePhase=0.f;
+        ++ImpactShakeTriggerCount;
+    }
+    if (Preferences==nullptr||Preferences->GetCombatHitstopEnabled())
+    {
+        // Presentation-only hold. No global time dilation is involved: the campaign
+        // subsystem keeps advancing while Tick holds the rendered frame.
+        BattleHitStopRemaining=.045f+.035f*Severity;
+        ++ImpactHitStopTriggerCount;
+    }
+}
+
+void APaxCampaignVisualsActor::AdvanceCombatImpact(const float DeltaSeconds)
+{
+    const float Step=FMath::Max(0.f,DeltaSeconds);
+    if (BattleShakeRemaining<=0.f||BattleShakeDuration<=0.f)
+    {
+        BattleShakeOffset=FVector::ZeroVector;
+        BattleShakeRotation=FRotator::ZeroRotator;
+        return;
+    }
+    BattleShakeRemaining=FMath::Max(0.f,BattleShakeRemaining-Step);
+    const float Alpha=BattleShakeRemaining/BattleShakeDuration;
+    BattleShakePhase+=Step*(42.f+20.f*Alpha);
+    const float Envelope=Alpha*Alpha;
+    const float Wave=FMath::Sin(BattleShakePhase)*Envelope;
+    BattleShakeOffset=FVector(0.f,Wave*BattleShakeAmplitudeCm,
+        FMath::Cos(BattleShakePhase*.85f)*BattleShakeAmplitudeCm*.35f*Envelope);
+    BattleShakeRotation=FRotator(Wave*BattleShakeAngleDegrees*.55f,
+        Wave*BattleShakeAngleDegrees,Wave*BattleShakeAngleDegrees*.22f);
+    if (BattleShakeRemaining<=0.f)
+    {
+        BattleShakeOffset=FVector::ZeroVector;
+        BattleShakeRotation=FRotator::ZeroRotator;
+    }
+}
+
 namespace
 {
     // A deflection reads as a scrape, not a burst: two opposite streaks are enough
@@ -1027,9 +1121,30 @@ void APaxCampaignVisualsActor::SpawnHitFeedback(const FPaxImpactFeedback& Impact
     }
 }
 
+void APaxCampaignVisualsActor::PlayIncomingHitHaptic(const bool bShieldOnly,const bool bCritical,
+    const float Pan,const float Severity)
+{
+    const UPaxGameUserSettings* Preferences=UPaxGameUserSettings::GetPaxSettings();
+    if (Preferences!=nullptr&&!Preferences->GetCombatImpactEnabled()) { return; }
+    const PaxHaptics::EKind Kind=bCritical?PaxHaptics::EKind::IncomingCritical
+        :bShieldOnly?PaxHaptics::EKind::IncomingShield:PaxHaptics::EKind::IncomingHull;
+    LastIncomingHapticKind=Kind;
+    LastIncomingHapticPan=FMath::IsFinite(Pan)?FMath::Clamp(Pan,-1.f,1.f):0.f;
+    LastIncomingHapticScale=FMath::IsFinite(Severity)?FMath::Clamp(Severity,.15f,1.12f):.50f;
+    ++IncomingHapticTriggerCount;
+    if (const UGameInstance* Instance=GetGameInstance())
+    {
+        if (auto* Pads=Instance->GetSubsystem<UPaxGamepadSubsystem>())
+        {
+            Pads->PlayDirectionalHaptic(Kind,LastIncomingHapticPan,LastIncomingHapticScale);
+        }
+    }
+}
+
 void APaxCampaignVisualsActor::PresentRecordedImpact(const FRecordedImpact& Impact, const FVector& Position)
 {
     const int32 TotalDamage = Impact.ShieldDamage + Impact.HullDamage;
+    const bool bPlayerTarget = !Impact.bIntercepted && IsPlayerShip(Impact.TargetShipId);
     if (Impact.bIntercepted)
     {
         // The interception stops the shot before either damage layer can exist.
@@ -1067,29 +1182,178 @@ void APaxCampaignVisualsActor::PresentRecordedImpact(const FRecordedImpact& Impa
         const FLinearColor Color = Impact.bCritical ? FPaxUiTheme::Amber()
             : Impact.bHullDamage ? FPaxUiTheme::Coral() : FPaxUiTheme::Cyan();
         FString Label = FString::Printf(TEXT("%d"), TotalDamage);
-        		if (Impact.bCritical) { Label += TEXT("!"); }
-		// Normal hits on one target aggregate in the readout layer; the critical
-		// path passes its protected kind and therefore always gets its own copy.
-		SpawnCombatReadout(Position, Label, Color, Kind, Impact.TargetShipId, TotalDamage, Impact.FireTick);
+        if (Impact.bCritical) { Label += TEXT("!"); }
+        // The fill colour stays cyan or coral, but it is no longer the only badge:
+        // a shield-only copy gets the closed ring, anything that reached the hull
+        // gets open brackets. Both are painted inside the existing glyph box.
+        const EPaxCombatReadoutMark Mark = Impact.bHullDamage
+            ? EPaxCombatReadoutMark::HullBrackets : EPaxCombatReadoutMark::ShieldRing;
+        // Normal hits on one target aggregate in the readout layer; the critical
+        // path passes its protected kind and therefore always gets its own copy.
+        SpawnCombatReadout(Position, Label, Color, Kind, Impact.TargetShipId, TotalDamage,
+            Impact.FireTick, Mark);
     }
-    // The player's own hull adds a stronger lens impulse on top of the shared hit
-    // punch: taking damage must feel different from watching someone else take it.
-    if (!Impact.bIntercepted && IsPlayerShip(Impact.TargetShipId))
-    {
-        AddBattlePunch(PlayerImpactPunchDegrees);
-        // Shield-only stays cold cyan; a hull hit, even when the shield also
-        // absorbed part of it, is coral. No text and no extra HUD chrome.
-        if (Impact.bHasSource && (Impact.ShieldDamage > 0 || Impact.HullDamage > 0))
-        {
-            AddIncomingDamageDirection(Impact.SourceWorld, Impact.TargetShipId,
-                Impact.ShieldDamage > 0 && Impact.HullDamage == 0);
-        }
-    }
+	// The player's own hull adds a stronger lens impulse on top of the shared hit
+	// punch: taking damage must feel different from watching someone else take it.
+	// A shield-only hit stays cold cyan; a hull hit, even when the shield also
+	// absorbed part of it, is coral. No text and no extra HUD chrome.
+	const bool bShieldOnly = Impact.ShieldDamage > 0 && Impact.HullDamage == 0;
+	if (bPlayerTarget)
+	{
+		AddBattlePunch(PlayerImpactPunchDegrees);
+		const float IncomingSeverity = FMath::Clamp(float(TotalDamage) / 80.f, .25f, 1.f)
+			* (Impact.bCritical ? 1.10f : 1.f);
+		if (Impact.ShieldDamage > 0 || Impact.HullDamage > 0)
+		{
+			if (Impact.bHasSource)
+			{
+				FVector2D ScreenDirection;
+				AddIncomingDamageDirection(Impact.SourceWorld, Impact.TargetShipId,
+					bShieldOnly, .9f, &ScreenDirection);
+				PlayIncomingHitHaptic(bShieldOnly, Impact.bCritical, ScreenDirection.X, IncomingSeverity);
+			}
+			else
+			{
+				// Old journals can lack a source. Keep the material answer, but centre it.
+				PlayIncomingHitHaptic(bShieldOnly, Impact.bCritical, 0.f, IncomingSeverity);
+			}
+		}
+	}
+    // Player hits own a material-specific incoming cue; watched hits keep the
+    // shared shield/hull cues used by foreign exchanges and the title battle.
+    const EPaxAudioCue ImpactCue = bPlayerTarget
+        ? UPaxGameAudioSubsystem::IncomingImpactCue(bShieldOnly,Impact.bCritical)
+        : Impact.bShieldDamage ? EPaxAudioCue::ShieldImpact : EPaxAudioCue::HullImpact;
+    LastImpactAudioCue=UPaxGameAudioSubsystem::CueName(ImpactCue);
+    ++ImpactAudioTriggerCount;
     if (auto* Audio=UPaxGameAudioSubsystem::Get(this))
     {
-        Audio->PlayCue(Impact.bShieldDamage?EPaxAudioCue::ShieldImpact:EPaxAudioCue::HullImpact,
-            TEXT("CombatImpact"),Impact.TargetShipId);
+        Audio->SubmitCombatCue(ImpactCue,TEXT("CombatImpact"),Impact.TargetShipId);
     }
+	// One real recorded impact drives one presentation pulse. Audio and the readout
+	// above are deliberately outside this call so the comfort switch can remove
+	// shake/hitstop without removing the audible or numeric answer. A player hit
+	// already owns the directional material pulse above, so the generic pad pulse
+	// is reserved for hits the player is only watching.
+	TriggerCombatImpact(TotalDamage,Impact.bCritical,!bPlayerTarget);
+}
+
+bool APaxCampaignVisualsActor::IsShieldBreakTransition(const uint64 PreviousOfflineUntil,
+    const uint64 CurrentOfflineUntil,const uint64 Tick)
+{
+    // Online at this tick and now offline: a real break. Already offline (the
+    // current expiry is still ahead) and the same barrier has not broken again;
+    // an expiry equal to the tick means the shield is back and may break anew.
+    return PreviousOfflineUntil<=Tick && CurrentOfflineUntil>Tick;
+}
+
+bool APaxCampaignVisualsActor::IsShieldRechargeTransition(const int32 PreviousShield,
+    const int32 CurrentShield,const uint64 CurrentOfflineUntil,const uint64 Tick)
+{
+    // The offline timer is a deadline, not a recharge pulse: the simulation
+    // leaves it at the expiry tick after restoring the shield. Require both an
+    // ended offline window and an actual zero-to-positive shield regeneration,
+    // so the cue fires once when the barrier is usable again rather than on the
+    // timer boundary even if regeneration waits for the next combat round.
+    return PreviousShield<=0&&CurrentShield>0&&CurrentOfflineUntil<=Tick;
+}
+
+bool APaxCampaignVisualsActor::IsDotTick(const int32 PreviousDotDamage,const int32 CurrentDotDamage)
+{
+    return CurrentDotDamage>PreviousDotDamage;
+}
+
+bool APaxCampaignVisualsActor::IsEmptyMagazineTransition(const int32 PreviousAmmo,const int32 CurrentAmmo)
+{
+    return PreviousAmmo>0&&CurrentAmmo<=0;
+}
+
+bool APaxCampaignVisualsActor::IsCrewLoss(const int32 PreviousCrew,const int32 CurrentCrew)
+{
+    return CurrentCrew<PreviousCrew;
+}
+
+bool APaxCampaignVisualsActor::IsMoraleShift(const int32 PreviousMorale,const int32 CurrentMorale)
+{
+    // A one-point drift is noise; a five-point move is a visible swing worth a cue.
+    return FMath::Abs(CurrentMorale-PreviousMorale)>=5;
+}
+
+void APaxCampaignVisualsActor::PresentShieldBreak(const FPaxCampaignShip& Ship,
+    const FVector& Position,const uint64 UntilTick)
+{
+    const double Framing=CurrentFraming();
+    const FLinearColor Tint=ShieldTintForShip(Ship.Id);
+    ++ShieldBreakTriggerCount;
+    LastShieldBreakShipId=Ship.Id;
+    // The barrier's own system, larger and slower than a deflection: the bubble
+    // fails outward instead of answering one more shot.
+    SpawnCampaignBurst(ShieldImpactEffect,CampaignShieldImpactPath,Position,
+        FMath::Clamp(ImpactBurstScale(Framing*.012)*1.35,MinBurstScale,3.2),0.,Ship.Id);
+    // A wide ring opens from the hull silhouette. It uses the ship's own shield
+    // identity, so the failure is readable without relying on the text copy.
+    SpawnBarrierRing(Position,Framing*.035,Framing*.17,.62,Tint);
+    constexpr int32 BreakShards=8;
+    for(int32 Index=0;Index<BreakShards;++Index)
+    {
+        const double Angle=Index*(2.*UE_PI/BreakShards);
+        const FVector Radial(FMath::Cos(Angle),FMath::Sin(Angle),.10);
+        AddFeedbackEffect(EEffectKind::Shield,Position+Radial*.5,Position+Radial,
+            FVector(CmToInstances(Framing*.034),.030,.030),.48f,false,true);
+    }
+    const bool bPlayerShip=IsPlayerShip(Ship.Id);
+    const FVector Lane=IsValid(BattleCamera.Get())?BattleCamera->GetUpVector():FVector::UpVector;
+    SpawnCombatReadout(Position+Lane*FMath::Max(Framing*.06,24.),TEXT("SCHILDBRUCH"),
+        FLinearColor(.56f,.92f,1.f,1.f),EPaxCombatReadoutKind::ShieldBreak,Ship.Id,0,
+        UntilTick,EPaxCombatReadoutMark::ShieldBreak);
+    AddBattlePunch(1.3f);
+    // The event owns a dedicated cue and pad profile. A loss on an allied hull is
+    // quieter for the shared bus, but it is still one moment, not a repeated loop.
+    const float MomentScale=bPlayerShip?1.f:.72f;
+    LastShieldBreakAudioCue=TEXT("ShieldBreak");
+    ++ShieldBreakAudioTriggerCount;
+    if(auto* Audio=UPaxGameAudioSubsystem::Get(this))
+    {
+        Audio->SubmitCombatCue(EPaxAudioCue::ShieldBreak,TEXT("CombatShieldBreak"),Ship.Id,MomentScale);
+    }
+    const UPaxGameUserSettings* Preferences=UPaxGameUserSettings::GetPaxSettings();
+    if(Preferences==nullptr||Preferences->GetCombatImpactEnabled())
+    {
+        LastShieldBreakHapticScale=MomentScale;
+        ++ShieldBreakHapticTriggerCount;
+        if(const UGameInstance* Instance=GetGameInstance())
+        {
+            if(auto* Pads=Instance->GetSubsystem<UPaxGamepadSubsystem>())
+            {
+                Pads->PlayHaptic(PaxHaptics::EKind::ShieldBreak,MomentScale);
+            }
+        }
+        if(Preferences==nullptr||Preferences->GetCombatShakeEnabled())
+        {
+            BattleShakeDuration=.22f;
+            BattleShakeRemaining=BattleShakeDuration;
+            BattleShakeAmplitudeCm=14.f;
+            BattleShakeAngleDegrees=.85f;
+            BattleShakePhase=0.f;
+            ++ImpactShakeTriggerCount;
+        }
+        if(Preferences==nullptr||Preferences->GetCombatHitstopEnabled())
+        {
+            BattleHitStopRemaining=.055f;
+            ++ImpactHitStopTriggerCount;
+        }
+    }
+}
+
+void APaxCampaignVisualsActor::PresentShieldBreakForTesting(const int32 ShipId)
+{
+    if(!IsValid(Campaign)||!Campaign->HasActiveGame()) {return;}
+    const FPaxCampaignShip* Ship=Campaign->GetCampaign()->FindShip(ShipId);
+    if(Ship==nullptr) {return;}
+    const FVector Position=Ship->BattleId>0
+        ?ShotWorldPosition(Ship->BattleId,Ship->BattleX,Ship->BattleY)
+        :GetBattleFocusWorldPosition();
+    PresentShieldBreak(*Ship,Position,Ship->ShieldOfflineUntilTick);
 }
 
 void APaxCampaignVisualsActor::ObserveFeedbackEffects()
@@ -1105,6 +1369,7 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
     }
     EnsureFeedbackEffectPool();
     UPaxGameAudioSubsystem* Audio=UPaxGameAudioSubsystem::Get(this);
+    FPaxCombatAudioBatchScope AudioBatch(Audio);
     // Actual newly observed deaths get first claim on the bounded effects bus.
     // This also represents unattributed DoT without inventing a weapon owner.
     for(const auto& Ship:State.Ships)
@@ -1116,7 +1381,62 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
             AddFeedbackImpact({EEffectKind::Explosion,ShotWorldPosition(SelectedBattleId,Ship.BattleX,Ship.BattleY),
                 Radius,KillingWeaponKind(Ship.Id),Ship.Id,Before->Shield>0});
             PresentedDeaths.Add(Ship.Id);
-            if(Audio){Audio->PlayCue(EPaxAudioCue::ShipExplosion,TEXT("CombatDeath"),Ship.Id);}
+            if(Audio){Audio->SubmitCombatCue(EPaxAudioCue::ShipExplosion,TEXT("CombatDeath"),Ship.Id);}
+        }
+    }
+    // A live shield turning offline is a result event of its own. It is derived
+    // from the authoritative transition and only presented; the campaign state is
+    // read, never written. The observed snapshot below makes it fire once.
+    for(const auto& Ship:State.Ships)
+    {
+        const auto* Before=Observed.Find(Ship.Id);
+        if(Before==nullptr||Ship.Hull<=0||SelectedBattleId<=0||Ship.BattleId!=SelectedBattleId
+            ||!SelectedParticipants.Contains(Ship.Id)) {continue;}
+        if(!IsShieldBreakTransition(Before->ShieldOfflineUntilTick,Ship.ShieldOfflineUntilTick,State.Tick)) {continue;}
+        PresentShieldBreak(Ship,ShotWorldPosition(SelectedBattleId,Ship.BattleX,Ship.BattleY),
+            Ship.ShieldOfflineUntilTick);
+    }
+    // The same authoritative snapshot owns the remaining combat telemetry. Every
+    // branch is a read-only transition check; the cue is presentation only and the
+    // per-bus voice budget still applies when several events land on one tick.
+    for(const auto& Ship:State.Ships)
+    {
+        const auto* Before=Observed.Find(Ship.Id);
+        if(Before==nullptr||Ship.Hull<=0||SelectedBattleId<=0||Ship.BattleId!=SelectedBattleId
+            ||!SelectedParticipants.Contains(Ship.Id)) {continue;}
+        const bool bPlayerShip=IsPlayerShip(Ship.Id);
+        const float OwnedScale=bPlayerShip?1.f:.66f;
+        const auto PlayTelemetryCue=[&](const EPaxAudioCue Cue,const TCHAR* Action,const int32 ShipId,
+            int32& TriggerCount,const float VolumeScale)
+        {
+            LastCombatTelemetryAudioCue=UPaxGameAudioSubsystem::CueName(Cue);
+            ++TriggerCount;
+            if(Audio){Audio->SubmitCombatCue(Cue,Action,ShipId,VolumeScale);}
+        };
+        if(IsShieldRechargeTransition(Before->Shield,Ship.Shield,Ship.ShieldOfflineUntilTick,State.Tick))
+        {
+            PlayTelemetryCue(EPaxAudioCue::ShieldRecharge,TEXT("CombatShieldRecharge"),Ship.Id,
+                ShieldRechargeAudioTriggerCount,OwnedScale);
+        }
+        if(IsDotTick(Before->DotDamage,Ship.DotDamage))
+        {
+            PlayTelemetryCue(EPaxAudioCue::DotTick,TEXT("CombatDotTick"),Ship.Id,
+                DotTickAudioTriggerCount,bPlayerShip?.92f:.58f);
+        }
+        if(IsEmptyMagazineTransition(Before->Ammo,Ship.Ammo))
+        {
+            PlayTelemetryCue(EPaxAudioCue::EmptyMagazine,TEXT("CombatEmptyMagazine"),Ship.Id,
+                EmptyMagazineAudioTriggerCount,OwnedScale);
+        }
+        if(IsCrewLoss(Before->Crew,Ship.Crew))
+        {
+            PlayTelemetryCue(EPaxAudioCue::CrewLoss,TEXT("CombatCrewLoss"),Ship.Id,
+                CrewLossAudioTriggerCount,OwnedScale);
+        }
+        if(IsMoraleShift(Before->Morale,Ship.Morale))
+        {
+            PlayTelemetryCue(EPaxAudioCue::MoraleShift,TEXT("CombatMoraleShift"),Ship.Id,
+                MoraleShiftAudioTriggerCount,bPlayerShip?1.f:.70f);
         }
     }
     ObservePlanetAssaults();
@@ -1173,7 +1493,7 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
         else if(Kind==EEffectKind::Torpedo)
         {Projectile=AddFeedbackEffect(Kind,From,To,FVector(.70,.12,.12),.38f,true,false,55.f);}
         else{Projectile=AddFeedbackEffect(Kind,From,To,FVector(FMath::Clamp(Distance*.04,30.,150.)/100.,.09,.09),.14f,true);}
-        if(Audio&&Shot.SalvoIndex==0){Audio->PlayCue(Cue,TEXT("CombatFire"),Shot.SourceShipId);}
+        if(Audio&&Shot.SalvoIndex==0){Audio->SubmitCombatCue(Cue,TEXT("CombatFire"),Shot.SourceShipId);}
         		const FRecordedImpact Impact{Shot.TargetShipId,Radius,Shot.bIntercepted,
             Shot.bHit && Shot.ShieldDamage>0,Shot.bHit && Shot.HullDamage>0,
             Shot.ShieldDamage,Shot.HullDamage,Shot.bCritical,Shot.FireTick,From,true};
@@ -1186,9 +1506,16 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
     for(const auto& Ship:State.Ships)
     {
         Observed.Add(Ship.Id,{Ship.Hull,Ship.Shield,Ship.CooldownTicks,Ship.BattleId,Ship.TargetShipId,
-            Ship.PlanetFireReadyTick,Ship.NavigationPlanetId,Ship.bSiegeOrder || Ship.PlanetLandingCompleteTick>State.Tick});
+            Ship.PlanetFireReadyTick,Ship.ShieldOfflineUntilTick,Ship.NavigationPlanetId,
+            Ship.bSiegeOrder || Ship.PlanetLandingCompleteTick>State.Tick,
+            Ship.Crew,Ship.Morale,Ship.Ammo,Ship.DotDamage});
     }
     ObservedTick=State.Tick;bObserved=true;
+}
+
+void APaxCampaignVisualsActor::ObserveFeedbackEffectsForTesting()
+{
+    if(IsValid(Campaign)&&Campaign->HasActiveGame()) {ObserveFeedbackEffects();}
 }
 
 bool APaxCampaignVisualsActor::GetPlanetAssaultSurface(int32 PlanetId,const FVector& ShipWorld,FPlanetAssaultSurface& Out) const
@@ -1290,7 +1617,7 @@ void APaxCampaignVisualsActor::ObservePlanetAssaults()
         if(bFired)
         {
             AddFeedbackEffect(EEffectKind::Torpedo,Vessel,Surface.Point,FVector(.85,.14,.14)*Unit,.45f,true);
-            if(Audio) {Audio->PlayCue(EPaxAudioCue::FireTorpedo,TEXT("OrbitalFire"),Ship.Id);}
+            if(Audio) {Audio->SubmitCombatCue(EPaxAudioCue::FireTorpedo,TEXT("OrbitalFire"),Ship.Id);}
             Before->PlanetFireReady=Ship.PlanetFireReadyTick;
         }
         if(bCounterfire)
@@ -1305,7 +1632,7 @@ void APaxCampaignVisualsActor::ObservePlanetAssaults()
             {
                 AddFeedbackImpact({EEffectKind::Explosion,Vessel,Surface.Radius*.13,EPaxSharedCombatKind::Explosion,
                     Ship.Id,Ship.Shield<Before->Shield});
-                if(Audio) {Audio->PlayCue(EPaxAudioCue::ShipExplosion,TEXT("CombatDeath"),Ship.Id);}
+                if(Audio) {Audio->SubmitCombatCue(EPaxAudioCue::ShipExplosion,TEXT("CombatDeath"),Ship.Id);}
             }
             else
             {

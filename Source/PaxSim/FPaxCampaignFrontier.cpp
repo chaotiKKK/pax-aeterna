@@ -306,6 +306,13 @@ void FPaxCampaign::AdvanceFrontierSectors()
     {
         ResolveFrontierSector(true, FrontierStars(*Site, State.Tick), FrontierDefenseReward);
     }
+    else if (!bDefenderPresent)
+    {
+        // A gate defence cannot remain open after its last warship is lost or
+        // leaves the sector. Waiting for the deadline hides a real defeat from
+        // the player and leaves the sector in an unreachable Active state.
+        ResolveFrontierSector(false, 0, {});
+    }
     else if (State.Tick >= Site->DeadlineTick)
     {
         ResolveFrontierSector(false, 0, {});

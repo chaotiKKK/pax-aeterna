@@ -9,22 +9,45 @@
 class UAudioComponent;
 struct FStreamableHandle;
 class USoundWave;
+class USoundSubmix;
 class UPaxCampaignSubsystem;
 
 /**
  * Mix groups. Music is its own group so the bed can be regulated without touching the
  * combat and interface effects that share SFX.
  */
-enum class EPaxAudioBus : uint8 { Master, UI, SFX, Notifications, Music, Count };
+enum class EPaxAudioBus : uint8 { Master, UI, SFX, Notifications, Music, Report, Count };
 enum class EPaxAudioCue : uint8
 {
     Hover, Click, Selection, OrderAccepted, OrderRejected, Focus, Close,
     Research, Building, Ship, Refit, Colony, BattleStart, BattleEnd,
-    FireKinetic, FireEnergy, FirePlasma, FireTorpedo, ShieldImpact, HullImpact, ShipExplosion, EnginePulse,
+    FireKinetic, FireEnergy, FirePlasma, FireTorpedo, ShieldImpact, ShieldBreak, HullImpact, ShipExplosion, EnginePulse,
     JumpTransit, QuietSpace, CombatSpace, TitleSpace,
     TitleDefenseLaser, TitleRaiderLaser, TitleHullRupture,
     TacticHold, TacticBreakthrough, TacticShield, TacticKeepRange,
-    Ability, Victory, Defeat, Count
+    Ability, Victory, Defeat,
+    Confirm, Cancel, Error, Warning, RaceSelect, RoundStart,
+    TacticClashCounter, TacticClashBreakthrough, TacticClashStalemate, TacticClashDistance,
+    MusicGalaxy, MusicTension,
+    IncomingShield, IncomingHull, IncomingCritical,
+    ShieldRecharge, DotTick, EmptyMagazine, CrewLoss, MoraleShift,
+    BattleVictory, BattleDefeat,
+    ReportOpen, ReportPage, ReportReveal, ReportClose,
+    Count
+};
+
+/** The four interactions owned by the after-action report surface. */
+enum class EPaxReportInteraction : uint8 { Open, Page, Reveal, Close, Count };
+
+/** The four tactical read-outs a clash can produce. */
+enum class EPaxTacticClashResult : uint8 { Counter, Breakthrough, Stalemate, Distance, Count };
+
+/** One routed layer of the current scene bed plan. */
+struct FPaxAudioBedLayer
+{
+    EPaxAudioCue Cue=EPaxAudioCue::TitleSpace;
+    EPaxAudioBus Bus=EPaxAudioBus::Music;
+    float Weight=1.f;
 };
 
 struct FPaxAudioEmission
@@ -34,6 +57,10 @@ struct FPaxAudioEmission
     FString AssetPath;
     float LinearGain=0.f;
     float Pitch=1.f;
+    /** Logical playback time; zero for authored bed publication. */
+    double TimeSeconds=0.;
+    float DuckTo=1.f;
+    double DuckSeconds=0.;
 };
 
 struct FPaxAudioSoundDiagnostics
@@ -45,6 +72,7 @@ struct FPaxAudioSoundDiagnostics
 struct FPaxAudioVoiceDiagnostics
 {
     FString SoundPath;
+    EPaxAudioBus Bus=EPaxAudioBus::UI;
     bool bActive=false,bPlaying=false;
     int32 PlayState=0;
     uint32 ComponentId=0;
@@ -74,6 +102,70 @@ struct FPaxAudioDuckDecision
     double Until=0.;
 };
 
+/**
+ * Conductor order from the least to the most important event. A guaranteed
+ * event owns the head of its tick and may use the reserved critical voice.
+ */
+enum class EPaxCombatAudioPriority : uint8 { Cosmetic, Telemetry, WeaponFire, OwnHit, Danger, Count };
+enum class EPaxCombatAudioFamily : uint8 { Cosmetic, Impact, WeaponFire, Telemetry, Report, Count };
+
+struct FPaxCombatAudioDecision
+{
+    EPaxAudioCue Cue=EPaxAudioCue::Click;
+    FName Action=NAME_None;
+    int32 ActionId=0;
+    EPaxCombatAudioPriority Priority=EPaxCombatAudioPriority::Cosmetic;
+    EPaxCombatAudioFamily Family=EPaxCombatAudioFamily::Cosmetic;
+    bool bCritical=false;
+    bool bGuaranteed=false;
+    bool bPlayed=false;
+    bool bDisplacedExisting=false;
+    EPaxAudioCue ReplacedCue=EPaxAudioCue::Count;
+    FString Reason;
+    double RequestedAt=0.;
+    double ScheduledAt=0.;
+    double PlayedAt=0.;
+    float LinearGain=0.f;
+    float Pitch=1.f;
+};
+
+struct FPaxAudioConductorMetrics
+{
+    int32 Requested=0;
+    int32 Played=0;
+    int32 Dropped=0;
+    int32 Displaced=0;
+    int32 CriticalRequested=0;
+    int32 CriticalPlayed=0;
+    int32 CriticalDropouts=0;
+    int32 PeakGlobalDensity=0;
+    int32 PeakFamilyDensity[static_cast<int32>(EPaxCombatAudioFamily::Count)]={};
+};
+
+/** Authored loudness/headroom and broad filter plan for one logical mix group. */
+struct FPaxAudioBusCalibration
+{
+    const TCHAR* Name=TEXT("");
+    float LoudnessMinDb=-60.f;
+    float LoudnessMaxDb=0.f;
+    float PeakCeilingDb=-1.f;
+    float TrimDb=0.f;
+    float HighPassHz=20.f;
+    float LowPassHz=20000.f;
+    float CompressorThresholdDb=0.f;
+    float CompressorRatio=1.f;
+    float CompressorAttackMs=10.f;
+    float CompressorReleaseMs=100.f;
+};
+
+/** Smooth attack/release stage shared by runtime beds and the capture meter. */
+struct PAXGAME_API FPaxAudioDuckEnvelope
+{
+    float Current=1.f;
+    void Reset() {Current=1.f;}
+    float Step(float Target,float DeltaSeconds,float AttackSeconds,float ReleaseSeconds);
+};
+
 /** Local presentation only: no audio state enters campaign saves or network authority. */
 UCLASS()
 class PAXGAME_API UPaxGameAudioSubsystem : public UGameInstanceSubsystem
@@ -85,7 +177,42 @@ public:
     virtual void Deinitialize() override;
     static float DbToLinear(float Decibels);
     static FString SoundPath(EPaxAudioCue Cue);
+    static FString CueName(EPaxAudioCue Cue);
+    /** Declared mix group and authored trim used by the runtime cue path. */
+    static EPaxAudioBus CueBus(EPaxAudioCue Cue);
+    static float CueTrimDb(EPaxAudioCue Cue);
+    static const FPaxAudioBusCalibration& GetBusCalibration(EPaxAudioBus Bus);
+    static const TCHAR* BusName(EPaxAudioBus Bus);
+    static EPaxCombatAudioPriority CombatPriority(EPaxAudioCue Cue);
+    static EPaxCombatAudioFamily CombatFamily(EPaxAudioCue Cue);
+    static bool IsCriticalCombatCue(EPaxAudioCue Cue);
+    static const TCHAR* PriorityName(EPaxCombatAudioPriority Priority);
+    static const TCHAR* FamilyName(EPaxCombatAudioFamily Family);
+    static float DuckAttackSeconds();
+    static float DuckReleaseSeconds();
+    static int32 FamilyDensityCap(EPaxCombatAudioFamily Family);
+    static int32 GlobalDensityLimit();
+    /** One source of truth for the material of an incoming player hit. */
+    static EPaxAudioCue IncomingImpactCue(bool bShieldOnly,bool bCritical);
+    /**
+     * Scene bed plan in slot order. Title uses the menu music, the galaxy adds quiet
+     * ambience and a travel layer, and battle adds combat ambience plus the tension
+     * music layer. The runtime crossfades each slot independently.
+     */
+    static void GetBedPlan(EPaxAudioCue Scene,TArray<FPaxAudioBedLayer>& Out);
     bool PlayCue(EPaxAudioCue Cue,FName Action=NAME_None,int32 ActionId=0,float VolumeScale=1.f);
+    /**
+     * Combat-only ingress. Requests are collected during a presentation batch,
+     * then ordered and staggered by the conductor. A call outside an open batch
+     * is flushed immediately, preserving direct presentation paths.
+     */
+    void SubmitCombatCue(EPaxAudioCue Cue,FName Action=NAME_None,int32 ActionId=0,float VolumeScale=1.f);
+    void BeginCombatAudioBatch();
+    void EndCombatAudioBatch();
+    void PumpCombatAudioQueueForTesting(double TimeSeconds);
+    void ResetCombatAudioConductor();
+    void GetConductorDecisions(TArray<FPaxCombatAudioDecision>& Out) const {Out=ConductorDecisions;}
+    const FPaxAudioConductorMetrics& GetConductorMetrics() const {return ConductorMetrics;}
     /**
      * Reports one bed (music or ambience) on its own mix group through the recording
      * sink. The atmosphere layer calls it whenever a bed starts, so the logical mix and
@@ -112,10 +239,35 @@ public:
     void NotifyClick(FName Action,int32 ActionId=0);
     void NotifySelection();
     void NotifyOrderResult(bool bAccepted);
+    /** Explicit positive/negative/attention acknowledgements for menus and dialogs. */
+    void NotifyConfirm(FName Action,int32 ActionId=0);
+    void NotifyCancel(FName Action,int32 ActionId=0);
+    void NotifyError(FName Action,int32 ActionId=0);
+    void NotifyWarning(FName Action,int32 ActionId=0);
+    /** Race choice in the setup flow, independent from a generic button click. */
+    void NotifyRaceSelect(int32 RaceId);
+    /** A round's first presented beat, after the battle-start notification. */
+    void NotifyRoundStart(int32 RoundIndex);
+    /**
+     * Audible resolution for all sixteen stance pairings. The classifier is the one
+     * source of truth used by runtime and automation, so every pairing reaches one of
+     * counter, breakthrough, stalemate or distance.
+     */
+    void NotifyTacticClash(EPaxCampaignTactic PlayerTactic,EPaxCampaignTactic EnemyTactic);
+    static EPaxTacticClashResult ClassifyTacticClash(EPaxCampaignTactic PlayerTactic,EPaxCampaignTactic EnemyTactic);
+    static EPaxAudioCue ClashCue(EPaxTacticClashResult Result);
     /** A quieter, stance-specific layer on top of the generic accepted-order cue. */
     void NotifyTactic(EPaxCampaignTactic Tactic);
     /** Victory/defeat is a campaign transition, not a repeating UI acknowledgement. */
     void NotifyOutcome(EPaxCampaignOutcome Outcome);
+    /** A concluded battle's own result, separate from the campaign outcome. */
+    static EPaxAudioCue BattleOutcomeCue(bool bVictory);
+    void NotifyBattleOutcome(bool bVictory,int32 BattleId);
+    /** One semantic cue for each after-action-report interaction. */
+    static EPaxAudioCue ReportCue(EPaxReportInteraction Interaction);
+    void NotifyReportInteraction(EPaxReportInteraction Interaction,int32 Context=0);
+    /** Capture-only publication of one authored bed through the real bed sink. */
+    void PublishBedForTesting(EPaxAudioCue BedCue);
     void MarkRemoteCommandPending();
     bool ConfirmRemoteCommandResult(bool bAccepted);
     void BindCampaign(UPaxCampaignSubsystem* Session);
@@ -136,6 +288,8 @@ private:
     UPROPERTY() TMap<int32,TObjectPtr<USoundWave>> Sounds;
     UPROPERTY(Transient) TArray<TObjectPtr<UAudioComponent>> PreparedComponents;
     UPROPERTY(Transient) TArray<TObjectPtr<UAudioComponent>> AtmosphereComponents;
+    UPROPERTY(Transient) TObjectPtr<USoundSubmix> MasterMixSubmix;
+    UPROPERTY(Transient) TArray<TObjectPtr<USoundSubmix>> BusMixSubmixes;
     TWeakObjectPtr<UWorld> PreparedWorld;
     uint32 PreparedDeviceId=MAX_uint32;
     FTSTicker::FDelegateHandle PreparationTickHandle;
@@ -145,19 +299,26 @@ private:
     {
         EPaxAudioCue Cue=EPaxAudioCue::Click;
         EPaxAudioBus Bus=EPaxAudioBus::UI;
+        /** Per-call accent (stance layer, round announcement) preserved across live volume changes. */
+        float Scale=1.f;
         double Start=0.;
         double Until=0.;
+        bool bGuaranteed=false;
         TWeakObjectPtr<UAudioComponent> Component;
     };
     struct FAtmosphereVoice
     {
         EPaxAudioCue Cue=EPaxAudioCue::Count;
+        EPaxAudioBus Bus=EPaxAudioBus::Music;
+        int32 Slot=INDEX_NONE;
+        float Weight=1.f;
         float Blend=0.f;
         float AppliedVolume=0.f;
+        TWeakObjectPtr<UAudioComponent> Component;
     };
-    FAtmosphereVoice Atmosphere[2];
-    int32 ActiveAtmosphere=INDEX_NONE;
+    TArray<FAtmosphereVoice> AtmosphereVoices;
     float AtmosphereDuck=1.f;
+    FPaxAudioDuckEnvelope AtmosphereDuckEnvelope;
     TArray<FPaxAudioDuckCue> DuckScratch;
     TArray<FVoice> Voices;
     TMap<uint64,double> LastActionTimes;
@@ -171,14 +332,56 @@ private:
     uint64 LastEventSequence=0;
     EPaxCampaignOutcome LastOutcome=EPaxCampaignOutcome::Ongoing;
     int32 PendingRemoteCommands=0;
+    struct FCombatRequest
+    {
+        EPaxAudioCue Cue=EPaxAudioCue::Click;
+        FName Action=NAME_None;
+        int32 ActionId=0;
+        float VolumeScale=1.f;
+        EPaxCombatAudioPriority Priority=EPaxCombatAudioPriority::Cosmetic;
+        EPaxCombatAudioFamily Family=EPaxCombatAudioFamily::Cosmetic;
+        bool bCritical=false;
+        bool bGuaranteed=false;
+        double RequestedAt=0.;
+        int32 Sequence=0;
+        int32 DecisionIndex=INDEX_NONE;
+    };
+    struct FScheduledCombatRequest
+    {
+        FCombatRequest Request;
+        double DueAt=0.;
+    };
+    TArray<FCombatRequest> PendingCombatRequests;
+    TArray<FScheduledCombatRequest> ScheduledCombatRequests;
+    TArray<FPaxCombatAudioDecision> ConductorDecisions;
+    TMap<EPaxCombatAudioFamily,TArray<double>> FamilyPlayTimes;
+    TArray<double> GlobalPlayTimes;
+    FPaxAudioConductorMetrics ConductorMetrics;
+    bool bCombatAudioBatchOpen=false;
+    int32 CombatRequestSequence=0;
+    void FlushCombatAudioBatch();
+    void PumpCombatAudioQueue(double TimeSeconds);
+    bool PlayCueInternal(EPaxAudioCue Cue,FName Action,int32 ActionId,float VolumeScale,bool bGuaranteed,
+        EPaxCombatAudioPriority RequestPriority,EPaxAudioCue* OutReplacedCue,FString* OutReplacementReason,
+        float* OutGain,float* OutPitch);
     void HandleCampaignChanged();
     void HandleCampaignReplaced();
     bool TickPrepareAudio(float DeltaSeconds);
     void HandleWorldCleanup(UWorld* World,bool bSessionEnded,bool bCleanupResources);
     void ReleasePreparedAudio();
+    void EnsureMixRouting();
     void RefreshAtmosphere(UWorld& World,float DeltaSeconds);
     void StopAtmosphere();
     void RememberShipSystems(const FPaxCampaignState& State,int32 PlayerEmpireId);
     double Now() const;
     float Gain(EPaxAudioBus Bus) const;
+};
+
+/** Closes a conductor batch even if a presentation branch returns early. */
+struct PAXGAME_API FPaxCombatAudioBatchScope
+{
+    explicit FPaxCombatAudioBatchScope(UPaxGameAudioSubsystem* InAudio) :Audio(InAudio)
+    {if(Audio){Audio->BeginCombatAudioBatch();}}
+    ~FPaxCombatAudioBatchScope() {if(Audio){Audio->EndCombatAudioBatch();}}
+    UPaxGameAudioSubsystem* Audio=nullptr;
 };

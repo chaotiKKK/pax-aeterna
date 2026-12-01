@@ -12,14 +12,17 @@ UPaxGameUserSettings* UPaxGameUserSettings::GetPaxSettings()
 void UPaxGameUserSettings::SetToDefaults()
 {
     Super::SetToDefaults();InterfaceTheme=0;bReducedMenuMotion=false;bPhysicalScaleView=false;
-    AudioMasterDb=-6.f;AudioUIDb=AudioSFXDb=AudioNotificationsDb=AudioMusicDb=-12.f;
+    bCombatImpactEnabled=bCombatShakeEnabled=bCombatHitstopEnabled=true;
+    HapticGain=1.f;bHapticMono=false;
+    AudioMasterDb=-6.f;AudioUIDb=AudioSFXDb=AudioNotificationsDb=AudioMusicDb=AudioReportDb=-12.f;
 }
 void UPaxGameUserSettings::ValidateSettings()
 {
     Super::ValidateSettings();InterfaceTheme=FMath::Clamp(InterfaceTheme,0,1);
+    HapticGain=FMath::IsFinite(HapticGain)?FMath::Clamp(HapticGain,0.f,1.f):1.f;
     AudioMasterDb=AudioDb(AudioMasterDb);AudioUIDb=AudioDb(AudioUIDb);
     AudioSFXDb=AudioDb(AudioSFXDb);AudioNotificationsDb=AudioDb(AudioNotificationsDb);
-    AudioMusicDb=AudioDb(AudioMusicDb);
+    AudioMusicDb=AudioDb(AudioMusicDb);AudioReportDb=AudioDb(AudioReportDb);
 }
 void UPaxGameUserSettings::SetInterfaceTheme(int32 Value){InterfaceTheme=FMath::Clamp(Value,0,1);}
 float UPaxGameUserSettings::GetAudioGainDb(EPaxAudioBus Bus) const
@@ -31,6 +34,7 @@ float UPaxGameUserSettings::GetAudioGainDb(EPaxAudioBus Bus) const
     case EPaxAudioBus::SFX:return AudioDb(AudioSFXDb);
     case EPaxAudioBus::Notifications:return AudioDb(AudioNotificationsDb);
     case EPaxAudioBus::Music:return AudioDb(AudioMusicDb);
+    case EPaxAudioBus::Report:return AudioDb(AudioReportDb);
     }
     return -60.f;
 }
@@ -44,5 +48,6 @@ void UPaxGameUserSettings::SetAudioGainDb(EPaxAudioBus Bus,float Value)
     case EPaxAudioBus::SFX:AudioSFXDb=Value;break;
     case EPaxAudioBus::Notifications:AudioNotificationsDb=Value;break;
     case EPaxAudioBus::Music:AudioMusicDb=Value;break;
+    case EPaxAudioBus::Report:AudioReportDb=Value;break;
     }
 }

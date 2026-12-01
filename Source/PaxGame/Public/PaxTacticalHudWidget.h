@@ -64,6 +64,11 @@ public:
     bool HasEditingInteraction() const;
     bool DismissTargetPicker();
     bool HandleHotkey(const FKeyEvent& Event);
+    FString GetStatusTextForTesting() const;
+    /** Readiness of the selected ships, or empty when none are live. */
+    static FString ReadinessSummary(const FPaxCampaignState& State,const TArray<int32>& ShipIds);
+    /** The player's failed barriers in one battle, or empty when all are live. */
+    static FString ShieldBreakHint(const FPaxCampaignState& State,int32 BattleId,int32 PlayerEmpireId);
 private:
     struct FTarget { int32 Id=0;FString Name; };
     UPROPERTY() TObjectPtr<UPaxAppShellWidget> Shell;
@@ -74,6 +79,7 @@ private:
     UPROPERTY() TObjectPtr<UComboBoxString> TargetChoice;
     UPROPERTY() TObjectPtr<UTextBlock> TargetTitle;
     UPROPERTY() TObjectPtr<UTextBlock> Status;
+    UPROPERTY() TObjectPtr<UTextBlock> Readiness;
     UPROPERTY() TObjectPtr<UTextBlock> RadarCaption;
     UPROPERTY() TObjectPtr<UBorder> RadarPanel;
     UPROPERTY() TObjectPtr<UBorder> CommandPanel;

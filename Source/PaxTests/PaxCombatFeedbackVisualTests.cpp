@@ -10,6 +10,7 @@
 #include "Misc/ScopeExit.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxCampaignVisualsActor.h"
+#include "PaxDamageDirectionWidget.h"
 #include "PaxShipVisualComponent.h"
 #include "UObject/Script.h"
 #include "UObject/StrongObjectPtr.h"
@@ -25,6 +26,10 @@
 #include "PaxUiTheme.h"
 #include "Materials/MaterialInterface.h"
 #include "HAL/PlatformProcess.h"
+#include "Engine/Engine.h"
+#include "PaxGameUserSettings.h"
+#include "PaxGameAudioSubsystem.h"
+#include "PaxUiTestSettings.h"
 
 namespace
 {
@@ -1009,6 +1014,8 @@ bool FPaxCombatImpactReadoutTest::RunTest(const FString&)
         Visuals->GetCombatReadoutTextForTesting(0),FString(TEXT("19!")));
     TestTrue(TEXT("A critical hit reads amber"),
         Visuals->GetCombatReadoutColorForTesting(0).Equals(FPaxUiTheme::Amber(),.01f));
+    TestEqual(TEXT("Damage that reached the hull carries the open bracket mark"),
+        Visuals->GetCombatReadoutMarkNameForTesting(0),FString(TEXT("HullBrackets")));
     TestTrue(TEXT("The copy carries a real world size at the battle framing"),
         Visuals->GetCombatReadoutWorldSizeForTesting(0)>100.f);
     TestTrue(TEXT("Taking a hit kicks the lens harder than a shared impact"),
@@ -1032,6 +1039,12 @@ bool FPaxCombatImpactReadoutTest::RunTest(const FString&)
     Visuals->AdvancePresentationForTesting(.05f);
     if(!TestEqual(TEXT("Reduced motion still shows the hit copy"),
         Visuals->GetActiveCombatReadoutCountForTesting(),1)) { return false; }
+    TestEqual(TEXT("A shield-only hit keeps the ShieldHit identity"),
+        Visuals->GetCombatReadoutKindNameForTesting(0),FString(TEXT("ShieldHit")));
+    TestTrue(TEXT("A shield-only hit keeps its cool tone"),
+        Visuals->GetCombatReadoutColorForTesting(0).Equals(FPaxUiTheme::Cyan(),.01f));
+    TestEqual(TEXT("A shield-only hit carries the closed ring mark"),
+        Visuals->GetCombatReadoutMarkNameForTesting(0),FString(TEXT("ShieldRing")));
     const FVector RestPosition=Visuals->GetCombatReadoutPositionForTesting(0);
     const float RestSize=Visuals->GetCombatReadoutWorldSizeForTesting(0);
     Visuals->AdvancePresentationForTesting(.35f);
@@ -1203,6 +1216,8 @@ bool FPaxCombatImpactReadoutTest::RunTest(const FString&)
         Visuals->GetCombatReadoutTargetShipIdForTesting(0),Player.Id);
     TestEqual(TEXT("The merged salvo upgrades to the heavy beat"),
         Visuals->GetCombatReadoutKindNameForTesting(0),FString(TEXT("HeavyHit")));
+    TestEqual(TEXT("The merged salvo keeps the hull bracket once either hit reached the hull"),
+        Visuals->GetCombatReadoutMarkNameForTesting(0),FString(TEXT("HullBrackets")));
     TestTrue(TEXT("The salvo answers with a visible hit pulse"),
         Visuals->GetCombatReadoutHitPulseForTesting(0)>0.f);
     TestEqual(TEXT("The aggregate remembers the newest authority fire tick"),
@@ -1221,6 +1236,9 @@ bool FPaxCombatImpactReadoutTest::RunTest(const FString&)
     Visuals->AdvancePresentationForTesting(.10f);
     Visuals->AdvancePresentationForTesting(.05f);
     Visuals->AdvancePresentationForTesting(.02f);
+    // The preceding heavy salvo owns a short presentation hitstop. Give the
+    // critical the same extra arrival time a real frame after that hold would.
+    Visuals->AdvancePresentationForTesting(.10f);
     TestTrue(TEXT("The merged salvo survives a critical on the same target"),HasText(TEXT("65")));
     TestTrue(TEXT("The critical hit keeps its own readout"),HasText(TEXT("7!")));
     TestEqual(TEXT("A critical does not join the normal salvo total"),
@@ -1273,6 +1291,45 @@ bool FPaxCombatImpactReadoutTest::RunTest(const FString&)
         Visuals->GetCombatReadoutFontSizeForTesting(0)>=22);
     TestEqual(TEXT("The interception copy never changes authority"),
         Fixture.Session->GetCampaign()->StateHash(),HashBeforeIntercept);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatReadoutShapeDistinctionTest,
+    "Pax.Campaign.Feedback.Visual.ReadoutShapeDistinction",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxCombatReadoutShapeDistinctionTest::RunTest(const FString&)
+{
+    FCombatFeedbackVisualFixture Fixture;
+    if(!Fixture.Initialize(*this,1,false,"sh_org_kokon")) { return false; }
+    APaxCampaignVisualsActor* Visuals=Fixture.Visuals.Get();
+    Visuals->SetBattleDistanceForTesting(20000.f);
+    const FVector Focus=Visuals->GetBattleFocusWorldPosition();
+    const uint64 Hash=Fixture.Session->GetCampaign()->StateHash();
+    // Deliberately the same fill tone for both copies. If the silhouette is the
+    // only difference left, the distinction cannot be a colour channel.
+    const FLinearColor SharedTone=FPaxUiTheme::Amber();
+    Visuals->SpawnCombatReadoutForTesting(Focus,TEXT("7"),
+        APaxCampaignVisualsActor::EPaxCombatReadoutKind::ShieldHit,0,0,SharedTone);
+    Visuals->SpawnCombatReadoutForTesting(Focus,TEXT("8"),
+        APaxCampaignVisualsActor::EPaxCombatReadoutKind::LightHit,0,0,SharedTone);
+    if(!TestEqual(TEXT("The distinction fixture presents both hit copies"),
+        Visuals->GetActiveCombatReadoutCountForTesting(),2)) { return false; }
+    if(!TestEqual(TEXT("The shield copy keeps the requested shared tone"),
+        Visuals->GetCombatReadoutTextForTesting(0),FString(TEXT("7")))
+        ||!TestEqual(TEXT("The hull copy keeps the requested shared tone"),
+            Visuals->GetCombatReadoutTextForTesting(1),FString(TEXT("8")))) { return false; }
+    TestTrue(TEXT("Both copies really share one colour"),
+        Visuals->GetCombatReadoutColorForTesting(0).Equals(SharedTone,.01f)
+        &&Visuals->GetCombatReadoutColorForTesting(1).Equals(SharedTone,.01f));
+    TestEqual(TEXT("The shield copy is marked with a closed ring"),
+        Visuals->GetCombatReadoutMarkNameForTesting(0),FString(TEXT("ShieldRing")));
+    TestEqual(TEXT("The hull copy is marked with open brackets"),
+        Visuals->GetCombatReadoutMarkNameForTesting(1),FString(TEXT("HullBrackets")));
+    TestFalse(TEXT("Equal colour and equal glyphs still leave the two marks distinct"),
+        Visuals->GetCombatReadoutMarkNameForTesting(0)
+            ==Visuals->GetCombatReadoutMarkNameForTesting(1));
+    TestEqual(TEXT("The shape distinction never mutates campaign authority"),
+        Fixture.Session->GetCampaign()->StateHash(),Hash);
     return true;
 }
 
@@ -1507,6 +1564,44 @@ bool FPaxIncomingDamageDirectionTest::RunTest(const FString&)
     TestTrue(TEXT("A hull hit uses the warm hull tone"), HullMarker.Color.Equals(FPaxUiTheme::Coral(), .01f));
     TestFalse(TEXT("A source at the visible target is not off-screen"), HullMarker.bSourceOffScreen);
 
+    // Shape carries the shield/hull split without relying on the two colours
+    // above. These builders are the exact geometry the overlay paints.
+    const FVector2D ShapeCenter(640.f, 420.f);
+    const FVector2D ShapeDirection(0.f, -1.f);
+    TArray<FPaxDamageDirectionStroke> ShieldArcs, HullArcs;
+    UPaxDamageDirectionWidget::BuildArcStrokes(ShapeCenter, ShapeDirection, true, ShieldArcs);
+    UPaxDamageDirectionWidget::BuildArcStrokes(ShapeCenter, ShapeDirection, false, HullArcs);
+    if (!TestEqual(TEXT("A shield reads as a double arc"), ShieldArcs.Num(), 2)) { return false; }
+    TestFalse(TEXT("Neither shield arc uses the hull notch"),
+        ShieldArcs[0].bNotched || ShieldArcs[1].bNotched);
+    if (!TestEqual(TEXT("A hull reads as a single arc"), HullArcs.Num(), 1)) { return false; }
+    TestTrue(TEXT("The hull arc is notched"), HullArcs[0].bNotched);
+    if (!TestTrue(TEXT("The hull arc has samples on both sides of the notch"),
+        HullArcs[0].Points.Num() >= 9)) { return false; }
+    const float ArcEndRadius = FVector2D::Distance(HullArcs[0].Points[0], ShapeCenter);
+    const float ArcNotchRadius = FVector2D::Distance(
+        HullArcs[0].Points[HullArcs[0].Points.Num() / 2], ShapeCenter);
+    TestTrue(TEXT("The hull notch cuts visibly toward the ship"),
+        ArcNotchRadius < ArcEndRadius - 6.f);
+
+    const FVector2D ShapeEdge(900.f, 600.f);
+    TArray<FPaxDamageDirectionStroke> ShieldChevrons, HullChevrons;
+    UPaxDamageDirectionWidget::BuildChevronStrokes(ShapeEdge, ShapeDirection, true, ShieldChevrons);
+    UPaxDamageDirectionWidget::BuildChevronStrokes(ShapeEdge, ShapeDirection, false, HullChevrons);
+    if (!TestEqual(TEXT("A shield reads as a double chevron"), ShieldChevrons.Num(), 2)) { return false; }
+    TestFalse(TEXT("Neither shield chevron uses the hull notch"),
+        ShieldChevrons[0].bNotched || ShieldChevrons[1].bNotched);
+    if (!TestEqual(TEXT("A hull reads as a single chevron"), HullChevrons.Num(), 1)) { return false; }
+    TestTrue(TEXT("The hull chevron is notched"), HullChevrons[0].bNotched);
+    if (!TestTrue(TEXT("Both chevrons expose a central base vertex"),
+        ShieldChevrons[0].Points.Num() == 5 && HullChevrons[0].Points.Num() == 5)) { return false; }
+    const float ShieldBaseDepth = FVector2D::DotProduct(
+        ShieldChevrons[0].Points[2] - ShapeEdge, ShapeDirection);
+    const float HullBaseDepth = FVector2D::DotProduct(
+        HullChevrons[0].Points[2] - ShapeEdge, ShapeDirection);
+    TestTrue(TEXT("The hull notch sits deeper toward the tip than the shield base"),
+        HullBaseDepth > ShieldBaseDepth + 2.f);
+
     // The overlay must stay a glanceable hint: never more than three markers,
     // even under a full crossfire. Rapid fire from one side refreshes its arc.
     const FVector Right = Camera->GetRightVector();
@@ -1552,5 +1647,492 @@ bool FPaxIncomingDamageDirectionTest::RunTest(const FString&)
         RealMarker.Color.Equals(FPaxUiTheme::Cyan(), .01f));
     TestTrue(TEXT("The recorded marker points back at the real shooter"),
         RealMarker.TargetShipId == PlayerShip && !RealMarker.ScreenDirection.IsNearlyZero());
+    return true;
+}
+
+namespace
+{
+    struct FScopedCombatImpactSettings
+    {
+        TStrongObjectPtr<UGameUserSettings> Previous;
+        TStrongObjectPtr<UPaxUiTestSettings> Settings;
+        FScopedCombatImpactSettings()
+            : Previous(GEngine ? UGameUserSettings::GetGameUserSettings() : nullptr)
+            , Settings(NewObject<UPaxUiTestSettings>())
+        {
+            Settings->SetToDefaults();
+            Settings->IsolatedFile = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()
+                / TEXT("QualityUpgrade") / (TEXT("combat-impact-")
+                + FGuid::NewGuid().ToString(EGuidFormats::Digits) + TEXT(".ini")));
+            if (GEngine) { GEngine->GameUserSettings = Settings.Get(); }
+        }
+        ~FScopedCombatImpactSettings()
+        {
+            if (GEngine) { GEngine->GameUserSettings = Previous.Get(); }
+            IFileManager::Get().Delete(*Settings->IsolatedFile, false, true);
+        }
+    };
+
+    bool AddRecordedImpact(FAutomationTestBase& Test, FCombatFeedbackVisualFixture& Fixture,
+        const int32 ShieldDamage, const int32 HullDamage, const bool bCritical)
+    {
+        auto* Campaign = const_cast<FPaxCampaign*>(Fixture.Session->GetCampaign());
+        if (!Campaign) { Test.AddError(TEXT("The impact fixture has no campaign")); return false; }
+        auto& State = const_cast<FPaxCampaignState&>(Campaign->GetState());
+        if (State.Ships.size() < 2) { Test.AddError(TEXT("The impact fixture has no duel")); return false; }
+        const auto& Player = State.Ships[0];
+        const auto& Enemy = State.Ships[1];
+        FPaxCampaignShotRecord Shot;
+        Shot.Sequence = State.NextCombatShotSequence++;
+        Shot.FireTick = State.Tick;
+        Shot.BattleId = Fixture.BattleId;
+        Shot.SourceShipId = Enemy.Id;
+        Shot.SourceEmpireId = Enemy.OwnerEmpireId;
+        Shot.TargetShipId = Player.Id;
+        Shot.TargetEmpireId = Player.OwnerEmpireId;
+        Shot.WeaponModuleId = Fixture.KineticId;
+        Shot.SourceX = Enemy.BattleX;
+        Shot.SourceY = Enemy.BattleY;
+        Shot.TargetX = Player.BattleX;
+        Shot.TargetY = Player.BattleY;
+        Shot.bHit = true;
+        Shot.ShieldDamage = ShieldDamage;
+        Shot.HullDamage = HullDamage;
+        Shot.bCritical = bCritical;
+        State.CombatShotJournal.push_back(Shot);
+        return true;
+    }
+
+    void AdvanceRecordedImpact(APaxCampaignVisualsActor* Visuals)
+    {
+        Visuals->AdvancePresentationForTesting(0.f);
+        Visuals->AdvancePresentationForTesting(.10f);
+        Visuals->AdvancePresentationForTesting(.05f);
+        Visuals->AdvancePresentationForTesting(.02f);
+    }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatImpactHeavyLightTest,
+    "Pax.Campaign.Feedback.Impact.HeavyAndLight",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxCombatImpactHeavyLightTest::RunTest(const FString&)
+{
+    FScopedCombatImpactSettings Preferences;
+    {
+        FCombatFeedbackVisualFixture Fixture;
+        if (!Fixture.Initialize(*this,1,false,"sh_org_kokon")) { return false; }
+        APaxCampaignVisualsActor* Visuals = Fixture.Visuals.Get();
+        if (!AddRecordedImpact(*this,Fixture,20,20,false)) { return false; }
+        const uint64 Hash = Fixture.Session->GetCampaign()->StateHash();
+        Visuals->AdvancePresentationForTesting(0.f);
+        Visuals->AdvancePresentationForTesting(.10f);
+        if (Visuals->GetImpactHitStopTriggerCountForTesting() == 0)
+        {
+            Visuals->AdvancePresentationForTesting(.05f);
+        }
+        TestTrue(TEXT("A heavy hit starts the presentation shake"),
+            Visuals->GetImpactShakeTriggerCountForTesting() >= 1
+            && Visuals->GetBattleShakeRemainingForTesting() > 0.f
+            && Visuals->GetBattleShakeAmplitudeForTesting() > 0.f);
+        TestTrue(TEXT("A heavy hit starts a presentation hitstop"),
+            Visuals->GetImpactHitStopTriggerCountForTesting() >= 1);
+        TestTrue(TEXT("A heavy hit requests one directional pad pulse"),
+            Visuals->GetIncomingHapticTriggerCountForTesting() >= 1
+            && Visuals->GetLastIncomingHapticKindForTesting() == PaxHaptics::EKind::IncomingHull
+            && Visuals->GetLastIncomingHapticScaleForTesting() > .2f
+            && Visuals->GetLastIncomingHapticScaleForTesting() <= 1.12f);
+        TestEqual(TEXT("The generic pad pulse is reserved for watched hits"),
+            Visuals->GetImpactHapticTriggerCountForTesting(),0);
+        TestEqual(TEXT("The heavy hit keeps its audio cue"),Visuals->GetImpactAudioTriggerCountForTesting(),1);
+        TestEqual(TEXT("The heavy player hit selects the incoming hull cue"),
+            Visuals->GetLastImpactAudioCueForTesting(),FString(TEXT("IncomingHull")));
+        TestTrue(TEXT("The heavy hit keeps its pooled readout"),
+            Visuals->GetActiveCombatReadoutCountForTesting() >= 1);
+        TestTrue(TEXT("The heavy event is classified as heavy"),Visuals->GetLastImpactHeavyForTesting());
+        TestEqual(TEXT("The presentation never writes campaign authority"),
+            Fixture.Session->GetCampaign()->StateHash(),Hash);
+        const int32 SimTick = Fixture.Session->GetCampaign()->GetState().Tick;
+        const bool bHeld = Visuals->GetPresentationHitStopRemainingForTesting() > 0.f;
+        TestTrue(TEXT("The heavy frame is still held when authority advances"),bHeld);
+        Fixture.Session->AdvanceForTesting(.25f);
+        TestTrue(TEXT("The simulation keeps ticking while presentation is held"),
+            Fixture.Session->GetCampaign()->GetState().Tick > SimTick);
+        Visuals->AdvancePresentationForTesting(.02f);
+    }
+    {
+        FCombatFeedbackVisualFixture Fixture;
+        if (!Fixture.Initialize(*this,1,false,"sh_org_kokon")) { return false; }
+        APaxCampaignVisualsActor* Visuals = Fixture.Visuals.Get();
+        if (!AddRecordedImpact(*this,Fixture,0,1,false)) { return false; }
+        AdvanceRecordedImpact(Visuals);
+        TestEqual(TEXT("A light hit starts no shake"),Visuals->GetImpactShakeTriggerCountForTesting(),0);
+        TestEqual(TEXT("A light hit starts no hitstop"),Visuals->GetImpactHitStopTriggerCountForTesting(),0);
+        TestEqual(TEXT("A light hit still gets one quiet directional pulse"),
+            Visuals->GetIncomingHapticTriggerCountForTesting(),1);
+        TestTrue(TEXT("A light hull hit uses the hull profile"),
+            Visuals->GetLastIncomingHapticKindForTesting() == PaxHaptics::EKind::IncomingHull);
+        TestEqual(TEXT("A light player hit does not add the generic pulse"),
+            Visuals->GetImpactHapticTriggerCountForTesting(),0);
+                TestEqual(TEXT("A light hit keeps its audio cue"),Visuals->GetImpactAudioTriggerCountForTesting(),1);
+        TestEqual(TEXT("A light player hit selects the incoming hull cue"),
+            Visuals->GetLastImpactAudioCueForTesting(),FString(TEXT("IncomingHull")));
+        TestTrue(TEXT("A light hit keeps its pooled number"),Visuals->GetActiveCombatReadoutCountForTesting() >= 1);
+        TestFalse(TEXT("A light hit is not classified as heavy"),Visuals->GetLastImpactHeavyForTesting());
+        TestEqual(TEXT("A light hit leaves no hitstop behind"),
+            Visuals->GetPresentationHitStopRemainingForTesting(),0.f);
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxIncomingHitHapticsTest,
+    "Pax.Campaign.Feedback.Impact.IncomingHitHaptics",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxIncomingHitHapticsTest::RunTest(const FString&)
+{
+    FScopedCombatImpactSettings Environment;
+    FCombatFeedbackVisualFixture Fixture;
+    if (!Fixture.Initialize(*this,1,false,"sh_org_kokon")) { return false; }
+    APaxCampaignVisualsActor* Visuals=Fixture.Visuals.Get();
+    int32 ExpectedCount=0;
+    const auto CheckHit=[&](int32 Shield,int32 Hull,bool bCritical,PaxHaptics::EKind Expected,
+        EPaxAudioCue ExpectedAudio,const TCHAR* Label)
+    {
+        if (!AddRecordedImpact(*this,Fixture,Shield,Hull,bCritical)) { return false; }
+        const uint64 JournalHash=Fixture.Session->GetCampaign()->StateHash();
+        AdvanceRecordedImpact(Visuals);
+        TestEqual(TEXT("The haptic presentation never writes campaign authority"),
+            Fixture.Session->GetCampaign()->StateHash(),JournalHash);
+        ++ExpectedCount;
+        if (!TestTrue(Label,Visuals->GetLastIncomingHapticKindForTesting()==Expected)) { return false; }
+        TestEqual(TEXT("Each recorded incoming hit requests exactly one directional pulse"),
+            Visuals->GetIncomingHapticTriggerCountForTesting(),ExpectedCount);
+        TestEqual(TEXT("Each recorded incoming hit requests exactly one audio cue"),
+            Visuals->GetImpactAudioTriggerCountForTesting(),ExpectedCount);
+        TestEqual(TEXT("The incoming audio layer follows the struck material"),
+            Visuals->GetLastImpactAudioCueForTesting(),
+            UPaxGameAudioSubsystem::CueName(ExpectedAudio));
+        TestEqual(TEXT("A player hit does not also request the generic impact pulse"),
+            Visuals->GetImpactHapticTriggerCountForTesting(),0);
+        TestTrue(TEXT("The incoming pulse has a finite direction and severity"),
+            FMath::IsFinite(Visuals->GetLastIncomingHapticPanForTesting())
+            && FMath::Abs(Visuals->GetLastIncomingHapticPanForTesting())<=1.f
+            && FMath::IsFinite(Visuals->GetLastIncomingHapticScaleForTesting())
+            && Visuals->GetLastIncomingHapticScaleForTesting()>0.f
+            && Visuals->GetLastIncomingHapticScaleForTesting()<=1.12f);
+        const auto& Markers=Visuals->GetDamageDirectionMarkers();
+        if (!TestTrue(TEXT("The directional pulse has a visible source marker"),!Markers.IsEmpty())) { return false; }
+        TestTrue(TEXT("The haptic pan follows the marker's screen direction"),
+            FMath::IsNearlyEqual(Visuals->GetLastIncomingHapticPanForTesting(),
+                Markers.Last().ScreenDirection.X,.01f));
+        return true;
+    };
+    if (!CheckHit(6,0,false,PaxHaptics::EKind::IncomingShield,
+        EPaxAudioCue::IncomingShield,TEXT("A shield-only hit selects the shield profile"))) { return false; }
+    if (!CheckHit(0,4,false,PaxHaptics::EKind::IncomingHull,
+        EPaxAudioCue::IncomingHull,TEXT("A hull hit selects the hull profile"))) { return false; }
+    if (!CheckHit(3,5,true,PaxHaptics::EKind::IncomingCritical,
+        EPaxAudioCue::IncomingCritical,TEXT("A critical hit selects the critical profile"))) { return false; }
+    TestEqual(TEXT("The haptic additions leave the impact audio count untouched"),
+        Visuals->GetImpactAudioTriggerCountForTesting(),3);
+
+    Environment.Settings->SetCombatImpactEnabled(false);
+    if (!AddRecordedImpact(*this,Fixture,8,0,false)) { return false; }
+    AdvanceRecordedImpact(Visuals);
+    TestEqual(TEXT("The master comfort switch removes the directional pulse"),
+        Visuals->GetIncomingHapticTriggerCountForTesting(),3);
+    TestEqual(TEXT("The master comfort switch still keeps the impact audio"),
+        Visuals->GetImpactAudioTriggerCountForTesting(),4);
+    TestEqual(TEXT("The silenced haptic path still leaves one material audio cue"),
+        Visuals->GetLastImpactAudioCueForTesting(),FString(TEXT("IncomingShield")));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatImpactComfortTogglesTest,
+    "Pax.Campaign.Feedback.Impact.ComfortToggles",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxCombatImpactComfortTogglesTest::RunTest(const FString&)
+{
+    FScopedCombatImpactSettings Environment;
+    FCombatFeedbackVisualFixture Fixture;
+    if (!Fixture.Initialize(*this,1,false,"sh_org_kokon")) { return false; }
+    APaxCampaignVisualsActor* Visuals = Fixture.Visuals.Get();
+
+    // Master off: the audible and numeric answer stays, all motion and the pad go.
+    Environment.Settings->SetCombatImpactEnabled(false);
+    if (!AddRecordedImpact(*this,Fixture,20,20,false)) { return false; }
+    AdvanceRecordedImpact(Visuals);
+    TestEqual(TEXT("Master off removes shake"),Visuals->GetImpactShakeTriggerCountForTesting(),0);
+    TestEqual(TEXT("Master off removes hitstop"),Visuals->GetImpactHitStopTriggerCountForTesting(),0);
+    TestEqual(TEXT("Master off removes the generic pad pulse"),Visuals->GetImpactHapticTriggerCountForTesting(),0);
+    TestEqual(TEXT("Master off removes the directional incoming pulse"),
+        Visuals->GetIncomingHapticTriggerCountForTesting(),0);
+    TestEqual(TEXT("Master off keeps impact audio"),Visuals->GetImpactAudioTriggerCountForTesting(),1);
+    TestTrue(TEXT("Master off keeps the pooled damage number"),
+        Visuals->GetActiveCombatReadoutCountForTesting() >= 1);
+
+    // Shake separately off: hitstop and pad remain.
+    Environment.Settings->SetCombatImpactEnabled(true);
+    Environment.Settings->SetCombatShakeEnabled(false);
+    Environment.Settings->SetCombatHitstopEnabled(true);
+    if (!AddRecordedImpact(*this,Fixture,20,20,false)) { return false; }
+    Visuals->AdvancePresentationForTesting(0.f);
+    Visuals->AdvancePresentationForTesting(.10f);
+    if (Visuals->GetImpactHitStopTriggerCountForTesting() == 0)
+    {
+        Visuals->AdvancePresentationForTesting(.05f);
+    }
+    TestEqual(TEXT("Shake off suppresses only the camera shake"),
+        Visuals->GetImpactShakeTriggerCountForTesting(),0);
+    TestEqual(TEXT("Shake off leaves hitstop available"),
+        Visuals->GetImpactHitStopTriggerCountForTesting(),1);
+        TestEqual(TEXT("Shake off leaves the directional incoming pulse available"),
+        Visuals->GetIncomingHapticTriggerCountForTesting(),1);
+    TestEqual(TEXT("Shake off does not resurrect the generic player pulse"),
+        Visuals->GetImpactHapticTriggerCountForTesting(),0);
+    TestEqual(TEXT("Shake off keeps audio"),Visuals->GetImpactAudioTriggerCountForTesting(),2);
+    TestTrue(TEXT("The live hitstop is active before the comfort change"),
+        Visuals->GetPresentationHitStopRemainingForTesting() > 0.f);
+    Environment.Settings->SetCombatImpactEnabled(false);
+    Visuals->AdvancePresentationForTesting(0.f);
+    TestEqual(TEXT("Turning the master off clears a running presentation hold immediately"),
+        Visuals->GetPresentationHitStopRemainingForTesting(),0.f);
+
+    // Hitstop separately off after clearing the previous hold.
+    Environment.Settings->SetCombatImpactEnabled(true);
+    Visuals->AdvancePresentationForTesting(1.f);
+    Environment.Settings->SetCombatShakeEnabled(true);
+    Environment.Settings->SetCombatHitstopEnabled(false);
+    if (!AddRecordedImpact(*this,Fixture,20,20,false)) { return false; }
+    AdvanceRecordedImpact(Visuals);
+    TestEqual(TEXT("Hitstop off leaves shake available"),
+        Visuals->GetImpactShakeTriggerCountForTesting(),1);
+    TestEqual(TEXT("Hitstop off suppresses only the presentation hold"),
+        Visuals->GetImpactHitStopTriggerCountForTesting(),1);
+    TestEqual(TEXT("Hitstop off keeps audio"),Visuals->GetImpactAudioTriggerCountForTesting(),3);
+    TestEqual(TEXT("Hitstop off keeps the directional incoming pulse"),
+        Visuals->GetIncomingHapticTriggerCountForTesting(),2);
+    TestTrue(TEXT("Hitstop off keeps the pooled number"),
+        Visuals->GetActiveCombatReadoutCountForTesting() >= 1);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatImpactPoolBoundTest,
+    "Pax.Campaign.Feedback.Impact.PoolBound",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxCombatImpactPoolBoundTest::RunTest(const FString&)
+{
+    FScopedCombatImpactSettings Environment;
+    FCombatFeedbackVisualFixture Fixture;
+    if (!Fixture.Initialize(*this,1,false,"sh_org_kokon")) { return false; }
+    APaxCampaignVisualsActor* Visuals = Fixture.Visuals.Get();
+    const int32 Capacity = APaxCampaignVisualsActor::CombatReadoutCapacity;
+    for (int32 Index = 0; Index < Capacity + 12; ++Index)
+    {
+        Visuals->SpawnCombatReadoutForTesting(FVector::ZeroVector,
+            FString::Printf(TEXT("B%d"),Index),APaxCampaignVisualsActor::EPaxCombatReadoutKind::LightHit);
+    }
+    TestEqual(TEXT("The readout pool never exceeds its hard capacity"),
+        Visuals->GetActiveCombatReadoutCountForTesting(),Capacity);
+    Visuals->AdvancePresentationForTesting(2.f);
+    TestEqual(TEXT("Every number releases itself after its lifetime"),
+        Visuals->GetActiveCombatReadoutCountForTesting(),0);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatImpactSettingsPersistenceTest,
+    "Pax.Campaign.Feedback.Impact.SettingsPersistence",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxCombatImpactSettingsPersistenceTest::RunTest(const FString&)
+{
+    const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()
+        / TEXT("QualityUpgrade") / (TEXT("impact-settings-")
+        + FGuid::NewGuid().ToString(EGuidFormats::Digits) + TEXT(".ini")));
+    {
+        TStrongObjectPtr<UPaxUiTestSettings> Settings(NewObject<UPaxUiTestSettings>());
+        Settings->SetToDefaults();
+        TestTrue(TEXT("The master impact comfort switch defaults on"),Settings->GetCombatImpactEnabled());
+        TestTrue(TEXT("The shake switch defaults on"),Settings->GetCombatShakeEnabled());
+        TestTrue(TEXT("The hitstop switch defaults on"),Settings->GetCombatHitstopEnabled());
+        TestTrue(TEXT("Haptic strength defaults to full"),FMath::IsNearlyEqual(Settings->GetHapticGain(),1.f));
+        TestFalse(TEXT("Haptic mono defaults off"),Settings->GetHapticMono());
+        Settings->SetHapticGain(2.f);
+        TestTrue(TEXT("Haptic strength clamps above full"),FMath::IsNearlyEqual(Settings->GetHapticGain(),1.f));
+        Settings->SetHapticGain(-1.f);
+        TestTrue(TEXT("Haptic strength clamps below silence"),Settings->GetHapticGain()==0.f);
+        Settings->SetCombatImpactEnabled(false);
+        Settings->SetCombatShakeEnabled(false);
+        Settings->SetCombatHitstopEnabled(true);
+        Settings->SetHapticGain(.35f);
+        Settings->SetHapticMono(true);
+        Settings->SaveConfig(CPF_Config,*File);
+    }
+    {
+        TStrongObjectPtr<UPaxUiTestSettings> Reloaded(NewObject<UPaxUiTestSettings>());
+        Reloaded->SetToDefaults();
+        Reloaded->LoadConfig(nullptr,*File);
+        TestFalse(TEXT("Reopening keeps the master switch off"),Reloaded->GetCombatImpactEnabled());
+        TestFalse(TEXT("Reopening keeps the separate shake switch off"),Reloaded->GetCombatShakeEnabled());
+        TestTrue(TEXT("Reopening keeps the separately enabled hitstop"),Reloaded->GetCombatHitstopEnabled());
+        TestTrue(TEXT("Reopening keeps the independent haptic strength"),
+            FMath::IsNearlyEqual(Reloaded->GetHapticGain(),.35f,.001f));
+        TestTrue(TEXT("Reopening keeps the haptic mono preference"),Reloaded->GetHapticMono());
+        Reloaded->SetToDefaults();
+        TestTrue(TEXT("Reset restores the accessible impact defaults"),
+            Reloaded->GetCombatImpactEnabled()&&Reloaded->GetCombatShakeEnabled()
+            &&Reloaded->GetCombatHitstopEnabled());
+        TestTrue(TEXT("Reset restores full independent haptics"),
+            FMath::IsNearlyEqual(Reloaded->GetHapticGain(),1.f)&&!Reloaded->GetHapticMono());
+    }
+    IFileManager::Get().Delete(*File,false,true);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxShieldBreakEventTest,
+    "Pax.Campaign.Visual.ShieldBreakEvent",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxShieldBreakEventTest::RunTest(const FString&)
+{
+    // The event is a state transition, not a per-tick state. A shield that is
+    // already offline must not fire again, while an expiry on this exact tick is
+    // online again and may break anew.
+    TestTrue(TEXT("A newly offline barrier is one break"),
+        APaxCampaignVisualsActor::IsShieldBreakTransition(0,16,8));
+    TestFalse(TEXT("An already offline barrier is not a second break"),
+        APaxCampaignVisualsActor::IsShieldBreakTransition(16,16,8));
+    TestFalse(TEXT("A barrier that is online at this tick is not offline"),
+        APaxCampaignVisualsActor::IsShieldBreakTransition(0,8,8));
+    TestTrue(TEXT("A re-break at the recovery tick is a new break"),
+        APaxCampaignVisualsActor::IsShieldBreakTransition(8,24,8));
+
+    FScopedCombatImpactSettings Environment;
+    FCombatFeedbackVisualFixture Fixture;
+    if(!Fixture.Initialize(*this,1,false,"sh_org_kokon")) {return false;}
+    APaxCampaignVisualsActor* Visuals=Fixture.Visuals.Get();
+    const int32 EnemyShip=Fixture.Session->GetCampaign()->GetState().Ships[1].Id;
+    const uint64 StateBefore=Fixture.Session->GetCampaign()->StateHash();
+    Visuals->PresentShieldBreakForTesting(EnemyShip);
+    TestEqual(TEXT("The shield failure presentation never writes simulation state"),
+        Fixture.Session->GetCampaign()->StateHash(),StateBefore);
+    TestEqual(TEXT("One break is one presentation event"),
+        Visuals->GetShieldBreakTriggerCountForTesting(),1);
+    TestEqual(TEXT("The break addresses the ship whose shield failed"),
+        Visuals->GetLastShieldBreakShipIdForTesting(),EnemyShip);
+    TestEqual(TEXT("The break owns a dedicated audio cue"),
+        Visuals->GetLastShieldBreakAudioCueForTesting(),FString(TEXT("ShieldBreak")));
+    TestEqual(TEXT("One break emits exactly one audio event"),
+        Visuals->GetShieldBreakAudioTriggerCountForTesting(),1);
+    TestEqual(TEXT("One break emits exactly one pad moment"),
+        Visuals->GetShieldBreakHapticTriggerCountForTesting(),1);
+    TestTrue(TEXT("The pad moment carries a real scale"),
+        Visuals->GetLastShieldBreakHapticScaleForTesting() > 0.f);
+
+    bool bFoundReadout=false;
+    for(int32 Index=0;Index<Visuals->GetActiveCombatReadoutCountForTesting();++Index)
+    {
+        if(Visuals->GetCombatReadoutKindNameForTesting(Index)!=TEXT("ShieldBreak")) {continue;}
+        bFoundReadout=true;
+        TestEqual(TEXT("The break readout names the event"),
+            Visuals->GetCombatReadoutTextForTesting(Index),FString(TEXT("SCHILDBRUCH")));
+        TestEqual(TEXT("The break readout owns the broken-ring mark"),
+            Visuals->GetCombatReadoutMarkNameForTesting(Index),FString(TEXT("ShieldBreak")));
+        TestEqual(TEXT("The break readout stays on its target"),
+            Visuals->GetCombatReadoutTargetShipIdForTesting(Index),EnemyShip);
+    }
+    TestTrue(TEXT("The break owns a protected readout, not a hit number"),bFoundReadout);
+    TestTrue(TEXT("The break opens its own barrier ring"),
+        Visuals->GetActiveBarrierRingCountForTesting() >= 1);
+
+    int32 ShieldBursts=0;
+    for(TActorIterator<AActor> It(Visuals->GetWorld());It;++It)
+    {
+        TArray<UNiagaraComponent*> Components;It->GetComponents(Components);
+        for(const UNiagaraComponent* Component:Components)
+        {
+            if(Component&&Component->IsActive()&&Component->GetAsset()
+                &&Component->GetAsset()->GetName()==TEXT("NS_Campaign_ShieldImpact")){++ShieldBursts;}
+        }
+    }
+    TestTrue(TEXT("The break is visible through the shield Niagara layer"),ShieldBursts>=1);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatTelemetryAudioHooksTest,
+    "Pax.Campaign.Visual.TelemetryAudioHooks",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxCombatTelemetryAudioHooksTest::RunTest(const FString&)
+{
+    // Transition boundaries are pure functions, so an already-offline shield is
+    // not a second failure and a one-point morale drift is not a swing.
+    TestTrue(TEXT("Restored shield value after the offline deadline is one recharge"),
+        APaxCampaignVisualsActor::IsShieldRechargeTransition(0,1,8,8));
+    TestFalse(TEXT("An offline barrier is not recharging yet"),
+        APaxCampaignVisualsActor::IsShieldRechargeTransition(0,0,16,8));
+    TestFalse(TEXT("An unchanged online barrier is not a recharge"),
+        APaxCampaignVisualsActor::IsShieldRechargeTransition(1,1,0,8));
+    TestTrue(TEXT("Cumulative DoT growth is one tick"),
+        APaxCampaignVisualsActor::IsDotTick(4,9));
+    TestFalse(TEXT("An unchanged DoT total is not another tick"),
+        APaxCampaignVisualsActor::IsDotTick(9,9));
+    TestTrue(TEXT("The last round leaving the magazine is a transition"),
+        APaxCampaignVisualsActor::IsEmptyMagazineTransition(1,0));
+    TestFalse(TEXT("An already empty magazine does not repeat"),
+        APaxCampaignVisualsActor::IsEmptyMagazineTransition(0,0));
+    TestTrue(TEXT("A lower crew count is a loss"), APaxCampaignVisualsActor::IsCrewLoss(100,94));
+    TestFalse(TEXT("An unchanged crew count is not a loss"), APaxCampaignVisualsActor::IsCrewLoss(94,94));
+    TestTrue(TEXT("A five-point morale move is a visible swing"),
+        APaxCampaignVisualsActor::IsMoraleShift(80,75));
+    TestFalse(TEXT("A four-point morale drift is below the swing threshold"),
+        APaxCampaignVisualsActor::IsMoraleShift(80,76));
+
+    FScopedCombatImpactSettings Environment;
+    FCombatFeedbackVisualFixture Fixture;
+    if(!Fixture.Initialize(*this,1,false,"sh_org_kokon")) {return false;}
+    auto& State=const_cast<FPaxCampaignState&>(Fixture.Session->GetCampaign()->GetState());
+    if(!TestTrue(TEXT("The fixture has a live player participant"),!State.Ships.empty())) {return false;}
+    State.Tick+=1;
+    FPaxCampaignShip& Ship=State.Ships[0];
+    Ship.Shield=0;
+    // The timer is a deadline: the next observed tick is exactly its expiry,
+    // when the simulation restores the shield but leaves the deadline value in
+    // place. This catches a recharge check that only looks for a reset timer.
+    Ship.ShieldOfflineUntilTick=State.Tick+1;
+    Fixture.Visuals->ObserveFeedbackEffectsForTesting();
+
+    State.Tick+=1;
+    Ship.Shield=1;
+    Ship.Crew=91;
+    Ship.Morale=72;
+    Ship.Ammo=0;
+    Ship.DotDamage=7;
+    ++State.NextEventSequence;
+    Fixture.Visuals->ObserveFeedbackEffectsForTesting();
+
+    TestEqual(TEXT("A real recharge transition reaches its audio hook"),
+        Fixture.Visuals->GetShieldRechargeAudioTriggerCountForTesting(),1);
+    TestEqual(TEXT("A real DoT increase reaches its audio hook"),
+        Fixture.Visuals->GetDotTickAudioTriggerCountForTesting(),1);
+    TestEqual(TEXT("A real empty-magazine transition reaches its audio hook"),
+        Fixture.Visuals->GetEmptyMagazineAudioTriggerCountForTesting(),1);
+    TestEqual(TEXT("A real crew loss reaches its audio hook"),
+        Fixture.Visuals->GetCrewLossAudioTriggerCountForTesting(),1);
+    TestEqual(TEXT("A real morale swing reaches its audio hook"),
+        Fixture.Visuals->GetMoraleShiftAudioTriggerCountForTesting(),1);
+    TestEqual(TEXT("The last transition owns the diagnostic cue name"),
+        Fixture.Visuals->GetLastCombatTelemetryAudioCueForTesting(),FString(TEXT("MoraleShift")));
+
+    // Repeating the same snapshot must not replay any of the five transitions.
+    State.Tick+=1;
+    ++State.NextEventSequence;
+    Fixture.Visuals->ObserveFeedbackEffectsForTesting();
+    TestEqual(TEXT("An unchanged recharge does not repeat"),
+        Fixture.Visuals->GetShieldRechargeAudioTriggerCountForTesting(),1);
+    TestEqual(TEXT("An unchanged DoT total does not repeat"),
+        Fixture.Visuals->GetDotTickAudioTriggerCountForTesting(),1);
+    TestEqual(TEXT("An unchanged empty magazine does not repeat"),
+        Fixture.Visuals->GetEmptyMagazineAudioTriggerCountForTesting(),1);
+    TestEqual(TEXT("An unchanged crew does not repeat"),
+        Fixture.Visuals->GetCrewLossAudioTriggerCountForTesting(),1);
+    TestEqual(TEXT("An unchanged morale does not repeat"),
+        Fixture.Visuals->GetMoraleShiftAudioTriggerCountForTesting(),1);
     return true;
 }

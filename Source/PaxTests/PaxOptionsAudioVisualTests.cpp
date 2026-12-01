@@ -268,7 +268,7 @@ namespace
 }
 
 /**
- * The audio section of the real options screen: five rows, each fully readable and
+ * The audio section of the real options screen: six rows, each fully readable and
  * focusable, with a level cycle that wraps from "aus" to 0 dB and back. The test also
  * writes rendered PNG evidence, because a widget can only be judged as a picture.
  */
@@ -282,9 +282,9 @@ bool FPaxOptionsAudioSectionTest::RunTest(const FString&)
     if (!TestNotNull(TEXT("Actual options shell"), Shell.Get())) { return false; }
 
     const TArray<UPaxShellActionButton*> Rows = AudioRows(*Shell);
-    if (!TestEqual(TEXT("The audio section has five rows"), Rows.Num(), static_cast<int32>(EPaxAudioBus::Count))) { return false; }
+    if (!TestEqual(TEXT("The audio section has six rows"), Rows.Num(), static_cast<int32>(EPaxAudioBus::Count))) { return false; }
 
-    const TCHAR* Expected[] = {TEXT("Gesamt"), TEXT("Oberfläche"), TEXT("Effekte & Atmosphäre"), TEXT("Meldungen"), TEXT("Musik")};
+    const TCHAR* Expected[] = {TEXT("Gesamt"), TEXT("Oberfläche"), TEXT("Effekte & Atmosphäre"), TEXT("Meldungen"), TEXT("Musik"), TEXT("Bericht")};
     for (int32 Index = 0; Index < Rows.Num(); ++Index)
     {
         UPaxShellActionButton* Row = Rows[Index];
@@ -293,7 +293,7 @@ bool FPaxOptionsAudioSectionTest::RunTest(const FString&)
         const FString Label = RowLabel(*Row);
         TestTrue(TEXT("Audio row shows its group name"), Label.StartsWith(FString(Expected[Index]) + TEXT(" · ")));
         TestTrue(TEXT("Audio row shows its level"), Label.Contains(TEXT("dB")) || Label.EndsWith(TEXT("aus")));
-        // Same construction path as the other four rows: enabled, focusable, one label line.
+        // Same construction path as the other five rows: enabled, focusable, one label line.
         TestTrue(TEXT("Audio row is enabled"), Row->GetIsEnabled());
         TestTrue(TEXT("Audio row takes keyboard focus like its neighbours"), Row->TakeWidget()->SupportsKeyboardFocus());
         const auto* LabelWidget = Cast<UTextBlock>(Row->GetContent());
@@ -302,9 +302,9 @@ bool FPaxOptionsAudioSectionTest::RunTest(const FString&)
             TestFalse(TEXT("Audio row never wraps its label"), LabelWidget->GetAutoWrapText());
         }
     }
-    TestEqual(TEXT("The music row is the last row"), RowLabel(*Rows[4]).StartsWith(TEXT("Musik")), true);
+    TestEqual(TEXT("The report row is the last row"), RowLabel(*Rows[5]).StartsWith(TEXT("Bericht")), true);
 
-    // The level cycle wraps at both ends on every row, including the fifth.
+    // The level cycle wraps at both ends on every row, including the sixth.
     Environment.Settings->SetAudioGainDb(EPaxAudioBus::Music, 0.f);
     Rows[4]->OnClicked.Broadcast();
     TestEqual(TEXT("Music wraps from full level to muted"), Environment.Settings->GetAudioGainDb(EPaxAudioBus::Music), -60.f);
@@ -331,7 +331,7 @@ bool FPaxOptionsAudioSectionTest::RunTest(const FString&)
     TestEqual(TEXT("Reopening the options keeps the effects level apart from it"),
         Reloaded->GetAudioGainDb(EPaxAudioBus::SFX), -12.f);
 
-    // The level cycle wraps at both ends on every row, the fifth included.
+    // The level cycle wraps at both ends on every row, the sixth included.
     for (int32 Index = 0; Index < Rows.Num(); ++Index)
     {
         const auto Bus = static_cast<EPaxAudioBus>(Index);
@@ -352,7 +352,7 @@ bool FPaxOptionsAudioSectionTest::RunTest(const FString&)
         if (!TestNotNull(TEXT("Compact options shell"), Narrow.Get())) { return false; }
         const float DesktopWrap = MenuDeckWrapWidth(*Narrow);
         const TArray<UPaxShellActionButton*> NarrowRows = AudioRows(*Narrow);
-        if (TestEqual(TEXT("The compact shell still carries five audio rows"), NarrowRows.Num(), 5))
+        if (TestEqual(TEXT("The compact shell still carries six audio rows"), NarrowRows.Num(), 6))
         {
             for (int32 Index = 0; Index < NarrowRows.Num(); ++Index)
             {
@@ -397,7 +397,7 @@ bool FPaxOptionsAudioSectionTest::RunTest(const FString&)
                     bAboveFold &= bMeasured && Max.Y <= ViewportMax.Y - 1.f && Min.Y >= ViewportMin.Y + 1.f;
                     Bottom = FMath::Max(Bottom, static_cast<float>(Max.Y));
                 }
-                TestTrue(TEXT("All five audio rows share one column width and left edge"), bColumn);
+                TestTrue(TEXT("All six audio rows share one column width and left edge"), bColumn);
                 TestTrue(TEXT("Every audio row sits inside the audio section panel"), bInside);
                 TestTrue(TEXT("The last audio row stays above the scroll fold"), bAboveFold);
                 AddInfo(FString::Printf(TEXT("Compact audio rows: left %.0f, width %.0f, last row bottom %.0f, card bottom %.0f, fold %.0f, row-to-fold gap %.0f, card-to-fold gap %.0f"),

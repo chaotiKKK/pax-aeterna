@@ -85,6 +85,9 @@ constexpr FReadoutStyle ReadoutStyles[] =
 	/* LightHit  */ {.90f, 1.00f, 28, .00f, .10f, .82f, .045f, 1.06f, .00f, .00f, .000f},
 	/* HeavyHit  */ {.95f, 1.06f, 30, .00f, .11f, .72f, .045f, 1.12f, .00f, .00f, .000f},
 	/* Critical  */ {1.25f, 1.12f, 31, .00f, .14f, .60f, .030f, 1.22f, .24f, .22f, .080f},
+	// A failed barrier is a result, not a bigger hit: it opens cold and wide, then
+	// holds long enough to read the word before it fades.
+	/* ShieldBreak */ {1.30f, 1.10f, 32, .02f, .15f, .58f, .028f, 1.28f, .28f, .22f, .070f},
 	/* Kill      */ {1.35f, 1.30f, 34, .16f, .20f, .52f, .018f, 1.34f, .32f, .16f, .050f},
 };
 static_assert(UE_ARRAY_COUNT(ReadoutStyles) == static_cast<int32>(EReadoutKind::Kill) + 1,
@@ -104,7 +107,8 @@ bool IsKillReadout(const EReadoutKind Kind)
 
 bool IsProtectedReadout(const EReadoutKind Kind)
 {
-	return Kind == EReadoutKind::Kill || Kind == EReadoutKind::CriticalHit;
+	return Kind == EReadoutKind::Kill || Kind == EReadoutKind::CriticalHit
+		|| Kind == EReadoutKind::ShieldBreak;
 }
 
 float ReadoutPeakScale(const EReadoutKind Kind)
@@ -130,11 +134,12 @@ int32 ReadoutPriorityValue(const EReadoutKind Kind)
 	switch (Kind)
 	{
 	case EReadoutKind::Kill: return 0;
-	case EReadoutKind::CriticalHit: return 1;
-	case EReadoutKind::HeavyHit: return 2;
-	case EReadoutKind::LightHit: return 3;
-	case EReadoutKind::ShieldHit: return 4;
-	case EReadoutKind::Intercept: return 5;
+	case EReadoutKind::ShieldBreak: return 1;
+	case EReadoutKind::CriticalHit: return 2;
+	case EReadoutKind::HeavyHit: return 3;
+	case EReadoutKind::LightHit: return 4;
+	case EReadoutKind::ShieldHit: return 5;
+	case EReadoutKind::Intercept: return 6;
 	default: return 3;
 	}
 }
@@ -334,7 +339,7 @@ void APaxCampaignVisualsActor::EnsureCombatReadouts()
 
 void APaxCampaignVisualsActor::SpawnCombatReadout(const FVector& Position, const FString& Label,
 	const FLinearColor& Color, const EPaxCombatReadoutKind Kind,const int32 TargetShipId,
-	const int32 Damage,const uint64 FireTick)
+	const int32 Damage,const uint64 FireTick,const EPaxCombatReadoutMark Mark)
 {
 	if (Position.ContainsNaN() || Label.IsEmpty()) { return; }
 	EnsureCombatReadouts();
@@ -370,6 +375,10 @@ void APaxCampaignVisualsActor::SpawnCombatReadout(const FVector& Position, const
 			Existing.LastShotTick = FireTick > 0 ? FireTick : Existing.LastShotTick;
 			Existing.Label = FString::Printf(TEXT("%d"), Existing.Damage);
 			Existing.Color = Color;
+			// Once a salvo has reached the hull, its total cannot turn back into a
+			// shield-only copy just because the newest fragment hit the barrier.
+			Existing.Mark = Existing.Mark == EPaxCombatReadoutMark::HullBrackets
+				? Existing.Mark : Mark;
 			Existing.Kind = Existing.Damage >= 30 ? EReadoutKind::HeavyHit
 				: Kind == EReadoutKind::ShieldHit ? EReadoutKind::ShieldHit : EReadoutKind::LightHit;
 			const FReadoutStyle& MergeStyle = StyleFor(Existing.Kind);
@@ -386,6 +395,7 @@ void APaxCampaignVisualsActor::SpawnCombatReadout(const FVector& Position, const
 				{
 					User->SetReadout(Existing.Label, Existing.Color, MergeStyle.FontSize);
 					User->SetReadoutEmphasis(false);
+					User->SetReadoutMark(Existing.Mark);
 					User->SetReadoutFontSize(FMath::RoundToInt(MergeStyle.FontSize * Existing.CurrentScale));
 					User->SetReadoutOpacity(1.f);
 				}
@@ -501,6 +511,7 @@ void APaxCampaignVisualsActor::SpawnCombatReadout(const FVector& Position, const
 	Slot.FramingCm = float(Framing);
 	Slot.Lane = Lane;
 	Slot.Kind = Kind;
+	Slot.Mark = Mark;
 	Slot.TargetShipId = TargetShipId;
 	Slot.Damage = Damage;
 	Slot.LastShotTick = FireTick;
@@ -515,6 +526,7 @@ void APaxCampaignVisualsActor::SpawnCombatReadout(const FVector& Position, const
 		{
 			User->SetReadout(Label, Color, Style.FontSize);
 			User->SetReadoutEmphasis(IsProtectedReadout(Kind));
+			User->SetReadoutMark(Mark);
 			// Spawn already in the entrance pose, so the first rendered frame does
 			// not flash the final size before the punch starts (or reveal the kill
 			// word before its damage beat has landed).
@@ -604,6 +616,7 @@ void APaxCampaignVisualsActor::ClearCombatReadouts()
 		CombatReadouts[Index].LastShotTick = 0;
 		CombatReadouts[Index].HitPulse = 0.f;
 		CombatReadouts[Index].Kind = EPaxCombatReadoutKind::LightHit;
+		CombatReadouts[Index].Mark = EPaxCombatReadoutMark::None;
 		if (CombatReadoutWidgets.IsValidIndex(Index))
 		{
 			if (auto* Widget = CombatReadoutWidgets[Index].Get()) { Widget->SetVisibility(false); }
@@ -727,9 +740,25 @@ FString APaxCampaignVisualsActor::GetCombatReadoutKindNameForTesting(int32 Index
 	case EPaxCombatReadoutKind::LightHit: return TEXT("LightHit");
 	case EPaxCombatReadoutKind::HeavyHit: return TEXT("HeavyHit");
 	case EPaxCombatReadoutKind::CriticalHit: return TEXT("CriticalHit");
+	case EPaxCombatReadoutKind::ShieldBreak: return TEXT("ShieldBreak");
 	case EPaxCombatReadoutKind::Kill: return TEXT("Kill");
 	default: return TEXT("Unknown");
 	}
+}
+
+FString APaxCampaignVisualsActor::GetCombatReadoutMarkNameForTesting(int32 Index) const
+{
+	const FCombatReadout* Readout = ActiveCombatReadout(Index);
+	if (Readout == nullptr) { return FString(); }
+	for (int32 Slot = 0; Slot < CombatReadouts.Num(); ++Slot)
+	{
+		if (&CombatReadouts[Slot] != Readout) { continue; }
+		const auto* Widget = CombatReadoutWidgets.IsValidIndex(Slot) ? CombatReadoutWidgets[Slot].Get() : nullptr;
+		const auto* User = Widget != nullptr ? Cast<UPaxCombatReadoutWidget>(Widget->GetUserWidgetObject()) : nullptr;
+		return User != nullptr ? User->GetReadoutMarkNameForTesting()
+			: PaxCombatReadoutMarkName(Readout->Mark);
+	}
+	return PaxCombatReadoutMarkName(Readout->Mark);
 }
 
 FVector APaxCampaignVisualsActor::GetCombatReadoutPositionForTesting(int32 Index) const
@@ -777,13 +806,25 @@ FBox2D APaxCampaignVisualsActor::GetCombatReadoutScreenBoundsForTesting(int32 In
 }
 
 void APaxCampaignVisualsActor::SpawnCombatReadoutForTesting(const FVector& Position,const FString& Label,
-	const EPaxCombatReadoutKind Kind,const int32 TargetShipId,const int32 Damage)
+	const EPaxCombatReadoutKind Kind,const int32 TargetShipId,const int32 Damage,
+	const FLinearColor& Color)
 {
-	const FLinearColor Color=Kind==EPaxCombatReadoutKind::Kill?FPaxUiTheme::Ready()
-		:Kind==EPaxCombatReadoutKind::CriticalHit?FPaxUiTheme::Amber()
-		:Kind==EPaxCombatReadoutKind::ShieldHit||Kind==EPaxCombatReadoutKind::Intercept
-		?FPaxUiTheme::Cyan():FPaxUiTheme::Amber();
-	SpawnCombatReadout(Position,Label,Color,Kind,TargetShipId,Damage);
+	const FLinearColor EffectiveColor=Color.Equals(FLinearColor::Transparent,.001f)
+		? (Kind==EPaxCombatReadoutKind::Kill?FPaxUiTheme::Ready()
+			:Kind==EPaxCombatReadoutKind::CriticalHit?FPaxUiTheme::Amber()
+			:Kind==EPaxCombatReadoutKind::ShieldBreak?FLinearColor(.56f,.92f,1.f,1.f)
+			:Kind==EPaxCombatReadoutKind::ShieldHit||Kind==EPaxCombatReadoutKind::Intercept
+			?FPaxUiTheme::Cyan():FPaxUiTheme::Amber())
+		: Color;
+	// The test hook mirrors the production branch: a shield-only copy owns the ring,
+	// a copy that reached the hull owns brackets. The fill colour is independent.
+	const EPaxCombatReadoutMark Mark=Kind==EPaxCombatReadoutKind::ShieldHit
+		? EPaxCombatReadoutMark::ShieldRing
+		: Kind==EPaxCombatReadoutKind::ShieldBreak ? EPaxCombatReadoutMark::ShieldBreak
+		: Kind==EPaxCombatReadoutKind::LightHit||Kind==EPaxCombatReadoutKind::HeavyHit
+			||Kind==EPaxCombatReadoutKind::CriticalHit
+		? EPaxCombatReadoutMark::HullBrackets : EPaxCombatReadoutMark::None;
+	SpawnCombatReadout(Position,Label,EffectiveColor,Kind,TargetShipId,Damage,0,Mark);
 }
 
 void APaxCampaignVisualsActor::SpawnCombatReadoutSafeAreaFixtureForTesting()

@@ -183,6 +183,13 @@ def load_balance_documents(budget_doc, families_doc, hulls_doc, modules_doc):
     check(isinstance(shield, dict) and isinstance(armour, dict), "modules.json: shield/armour objects required")
     integer(shield.get("strengthPermille"), "shield.strengthPermille", 100, 5000)
     integer(armour.get("strengthPermille"), "armour.strengthPermille", 100, 5000)
+    module_overrides = modules_doc.get("moduleOverrides", {})
+    check(isinstance(module_overrides, dict), "modules.json: moduleOverrides object required")
+    for key, row in module_overrides.items():
+        check(isinstance(key, str) and key, "modules.json: module override key required")
+        check(isinstance(row, dict) and set(row) == {"range"},
+              f"modules.json: {key} override supports only range")
+        integer(row.get("range"), f"{key}.range", 100, 100000)
 
     return budget, families, roles, overrides, weapon_rules, shield["strengthPermille"], armour["strengthPermille"]
 
@@ -336,6 +343,14 @@ def build_payload_from_documents(budget_doc, families_doc, hulls_doc, modules_do
     if unknown_overrides:
         raise BalanceError(f"hulls.json: unknown hull override {min(unknown_overrides)}")
     modules = build_modules(research, stats, families, weapon_rules, shield_permille, armour_permille)
+    module_overrides = modules_doc.get("moduleOverrides", {})
+    unknown_module_overrides = set(module_overrides) - {row["key"] for row in modules}
+    if unknown_module_overrides:
+        raise BalanceError(f"modules.json: unknown module override {min(unknown_module_overrides)}")
+    for row in modules:
+        if row["key"] in module_overrides:
+            row["range"] = integer(module_overrides[row["key"]].get("range"),
+                                   f"{row['key']}.range", 100, 100000)
     payload = {
         "version": VERSION,
         "budget": budget,

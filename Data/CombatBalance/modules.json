@@ -5,7 +5,7 @@
       "damagePermille": 1000,
       "cooldownTicks": 7,
       "salvoDelta": 0,
-      "hitBonusPercent": 4
+      "hitBonusPercent": 12
     },
     "maser": {
       "damagePermille": 900,
@@ -23,7 +23,7 @@
       "damagePermille": 950,
       "cooldownTicks": 8,
       "salvoDelta": 0,
-      "hitBonusPercent": 0
+      "hitBonusPercent": 2
     },
     "ion": {
       "damagePermille": 400,
@@ -70,5 +70,10 @@
   },
   "engine": {
     "speedPermille": 1000
+  },
+  "moduleOverrides": {
+    "waf_laser_1": {
+      "range": 2500
+    }
   }
 }

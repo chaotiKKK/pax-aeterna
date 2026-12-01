@@ -15,6 +15,9 @@ class UPaxShellActionButton;
 
 class UOverlay;
 
+enum class EPaxTacticClashResult : uint8;
+enum class EPaxReportInteraction : uint8;
+
 class UPaxCampaignSubsystem;
 class UPaxShellActionButton;
 class UVerticalBox;
@@ -98,6 +101,9 @@ public:
     int32 GetSelectedPlanetId() const { return SelectedPlanetId; }
     int32 GetSelectedShipId() const { return SelectedShipId; }
     int32 GetSelectedBattleId() const { return SelectedBattleId; }
+    // Presentation-only evidence for the real after-action-report interaction path.
+    int32 GetReportAudioTriggerCountForTesting() const { return ReportAudioTriggerCount; }
+    FString GetLastReportAudioCueForTesting() const { return LastReportAudioCue; }
     bool AllowsMapInput() const;
     /** Actual visible map chrome in absolute Slate coordinates, after layout. */
     void CollectMapHudBounds(TArray<FBox2D>& OutBounds) const;
@@ -402,6 +408,12 @@ private:
     int32 SelectedDesignId = 0;
     int32 SelectedDesignRevision = 0;
     int32 SelectedBattleId = 0;
+    // The report owns a lightweight local view state. It never enters the save or
+    // the campaign domain; opening another report resets it.
+    int32 BattleReportPage = 0, BattleReportBattleId = 0;
+    bool bBattleReportReveal = false;
+    int32 ReportAudioTriggerCount = 0;
+    FString LastReportAudioCue;
     bool bPageDirty = false;
     float PageAge = 0;
     int32 PendingQuality = 2;
@@ -540,11 +552,15 @@ private:
     bool StartInspectedHullCopy();
     void RestoreWorkingDraft();
     void BuildBattleReport(UVerticalBox* Parent,int32 BattleId);
+    void PlayReportCue(EPaxReportInteraction Interaction,int32 Context);
+    void CloseBattleReport();
     FString DescribeShipOrder(const FPaxCampaignShip& Ship) const;
     FString DescribeTactic(EPaxCampaignTactic Tactic) const;
     FString DescribeTacticTitle(EPaxCampaignTactic Tactic) const;
     FString DescribeTacticDoctrine(EPaxCampaignTactic Tactic) const;
     FString DescribeTacticMeta(EPaxCampaignTactic Tactic) const;
+    /** Explicit target first, otherwise the first live hostile in the same battle. */
+    const FPaxCampaignShip* BattleTacticTarget(const FPaxCampaign& Domain, const FPaxCampaignShip& Selected) const;
     void ShowUiFeedback(const FString& Message);
     void RefreshFleetTray();
     void BuildShipyard();
@@ -583,7 +599,10 @@ public:
     FString GetBattleTacticTitle() const;
     FString GetBattleTacticDoctrine() const;
     FString GetBattleTacticMeta() const;
+    FString GetBattleTacticClash() const;
     FString GetBattleTacticColorHex() const;
+    /** Short, player-facing read-out for the four tactical clash characters. */
+    static FString DescribeTacticClash(EPaxTacticClashResult Result);
 private:
     void ShowProgress(UProgressBar* Bar, float Target);
     TWeakObjectPtr<UWidget> FadingWorkspace;
@@ -691,6 +710,7 @@ private:
     TWeakObjectPtr<UTextBlock> BattleTacticTitle;
     TWeakObjectPtr<UTextBlock> BattleTacticReadout;
     TWeakObjectPtr<UTextBlock> BattleTacticMeta;
+    TWeakObjectPtr<UTextBlock> BattleTacticClash;
     TWeakObjectPtr<UTextBlock> BattleExplicitTarget;
     TWeakObjectPtr<UTextBlock> BattleEscortState;
     void RefreshBattleReadouts(const FPaxCampaign& Domain);

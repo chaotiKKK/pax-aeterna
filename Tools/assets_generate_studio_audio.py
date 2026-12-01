@@ -59,6 +59,15 @@ CUES = (
     Cue("QuietSpace", "ambience", 20.0, -20, True),
     Cue("CombatSpace", "ambience", 20.0, -19, True),
     Cue("TitleSpace", "ambience", 20.0, -20, True),
+    # Appended instead of inserted: the per-cue render seed is the tuple index, so
+    # inserting would silently change every later clip. Delivery order lives in
+    # the manifest, which follows the runtime enum.
+    Cue("ShieldBreak", "combat", 0.56, -7.5),
+    # Appended after the established roster so every earlier render seed remains
+    # bit-identical. These three answer the player's own incoming hit.
+    Cue("IncomingShield", "combat", 0.34, -9.5),
+    Cue("IncomingHull", "combat", 0.62, -7.5),
+    Cue("IncomingCritical", "combat", 0.95, -5.5),
 )
 
 
@@ -219,11 +228,41 @@ def combat(p: Patch, name: str) -> None:
         p.air(0.106, 0.545, 390, 4000, 0.004, 0.087, 0.33)
         p.strike(0.107, 0.410, 103, 0.079, 0.45)
         p.gliss(0.115, 0.530, 256, 91, 0.016, 0.15, 0.33, tau=0.10, harmonics=0.3)
+    elif name == "IncomingShield":
+        # A tight barrier tick: bright transient, quick elastic fall, no hull body.
+        p.air(0, 0.18, 900, 7800, 0.0015, 0.018, 0.24)
+        p.strike(0, 0.20, 690, 0.028, 0.38, ratios=(1, 1.52, 2.11))
+        p.gliss(0.006, 0.22, 1280, 520, 0.003, 0.045, 0.30, tau=0.025, harmonics=0.12)
+        p.gliss(0.03, 0.26, 240, 190, 0.008, 0.07, 0.18)
+    elif name == "IncomingHull":
+        # A body hit: low thud, one frame crack, short structural tail.
+        p.air(0, 0.34, 180, 3600, 0.002, 0.045, 0.40)
+        p.strike(0, 0.42, 88, 0.075, 0.55)
+        p.strike(0.018, 0.34, 210, 0.058, 0.25)
+        p.gliss(0.05, 0.40, 170, 70, 0.006, 0.10, 0.28, tau=0.06, harmonics=0.28)
+        p.air(0.10, 0.30, 500, 2800, 0.01, 0.07, 0.12)
+    elif name == "IncomingCritical":
+        # The longest and lowest answer: structural failure plus a descending
+        # alarm band, distinct from both the shield tick and the hull thud.
+        p.air(0, 0.52, 70, 2400, 0.002, 0.08, 0.45)
+        p.strike(0, 0.62, 62, 0.10, 0.52, ratios=(1, 1.41, 2.03))
+        p.gliss(0.012, 0.70, 420, 58, 0.006, 0.18, 0.34, tau=0.10, harmonics=0.30)
+        p.gliss(0.10, 0.80, 980, 190, 0.012, 0.22, 0.20, tau=0.16, harmonics=0.18)
+        p.strike(0.13, 0.55, 130, 0.12, 0.30)
+        p.air(0.18, 0.68, 240, 1800, 0.03, 0.16, 0.18)
     elif name == "ShieldImpact":
         p.air(0, 0.418, 770, 6250, 0.006, 0.094, 0.30)
         p.gliss(0.005, 0.420, 1441, 341, 0.009, 0.126, 0.39, tau=0.039, harmonics=0.16)
         p.strike(0.017, 0.438, 480, 0.085, 0.26, ratios=(1, 1.5, 2.02, 3.18))
         p.gliss(0.03, 0.38, 143, 118, 0.010, 0.11, 0.26)
+    elif name == "ShieldBreak":
+        # The barrier hum loses its top, cracks once and falls away: a failure
+        # rather than another deflection, with no shared transient with ShieldImpact.
+        p.air(0, 0.52, 420, 7400, 0.002, 0.048, 0.30)
+        p.gliss(0, 0.55, 1720, 236, 0.0035, 0.105, 0.48, tau=0.052, harmonics=0.24)
+        p.strike(0.012, 0.50, 372, 0.066, 0.31, ratios=(1, 1.46, 2.08, 3.01))
+        p.gliss(0.045, 0.50, 122, 38, 0.010, 0.150, 0.42, tau=0.115, harmonics=0.38)
+        p.air(0.075, 0.44, 150, 2400, 0.005, 0.055, 0.17)
     elif name == "HullImpact":
         p.air(0, 0.323, 230, 3900, 0.0025, 0.047, 0.39)
         p.strike(0, 0.400, 92, 0.080, 0.55)

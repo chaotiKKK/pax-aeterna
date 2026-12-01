@@ -1,0 +1,143 @@
+{
+  "schema": "pax-audio-capture-report-v1",
+  "source": "Saved/Automation/AudioConductorCapture/conductor-capture.json",
+  "render": "offline reconstruction of the authored bus graph; cue schedule and gains come from the real conductor/cue sink",
+  "durationSeconds": 60.0,
+  "sampleRate": 48000,
+  "metrics": {
+    "masterLufs": -18.002,
+    "masterPeakDbfs": -1.2,
+    "masterTruePeakDbtp": -1.179,
+    "duckDepthDb": 9.119,
+    "duckWindows": 9,
+    "peakCueDensityGlobal": 8,
+    "peakCueDensityPerFamily": {
+      "Cosmetic": 2,
+      "Impact": 3,
+      "WeaponFire": 5,
+      "Telemetry": 1,
+      "Report": 2
+    },
+    "criticalRequested": 8,
+    "criticalPlayed": 8,
+    "criticalDropouts": 0,
+    "displacedCues": [
+      {
+        "cue": "IncomingShield",
+        "replacedCue": "FirePlasma",
+        "reason": "voice-budget: displaced FirePlasma (priority WeaponFire)",
+        "at": 8.04
+      },
+      {
+        "cue": "IncomingHull",
+        "replacedCue": "FirePlasma",
+        "reason": "voice-budget: displaced FirePlasma (priority WeaponFire)",
+        "at": 12.04
+      },
+      {
+        "cue": "IncomingShield",
+        "replacedCue": "FirePlasma",
+        "reason": "voice-budget: displaced FirePlasma (priority WeaponFire)",
+        "at": 23.04
+      },
+      {
+        "cue": "FireEnergy",
+        "replacedCue": "FireKinetic",
+        "reason": "voice-budget: displaced FireKinetic (priority WeaponFire)",
+        "at": 31.25
+      },
+      {
+        "cue": "IncomingShield",
+        "replacedCue": "FirePlasma",
+        "reason": "voice-budget: displaced FirePlasma (priority WeaponFire)",
+        "at": 32.04
+      },
+      {
+        "cue": "IncomingShield",
+        "replacedCue": "FirePlasma",
+        "reason": "voice-budget: displaced FirePlasma (priority WeaponFire)",
+        "at": 41.04
+      },
+      {
+        "cue": "IncomingHull",
+        "replacedCue": "FirePlasma",
+        "reason": "voice-budget: displaced FirePlasma (priority WeaponFire)",
+        "at": 48.04
+      },
+      {
+        "cue": "IncomingShield",
+        "replacedCue": "FirePlasma",
+        "reason": "voice-budget: displaced FirePlasma (priority WeaponFire)",
+        "at": 50.04
+      }
+    ],
+    "cueCount": 646,
+    "emissionCount": 364
+  },
+  "targets": {
+    "masterLufs": -18.0,
+    "masterLufsTolerance": 3.0,
+    "truePeakMaxDbtp": -1.0,
+    "minDuckDepthDb": 2.5,
+    "globalDensityLimit": 14,
+    "familyDensityCaps": {
+      "Cosmetic": 3,
+      "Impact": 6,
+      "WeaponFire": 8,
+      "Telemetry": 4,
+      "Report": 4
+    }
+  },
+  "checks": {
+    "loudnessInTarget": true,
+    "truePeakUnderCeiling": true,
+    "noCriticalDropouts": true,
+    "densityCapsRespected": true,
+    "duckDepthAtLeast": true,
+    "busPeaksUnderCeiling": true,
+    "busLoudnessInWindow": true
+  },
+  "perBus": {
+    "UI": {
+      "lufs": -31.305,
+      "peakDbfs": -9.517,
+      "peakCeilingDb": -6.0,
+      "loudnessMinDb": -46.0,
+      "loudnessMaxDb": -23.0,
+      "peakUnderCeiling": true
+    },
+    "SFX": {
+      "lufs": -22.418,
+      "peakDbfs": -4.201,
+      "peakCeilingDb": -3.0,
+      "loudnessMinDb": -35.0,
+      "loudnessMaxDb": -19.5,
+      "peakUnderCeiling": true
+    },
+    "Notifications": {
+      "lufs": -26.544,
+      "peakDbfs": -12.476,
+      "peakCeilingDb": -6.0,
+      "loudnessMinDb": -29.0,
+      "loudnessMaxDb": -20.5,
+      "peakUnderCeiling": true
+    },
+    "Music": {
+      "lufs": -35.436,
+      "peakDbfs": -20.469,
+      "peakCeilingDb": -8.0,
+      "loudnessMinDb": -37.0,
+      "loudnessMaxDb": -21.5,
+      "peakUnderCeiling": true
+    },
+    "Report": {
+      "lufs": -29.943,
+      "peakDbfs": -12.355,
+      "peakCeilingDb": -6.0,
+      "loudnessMinDb": -34.0,
+      "loudnessMaxDb": -26.5,
+      "peakUnderCeiling": true
+    }
+  },
+  "passed": true
+}

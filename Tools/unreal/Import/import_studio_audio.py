@@ -12,12 +12,23 @@ import unreal
 CUES = frozenset((
     "Hover", "Click", "Selection", "OrderAccepted", "OrderRejected", "Focus", "Close",
     "Research", "Building", "Ship", "Refit", "Colony", "BattleStart", "BattleEnd",
-    "FireKinetic", "FireEnergy", "FirePlasma", "FireTorpedo", "ShieldImpact",
+    "FireKinetic", "FireEnergy", "FirePlasma", "FireTorpedo", "ShieldImpact", "ShieldBreak",
     "HullImpact", "ShipExplosion", "EnginePulse", "JumpTransit", "QuietSpace",
     "CombatSpace", "TitleSpace", "TitleDefenseLaser", "TitleRaiderLaser", "TitleHullRupture",
     "TacticHold", "TacticBreakthrough", "TacticShield", "TacticKeepRange", "Ability", "Victory", "Defeat",
+    "Confirm", "Cancel", "Error", "Warning", "RaceSelect", "RoundStart",
+    "TacticClashCounter", "TacticClashBreakthrough", "TacticClashStalemate", "TacticClashDistance",
+    "MusicGalaxy", "MusicTension",
+    "IncomingShield", "IncomingHull", "IncomingCritical",
+    "ShieldRecharge", "DotTick", "EmptyMagazine", "CrewLoss", "MoraleShift",
+    "BattleVictory", "BattleDefeat",
+    "ReportOpen", "ReportPage", "ReportReveal", "ReportClose",
 ))
-LOOPS = frozenset(("QuietSpace", "CombatSpace", "TitleSpace"))
+LOOPS = frozenset(("QuietSpace", "CombatSpace", "TitleSpace", "MusicGalaxy", "MusicTension"))
+# The tactical stance acknowledgements are intentionally replaceable when their
+# source changes. All other studio cues remain immutable: a changed hash there
+# means an unrelated or hand-edited package and must fail the import.
+REPLACEABLE_CUES = frozenset(("TacticHold", "TacticBreakthrough", "TacticShield", "TacticKeepRange"))
 CONTENT = "/Game/Pax/Audio/Studio"
 ASSETS = unreal.EditorAssetLibrary
 
@@ -31,13 +42,13 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def import_clip(path, name):
+def import_clip(path, name, replace_existing=False):
     task = unreal.AssetImportTask()
     factory = unreal.SoundFactory()
     factory.set_editor_property("auto_create_cue", False)
     for setting, value in {
         "filename": str(path), "destination_path": CONTENT, "destination_name": name,
-        "factory": factory, "replace_existing": False, "automated": True, "save": False,
+        "factory": factory, "replace_existing": replace_existing, "automated": True, "save": False,
     }.items():
         task.set_editor_property(setting, value)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
@@ -81,17 +92,22 @@ def main():
                     and abs(frames / rate - clip["durationSeconds"]) < 0.00001,
                     f"Source WAV format differs for {cue}.")
         existing = ASSETS.load_asset(object_path) if ASSETS.does_asset_exist(object_path) else None
-        require(existing is None or (isinstance(existing, unreal.SoundWave)
-                and ASSETS.get_metadata_tag(existing, "PaxSourceSHA256") == clip["sha256"]),
-                f"An unrelated or changed package already occupies {object_path}.")
-        prepared.append((clip, name, path, object_path, existing))
+        replace_existing = False
+        if existing is not None:
+            require(isinstance(existing, unreal.SoundWave), f"An unrelated package already occupies {object_path}.")
+            current_hash = ASSETS.get_metadata_tag(existing, "PaxSourceSHA256")
+            if current_hash != clip["sha256"]:
+                require(cue in REPLACEABLE_CUES,
+                        f"An unrelated or changed package already occupies {object_path}.")
+                replace_existing = True
+        prepared.append((clip, name, path, object_path, existing, replace_existing))
 
     records = []
-    for clip, name, path, object_path, existing in prepared:
-        asset = existing if existing is not None else import_clip(path, name)
+    for clip, name, path, object_path, existing, replace_existing in prepared:
+        asset = existing if existing is not None and not replace_existing else import_clip(path, name, replace_existing)
         require(isinstance(asset, unreal.SoundWave) and asset.get_path_name() == object_path,
                 f"Expected a SoundWave at {object_path}.")
-        if existing is None:
+        if existing is None or replace_existing:
             asset.set_editor_property("looping", clip["loop"])
             if clip["loop"]:
                 asset.set_editor_property("virtualization_mode", unreal.VirtualizationMode.PLAY_WHEN_SILENT)

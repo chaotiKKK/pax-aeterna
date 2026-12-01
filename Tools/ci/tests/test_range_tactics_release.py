@@ -147,29 +147,29 @@ class RangeTacticsEvidenceTests(unittest.TestCase):
         self.write_escort_receipts(profile)
 
     def test_fog_campaign_validates_every_existing_rule_flag(self):
-        profile = dict(self.current_profile(), domainFormatVersion=15)
-        validate_movement_profile(profile, 15, "Host.final")
+        profile = dict(self.current_profile(), domainFormatVersion=16)
+        validate_movement_profile(profile, 16, "Host.final")
         for field in ("freeTravelVersion", "rangeTacticsVersion", "escortVersion",
                       "combatBalanceVersion", "frontierSectorVersion", "freePortVersion"):
             invalid = dict(profile)
             invalid.pop(field)
             with self.subTest(field=field), self.assertRaises(ValueError):
-                validate_movement_profile(invalid, 15, "Host.final")
+                validate_movement_profile(invalid, 16, "Host.final")
         with self.assertRaises(ValueError):
-            validate_movement_profile(dict(profile, domainFormatVersion=14), 15, "Host.final")
+            validate_movement_profile(dict(profile, domainFormatVersion=14), 16, "Host.final")
 
     def test_fog_campaign_retains_all_positive_escort_phase_checks(self):
-        profile = dict(self.current_profile(), domainFormatVersion=15)
+        profile = dict(self.current_profile(), domainFormatVersion=16)
         self.write_escort_receipts(profile)
         try:
-            summary = validate_escort_receipts(self.directory, 15)
+            summary = validate_escort_receipts(self.directory, 16)
         except ValueError as error:
             self.fail(f"The current fog campaign must support the complete escort proof: {error}")
         self.assertTrue(summary["assigned"])
         receipt = json.loads((self.directory / "Client.escort_overridden.json").read_text())
         self.write("Client.escort_overridden", dict(receipt, domainFormatVersion=14))
         with self.assertRaises(ValueError):
-            validate_escort_receipts(self.directory, 15)
+            validate_escort_receipts(self.directory, 16)
 
     def test_074_publisher_requires_the_actual_fog_campaign_and_exact_pair(self):
         binary = b"Shipping fog campaign artifact"
@@ -179,15 +179,15 @@ class RangeTacticsEvidenceTests(unittest.TestCase):
         apk_hash = hashlib.sha256(b"Signed fog campaign APK").hexdigest()
         profile = self.current_profile()
         self.write_current_campaign_receipts(profile)
-        summaries = dict(salvage=validate_receipts(self.directory, 14),
-                         freeTravel=validate_free_travel_receipts(self.directory, 14),
-                         rangeTactics=validate_range_tactics_receipts(self.directory, 14),
-                         escort=validate_escort_receipts(self.directory, 14))
         for path in self.directory.glob("*.json"):
             receipt = json.loads(path.read_text())
-            receipt["domainFormatVersion"] = 15
+            receipt["domainFormatVersion"] = 16
             path.write_text(json.dumps(receipt))
-        live = dict(profile, domainFormatVersion=15, profile=publisher.PROFILE, releaseVersion="0.7.4",
+        summaries = dict(salvage=validate_receipts(self.directory, 16),
+                         freeTravel=validate_free_travel_receipts(self.directory, 16),
+                         rangeTactics=validate_range_tactics_receipts(self.directory, 16),
+                         escort=validate_escort_receipts(self.directory, 16))
+        live = dict(profile, domainFormatVersion=16, profile=publisher.PROFILE, releaseVersion="0.7.4",
                     windowsRole="Host", androidRole="Client", androidApkSha256=apk_hash,
                     installedAndroidApkSha256=apk_hash,
                     windowsExecutableSha256=hashlib.sha256(binary).hexdigest(), **summaries)
@@ -196,7 +196,7 @@ class RangeTacticsEvidenceTests(unittest.TestCase):
             publisher.check_current_campaign_proof("0.7.4", proof, windows, apk_hash)
             publisher.check_crossplay_proof("0.7.4", proof, windows, apk_hash)
         except ValueError as error:
-            self.fail(f"Release 0.7.4 must validate its current format-15 evidence: {error}")
+            self.fail(f"Release 0.7.4 must validate its current format-16 evidence: {error}")
         for altered in (dict(domainFormatVersion=14), dict(installedAndroidApkSha256="0" * 64),
                         dict(escort={}), dict(freePortVersion=True)):
             with self.subTest(altered=altered), self.assertRaises(ValueError):

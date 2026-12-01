@@ -1,11 +1,14 @@
 param(
     [string]$Filter = 'Pax',
     [Parameter(Mandatory=$true)][string]$Output,
-    [string]$Project = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'PaxAeterna.uproject'),
+    [string]$Project = '',
     [switch]$UnattendedInput
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Get-PaxUnrealProcesses.ps1')
+if ([string]::IsNullOrWhiteSpace($Project)) {
+    $Project = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'PaxAeterna.uproject'
+}
 $Project = (Resolve-Path -LiteralPath $Project).Path
 $Output = [IO.Path]::GetFullPath($Output)
 $Editor = 'C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe'

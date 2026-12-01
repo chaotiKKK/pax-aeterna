@@ -4,6 +4,8 @@
 #include "GameFramework/Actor.h"
 #include "PaxSharedCombatPresentation.h"
 #include "PaxRigidDebrisPool.h"
+#include "PaxHaptics.h"
+#include "PaxCombatReadoutWidget.h"
 #include "PaxCampaignVisualsActor.generated.h"
 
 class UTextRenderComponent;
@@ -101,6 +103,53 @@ public:
 	};
 	static FPaxEngineLayerExtents DeriveEngineLayerExtents(double HullLengthCm,double FramingCm,double Throttle,double WakeLevel);
 	float GetBattlePunch() const { return BattleImpactPunch; }
+	// Presentation-only impact diagnostics. No value here feeds simulation.
+	float GetBattleShakeRemainingForTesting() const { return BattleShakeRemaining; }
+	float GetBattleShakeAmplitudeForTesting() const { return BattleShakeAmplitudeCm; }
+	FVector GetBattleShakeOffsetForTesting() const { return BattleShakeOffset; }
+	float GetPresentationHitStopRemainingForTesting() const { return BattleHitStopRemaining; }
+	int32 GetImpactShakeTriggerCountForTesting() const { return ImpactShakeTriggerCount; }
+	int32 GetImpactHitStopTriggerCountForTesting() const { return ImpactHitStopTriggerCount; }
+	int32 GetImpactHapticTriggerCountForTesting() const { return ImpactHapticTriggerCount; }
+	int32 GetImpactAudioTriggerCountForTesting() const { return ImpactAudioTriggerCount; }
+	float GetLastImpactHapticScaleForTesting() const { return LastImpactHapticScale; }
+	int32 GetIncomingHapticTriggerCountForTesting() const { return IncomingHapticTriggerCount; }
+	PaxHaptics::EKind GetLastIncomingHapticKindForTesting() const { return LastIncomingHapticKind; }
+	float GetLastIncomingHapticPanForTesting() const { return LastIncomingHapticPan; }
+	float GetLastIncomingHapticScaleForTesting() const { return LastIncomingHapticScale; }
+	FString GetLastImpactAudioCueForTesting() const { return LastImpactAudioCue; }
+	// Presentation-only shield failure evidence. The event is derived from the
+	// authoritative ShieldOfflineUntilTick transition; these values never feed it.
+	int32 GetShieldBreakTriggerCountForTesting() const { return ShieldBreakTriggerCount; }
+	int32 GetShieldBreakAudioTriggerCountForTesting() const { return ShieldBreakAudioTriggerCount; }
+	int32 GetShieldBreakHapticTriggerCountForTesting() const { return ShieldBreakHapticTriggerCount; }
+	float GetLastShieldBreakHapticScaleForTesting() const { return LastShieldBreakHapticScale; }
+	FString GetLastShieldBreakAudioCueForTesting() const { return LastShieldBreakAudioCue; }
+	int32 GetLastShieldBreakShipIdForTesting() const { return LastShieldBreakShipId; }
+	// True exactly on the observation that turns a live shield into an offline one.
+	// A shield that was already offline is not a second break; one that expires on
+	// this tick is online again and can break anew.
+	static bool IsShieldBreakTransition(uint64 PreviousOfflineUntil,uint64 CurrentOfflineUntil,uint64 Tick);
+	// The remaining combat telemetry cues are pure state transitions as well.
+	// They are derived from the authoritative ship snapshot and never write it.
+	// Shield recharge additionally requires an actual zero-to-positive shield
+	// regeneration after the offline deadline; the timer alone is stale.
+	static bool IsShieldRechargeTransition(int32 PreviousShield,int32 CurrentShield,uint64 CurrentOfflineUntil,uint64 Tick);
+	static bool IsDotTick(int32 PreviousDotDamage,int32 CurrentDotDamage);
+	static bool IsEmptyMagazineTransition(int32 PreviousAmmo,int32 CurrentAmmo);
+	static bool IsCrewLoss(int32 PreviousCrew,int32 CurrentCrew);
+	static bool IsMoraleShift(int32 PreviousMorale,int32 CurrentMorale);
+	void PresentShieldBreakForTesting(int32 ShipId);
+	// Drives the production observer after the caller mutates a test fixture's
+	// in-memory campaign snapshot. It only reads the domain.
+	void ObserveFeedbackEffectsForTesting();
+	int32 GetShieldRechargeAudioTriggerCountForTesting() const { return ShieldRechargeAudioTriggerCount; }
+	int32 GetDotTickAudioTriggerCountForTesting() const { return DotTickAudioTriggerCount; }
+	int32 GetEmptyMagazineAudioTriggerCountForTesting() const { return EmptyMagazineAudioTriggerCount; }
+	int32 GetCrewLossAudioTriggerCountForTesting() const { return CrewLossAudioTriggerCount; }
+	int32 GetMoraleShiftAudioTriggerCountForTesting() const { return MoraleShiftAudioTriggerCount; }
+	FString GetLastCombatTelemetryAudioCueForTesting() const { return LastCombatTelemetryAudioCue; }
+	bool GetLastImpactHeavyForTesting() const { return bLastImpactHeavy; }
 	void AdvancePresentationForTesting(float DeltaSeconds) { Tick(DeltaSeconds); }
 	// Advances the presentation layer only; use while the simulation is paused
 	// so a captured burst sequence keeps animating without advancing the battle.
@@ -143,6 +192,9 @@ public:
 	float GetCombatReadoutScaleForTesting(int32 Index) const;
 	float GetCombatReadoutOpacityForTesting(int32 Index) const;
 	FString GetCombatReadoutKindNameForTesting(int32 Index) const;
+	// The live widget's shape mark, not a second copy of the spawn argument. It
+	// proves the shield ring / hull brackets reached the copy the player sees.
+	FString GetCombatReadoutMarkNameForTesting(int32 Index) const;
 	// Screen-space bounds and the inspector-safe viewport rectangle, in pixels.
 	// Both use the live battle camera and the current viewport; the bounds include
 	// the copy's estimated text extents, not only its anchor pixel.
@@ -199,9 +251,10 @@ public:
 	static constexpr int32 CombatReadoutCapacity = 16;
 	// The readout layer owns its presentation table. Feedback code chooses the
 	// kind; timing, lifetime, font and entrance weight live in one place.
-	enum class EPaxCombatReadoutKind : uint8 { Intercept, ShieldHit, LightHit, HeavyHit, CriticalHit, Kill };
+	enum class EPaxCombatReadoutKind : uint8 { Intercept, ShieldHit, LightHit, HeavyHit, CriticalHit, ShieldBreak, Kill };
 	void SpawnCombatReadoutForTesting(const FVector& Position,const FString& Label,
-		EPaxCombatReadoutKind Kind,int32 TargetShipId=0,int32 Damage=0);
+		EPaxCombatReadoutKind Kind,int32 TargetShipId=0,int32 Damage=0,
+		const FLinearColor& Color=FLinearColor::Transparent);
 	// Taking damage is a bigger event than dealing it: the player's own hull
 	// adds a second, stronger lens impulse on top of the normal impact punch.
 	static constexpr float PlayerImpactPunchDegrees = 1.f;
@@ -239,9 +292,11 @@ private:
 	struct FObservedShip
 	{
 		int32 Hull = 0, Shield = 0, Cooldown = 0, BattleId = 0, TargetId = 0;
-		uint64 PlanetFireReady = 0;
+		uint64 PlanetFireReady = 0, ShieldOfflineUntilTick = 0;
 		int32 AssaultPlanetId = 0;
 		bool bSiegingOrLanding = false;
+		// Telemetry transitions consumed by the reactive audio layer.
+		int32 Crew = 100, Morale = 100, Ammo = 100, DotDamage = 0;
 	};
 	struct FPlanetAssaultSurface
 	{
@@ -336,6 +391,15 @@ private:
 	bool IsOnViewAxis(const FVector& Position,double Framing) const;
 	EPaxSharedCombatKind KillingWeaponKind(int32 TargetShipId) const;
 	void AddBattlePunch(float Degrees);
+	// One presentation-only impact pulse. Audio and the readout are handled by the
+	// caller; this method owns only shake, hitstop and the pad pulse. A player hit
+	// passes bPlayHaptic=false because its directional material profile is played
+	// by PlayIncomingHitHaptic instead.
+	void TriggerCombatImpact(int32 TotalDamage,bool bCritical,bool bPlayHaptic=true);
+	void PlayIncomingHitHaptic(bool bShieldOnly,bool bCritical,float Pan,float Severity);
+	void AdvanceCombatImpact(float DeltaSeconds);
+	void ApplyCombatImpactPreferences();
+	void ResetCombatImpactMotion();
 	void EnsureCampaignEffects();
 	void SpawnCampaignBurst(TObjectPtr<UNiagaraSystem>& Slot,const TCHAR* Path,const FVector& Position,
 		double Scale,double OccluderRadius=0.,int32 HitTargetShipId=0);
@@ -344,8 +408,11 @@ private:
 	void UpdateEngineTrail(int32 ShipId,USceneComponent* Ship,bool bVisible);
 	void ReleaseEngineTrail(int32 ShipId);
 	void PresentRecordedImpact(const FRecordedImpact& Impact, const FVector& Position);
+	// One visible, audible and haptic failure moment for the ship whose barrier
+	// just went offline. Reads the shipping state, writes nothing back.
+	void PresentShieldBreak(const FPaxCampaignShip& Ship, const FVector& Position, uint64 UntilTick);
 	int32 AddIncomingDamageDirection(const FVector& SourceWorld, int32 TargetShipId, bool bShield,
-		float Duration = .9f);
+		float Duration = .9f, FVector2D* OutScreenDirection = nullptr);
 	void AdvanceDamageDirectionMarkers(float DeltaSeconds);
 	bool ProjectWorldToViewport(const FVector& WorldPosition, FVector2D& OutScreen) const;
 	void EnsureDamageDirectionWidget();
@@ -500,6 +567,8 @@ private:
 		float CurrentScale = 1.f, CurrentOpacity = 1.f;
 		int32 Lane = 0;
 		EPaxCombatReadoutKind Kind = EPaxCombatReadoutKind::LightHit;
+		// Colour-independent shield/hull identity carried into the widget's paint.
+		EPaxCombatReadoutMark Mark = EPaxCombatReadoutMark::None;
 		// Aggregation identity: normal hits on the same target within the short
 		// window update this copy instead of producing another number.
 		int32 TargetShipId = 0;
@@ -513,7 +582,8 @@ private:
 	const FCombatReadout* ActiveCombatReadout(int32 Index) const;
 	void EnsureCombatReadouts();
 	void SpawnCombatReadout(const FVector& Position, const FString& Label, const FLinearColor& Color,
-		EPaxCombatReadoutKind Kind,int32 TargetShipId=0,int32 Damage=0,uint64 FireTick=0);
+		EPaxCombatReadoutKind Kind,int32 TargetShipId=0,int32 Damage=0,uint64 FireTick=0,
+		EPaxCombatReadoutMark Mark=EPaxCombatReadoutMark::None);
 	void AdvanceCombatReadouts(float DeltaSeconds);
 	void ClearCombatReadouts();
 	bool IsPlayerShip(int32 ShipId) const;
@@ -525,6 +595,10 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UWidgetComponent>> CombatReadoutWidgets;
 	TArray<FCombatReadout> CombatReadouts;
 	TArray<FEffectSlot> EffectSlots;
+	int32 ShieldRechargeAudioTriggerCount = 0, DotTickAudioTriggerCount = 0;
+	int32 EmptyMagazineAudioTriggerCount = 0, CrewLossAudioTriggerCount = 0;
+	int32 MoraleShiftAudioTriggerCount = 0;
+	FString LastCombatTelemetryAudioCue;
 	TSet<int32> SelectedParticipants;
 	TSet<int32> PresentedDeaths;
 	FPaxRigidDebrisPool RigidDebris;
@@ -564,6 +638,21 @@ private:
 	FVector BattlePan = FVector::ZeroVector;
 	int32 ActiveEffects = 0;
 	float BattleImpactPunch = 0.f;
+	float BattleShakeRemaining = 0.f, BattleShakeDuration = 0.f;
+	float BattleShakeAmplitudeCm = 0.f, BattleShakeAngleDegrees = 0.f;
+	float BattleShakePhase = 0.f, BattleHitStopRemaining = 0.f;
+	FVector BattleShakeOffset = FVector::ZeroVector;
+	FRotator BattleShakeRotation = FRotator::ZeroRotator;
+	int32 ImpactShakeTriggerCount = 0, ImpactHitStopTriggerCount = 0;
+	int32 ImpactHapticTriggerCount = 0, ImpactAudioTriggerCount = 0;
+	int32 IncomingHapticTriggerCount = 0;
+	int32 ShieldBreakTriggerCount = 0, ShieldBreakAudioTriggerCount = 0, ShieldBreakHapticTriggerCount = 0;
+	int32 LastShieldBreakShipId = 0;
+	float LastImpactHapticScale = 0.f, LastShieldBreakHapticScale = 0.f;
+	float LastIncomingHapticPan = 0.f, LastIncomingHapticScale = 0.f;
+	PaxHaptics::EKind LastIncomingHapticKind = PaxHaptics::EKind::Count;
+	FString LastImpactAudioCue, LastShieldBreakAudioCue;
+	bool bLastImpactHeavy = false;
 	int32 NextEffectSlot = 0;
 	bool bObserved = false;
 	bool bRefreshing = false;

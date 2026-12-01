@@ -482,6 +482,62 @@ bool FPaxActualBattleReportRoutingTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("The report route retains the exact concluded battle"),Fixture.Shell->GetSelectedBattleId(),BattleId);
     auto* Summary=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportSummary")));
     TestTrue(TEXT("A concluded battle displays its real report rather than live coordinate commands"),Summary&&!Summary->GetText().IsEmpty());
+    TestTrue(TEXT("The report exposes compact telemetry instead of only hull and shot totals"),
+        Summary&&Summary->GetText().ToString().Contains(TEXT("Telemetrie"))
+        &&Summary->GetText().ToString().Contains(TEXT("Schildadaption")));
+    TestEqual(TEXT("Opening the real report plays its dedicated SFX cue"),
+        Fixture.Shell->GetLastReportAudioCueForTesting(),FString(TEXT("ReportOpen")));
+    TestEqual(TEXT("Opening the report is one report audio interaction"),
+        Fixture.Shell->GetReportAudioTriggerCountForTesting(),1);
+    auto* ParticipantsTab=UnlockAction(Fixture.Shell.Get(),TEXT("ReportPage"),1);
+    if(TestNotNull(TEXT("The report exposes its participant page"),ParticipantsTab))
+    {
+        ParticipantsTab->OnClicked.Broadcast();
+        TestEqual(TEXT("A report page switch plays its dedicated SFX cue"),
+            Fixture.Shell->GetLastReportAudioCueForTesting(),FString(TEXT("ReportPage")));
+        TestTrue(TEXT("The participant page shows real participant rows"),
+            !Report->Participants.empty());
+    }
+    auto* Reveal=UnlockAction(Fixture.Shell.Get(),TEXT("ReportReveal"),0);
+    if(TestNotNull(TEXT("The report exposes a section reveal"),Reveal))
+    {
+        Reveal->OnClicked.Broadcast();
+        TestEqual(TEXT("A report section reveal plays its dedicated SFX cue"),
+            Fixture.Shell->GetLastReportAudioCueForTesting(),FString(TEXT("ReportReveal")));
+    }
+    const auto HasReportText=[&](const TCHAR* Needle)
+    {
+        TArray<UWidget*> Widgets;Fixture.Shell->WidgetTree->GetAllWidgets(Widgets);
+        for(const auto* Widget:Widgets)
+            if(const auto* TextWidget=Cast<UTextBlock>(Widget);TextWidget&&TextWidget->GetText().ToString().Contains(Needle))return true;
+        return false;
+    };
+    auto* AnalysisTab=UnlockAction(Fixture.Shell.Get(),TEXT("ReportPage"),2);
+    if(TestNotNull(TEXT("The report exposes its analysis page"),AnalysisTab))
+    {
+        AnalysisTab->OnClicked.Broadcast();
+        TestEqual(TEXT("The analysis page switch uses the report page cue"),
+            Fixture.Shell->GetLastReportAudioCueForTesting(),FString(TEXT("ReportPage")));
+        TestTrue(TEXT("The analysis page shows actual weapon effects and veteran history"),
+            HasReportText(TEXT("Waffenwirkung"))&&HasReportText(TEXT("Veteranenakte")));
+    }
+    auto* TimelineTab=UnlockAction(Fixture.Shell.Get(),TEXT("ReportPage"),3);
+    if(TestNotNull(TEXT("The report exposes its timeline page"),TimelineTab))
+    {
+        TimelineTab->OnClicked.Broadcast();
+        TestTrue(TEXT("The timeline page shows the combat pulse and quick actions"),
+            HasReportText(TEXT("Gefechtsverlauf"))&&UnlockAction(Fixture.Shell.Get(),TEXT("ReportFleet"),0)
+            &&UnlockAction(Fixture.Shell.Get(),TEXT("ReportYard"),0));
+    }
+    auto* Close=UnlockAction(Fixture.Shell.Get(),TEXT("ReportClose"),0);
+    if(TestNotNull(TEXT("The report exposes an explicit close interaction"),Close))
+    {
+        Close->OnClicked.Broadcast();
+        TestEqual(TEXT("Closing the report plays its dedicated SFX cue"),
+            Fixture.Shell->GetLastReportAudioCueForTesting(),FString(TEXT("ReportClose")));
+    }
+    TestEqual(TEXT("Every report interaction reached the real shell audio path"),
+        Fixture.Shell->GetReportAudioTriggerCountForTesting(),6);
     TestTrue(TEXT("Reading a completed report never reopens or mutates its simulation"),!Domain->FindBattle(BattleId)->bActive&&Hash==Domain->StateHash());
     return true;
 }

@@ -1,0 +1,164 @@
+{
+  "schema": "pax-audio-mix-v1",
+  "sampleRate": 48000,
+  "description": "Single authored source for Pax combat bus calibration, submix DSP and conductor density targets. Runtime cue trims remain in PaxGameAudioSubsystem.cpp Definitions[]; this file owns bus targets and bus processing.",
+  "buses": [
+    {
+      "name": "Master",
+      "trimDb": 0.0,
+      "loudnessMinDbfs": -20.0,
+      "loudnessMaxDbfs": -14.0,
+      "peakCeilingDbfs": -1.0,
+      "highPassHz": 20.0,
+      "lowPassHz": 20000.0,
+      "compressor": null,
+      "limiter": {
+        "thresholdDb": -1.2,
+        "ratio": 20.0,
+        "kneeDb": 0.0,
+        "lookAheadMs": 5.0,
+        "attackMs": 1.0,
+        "releaseMs": 80.0,
+        "outputGainDb": 0.0
+      },
+      "eq": []
+    },
+    {
+      "name": "UI",
+      "trimDb": 1.0,
+      "loudnessMinDbfs": -46.0,
+      "loudnessMaxDbfs": -23.0,
+      "peakCeilingDbfs": -6.0,
+      "highPassHz": 120.0,
+      "lowPassHz": 12000.0,
+      "compressor": {
+        "thresholdDb": -20.0,
+        "ratio": 2.0,
+        "kneeDb": 6.0,
+        "lookAheadMs": 3.0,
+        "attackMs": 12.0,
+        "releaseMs": 120.0,
+        "outputGainDb": 0.0
+      },
+      "eq": [
+        {"frequency": 150.0, "bandwidth": 1.4, "gainDb": -2.0},
+        {"frequency": 3200.0, "bandwidth": 1.0, "gainDb": 1.0}
+      ]
+    },
+    {
+      "name": "SFX",
+      "trimDb": 1.0,
+      "loudnessMinDbfs": -35.0,
+      "loudnessMaxDbfs": -19.5,
+      "peakCeilingDbfs": -3.0,
+      "highPassHz": 45.0,
+      "lowPassHz": 16000.0,
+      "compressor": {
+        "thresholdDb": -18.0,
+        "ratio": 2.5,
+        "kneeDb": 6.0,
+        "lookAheadMs": 5.0,
+        "attackMs": 12.0,
+        "releaseMs": 140.0,
+        "outputGainDb": 0.5
+      },
+      "eq": [
+        {"frequency": 110.0, "bandwidth": 1.2, "gainDb": -1.5},
+        {"frequency": 2600.0, "bandwidth": 1.0, "gainDb": 1.5}
+      ]
+    },
+    {
+      "name": "Notifications",
+      "trimDb": 1.0,
+      "loudnessMinDbfs": -29.0,
+      "loudnessMaxDbfs": -20.5,
+      "peakCeilingDbfs": -6.0,
+      "highPassHz": 70.0,
+      "lowPassHz": 14000.0,
+      "compressor": {
+        "thresholdDb": -20.0,
+        "ratio": 2.0,
+        "kneeDb": 6.0,
+        "lookAheadMs": 3.0,
+        "attackMs": 12.0,
+        "releaseMs": 120.0,
+        "outputGainDb": 0.0
+      },
+      "eq": [
+        {"frequency": 180.0, "bandwidth": 1.2, "gainDb": -1.0},
+        {"frequency": 2200.0, "bandwidth": 1.0, "gainDb": 1.0}
+      ]
+    },
+    {
+      "name": "Music",
+      "trimDb": 5.0,
+      "loudnessMinDbfs": -37.0,
+      "loudnessMaxDbfs": -21.5,
+      "peakCeilingDbfs": -8.0,
+      "highPassHz": 35.0,
+      "lowPassHz": 9000.0,
+      "compressor": {
+        "thresholdDb": -24.0,
+        "ratio": 1.8,
+        "kneeDb": 8.0,
+        "lookAheadMs": 5.0,
+        "attackMs": 10.0,
+        "releaseMs": 200.0,
+        "outputGainDb": 0.0
+      },
+      "eq": [
+        {"frequency": 260.0, "bandwidth": 1.4, "gainDb": -2.0},
+        {"frequency": 3000.0, "bandwidth": 1.4, "gainDb": -1.5}
+      ]
+    },
+    {
+      "name": "Report",
+      "trimDb": 0.0,
+      "loudnessMinDbfs": -34.0,
+      "loudnessMaxDbfs": -26.5,
+      "peakCeilingDbfs": -6.0,
+      "highPassHz": 120.0,
+      "lowPassHz": 12000.0,
+      "compressor": {
+        "thresholdDb": -22.0,
+        "ratio": 1.8,
+        "kneeDb": 6.0,
+        "lookAheadMs": 3.0,
+        "attackMs": 12.0,
+        "releaseMs": 140.0,
+        "outputGainDb": 0.0
+      },
+      "eq": [
+        {"frequency": 140.0, "bandwidth": 1.4, "gainDb": -2.0},
+        {"frequency": 2400.0, "bandwidth": 1.0, "gainDb": 1.0}
+      ]
+    }
+  ],
+  "duck": {
+    "attackSeconds": 0.06,
+    "releaseSeconds": 0.32
+  },
+  "conductor": {
+    "staggerStartMs": 40,
+    "staggerStepMs": 20,
+    "staggerMaxMs": 120,
+    "criticalVoiceReserve": 1,
+    "globalDensityCapPerSecond": 14,
+    "familyDensityCapsPerSecond": {
+      "Cosmetic": 3,
+      "Impact": 6,
+      "WeaponFire": 8,
+      "Telemetry": 4,
+      "Report": 4
+    }
+  },
+  "capture": {
+    "durationSeconds": 60.0,
+    "tickSeconds": 0.01,
+    "masterLufsTarget": -18.0,
+    "masterLufsTolerance": 3.0,
+    "truePeakMaxDbtp": -1.0,
+    "maxCriticalDropouts": 0,
+    "minDuckDepthDb": 2.5
+  }
+}

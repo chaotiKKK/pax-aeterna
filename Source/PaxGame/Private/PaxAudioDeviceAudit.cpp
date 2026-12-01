@@ -26,7 +26,12 @@ namespace
 constexpr EPaxAudioCue ProbeCues[]={EPaxAudioCue::Research,EPaxAudioCue::Click,EPaxAudioCue::OrderAccepted,
     EPaxAudioCue::Building,EPaxAudioCue::Ship,EPaxAudioCue::Colony,EPaxAudioCue::BattleStart,EPaxAudioCue::OrderRejected,
     EPaxAudioCue::FireKinetic,EPaxAudioCue::FireEnergy,EPaxAudioCue::FirePlasma,EPaxAudioCue::FireTorpedo,
-    EPaxAudioCue::ShieldImpact,EPaxAudioCue::HullImpact,EPaxAudioCue::ShipExplosion,EPaxAudioCue::EnginePulse};
+    EPaxAudioCue::ShieldImpact,EPaxAudioCue::HullImpact,EPaxAudioCue::ShipExplosion,EPaxAudioCue::EnginePulse,
+    // Eleven combat/report cues. The first seven are SFX telemetry; the four
+    // report interactions deliberately stay on the dedicated Report bus.
+    EPaxAudioCue::ShieldRecharge,EPaxAudioCue::DotTick,EPaxAudioCue::EmptyMagazine,
+    EPaxAudioCue::CrewLoss,EPaxAudioCue::MoraleShift,EPaxAudioCue::BattleVictory,EPaxAudioCue::BattleDefeat,
+    EPaxAudioCue::ReportOpen,EPaxAudioCue::ReportPage,EPaxAudioCue::ReportReveal,EPaxAudioCue::ReportClose};
 constexpr EPaxAudioCue TitleCombatCues[]={EPaxAudioCue::TitleDefenseLaser,EPaxAudioCue::TitleRaiderLaser,EPaxAudioCue::TitleHullRupture};
 struct FProbe
 {
@@ -151,11 +156,12 @@ bool Tick(float)
         {return Time-State.Requested<3.?true:Finish(TEXT("Audio-command fence did not complete"));}
         const auto Snapshot=State.Audio->GetRuntimeDiagnostics();
         TArray<FString> Components;int32 Playing=0;const FString ExpectedPath=UPaxGameAudioSubsystem::SoundPath(State.Cues[State.Index]);
+        const EPaxAudioBus ExpectedBus=UPaxGameAudioSubsystem::CueBus(State.Cues[State.Index]);
         for(const auto& Voice:Snapshot.Voices)
         {
-            if(Voice.SoundPath==ExpectedPath&&Voice.bActive&&Voice.bPlaying){++Playing;}
+            if(Voice.SoundPath==ExpectedPath&&Voice.Bus==ExpectedBus&&Voice.bActive&&Voice.bPlaying){++Playing;}
             if(Voice.ComponentId){State.VoiceComponents.Add(Voice.ComponentId);}
-            Components.Add(FString::Printf(TEXT("{\"soundPath\":\"%s\",\"active\":%s,\"playing\":%s,\"playState\":%d,\"componentId\":%u}"),*Escape(Voice.SoundPath),Boolean(Voice.bActive),Boolean(Voice.bPlaying),Voice.PlayState,Voice.ComponentId));
+            Components.Add(FString::Printf(TEXT("{\"soundPath\":\"%s\",\"bus\":\"%s\",\"active\":%s,\"playing\":%s,\"playState\":%d,\"componentId\":%u}"),*Escape(Voice.SoundPath),UPaxGameAudioSubsystem::BusName(Voice.Bus),Boolean(Voice.bActive),Boolean(Voice.bPlaying),Voice.PlayState,Voice.ComponentId));
         }
         bool WaveFound=false;State.LoadedRows.Reset();
         for(const auto& Sound:Snapshot.Sounds)
@@ -168,8 +174,8 @@ bool Tick(float)
         if(!WaveFound){return Finish(TEXT("The requested real SoundWave is absent or has invalid runtime metadata"));}
         if(Playing<=0){return Finish(TEXT("The requested cue has no matching active playing component after its audio fence and frames"));}
         State.PlayingSamples+=Playing;
-        State.Rows.Add(FString::Printf(TEXT("{\"cue\":%d,\"path\":\"%s\",\"spawnAccepted\":true,\"engineFramesAfterRequest\":%llu,\"audioFenceComplete\":true,\"matchingActivePlayingVoices\":%d,\"components\":[%s]}"),
-            int32(State.Cues[State.Index]),*Escape(ExpectedPath),GFrameCounter-State.RequestedFrame,Playing,*FString::Join(Components,TEXT(","))));
+        State.Rows.Add(FString::Printf(TEXT("{\"cue\":%d,\"cueName\":\"%s\",\"path\":\"%s\",\"expectedBus\":\"%s\",\"busMatches\":%s,\"spawnAccepted\":true,\"engineFramesAfterRequest\":%llu,\"audioFenceComplete\":true,\"matchingActivePlayingVoices\":%d,\"components\":[%s]}"),
+            int32(State.Cues[State.Index]),*Escape(UPaxGameAudioSubsystem::CueName(State.Cues[State.Index])),*Escape(ExpectedPath),UPaxGameAudioSubsystem::BusName(ExpectedBus),Boolean(Playing>0),GFrameCounter-State.RequestedFrame,Playing,*FString::Join(Components,TEXT(","))));
         ++State.Index;State.bPending=false;State.Audio->StopAll();State.NextCueAt=Time+.2;
         return State.Index==State.Cues.Num()?Finish():true;
     }

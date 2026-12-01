@@ -230,7 +230,13 @@ FPaxCampaignResult FPaxCampaign::ExecuteAbility(const FPaxCampaignCommand& C,boo
         Empire->ResearchProjects.erase(std::remove_if(Empire->ResearchProjects.begin(),Empire->ResearchProjects.end(),[&](const auto& P){return P.TechId==Tech;}),Empire->ResearchProjects.end());
         Emit(EPaxCampaignEventKind::ResearchCompleted,C.EmpireId,Tech); break;
     }
-    case EPaxCampaignAbility::FleetSabotage: TargetShip->DisabledUntilTick=State.Tick+40; TargetShip->ShieldOfflineUntilTick=State.Tick+20; break;
+    case EPaxCampaignAbility::FleetSabotage:
+    {
+        const bool bShieldWasOnline=TargetShip->ShieldOfflineUntilTick<=State.Tick;
+        TargetShip->DisabledUntilTick=State.Tick+40; TargetShip->ShieldOfflineUntilTick=State.Tick+20;
+        if(bShieldWasOnline&&TargetShip->MaxShield>0&&TargetShip->BattleId)RecordCombatShieldOffline(TargetShip->BattleId,TargetShip->Id);
+        break;
+    }
     case EPaxCampaignAbility::MindControl:
     {
         RecordCombatDeparture(*TargetShip,EPaxCampaignBattleEndReason::Capture);

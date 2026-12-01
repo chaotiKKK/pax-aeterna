@@ -1,6 +1,7 @@
 #include "PaxAppShellWidget.h"
 #include "PaxCatalogPresentation.h"
 #include "PaxCampaignSubsystem.h"
+#include "PaxGameAudioSubsystem.h"
 #include "PaxShellActionButton.h"
 #include "PaxUiTheme.h"
 #include "Blueprint/WidgetTree.h"
@@ -53,6 +54,148 @@ namespace
         case EPaxCampaignBattleEndReason::Capture:return TEXT("Übernahme");
         default:return TEXT("Nicht aufgezeichnet");
         }
+    }
+
+    struct FPaxReportWeaponLine
+    {
+        int32 ModuleId = 0;
+        uint64 Shots = 0, Hits = 0, Intercepted = 0, ShieldDamage = 0, HullDamage = 0;
+    };
+    struct FPaxReportTimelineBucket
+    {
+        uint64 Tick = 0, Shots = 0, Hits = 0, ShieldDamage = 0, HullDamage = 0;
+    };
+    struct FPaxReportScore
+    {
+        int32 Value = 50;
+        const TCHAR* Grade = TEXT("C");
+        FString Detail;
+    };
+    FString ReportModuleName(const FPaxCampaign& Domain,const int32 ModuleId)
+    {
+        const auto* Module=Domain.GetModuleDefinition(ModuleId);
+        return Module?FeedbackUi(Module->Name):FString::Printf(TEXT("Waffe #%d"),ModuleId);
+    }
+    const FPaxCampaignBattleSideReport* ReportSide(const FPaxCampaignBattleReport& Report,const int32 EmpireId)
+    {
+        for(const auto& Side:Report.Sides) {if(Side.EmpireId==EmpireId) {return &Side;}}
+        return nullptr;
+    }
+    FPaxReportScore ScoreReport(const FPaxCampaign& Domain,const FPaxCampaignBattleReport& Report,const int32 Player)
+    {
+        FPaxReportScore Score;
+        const auto* Side=ReportSide(Report,Player);
+        if(!Side)
+        {
+            Score.Detail=TEXT("Keine eigene Seite aufgezeichnet; keine belastbare Bewertung möglich.");
+            return Score;
+        }
+        int32 Value=50;
+        if(Report.WinnerEmpireId==Player) {Value+=22;}
+        else if(Report.WinnerEmpireId>=0) {Value-=8;}
+        const int32 Survival=Side->JoinedShips>0?100*Side->SurvivingShips/Side->JoinedShips:0;
+        Value+=(Survival-50)/5;
+        const uint64 Resolved=Side->Hits+Side->Misses+Side->Intercepted;
+        const int32 Accuracy=Resolved>0?static_cast<int32>(100*Side->Hits/Resolved):0;
+        Value+=(Accuracy-50)/5;
+        uint64 TotalDamage=0;
+        for(const auto& Other:Report.Sides) {TotalDamage+=Other.ShieldDamage+Other.HullDamage;}
+        const uint64 OwnDamage=Side->ShieldDamage+Side->HullDamage;
+        const int32 DamageShare=TotalDamage>0?static_cast<int32>(100*OwnDamage/TotalDamage):50;
+        Value+=(DamageShare-50)/5;
+        const auto Telemetry=Domain.GetCombatTelemetry(Report,Player);
+        if(Telemetry.MoraleAtEnd<30) {Value-=8;}
+        if(Telemetry.AmmoAtEnd<=10) {Value-=5;}
+        if(Telemetry.EmptyAmmoShips>0) {Value-=4;}
+        if(Telemetry.MaxShieldAdaptationPercent>=15) {Value+=3;}
+        Score.Value=FMath::Clamp(Value,0,100);
+        Score.Grade=Score.Value>=85?TEXT("A"):Score.Value>=70?TEXT("B"):Score.Value>=50?TEXT("C"):TEXT("D");
+        Score.Detail=FString::Printf(TEXT("%s · %d/%d Schiffe überlebt · Trefferquote %d %% · Schadensanteil %d %%"),
+            Report.WinnerEmpireId==Player?TEXT("Sieg"):Report.WinnerEmpireId<0?TEXT("Unentschieden"):TEXT("Niederlage"),
+            Side->SurvivingShips,Side->JoinedShips,Accuracy,DamageShare);
+        return Score;
+    }
+    TArray<FString> ReportDebrief(const FPaxCampaign& Domain,const FPaxCampaignBattleReport& Report,const int32 Player)
+    {
+        TArray<FString> Lines;
+        const auto* Side=ReportSide(Report,Player);
+        if(!Side) {return {TEXT("Für dieses Gefecht fehlt eine eigene Seitenbilanz.")};}
+        const auto Telemetry=Domain.GetCombatTelemetry(Report,Player);
+        const uint64 Resolved=Side->Hits+Side->Misses+Side->Intercepted;
+        const int32 Accuracy=Resolved>0?static_cast<int32>(100*Side->Hits/Resolved):0;
+        if(Report.WinnerEmpireId==Player)
+        {Lines.Add(TEXT("Sieg sichern: Überlebende reparieren, Munition auffüllen und den Raum um den Gefechtsort aufklären."));}
+        else {Lines.Add(TEXT("Niederlage einordnen: Verluste prüfen und die nächste Begegnung mit größerer Übermacht oder besserer Deckung planen."));}
+        if(Side->JoinedShips>0&&Side->SurvivingShips*2<Side->JoinedShips)
+        {Lines.Add(TEXT("Mehr als die Hälfte der eigenen Schiffe ging verloren. Führung und Rückzugslinie früher vorbereiten."));}
+        if(Resolved>0&&Accuracy<45)
+        {Lines.Add(FString::Printf(TEXT("Nur %d %% der aufgelösten Schüsse trafen. Größere Reichweite, Zielerfassung oder eine ruhigere Doktrin prüfen."),Accuracy));}
+        if(Telemetry.EmptyAmmoShips>0||Telemetry.AmmoAtEnd<=20)
+        {Lines.Add(FString::Printf(TEXT("Munition endete bei %d (leere Magazine: %d). Versorgung vor dem nächsten Vorstoß einplanen."),Telemetry.AmmoAtEnd,Telemetry.EmptyAmmoShips));}
+        if(Telemetry.MoraleAtEnd<40)
+        {Lines.Add(FString::Printf(TEXT("Moral fiel auf %d. Ein kurzer Ruhe- oder Versorgungszyklus senkt das Rückzugsrisiko."),Telemetry.MoraleAtEnd));}
+        if(Telemetry.MaxShieldAdaptationPercent>=15)
+        {Lines.Add(FString::Printf(TEXT("Die Schildadaption erreichte %d %%. Gegen diese Gegenseite wirken gemischte Waffen besser als ein einzelner Schadenskanal."),Telemetry.MaxShieldAdaptationPercent));}
+        if(Lines.Num()<4&&Side->Intercepted>0)
+        {Lines.Add(FString::Printf(TEXT("%llu Schüsse wurden abgefangen. Punktverteidigung oder Salvenläufe mit höherer Dichte können das umgehen."),static_cast<unsigned long long>(Side->Intercepted)));}
+        if(Lines.Num()<4)
+        {Lines.Add(TEXT("Keine kritische Schwachstelle erkannt. Aktuelle Bewaffnung und Doktrin können als Referenz für den nächsten Einsatz dienen."));}
+        Lines.SetNum(FMath::Min(4,Lines.Num()));
+        return Lines;
+    }
+    TArray<FPaxReportWeaponLine> ReportWeapons(const FPaxCampaign& Domain,const int32 BattleId,const int32 Player)
+    {
+        TMap<int32,FPaxReportWeaponLine> ByModule;
+        for(const auto& Shot:Domain.GetCombatShotJournal())
+        {
+            if(Shot.BattleId!=BattleId||Shot.SourceEmpireId!=Player) {continue;}
+            auto& Line=ByModule.FindOrAdd(Shot.WeaponModuleId);Line.ModuleId=Shot.WeaponModuleId;
+            ++Line.Shots;Line.Hits+=Shot.bHit?1:0;Line.Intercepted+=Shot.bIntercepted?1:0;
+            Line.ShieldDamage+=Shot.ShieldDamage;Line.HullDamage+=Shot.HullDamage;
+        }
+        TArray<FPaxReportWeaponLine> Lines;
+        for(const auto& Pair:ByModule) {Lines.Add(Pair.Value);}
+        Lines.Sort([](const FPaxReportWeaponLine& A,const FPaxReportWeaponLine& B)
+        {
+            const uint64 ADamage=A.ShieldDamage+A.HullDamage,BDamage=B.ShieldDamage+B.HullDamage;
+            return ADamage!=BDamage?ADamage>BDamage:A.Shots>B.Shots;
+        });
+        return Lines;
+    }
+    TArray<FPaxReportTimelineBucket> ReportTimeline(const FPaxCampaign& Domain,const FPaxCampaignBattleReport& Report,const int32 Player)
+    {
+        constexpr uint64 BucketTicks=16; // Four campaign seconds per pulse.
+        TMap<uint64,FPaxReportTimelineBucket> ByBucket;
+        for(const auto& Shot:Domain.GetCombatShotJournal())
+        {
+            if(Shot.BattleId!=Report.BattleId||Shot.SourceEmpireId!=Player) {continue;}
+            const uint64 Relative=Shot.FireTick>Report.StartedTick?Shot.FireTick-Report.StartedTick:0;
+            const uint64 Key=Relative/BucketTicks;
+            auto& Bucket=ByBucket.FindOrAdd(Key);Bucket.Tick=Key*BucketTicks;
+            ++Bucket.Shots;Bucket.Hits+=Shot.bHit?1:0;
+            Bucket.ShieldDamage+=Shot.ShieldDamage;Bucket.HullDamage+=Shot.HullDamage;
+        }
+        TArray<uint64> Keys;ByBucket.GetKeys(Keys);Keys.Sort();
+        TArray<FPaxReportTimelineBucket> Buckets;
+        for(const uint64 Key:Keys) {Buckets.Add(ByBucket.FindChecked(Key));}
+        return Buckets;
+    }
+    FString ReportVeteran(const FPaxCampaign& Domain,const int32 ShipId)
+    {
+        int32 Battles=0,Wins=0,Survived=0,Kills=0;uint64 Dealt=0,Taken=0;
+        for(const auto& Report:Domain.GetBattleReports())
+        {
+            for(const auto& Participant:Report.Participants)
+            {
+                if(Participant.ShipId!=ShipId) {continue;}
+                ++Battles;Wins+=Report.WinnerEmpireId==Participant.OwnerEmpireId?1:0;
+                Survived+=!Participant.bDestroyed&&!Participant.bCaptured?1:0;
+                Kills+=Participant.Kills;Dealt+=Participant.ShieldDamageDealt+Participant.HullDamageDealt;Taken+=Participant.DamageTaken;break;
+            }
+        }
+        if(Battles==0) {return FString::Printf(TEXT("VETERAN #%d · erster aufgezeichneter Einsatz"),ShipId);}
+        return FString::Printf(TEXT("VETERAN #%d · %d Einsätze · %d Siege · %d× überlebt · %d Abschüsse · %llu Schaden · %llu erlitten"),
+            ShipId,Battles,Wins,Survived,Kills,static_cast<unsigned long long>(Dealt),static_cast<unsigned long long>(Taken));
     }
 
     struct FTacticCopy
@@ -215,6 +358,22 @@ void UPaxAppShellWidget::RefreshFeedbackRail()
 
 bool UPaxAppShellWidget::HandleFeedbackAction(UPaxShellActionButton* Control)
 {
+    if(Control->Action==TEXT("ReportPage"))
+    {
+        if(Control->Id!=BattleReportPage)
+        {
+            BattleReportPage=Control->Id;PlayReportCue(EPaxReportInteraction::Page,BattleReportPage);RefreshPage();
+        }
+        return true;
+    }
+    if(Control->Action==TEXT("ReportReveal"))
+    {
+        bBattleReportReveal=!bBattleReportReveal;
+        PlayReportCue(EPaxReportInteraction::Reveal,bBattleReportReveal?1:0);RefreshPage();return true;
+    }
+    if(Control->Action==TEXT("ReportClose")) {ShowScreen(EPaxAppScreen::Galaxy);return true;}
+    if(Control->Action==TEXT("ReportFleet")) {CloseBattleReport();ShowScreen(EPaxAppScreen::Fleet);return true;}
+    if(Control->Action==TEXT("ReportYard")) {CloseBattleReport();ShowScreen(EPaxAppScreen::Shipyard);return true;}
     if(Control->Action==TEXT("FeedbackClear"))
     {FeedbackEvents.Reset();FeedbackActions.Reset();FeedbackPage=0;FeedbackRailSignature=MAX_uint64;RefreshFeedbackRail();return true;}
     if(Control->Action==TEXT("FeedbackMore"))
@@ -317,18 +476,65 @@ void UPaxAppShellWidget::RestoreWorkingDraft()
     DesignNameInput=nullptr;OnDraftDesignChanged.Broadcast();RefreshPage();
 }
 
+void UPaxAppShellWidget::PlayReportCue(const EPaxReportInteraction Interaction,const int32 Context)
+{
+    const EPaxAudioCue Cue=UPaxGameAudioSubsystem::ReportCue(Interaction);
+    if(Cue>=EPaxAudioCue::Count) {return;}
+    LastReportAudioCue=UPaxGameAudioSubsystem::CueName(Cue);
+    ++ReportAudioTriggerCount;
+    if(auto* Audio=UPaxGameAudioSubsystem::Get(this)) {Audio->NotifyReportInteraction(Interaction,Context);}
+}
+
+void UPaxAppShellWidget::CloseBattleReport()
+{
+    if(BattleReportBattleId<=0) {return;}
+    PlayReportCue(EPaxReportInteraction::Close,BattleReportBattleId);
+    BattleReportBattleId=0;BattleReportPage=0;bBattleReportReveal=false;
+}
+
 void UPaxAppShellWidget::BuildBattleReport(UVerticalBox* Parent,int32 BattleId)
 {
     const auto& Domain=*Campaign->GetCampaign();const auto* Report=Domain.GetBattleReport(BattleId);
     if(!Report)
     {Text(Parent,TEXT("Für dieses frühere Gefecht wurden keine Detaildaten aufgezeichnet."),16,true);return;}
+    if(BattleReportBattleId!=BattleId)
+    {
+        // A report switch closes the previous report before the new one opens.
+        CloseBattleReport();
+        BattleReportBattleId=BattleId;
+        PlayReportCue(EPaxReportInteraction::Open,BattleId);
+    }
     FString Winner=TEXT("Kein Sieger");
     if(const auto* Empire=Domain.FindEmpire(Report->WinnerEmpireId)) {Winner=FeedbackUi(Empire->Race.Name);}
-    const FString Summary=FString::Printf(TEXT("%s · %s\nSieger: %s\nDauer %.1f s"),*FeedbackSystem(Domain,Report->SystemId),FeedbackEndReason(Report->EndReason),*Winner,(Report->EndedTick-Report->StartedTick)*FPaxCampaign::TickSeconds);
+    const auto AllTelemetry=Domain.GetCombatTelemetry(*Report);
+    const int32 Player=Campaign->GetPlayerEmpireId();
+    const FPaxReportScore Score=ScoreReport(Domain,*Report,Player);
+    FString Summary=FString::Printf(TEXT("%s · %s\nSieger: %s\nDauer %.1f s"),*FeedbackSystem(Domain,Report->SystemId),FeedbackEndReason(Report->EndReason),*Winner,(Report->EndedTick-Report->StartedTick)*FPaxCampaign::TickSeconds);
+    Summary+=FString::Printf(TEXT("\nTelemetrie: Schildadaption max. %d %% (%d Schiffe) · Schild-Offline %llu (%d Schiffe)"),
+        AllTelemetry.MaxShieldAdaptationPercent,AllTelemetry.ShieldAdaptedShips,
+        static_cast<unsigned long long>(AllTelemetry.ShieldOfflineEvents),AllTelemetry.ShieldOfflineShips);
+    Summary+=FString::Printf(TEXT("\nDoT %llu (%d Schiffe) · leere Magazine %d · Moral %d→%d · Crew %d→%d · Munition %d→%d"),
+        static_cast<unsigned long long>(AllTelemetry.DotDamage),AllTelemetry.DotShips,AllTelemetry.EmptyAmmoShips,
+        AllTelemetry.MoraleAtStart,AllTelemetry.MoraleAtEnd,AllTelemetry.CrewAtStart,AllTelemetry.CrewAtEnd,
+        AllTelemetry.AmmoAtStart,AllTelemetry.AmmoAtEnd);
+    Summary+=FString::Printf(TEXT("\nGEFECHTSURTEIL %d/100 (%s) · %s"),Score.Value,Score.Grade,*Score.Detail);
+    auto* OverviewTab=Button(Parent,TEXT("Übersicht"),TEXT("ReportPage"),0);
+    FPaxUiTheme::ApplyButton(OverviewTab,EPaxUiTone::Navigation,BattleReportPage==0);
+    auto* ParticipantsTab=Button(Parent,TEXT("Teilnehmer"),TEXT("ReportPage"),1);
+    FPaxUiTheme::ApplyButton(ParticipantsTab,EPaxUiTone::Navigation,BattleReportPage==1);
+    auto* AnalysisTab=Button(Parent,TEXT("Analyse"),TEXT("ReportPage"),2);
+    FPaxUiTheme::ApplyButton(AnalysisTab,EPaxUiTone::Navigation,BattleReportPage==2);
+    auto* TimelineTab=Button(Parent,TEXT("Verlauf"),TEXT("ReportPage"),3);
+    FPaxUiTheme::ApplyButton(TimelineTab,EPaxUiTone::Navigation,BattleReportPage==3);
+    if(BattleReportPage==0)
+    {
     if(!BattleReportSummaryText)
     {BattleReportSummaryText=Text(Parent,Summary,18,true);BattleReportSummaryText->Rename(TEXT("BattleReportSummary"),WidgetTree.Get());}
     else {BattleReportSummaryText->RemoveFromParent();Parent->AddChildToVerticalBox(BattleReportSummaryText);BattleReportSummaryText->SetText(FText::FromString(Summary));}
     if(Report->bStatisticsTruncated) {Text(Parent,TEXT("Die statistische Obergrenze wurde erreicht. Summen sind unvollständig."),14,true);}
+    Heading(Parent,TEXT("Nachbesprechung"),TEXT("Automatische Auswertung"));
+    Text(Parent,Score.Detail,13,true);
+    for(const FString& Line:ReportDebrief(Domain,*Report,Player)) {Text(Parent,FString(TEXT("• "))+Line,13,true);}
     for(const auto& Side:Report->Sides)
     {
         const auto* Empire=Domain.FindEmpire(Side.EmpireId);
@@ -337,9 +543,21 @@ void UPaxAppShellWidget::BuildBattleReport(UVerticalBox* Parent,int32 BattleId)
             Side.JoinedShips,Side.SurvivingShips,Side.RetreatedShips,Side.DestroyedShips,Side.CapturedShips,
             static_cast<unsigned long long>(Side.Shots),static_cast<unsigned long long>(Side.Hits),static_cast<unsigned long long>(Side.Misses),static_cast<unsigned long long>(Side.Intercepted),
             static_cast<unsigned long long>(Side.ShieldDamage),static_cast<unsigned long long>(Side.HullDamage)),14,true);
+        const auto Telemetry=Domain.GetCombatTelemetry(*Report,Side.EmpireId);
+        Text(Parent,FString::Printf(TEXT("Telemetrie: Moral %d→%d · Crew %d→%d · Munition %d→%d\nSchildadaption max. %d %% (%d Schiffe) · Schild-Offline %llu (%d Schiffe) · DoT %llu (%d Schiffe) · leere Magazine %d"),
+            Telemetry.MoraleAtStart,Telemetry.MoraleAtEnd,Telemetry.CrewAtStart,Telemetry.CrewAtEnd,
+            Telemetry.AmmoAtStart,Telemetry.AmmoAtEnd,Telemetry.MaxShieldAdaptationPercent,Telemetry.ShieldAdaptedShips,
+            static_cast<unsigned long long>(Telemetry.ShieldOfflineEvents),Telemetry.ShieldOfflineShips,
+            static_cast<unsigned long long>(Telemetry.DotDamage),Telemetry.DotShips,Telemetry.EmptyAmmoShips),13,true);
         if(Side.UnattributedDamageTaken) {Text(Parent,FString::Printf(TEXT("Zusätzlich erlittener, keinem Schützen zugeordneter Schaden: %llu"),static_cast<unsigned long long>(Side.UnattributedDamageTaken)),13,true);}
     }
+    }
+    else if (BattleReportPage==1)
+    {
     Text(Parent,TEXT("Schiffe und damalige Entwürfe"),18);
+    Text(Parent,FString::Printf(TEXT("%d Teilnehmer aufgezeichnet. Die Grundzeile bleibt sichtbar; Detailwerte lassen sich als Abschnitt einblenden."),static_cast<int32>(Report->Participants.size())),13,true);
+    auto* Reveal=Button(Parent,bBattleReportReveal?TEXT("Detailwerte ausblenden"):TEXT("Detailwerte einblenden"),TEXT("ReportReveal"));
+    FPaxUiTheme::ApplyButton(Reveal,EPaxUiTone::Navigation,bBattleReportReveal);
     int32 Shown=0;
     for(const auto& Participant:Report->Participants)
     {
@@ -351,6 +569,7 @@ void UPaxAppShellWidget::BuildBattleReport(UVerticalBox* Parent,int32 BattleId)
             Participant.HullAtStart,Participant.HullAtEnd,Participant.ShieldAtStart,Participant.ShieldAtEnd,
             Participant.bCaptured?TEXT("übernommen"):Participant.bDestroyed?TEXT("zerstört"):Participant.bRetreated?TEXT("zurückgezogen"):TEXT("überlebt"));
         Text(Parent,Description,13,true);
+        if(!bBattleReportReveal) {continue;}
         if(Participant.Shots||Participant.DamageTaken||Participant.Kills)
         {
             Text(Parent,FString::Printf(TEXT("  %llu Schüsse · %llu Treffer · %llu verfehlt · %llu abgefangen · %llu kritisch\n  Verursacht: %llu Schild · %llu Hülle · Erlitten: %llu · Abschüsse: %d"),
@@ -360,12 +579,70 @@ void UPaxAppShellWidget::BuildBattleReport(UVerticalBox* Parent,int32 BattleId)
                 static_cast<unsigned long long>(Participant.HullDamageDealt),static_cast<unsigned long long>(Participant.DamageTaken),
                 Participant.Kills),12,true);
         }
+        if(Participant.MoraleAtStart!=Participant.MoraleAtEnd||Participant.CrewAtStart!=Participant.CrewAtEnd
+            ||Participant.AmmoAtStart!=Participant.AmmoAtEnd||Participant.ShieldAdaptationAtStart!=Participant.ShieldAdaptationAtEnd
+            ||Participant.ShieldOfflineEvents||Participant.DotDamageTaken)
+        {
+            Text(Parent,FString::Printf(TEXT("  Moral %d→%d · Crew %d→%d · Munition %d→%d · Adaption %d→%d %%\n  Schild-Offline: %llu · DoT: %llu"),
+                Participant.MoraleAtStart,Participant.MoraleAtEnd,Participant.CrewAtStart,Participant.CrewAtEnd,
+                Participant.AmmoAtStart,Participant.AmmoAtEnd,Participant.ShieldAdaptationAtStart,Participant.ShieldAdaptationAtEnd,
+                static_cast<unsigned long long>(Participant.ShieldOfflineEvents),static_cast<unsigned long long>(Participant.DotDamageTaken)),12,true);
+        }
         if(Current&&Current->Hull>0&&Current->OwnerEmpireId==Campaign->GetPlayerEmpireId())
         {Button(Parent,TEXT("Überlebendes Schiff auswählen"),TEXT("FeedbackSelectShip"),Current->Id);}
     }
     if(Report->Participants.size()>32) {Text(Parent,TEXT("Weitere Teilnehmer sind in den Seitenbilanzen enthalten."),13,true);}
     if(Report->bParticipantsTruncated) {Text(Parent,TEXT("Die begrenzte Detailaufzeichnung enthält nicht alle Teilnehmer. Die Seitenbilanzen bleiben separat ausgewiesen."),13,true);}
+    }
+    else if (BattleReportPage==2)
+    {
+    Heading(Parent,TEXT("Waffenwirkung"),TEXT("Tatsächliche Treffer und gedeckter Schaden"));
+    const auto WeaponLines=ReportWeapons(Domain,Report->BattleId,Player);
+    if(WeaponLines.IsEmpty()) {Text(Parent,TEXT("Für dieses Gefecht sind keine eigenen Schüsse im Journal erhalten. Die Seitenbilanz bleibt maßgeblich."),13,true);}
+    int32 WeaponShown=0;
+    for(const auto& Line:WeaponLines)
+    {
+        if(WeaponShown++>=8) {break;}
+        const int32 Accuracy=Line.Shots>0?static_cast<int32>(100*Line.Hits/Line.Shots):0;
+        Text(Parent,FString::Printf(TEXT("%s · %llu Schüsse · %llu Treffer (%d %%) · %llu abgefangen\n%llu Schild · %llu Hülle"),
+            *ReportModuleName(Domain,Line.ModuleId),static_cast<unsigned long long>(Line.Shots),static_cast<unsigned long long>(Line.Hits),Accuracy,
+            static_cast<unsigned long long>(Line.Intercepted),static_cast<unsigned long long>(Line.ShieldDamage),static_cast<unsigned long long>(Line.HullDamage)),13,true);
+    }
+    if(WeaponLines.Num()>8) {Text(Parent,FString::Printf(TEXT("Weitere %d Waffenmodule sind in der Seitenbilanz enthalten."),WeaponLines.Num()-8),13,true);}
+    Heading(Parent,TEXT("Veteranenakte"),TEXT("Letzte aufgezeichnete Einsätze"));
+    int32 VeteranShown=0;
+    for(const auto& Participant:Report->Participants)
+    {
+        if(Participant.OwnerEmpireId!=Player) {continue;}
+        const auto* Current=Domain.FindShip(Participant.ShipId);
+        if(!Current||Current->Hull<=0) {continue;}
+        Text(Parent,FeedbackShip(Domain,Participant.ShipId)+TEXT("\n")+ReportVeteran(Domain,Participant.ShipId),13,true);
+        if(++VeteranShown>=4) {break;}
+    }
+    if(VeteranShown==0) {Text(Parent,TEXT("Kein überlebendes eigenes Schiff besitzt einen aktuellen Veteranenbericht."),13,true);}
+    Text(Parent,TEXT("Die Veteranenakte verdichtet ausschließlich die noch vorhandenen, abgeschlossenen Gefechtsberichte. Ältere Einsätze außerhalb des Berichtsfensters werden nicht geschätzt."),12,true);
+    }
+    else
+    {
+    Heading(Parent,TEXT("Gefechtsverlauf"),TEXT("Schadenspuls je vier Sekunden"));
+    const auto Timeline=ReportTimeline(Domain,*Report,Player);
+    if(Timeline.IsEmpty()) {Text(Parent,TEXT("Kein eigener Schussverlauf im Journal erhalten; die aggregierte Seitenbilanz bleibt gültig."),13,true);}
+    int32 BucketShown=0;
+    for(const auto& Bucket:Timeline)
+    {
+        if(BucketShown++>=14) {break;}
+        Text(Parent,FString::Printf(TEXT("t=%05.1f s · %llu Schüsse · %llu Treffer · %llu Schild / %llu Hülle"),
+            Bucket.Tick*FPaxCampaign::TickSeconds,static_cast<unsigned long long>(Bucket.Shots),static_cast<unsigned long long>(Bucket.Hits),
+            static_cast<unsigned long long>(Bucket.ShieldDamage),static_cast<unsigned long long>(Bucket.HullDamage)),13,true);
+    }
+    if(Timeline.Num()>14) {Text(Parent,FString::Printf(TEXT("Der Verlauf wird nach 14 Pulsen verdichtet; %d weitere Pulse stecken in der Gesamtbilanz."),Timeline.Num()-14),13,true);}
+    Heading(Parent,TEXT("Schnellaktionen"),TEXT("Direkt zum nächsten Schritt"));
+    Text(Parent,TEXT("Flotte prüfen, beschädigte Schiffe reparieren oder in der Werft einen konkreten Konter entwerfen. Der Bericht bleibt schreibgeschützt."),13,true);
+    }
+    Button(Parent,TEXT("Flotte öffnen"),TEXT("ReportFleet"));
+    Button(Parent,TEXT("Werft öffnen"),TEXT("ReportYard"));
     Button(Parent,TEXT("Gefechtsort ansehen"),TEXT("FeedbackBattleLocation"),Report->SystemId);
+    Button(Parent,TEXT("Bericht schließen"),TEXT("ReportClose"));
 }
 
 FString UPaxAppShellWidget::DescribeShipOrder(const FPaxCampaignShip& Ship) const
@@ -437,6 +714,11 @@ FString UPaxAppShellWidget::GetBattleTacticDoctrine() const
 FString UPaxAppShellWidget::GetBattleTacticMeta() const
 {
     return BattleTacticMeta.IsValid() ? BattleTacticMeta->GetText().ToString() : FString();
+}
+
+FString UPaxAppShellWidget::GetBattleTacticClash() const
+{
+    return BattleTacticClash.IsValid() ? BattleTacticClash->GetText().ToString() : FString();
 }
 
 FString UPaxAppShellWidget::GetBattleTacticColorHex() const

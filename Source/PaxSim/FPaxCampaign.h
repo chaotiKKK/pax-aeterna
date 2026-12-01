@@ -378,6 +378,11 @@ struct FPaxCampaignBattleParticipantReport
     uint64_t Shots = 0, Hits = 0, Misses = 0, Intercepted = 0, CriticalHits = 0;
     uint64_t ShieldDamageDealt = 0, HullDamageDealt = 0, DamageTaken = 0;
     int32_t Kills = 0;
+    // Compact, presentation-only combat telemetry. These values are frozen
+    // with the report and never feed hit, damage, morale or economy rules.
+    int32_t MoraleAtStart = 0, CrewAtStart = 0, AmmoAtStart = 0, ShieldAdaptationAtStart = 0;
+    int32_t MoraleAtEnd = 0, CrewAtEnd = 0, AmmoAtEnd = 0, ShieldAdaptationAtEnd = 0;
+    uint64_t ShieldOfflineEvents = 0, DotDamageTaken = 0;
 };
 struct FPaxCampaignBattleSideReport
 {
@@ -395,6 +400,17 @@ struct FPaxCampaignBattleReport
     std::vector<FPaxCampaignBattleSideReport> Sides;
     bool bParticipantsTruncated = false;
     bool bStatisticsTruncated = false; // Explicit overflow guard; ordinary ring eviction never truncates totals.
+};
+/** Read-only aggregate over one report, optionally restricted to one side. */
+struct FPaxCampaignCombatTelemetry
+{
+    int32_t Ships = 0;
+    int32_t MoraleAtStart = 0, MoraleAtEnd = 0;
+    int32_t CrewAtStart = 0, CrewAtEnd = 0;
+    int32_t AmmoAtStart = 0, AmmoAtEnd = 0;
+    int32_t MaxShieldAdaptationPercent = 0;
+    int32_t ShieldAdaptedShips = 0, ShieldOfflineShips = 0, DotShips = 0, EmptyAmmoShips = 0;
+    uint64_t ShieldOfflineEvents = 0, DotDamage = 0;
 };
 struct FPaxCampaignWeaponSlotProfile
 {
@@ -509,6 +525,7 @@ public:
     static constexpr int32_t FrontierSectorFormatVersion = 13;
     static constexpr int32_t FreePortFormatVersion = 14;
     static constexpr int32_t IntelligenceFormatVersion = 15;
+    static constexpr int32_t CombatTelemetryFormatVersion = 16; // Report telemetry fields, with or without Fog of War.
     static constexpr uint32_t MaxFreePorts = 1;
     static constexpr uint64_t FreePortContactTick = 320;
     static constexpr uint64_t FreePortOfferDurationTicks = 1600;
@@ -579,6 +596,7 @@ public:
     uint64_t GetLastCombatShotSequence() const;
     const FPaxCampaignBattleReport* GetBattleReport(int32_t BattleId) const;
     const std::vector<FPaxCampaignBattleReport>& GetBattleReports() const;
+    FPaxCampaignCombatTelemetry GetCombatTelemetry(const FPaxCampaignBattleReport& Report, int32_t EmpireId = -1) const;
     // Nominal installed combat weapons only; no target-dependent DPS or promised hit chance.
     FPaxCampaignWeaponProfile GetDesignWeaponProfile(const FPaxCampaignDesign& Design) const;
     /** Balance-layer TTK estimate for the design comparison; no RNG and no state mutation. */
@@ -767,6 +785,8 @@ private:
     void RecordCombatKill(int32_t BattleId, int32_t SourceShipId, int32_t TargetShipId);
     void RecordCombatDeparture(const FPaxCampaignShip& Ship, EPaxCampaignBattleEndReason Reason);
     void RecordUnattributedCombatDamage(const FPaxCampaignShip& Ship, int32_t Damage);
+    void RecordCombatShieldOffline(int32_t BattleId, int32_t ShipId);
+    void RecordCombatDotDamage(const FPaxCampaignShip& Ship, int32_t Damage);
     void FinishCombatFeedback(const FPaxCampaignBattle& Battle, EPaxCampaignBattleEndReason Reason = EPaxCampaignBattleEndReason::Unrecorded);
     FPaxCampaignBattleReport* MutableCombatFeedback(int32_t BattleId);
     FPaxCampaignResult ValidateCombatFeedback() const;

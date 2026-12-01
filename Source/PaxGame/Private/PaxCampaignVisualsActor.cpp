@@ -545,7 +545,10 @@ void APaxCampaignVisualsActor::UpdateBattleCamera()
 		const double Lateral=BattleDistance*TanHalfHorizontal*BattleViewportRightInset;
 		CameraOffset+=FRotationMatrix(Rotation).GetUnitAxis(EAxis::Y)*Lateral;
 	}
-	BattleCamera->SetRelativeLocation(CameraOffset);BattleCamera->SetRelativeRotation(Rotation);
+	const FVector ShakeOffset=FRotationMatrix(Rotation).GetUnitAxis(EAxis::Y)*BattleShakeOffset.Y
+		+FRotationMatrix(Rotation).GetUnitAxis(EAxis::Z)*BattleShakeOffset.Z;
+	BattleCamera->SetRelativeLocation(CameraOffset+ShakeOffset);
+	BattleCamera->SetRelativeRotation(Rotation+BattleShakeRotation);
 	BattleCamera->Activate();
 	UpdateBattleBackdropPlanet();
 	// Paused camera inspection still updates the readable bracket thickness.
@@ -1040,8 +1043,9 @@ bool APaxCampaignVisualsActor::ProjectWorldToViewport(const FVector& WorldPositi
 }
 
 int32 APaxCampaignVisualsActor::AddIncomingDamageDirection(const FVector& SourceWorld,
-	int32 TargetShipId, bool bShield, float Duration)
+	int32 TargetShipId, bool bShield, float Duration, FVector2D* OutScreenDirection)
 {
+	if (OutScreenDirection) { *OutScreenDirection = FVector2D::ZeroVector; }
 	if (!Campaign || !IsPlayerShip(TargetShipId)) { return INDEX_NONE; }
 	FVector TargetWorld;
 	if (!GetShipWorldPosition(TargetShipId, TargetWorld)) { return INDEX_NONE; }
@@ -1061,6 +1065,8 @@ int32 APaxCampaignVisualsActor::AddIncomingDamageDirection(const FVector& Source
 		Direction = FVector2D(FVector::DotProduct(Delta, Right),
 			-FVector::DotProduct(Delta, Up)).GetSafeNormal();
 	}
+
+	if (OutScreenDirection) { *OutScreenDirection = Direction; }
 
 	bool bOffScreen = !bSourceProjected;
 	if (const UWorld* World = GetWorld(); World && bSourceProjected)
@@ -1299,6 +1305,27 @@ void APaxCampaignVisualsActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (!IsValid(Campaign)) { return; }
+	ApplyCombatImpactPreferences();
+	if (!Campaign->IsPaused()) { AdvanceCombatImpact(FMath::Max(0.f,DeltaSeconds)); }
+	// This is a presentation hold, not a simulation pause. The campaign subsystem
+	// keeps ticking; only effects, readouts, framing and debris stop advancing.
+	if (BattleHitStopRemaining > 0.f)
+	{
+		if (!Campaign->IsPaused())
+		{
+			const float HoldStep=FMath::Min(FMath::Max(0.f,DeltaSeconds),BattleHitStopRemaining);
+			BattleHitStopRemaining=FMath::Max(0.f,BattleHitStopRemaining-HoldStep);
+			// Consume only the held part. If this tick carries the end of the hold,
+			// let the remainder animate the readout/effect so a long test or a real
+			// frame hitch cannot leave a number frozen forever.
+			DeltaSeconds=FMath::Max(0.f,DeltaSeconds-HoldStep);
+		}
+		if (BattleHitStopRemaining > 0.f)
+		{
+			if (SelectedBattleId > 0) { UpdateBattleCamera(); }
+			return;
+		}
+	}
 	if (SelectedBattleId > 0) { EnsureDamageDirectionWidget(); }
 	if (BattleImpactPunch > 0.f || !FMath::IsNearlyEqual(BattleCamera->FieldOfView, BattleFieldOfViewDegrees))
 	{

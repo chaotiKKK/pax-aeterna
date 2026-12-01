@@ -38,9 +38,18 @@ STUDIO_AUDIO_SOURCE = "Assets/Audio/Studio/manifest.json"
 STUDIO_AUDIO_CUES = (
     "Hover", "Click", "Selection", "OrderAccepted", "OrderRejected", "Focus", "Close",
     "Research", "Building", "Ship", "Refit", "Colony", "BattleStart", "BattleEnd",
-    "FireKinetic", "FireEnergy", "FirePlasma", "FireTorpedo", "ShieldImpact",
+    "FireKinetic", "FireEnergy", "FirePlasma", "FireTorpedo", "ShieldImpact", "ShieldBreak",
     "HullImpact", "ShipExplosion", "EnginePulse", "JumpTransit",
     "QuietSpace", "CombatSpace", "TitleSpace",
+    "TacticHold", "TacticBreakthrough", "TacticShield", "TacticKeepRange",
+    "Ability", "Victory", "Defeat",
+    "Confirm", "Cancel", "Error", "Warning", "RaceSelect", "RoundStart",
+    "TacticClashCounter", "TacticClashBreakthrough", "TacticClashStalemate", "TacticClashDistance",
+    "MusicGalaxy", "MusicTension",
+    "IncomingShield", "IncomingHull", "IncomingCritical",
+    "ShieldRecharge", "DotTick", "EmptyMagazine", "CrewLoss", "MoraleShift",
+    "BattleVictory", "BattleDefeat",
+    "ReportOpen", "ReportPage", "ReportReveal", "ReportClose",
 )
 STUDIO_AUDIO_FILES = tuple(f"{STUDIO_AUDIO_ROOT}/S_{cue}.uasset" for cue in STUDIO_AUDIO_CUES)
 TITLE_COMBAT_CUES = ("TitleDefenseLaser", "TitleRaiderLaser", "TitleHullRupture")

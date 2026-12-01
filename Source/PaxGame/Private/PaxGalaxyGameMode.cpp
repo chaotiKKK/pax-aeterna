@@ -14,6 +14,7 @@
 #include "PaxSelection.h"
 #include "PaxSession.h"
 #include "PaxHudWidget.h"
+#include "PaxGameAudioSubsystem.h"
 #include "PaxInfoPanels.h"
 #include "PaxBattleSequence.h"
 #include "PaxBattleTacticsPanel.h"
@@ -397,6 +398,13 @@ void APaxGalaxyGameMode::StartBattle(int32 PlayerTactic)
 		? (GalaxyMap->GetStarSystemIds().Contains(SystemId) ? SystemId : GalaxyMap->GetStarSystemIds()[0]) : SystemId;
 	const FVector BattleLocation = (GalaxyMap != nullptr ? GalaxyMap->FindStarPositionById(VisualSystemId) : FVector::ZeroVector)
 		+ FVector(0.0f, 0.0f, 2000.0f);
+	// The clash signature is the actual resolution's read-out: all sixteen pairings
+	// reach one of four distinguishable tactical characters.
+	if (auto* Audio = UPaxGameAudioSubsystem::Get(this))
+	{
+		Audio->NotifyTacticClash(static_cast<EPaxCampaignTactic>(PlayerTactic),
+			static_cast<EPaxCampaignTactic>(EnemyTactic));
+	}
 	BattleSequence = GetWorld()->SpawnActor<APaxBattleSequenceActor>(APaxBattleSequenceActor::StaticClass(),
 		BattleLocation, FRotator::ZeroRotator, Params);
 	if (BattleSequence != nullptr)

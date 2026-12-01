@@ -231,7 +231,7 @@ const std::vector<FPaxResearchTechDefinition>& FPaxResearchCatalog::Technologies
         {1220,"waf_maser_5","Terahertz-Maser","Zwischen Licht und Funk.",5008,6018,5,780,{1219},{{4086,3LL},{4087,69LL},{4129,3LL}},"kristallin"},
         {1221,"waf_maser_6","Synchrotron-Maser","Beschleunigertechnik als Bordwaffe.",5008,6018,6,1635,{1220},{{4086,3LL},{4087,84LL}},"kristallin"},
         {1222,"waf_maser_7","Maser-Gitter","Ein Emitter, viele Strahlen.",5008,6018,7,3430,{1221},{{4086,3LL},{4087,103LL},{4196,2LL}},"kristallin"},
-        {1223,"waf_plasma_1","Plasmabrenner","Kurze Reichweite, brutale Wirkung.",5008,6025,1,40,{},{{4112,12LL},{4113,1LL},{4114,36LL}},"organisch"},
+        {1223,"waf_plasma_1","Plasmabrenner","Kurze Reichweite, brutale Wirkung.",5008,6025,1,40,{},{{4112,9LL},{4113,1LL},{4114,36LL}},"organisch"},
         {1224,"waf_plasma_2","Plasma-Injektor","Magnetfeld h\303\244lt, was Hitze will.",5008,6025,2,85,{1223},{{4112,14LL},{4113,2LL},{4114,41LL}},"organisch"},
         {1225,"waf_plasma_3","Fusionsplasmakanone","Nachschaden als Signatur dieser Linie.",5008,6025,3,175,{1073,1224},{{4112,17LL},{4113,2LL},{4114,50LL}},"organisch"},
         {1226,"waf_plasma_4","Gef\303\274hrter Plasmastrom","Plasma mit Lenkung.",5008,6025,4,370,{1225},{{4112,20LL},{4113,2LL},{4114,60LL},{4169,10LL}},"organisch"},
@@ -448,7 +448,7 @@ const std::vector<FPaxResearchHullDefinition>& FPaxResearchCatalog::Hulls()
         {3006,"sh_jaeger","J\303\244ger","Staffelwaffe gegen alles Kleine.","J\303\244ger",1,1200,1,90,8,"terran",5},
         {3007,"sh_kolonie","Kolonieschiff","Ein Planet in einem Rumpf.","Zivil",1,1018,2,500,4,"terran",7},
         {3008,"sh_kommandoschiff","Kommandoschiff","+1 Flottenkapazit\303\244t und Initiative.","Support",3,1056,5,2500,5,"terran",15},
-        {3009,"sh_korvette","Korvette","Der erste Rumpf mit Waffen.","Eskorte",1,1113,2,200,7,"terran",7},
+        {3009,"sh_korvette","Korvette","Der erste Rumpf mit Waffen.","Eskorte",1,1113,2,200,7,"terran",8},
         {3010,"sh_kreuzer","Kreuzer","Das R\303\274ckgrat jeder Flotte.","Linie",4,1117,9,1300,5,"terran",25},
         {3011,"sh_landungsschiff","Landungsschiff","Truppen vom Orbit auf den Boden.","Zivil",3,1163,4,800,4,"terran",12},
         {3012,"sh_leviathan","Leviathan","Flaggschiff einer Zivilisation.","Kapital",8,1121,26,11000,3,"terran",67},
@@ -814,9 +814,9 @@ const std::vector<FPaxResearchModuleDefinition>& FPaxResearchCatalog::Modules()
 const std::vector<FPaxResearchRaceDefinition>& FPaxResearchCatalog::Races()
 {
     static const std::vector<FPaxResearchRaceDefinition> Values = {
-        {16000,"kristallin","Kristallin","KRI","R\303\274mpfe wachsen aus einem Kristallkern: langsamer und teurer, daf\303\274r hart und mit Schilden, die sich selbst nachziehen. Ein kristallines Schiff \303\244ndert seine Form \303\274ber Jahrhunderte, nicht \303\274ber Werftzyklen.","Laser und Maser mit Reichweite, Graviton gegen alles Gepanzerte. Kristallin gewinnt das Gefecht, in dem es stehen bleibt.",6041,{{4048,-1LL},{4058,10LL},{4105,30LL},{4132,10LL},{4197,20LL}},100,"Die h\303\244rteste Rasse (TTK 7) zahlt mit einem Drittel mehr Waffen-FP und der langsamsten Flotte: Median-Speed 3 gegen 4."},
+        {16000,"kristallin","Kristallin","KRI","R\303\274mpfe wachsen aus einem Kristallkern: langsamer und teurer, daf\303\274r hart und mit Schilden, die sich selbst nachziehen. Ein kristallines Schiff \303\244ndert seine Form \303\274ber Jahrhunderte, nicht \303\274ber Werftzyklen.","Laser und Maser mit Reichweite, Graviton gegen alles Gepanzerte. Kristallin gewinnt das Gefecht, in dem es stehen bleibt.",6041,{{4048,-1LL},{4058,10LL},{4105,30LL},{4132,3LL},{4197,20LL}},100,"Die h\303\244rteste Rasse (TTK 7) zahlt mit einem Drittel mehr Waffen-FP und der langsamsten Flotte: Median-Speed 3 gegen 4."},
         {16001,"organisch","Organisch gewachsen","ORG","R\303\274mpfe werden gez\303\274chtet statt gebaut: billiger, selbstheilend, aber schlecht gepanzert. Ein organisches Schiff ist ein Lebewesen mit Besatzung, kein Werkzeug mit Crew.","S\303\244ure und Nervengift auf kurze Distanz, Schw\303\244rme statt Geschwader. Organisch gewinnt das Gefecht, das lange dauert.",6040,{{4056,1LL},{4058,10LL},{4105,-60LL},{4197,-40LL}},-140,"Stirbt zwei Runden fr\303\274her, hat daf\303\274r die h\303\266chste Schlagkraft je Credit und die meisten Slots je Credit. Heilung verschiebt den Rand, deckt die L\303\274cke nicht \342\200\223 daf\303\274r br\303\244uchte es 25 % H\303\274lle je Runde."},
-        {16002,"terran","Terranisch","TER","Die Basis: Stahl, Industrie, Standardisierung. Jede andere Rasse ist gegen diese Linie zu lesen.","Reichweite durch Torpedos, Wucht durch Kinetik, Schlagkraft durch Bomber. Terranisch gewinnt das Gefecht, das es vorher geplant hat.",6042,{},20,"Sein bestes Modul (Kinetik) ist das st\303\244rkste Einzelmodul je Slot aller drei Rassen, seine R\303\274mpfe liefern je Credit aber die wenigsten Slots. Die Abweichung stammt deshalb allein aus der Schlagkraft \342\200\223 die H\303\244rte liegt im Mittel."},
+        {16002,"terran","Terranisch","TER","Die Basis: Stahl, Industrie, Standardisierung. Jede andere Rasse ist gegen diese Linie zu lesen.","Reichweite durch Torpedos, Wucht durch Kinetik, Schlagkraft durch Bomber. Terranisch gewinnt das Gefecht, das es vorher geplant hat.",6042,{{4058,10LL},{4105,20LL},{4197,20LL}},20,"Sein bestes Modul (Kinetik) ist das st\303\244rkste Einzelmodul je Slot aller drei Rassen, seine R\303\274mpfe liefern je Credit aber die wenigsten Slots. Die Abweichung stammt deshalb allein aus der Schlagkraft \342\200\223 die H\303\244rte liegt im Mittel."},
     };
     return Values;
 }

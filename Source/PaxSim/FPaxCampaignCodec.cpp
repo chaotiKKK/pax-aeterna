@@ -41,7 +41,9 @@ template<class A> void Fields(A& Ar,FPaxCampaignShip& V)
 template<class A> void Fields(A& Ar,FPaxCampaignBattle& V) { Ar(V.Id,V.SystemId,V.bActive,V.WinnerEmpireId,V.StartedTick,V.ShipIds); }
 template<class A> void Fields(A& Ar,FPaxCampaignShotRecord& V) { Ar(V.Sequence,V.FireTick,V.BattleId,V.SourceShipId,V.SourceEmpireId,V.TargetShipId,V.TargetEmpireId,V.WeaponModuleId,V.SlotIndex,V.SalvoIndex,V.SourceX,V.SourceY,V.TargetX,V.TargetY,V.bHit,V.bIntercepted,V.bCritical,V.ShieldDamage,V.HullDamage); }
 template<class A> void Fields(A& Ar,FPaxCampaignBattleParticipantReport& V) { Ar(V.ShipId,V.OwnerEmpireId,V.DesignId,V.DesignRevision,V.HullId,V.HullAtStart,V.ShieldAtStart,V.HullAtEnd,V.ShieldAtEnd,V.bDestroyed,V.bRetreated,V.bCaptured);
-    if(Ar.Version>=12)Ar(V.Shots,V.Hits,V.Misses,V.Intercepted,V.CriticalHits,V.ShieldDamageDealt,V.HullDamageDealt,V.DamageTaken,V.Kills); }
+    if(Ar.Version>=12)Ar(V.Shots,V.Hits,V.Misses,V.Intercepted,V.CriticalHits,V.ShieldDamageDealt,V.HullDamageDealt,V.DamageTaken,V.Kills);
+    if(Ar.Version>=FPaxCampaign::CombatTelemetryFormatVersion)Ar(V.MoraleAtStart,V.CrewAtStart,V.AmmoAtStart,V.ShieldAdaptationAtStart,
+        V.MoraleAtEnd,V.CrewAtEnd,V.AmmoAtEnd,V.ShieldAdaptationAtEnd,V.ShieldOfflineEvents,V.DotDamageTaken); }
 template<class A> void Fields(A& Ar,FPaxCampaignBattleSideReport& V) { Ar(V.EmpireId,V.JoinedShips,V.SurvivingShips,V.DestroyedShips,V.RetreatedShips,V.CapturedShips,V.Shots,V.Hits,V.Misses,V.Intercepted,V.CriticalHits,V.ShieldDamage,V.HullDamage,V.UnattributedDamageTaken); }
 template<class A> void Fields(A& Ar,FPaxCampaignBattleReport& V) { Ar(V.BattleId,V.SystemId,V.WinnerEmpireId,V.StartedTick,V.EndedTick,V.EndReason,V.Participants,V.Sides,V.bParticipantsTruncated,V.bStatisticsTruncated); }
 template<class A> void Fields(A& Ar,FPaxCampaignEvent& V) { Ar(V.Sequence,V.Tick,V.Kind,V.EmpireId,V.EntityId,V.SystemId);if(Ar.Version>=5)Ar(V.PlanetId,V.JobId); }
@@ -164,12 +166,12 @@ std::vector<uint8_t> FPaxCampaign::Serialize() const
     if(State.Setup.FreePortVersion<0 || State.Setup.FreePortVersion>1
         || (State.Setup.FreePortVersion==1 && (!State.bActive || !State.Setup.bExpandedCatalog)))return {};
     if(State.Setup.GalaxyFogOfWarVersion<0 || State.Setup.GalaxyFogOfWarVersion>1)return {};
-    const int32_t Version=State.Setup.GalaxyFogOfWarVersion==1?IntelligenceFormatVersion:State.Setup.FreePortVersion==1?FreePortFormatVersion:State.Setup.FrontierSectorVersion==1?FrontierSectorFormatVersion:State.Setup.CombatBalanceVersion==1?CombatBalanceFormatVersion:State.Setup.EscortVersion==1?EscortFormatVersion:State.Setup.RangeTacticsVersion==1?RangeTacticsFormatVersion:
+    const int32_t Version=State.Setup.GalaxyFogOfWarVersion==1||State.Setup.CombatFeedbackVersion==1?CombatTelemetryFormatVersion:
+        State.Setup.FreePortVersion==1?FreePortFormatVersion:State.Setup.FrontierSectorVersion==1?FrontierSectorFormatVersion:State.Setup.CombatBalanceVersion==1?CombatBalanceFormatVersion:State.Setup.EscortVersion==1?EscortFormatVersion:State.Setup.RangeTacticsVersion==1?RangeTacticsFormatVersion:
         State.Setup.FreeTravelVersion==1?FreeTravelFormatVersion:
         State.Setup.FleetRoutingVersion==1?FleetRoutingFormatVersion:
         State.Setup.SalvageVersion==1?SalvageFormatVersion:
-        State.Setup.ResearchPacingVersion==1?ResearchPacingFormatVersion:
-        State.Setup.CombatFeedbackVersion==1?CombatFeedbackFormatVersion:State.Setup.PhysicalWorldVersion==1?PhysicalFormatVersion:FormatVersion;
+        State.Setup.ResearchPacingVersion==1?ResearchPacingFormatVersion:State.Setup.PhysicalWorldVersion==1?PhysicalFormatVersion:FormatVersion;
     auto Copy=State; Writer Payload;Payload.Version=Version;Payload(Copy);
     if(Payload.Bytes.size()>MaxBytes-28) return {};
     Writer Out; const char Magic[8]={'P','A','X','C','A','M','0','1'};
@@ -191,7 +193,7 @@ FPaxCampaignResult FPaxCampaign::Deserialize(const std::vector<uint8_t>& Bytes,F
         ||(Version==CombatBalanceFormatVersion&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))
         ||(Version==FrontierSectorFormatVersion&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))
         ||(Version==FreePortFormatVersion&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))
-        ||(Version==IntelligenceFormatVersion&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))))
+        ||((Version==IntelligenceFormatVersion||Version==CombatTelemetryFormatVersion)&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))))
         return Fail(EPaxCampaignError::UnsupportedVersion,"Unbekannte Spielstand- oder Regelversion.");
     if(!Header.Good || Size!=Bytes.size()-28) return Corrupt("Spielstandlaenge ist ungueltig.");
     Reader Tail{Bytes,20+Size,Bytes.size(),true}; uint64_t Expected=0; Tail(Expected);
@@ -205,11 +207,8 @@ FPaxCampaignResult FPaxCampaign::Deserialize(const std::vector<uint8_t>& Bytes,F
         Candidate.State.Setup.GalaxyFogOfWarVersion=0;
         for(auto& System:Candidate.State.Systems)System.DiscoveredEmpiresMask=0;
     }
-    if(Version==IntelligenceFormatVersion)
-    {
-        if(Candidate.State.Setup.GalaxyFogOfWarVersion!=1)return Corrupt("Format15 benoetigt Fog of War 1.");
-    }
-    else
+    if(Version==IntelligenceFormatVersion&&Candidate.State.Setup.GalaxyFogOfWarVersion!=1)return Corrupt("Format15 benoetigt Fog of War 1.");
+    if(Version<IntelligenceFormatVersion)
     {
         if(Version==PhysicalFormatVersion&&Candidate.State.Setup.PhysicalWorldVersion!=1)return Corrupt("Format4 benoetigt PhysicalWorld1.");
         if(Version==CombatFeedbackFormatVersion&&Candidate.State.Setup.CombatFeedbackVersion!=1)return Corrupt("Format5 benoetigt Gefechtsrueckmeldung1.");

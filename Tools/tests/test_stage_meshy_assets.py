@@ -526,7 +526,7 @@ class PublicMeshyTests(unittest.TestCase):
                                    "verifiedFallbackPackages": required, "verifiedKenneyAudioPackages": 173,
                                    "verifiedMeshyPackages": len(meshy)}
                 if cruisers:
-                    audit[platform]["verifiedStudioAudioPackages"] = 29
+                    audit[platform]["verifiedStudioAudioPackages"] = len(stage.STUDIO_AUDIO_WITH_TITLE_FILES)
                 if smart_factory:
                     audit[platform]["verifiedTitleRaidVfxPackages"] = 5
             audit_path = root / "PublicCookVerification.json"

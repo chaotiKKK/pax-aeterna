@@ -41,14 +41,20 @@ int32_t Bounded(int64_t V) {return static_cast<int32_t>(std::clamp<int64_t>(V,0,
 // The four doctrines keep distinct identities, but the identity budget is
 // deliberately bounded: in the race matrix no single stance may turn a duel
 // into a near-certain win. These values are the measured 33-67% band controls.
-constexpr int32_t HoldHitBonusPercent=5;
-constexpr int32_t HoldHullDefencePercent=6;
-constexpr int32_t BreakthroughDamageBonusPercent=16;
-constexpr int32_t BreakthroughEvasionPenaltyPercent=3;
-constexpr int32_t ShieldAbsorptionBonusPercent=6;
-constexpr int32_t ShieldDamagePenaltyPercent=4;
-constexpr int32_t KeepRangeEvasionBonusPercent=3;
-constexpr int32_t KeepRangeDamagePenaltyPercent=1;
+constexpr int32_t HoldHitBonusPercent=2;
+constexpr int32_t HoldHullDefencePercent=2;
+constexpr int32_t BreakthroughDamageBonusPercent=10;
+constexpr int32_t BreakthroughEvasionPenaltyPercent=0;
+constexpr int32_t ShieldAbsorptionBonusPercent=0;
+constexpr int32_t ShieldDamagePenaltyPercent=2;
+constexpr int32_t ShieldHullDefencePercent=2;
+constexpr int32_t KeepRangeEvasionBonusPercent=4;
+constexpr int32_t KeepRangeDamagePenaltyPercent=0;
+// A shield formation deliberately closes its outer plates against plasma
+// wash: the initial hit is already covered by absorption, while the lingering
+// burn is scattered before it reaches the hull. Without this, organic plasma
+// turns the shield mirror into a near-certain loss instead of a counter.
+constexpr int32_t ShieldPlasmaDotResistancePercent=25;
 
 // The four stances form a deliberate counter cycle. Generic accuracy, damage,
 // evasion and armour already differentiate them; these small target-picture
@@ -56,27 +62,28 @@ constexpr int32_t KeepRangeDamagePenaltyPercent=1;
 // collapse toward 50%.
 int32_t TacticCounterHitPercent(EPaxCampaignTactic Attacker, EPaxCampaignTactic Defender)
 {
-    if (Attacker == EPaxCampaignTactic::Hold && Defender == EPaxCampaignTactic::Shield) return 1;
-    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Hold) return -1;
-    if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Hold) return 4;
+    if (Attacker == EPaxCampaignTactic::Hold && Defender == EPaxCampaignTactic::Shield) return 0;
+    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Hold) return 4;
+    if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Hold) return 1;
+    if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Shield) return 1;
     if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Shield) return 0;
-    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Breakthrough) return 0;
+    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Breakthrough) return 1;
     if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::KeepRange) return 0;
-    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Breakthrough) return 0;
-    if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Shield) return 0;
+    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Breakthrough) return 1;
     if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::KeepRange) return 0;
-    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Hold) return 3;
+    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Hold) return 2;
     return 0;
 }
 
 int32_t TacticCounterDamagePercent(EPaxCampaignTactic Attacker, EPaxCampaignTactic Defender)
 {
-    // Damage-side identity knobs stay continuous where a hit-chance modifier can
-    // saturate against the accuracy cap. They are deliberately tiny.
-    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Hold) return 10;
-    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Shield) return 6;
-    if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Hold) return 2;
-    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Breakthrough) return 1;
+    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Hold) return 11;
+    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Shield) return 3;
+    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Breakthrough) return 7;
+    if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Hold) return 3;
+    if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Shield) return 0;
+    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Hold) return 2;
+    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Breakthrough) return 0;
     return 0;
 }
 Family WeaponFamily(const std::string& Key)
@@ -98,9 +105,12 @@ int32_t EffectiveWeaponRange(const FPaxCampaignModuleDefinition& Module, Family 
     if(Weapon==Family::Fighter || Weapon==Family::Bomber)Range=AutonomousDrones?100000:std::max(Range,7500);
     return SensorBoost?Range*125/100:Range;
 }
-uint32_t Roll(uint64_t Tick,int32_t Source,int32_t Target,int32_t Slot,int32_t Salvo,uint32_t Salt)
+uint32_t Roll(uint64_t Seed,uint64_t Tick,int32_t Source,int32_t Target,int32_t Slot,int32_t Salvo,uint32_t Salt)
 {
-    uint64_t Value=Tick^static_cast<uint64_t>(Source)*0x9e3779b97f4a7c15ULL^
+    // The battle seed is part of the roll. Without it every campaign seed used
+    // the same hit sequence, so the balance matrix's "seeds" only varied the
+    // opening geometry and its confidence intervals overstated the evidence.
+    uint64_t Value=Seed^Tick^static_cast<uint64_t>(Source)*0x9e3779b97f4a7c15ULL^
         static_cast<uint64_t>(Target)*0xbf58476d1ce4e5b9ULL^static_cast<uint64_t>(Slot+1)*0x94d049bb133111ebULL^
         static_cast<uint64_t>(Salvo+1)*0xd6e8feb86659fd93ULL^Salt;
     Value^=Value>>30;Value*=0xbf58476d1ce4e5b9ULL;Value^=Value>>27;return static_cast<uint32_t>((Value^(Value>>31))%100);
@@ -327,13 +337,18 @@ void FPaxCampaign::AdvanceExpandedBattles()
             {
                 int64_t EnemyMorale=0;for(int OtherId:Battle.ShipIds)if(const auto* Other=FindShip(OtherId))if(Other->Hull>0&&Other->BattleId==Battle.Id&&IsHostile(S->OwnerEmpireId,Other->OwnerEmpireId))EnemyMorale=std::min(EnemyMorale,Value(Other->OwnerEmpireId,"feindMoral"));
                 S->Morale=static_cast<int32_t>(std::clamp<int64_t>(S->Morale+EnemyMorale/5,0,100));
-                if(S->DotDamage>0 && S->DotUntilTick>=State.Tick){RecordUnattributedCombatDamage(*S,std::min(S->Hull,S->DotDamage));S->Hull=std::max(0,S->Hull-S->DotDamage);}
+                if(S->DotDamage>0 && S->DotUntilTick>=State.Tick)
+                {
+                    const int32_t Dot=std::min(S->Hull,S->DotDamage);
+                    RecordUnattributedCombatDamage(*S,Dot);RecordCombatDotDamage(*S,Dot);
+                    S->Hull=std::max(0,S->Hull-S->DotDamage);
+                }
                 if(S->DotUntilTick<=State.Tick)S->DotDamage=0;
                 if(S->Hull==0){Destroy(*S,Battle.SystemId);continue;}
                 S->Hull=Regenerate(S->Hull,S->MaxHull,static_cast<int32_t>(Value(S->OwnerEmpireId,"huelleRegeneration")),Bounded(Value(S->OwnerEmpireId,"reparatur")));
                 if(S->ShieldOfflineUntilTick<=State.Tick && S->MaxShield>0)
                 {
-                    const int32_t Regen=std::clamp<int32_t>((Budget.ShieldRegenerationPercent+static_cast<int32_t>(Value(S->OwnerEmpireId,"schildRegeneration"))+(S->Tactic==EPaxCampaignTactic::Shield ? 5:0))*static_cast<int32_t>(std::max<int64_t>(1,Value(S->OwnerEmpireId,"schildSchichten"))),0,100);
+                    const int32_t Regen=std::clamp<int32_t>((Budget.ShieldRegenerationPercent+static_cast<int32_t>(Value(S->OwnerEmpireId,"schildRegeneration"))+(S->Tactic==EPaxCampaignTactic::Shield ? 2:0))*static_cast<int32_t>(std::max<int64_t>(1,Value(S->OwnerEmpireId,"schildSchichten"))),0,100);
                     // Shield regeneration is allowed from zero; hull regeneration never resurrects.
                     S->Shield=std::min(S->MaxShield,S->Shield+std::max(1,Bounded(static_cast<int64_t>(S->MaxShield)*Regen/100)));
                 }
@@ -350,7 +365,21 @@ void FPaxCampaign::AdvanceExpandedBattles()
                         bool Unsafe=false;for(const auto& Other:State.Ships)if(Other.Hull>0 && !Other.TransitTicks && Other.SystemId==Neighbor && IsHostile(S->OwnerEmpireId,Other.OwnerEmpireId))Unsafe=true;
                         if(!Unsafe){Destination=Neighbor;break;}
                     }
-                    if(!Destination){S->RetreatTicks=4;continue;}
+                    if(!Destination)
+                    {
+                        // A retreating ship must not hold an active battle open forever
+                        // when every neighbouring system is contested. Escape through
+                        // the first available lane; the transit itself ends its battle
+                        // participation and can be intercepted in the destination.
+                        for(int32_t Neighbor:GetNeighborSystemIds(Battle.SystemId)){Destination=Neighbor;break;}
+                    }
+                    if(!Destination)
+                    {
+                        // Truly isolated systems have no lane. Remove the ship from
+                        // the battle rather than leaving an unresolvable active battle.
+                        S->BattleId=S->TargetShipId=0;S->bRetreating=false;S->RetreatTicks=0;
+                        S->DefensePlanetId=0;ClearNavigation(*S);continue;
+                    }
                     RecordCombatDeparture(*S,EPaxCampaignBattleEndReason::Retreat);
                     S->BattleId=S->TargetShipId=0;S->bRetreating=false;S->RetreatTicks=0;S->DefensePlanetId=0;ClearNavigation(*S);
                     S->LocalX=S->BattleX;S->LocalY=S->BattleY;S->DestinationSystemId=Destination;S->TransitTicks=S->TransitTotalTicks=8;
@@ -391,8 +420,11 @@ void FPaxCampaign::AdvanceExpandedBattles()
             // supplies a deterministic way to reveal it instead of freezing both fleets.
             const bool KeepRange=State.Setup.RangeTacticsVersion==1 && S->Tactic==EPaxCampaignTactic::KeepRange;
             auto* MovementTarget=Target;
-            if(!KeepRange && !MovementTarget){int64_t Best=std::numeric_limits<int64_t>::max();for(int OtherId:Battle.ShipIds)if(auto* Other=Find(State.Ships,OtherId))if(Other->Hull>0&&Other->BattleId==Battle.Id&&IsHostile(S->OwnerEmpireId,Other->OwnerEmpireId)&&DistanceSq(*S,*Other)<Best){Best=DistanceSq(*S,*Other);MovementTarget=Other;}}
-            int32_t Speed=S->Tactic==EPaxCampaignTactic::Breakthrough ? 280:S->Tactic==EPaxCampaignTactic::Shield ? 170:S->Tactic==EPaxCampaignTactic::KeepRange ? 170:190;
+            // KeepRange aims to preserve a firing envelope, not to freeze in place
+            // after the last tracked contact is lost. Without a track, every stance
+            // closes on the nearest hostile until sensors can acquire it again.
+            if(!MovementTarget){int64_t Best=std::numeric_limits<int64_t>::max();for(int OtherId:Battle.ShipIds)if(auto* Other=Find(State.Ships,OtherId))if(Other->Hull>0&&Other->BattleId==Battle.Id&&IsHostile(S->OwnerEmpireId,Other->OwnerEmpireId)&&DistanceSq(*S,*Other)<Best){Best=DistanceSq(*S,*Other);MovementTarget=Other;}}
+            int32_t Speed=S->Tactic==EPaxCampaignTactic::Breakthrough ? 230:S->Tactic==EPaxCampaignTactic::Shield ? 180:S->Tactic==EPaxCampaignTactic::KeepRange ? 220:190;
             if(UseGeneratedBalance)
             {
                 const auto* HullDef=GetHullDefinition(Design->HullId);
@@ -420,6 +452,7 @@ void FPaxCampaign::AdvanceExpandedBattles()
             else if(KeepRange)
             {
                 if(Target)MoveIntoStandoffBand(*S,*Target,GetStandoffWeaponRange(*S),Speed);
+                else if(MovementTarget)Move(*S,MovementTarget->BattleX,MovementTarget->BattleY,Speed);
             }
             else if(MovementTarget)
             {
@@ -514,21 +547,15 @@ void FPaxCampaign::AdvanceExpandedBattles()
                     if(ConsumesAmmo)B.EvasionPercent+=static_cast<int32_t>(Value(Victim.OwnerEmpireId,"ecm"))/4;
                     B.LaserResistancePercent=static_cast<int32_t>(Value(Victim.OwnerEmpireId,"resistenzLaser"));B.AbsorptionPercent=static_cast<int32_t>(Value(Victim.OwnerEmpireId,"schildAbsorption"))+(Victim.Tactic==EPaxCampaignTactic::Shield?ShieldAbsorptionBonusPercent:0);
                     if(Result.Shield>0)B.AbsorptionPercent+=std::min(Result.ShieldAdaptationPercent,static_cast<int32_t>(Installed(*this,*VD,"schildAdaption")));
-                    B.HullDefencePercent=(Victim.Tactic==EPaxCampaignTactic::Shield?10:0)
+                    B.HullDefencePercent=(Victim.Tactic==EPaxCampaignTactic::Shield?ShieldHullDefencePercent:0)
                         +(Victim.Tactic==EPaxCampaignTactic::Hold?HoldHullDefencePercent:0);
-                    // Sustained Hold fire finds the seams in a Shield formation.
-                    if(Victim.Tactic==EPaxCampaignTactic::Shield && S->Tactic==EPaxCampaignTactic::Hold) B.HullDefencePercent-=6;
-                    // KeepRange fire picks apart Breakthrough engine pods and armour seams.
-                    if(Victim.Tactic==EPaxCampaignTactic::Breakthrough && S->Tactic==EPaxCampaignTactic::KeepRange) B.HullDefencePercent-=1;
-                    // Shield formations angle their strongest facing into a Breakthrough charge.
-                    if(Victim.Tactic==EPaxCampaignTactic::Shield && S->Tactic==EPaxCampaignTactic::Breakthrough) B.HullDefencePercent+=3;
                     B.Ablative=Installed(*this,*VD,"ablation")>0;
                     int32_t Hits=0;
                     for(int32_t Salvo=0;Salvo<Salvos;++Salvo)
                     {
                         B.Hull=Result.Hull;B.Shield=Result.ShieldOfflineUntilTick>State.Tick?0:Result.Shield;
                         B.ShieldImmune=B.Shield>0&&Result.ShieldImmunityHitsUsed<Value(Victim.OwnerEmpireId,"schildImmunitaet");
-                        const auto Hit=ResolveHit(Shot,B,static_cast<int32_t>(Roll(State.Tick,Id,Victim.Id,static_cast<int32_t>(Slot),Salvo,1)),static_cast<int32_t>(Roll(State.Tick,Id,Victim.Id,static_cast<int32_t>(Slot),Salvo,2)),static_cast<int32_t>(Roll(State.Tick,Id,Victim.Id,static_cast<int32_t>(Slot),Salvo,3)),Budget.BaseHitPercent);
+                        const auto Hit=ResolveHit(Shot,B,static_cast<int32_t>(Roll(static_cast<uint32_t>(State.Setup.Seed),State.Tick,Id,Victim.Id,static_cast<int32_t>(Slot),Salvo,1)),static_cast<int32_t>(Roll(static_cast<uint32_t>(State.Setup.Seed),State.Tick,Id,Victim.Id,static_cast<int32_t>(Slot),Salvo,2)),static_cast<int32_t>(Roll(static_cast<uint32_t>(State.Setup.Seed),State.Tick,Id,Victim.Id,static_cast<int32_t>(Slot),Salvo,3)),Budget.BaseHitPercent);
                         FPaxCampaignShotRecord Record;Record.BattleId=Battle.Id;Record.SourceShipId=S->Id;Record.SourceEmpireId=S->OwnerEmpireId;
                         Record.TargetShipId=Victim.Id;Record.TargetEmpireId=Victim.OwnerEmpireId;Record.WeaponModuleId=M->Id;
                         Record.SlotIndex=static_cast<int32_t>(Slot);Record.SalvoIndex=Salvo;Record.SourceX=S->BattleX;Record.SourceY=S->BattleY;Record.TargetX=Victim.BattleX;Record.TargetY=Victim.BattleY;
@@ -539,9 +566,22 @@ void FPaxCampaign::AdvanceExpandedBattles()
                         const int32_t HullBefore=Result.Hull;
                         Result.Hull=std::max(0,Result.Hull-Hit.HullDamage);Result.Shield=std::max(0,Result.Shield-Hit.ShieldDamage);
                         if(HullBefore>0 && Result.Hull==0)RecordCombatKill(Battle.Id,S->Id,Victim.Id);
-                        if(Hit.DotPerRound>0){Result.DotDamage=std::min(1000000,Result.DotDamage+Hit.DotPerRound);Result.DotUntilTick=std::max(Result.DotUntilTick,State.Tick+static_cast<uint64_t>(Budget.DotRounds)*RoundTicks);}
+                        if(Hit.DotPerRound>0)
+                        {
+                            int32_t Dot=Hit.DotPerRound;
+                            if(Victim.Tactic==EPaxCampaignTactic::Shield)
+                                Dot=std::max(1,Dot*(100-ShieldPlasmaDotResistancePercent)/100);
+                            Result.DotDamage=std::min(1000000,Result.DotDamage+Dot);
+                            Result.DotUntilTick=std::max(Result.DotUntilTick,State.Tick+static_cast<uint64_t>(Budget.DotRounds)*RoundTicks);
+                        }
                         if(Hit.DisableRounds)Result.DisabledUntilTick=std::max(Result.DisabledUntilTick,State.Tick+static_cast<uint64_t>(Hit.DisableRounds)*RoundTicks);
-                        if(Hit.ShieldOfflineRounds){Result.ShieldOfflineUntilTick=std::max(Result.ShieldOfflineUntilTick,State.Tick+static_cast<uint64_t>(Hit.ShieldOfflineRounds)*RoundTicks);Result.Shield=0;}
+                        if(Hit.ShieldOfflineRounds)
+                        {
+                            const bool bWasOnline=Result.ShieldOfflineUntilTick<=State.Tick;
+                            Result.ShieldOfflineUntilTick=std::max(Result.ShieldOfflineUntilTick,State.Tick+static_cast<uint64_t>(Hit.ShieldOfflineRounds)*RoundTicks);
+                            Result.Shield=0;
+                            if(bWasOnline&&Victim.MaxShield>0)RecordCombatShieldOffline(Battle.Id,Victim.Id);
+                        }
                         if(Hit.Hit&&!B.ShieldImmune){++Hits;Result.Crew=std::max(0,Result.Crew-static_cast<int32_t>(Stat(M->Stats,"besatzungSchaden")));Result.Morale=std::clamp<int32_t>(Result.Morale-static_cast<int32_t>(Stat(M->Stats,"moralSchaden")),0,100);}
                     }
                     const int64_t Slow=Stat(M->Stats,"verlangsamung");if(Slow>0&&Hits)Result.DisabledUntilTick=std::max(Result.DisabledUntilTick,State.Tick+static_cast<uint64_t>(std::min<int64_t>(8,Slow)));
@@ -564,7 +604,15 @@ void FPaxCampaign::AdvanceExpandedBattles()
             else if(S->Morale<=10 && !Value(S->OwnerEmpireId,"autonomeSchiffe")){S->bRetreating=true;S->RetreatTicks=12;}
         }
         std::set<int32_t> Sides;
-        for(int32_t Id:Battle.ShipIds)if(auto* S=Find(State.Ships,Id))if(S->Hull>0 && S->BattleId==Battle.Id){Sides.insert(S->OwnerEmpireId);S->LocalX=S->BattleX;S->LocalY=S->BattleY;}
+        for(int32_t Id:Battle.ShipIds)if(auto* S=Find(State.Ships,Id))if(S->Hull>0 && S->BattleId==Battle.Id
+            && !S->bRetreating
+            && (S->Crew>0 || Value(S->OwnerEmpireId,"autonomeSchiffe")))
+        {
+            // A hulk with no crew cannot keep a battle active. Counting only
+            // combat-capable ships prevents an unkillable disabled survivor from
+            // turning the last two hulls into a permanent stalemate.
+            Sides.insert(S->OwnerEmpireId);S->LocalX=S->BattleX;S->LocalY=S->BattleY;
+        }
         bool HostilePair=false;for(int32_t A:Sides)for(int32_t B:Sides)if(IsHostile(A,B))HostilePair=true;
         if(Sides.size()<=1 || !HostilePair)
         {

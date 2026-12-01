@@ -211,7 +211,7 @@ if ($Mode -in @('Battle','Report') -and -not $CameraTravel -and -not $DamageDire
         [IO.Path]::GetFullPath($result.executable) -ne [IO.Path]::GetFullPath($program))) {throw 'Combat capture did not run the requested cooked Shipping executable'}
     if ($result.combatScenario -ne 'Pax.Campaign.CombatFeedback.v1' -or -not $result.combatValid -or
         $result.combatFixture -ne 'new campaign, authority commands, exact simulation ticks' -or $result.combatFailure -ne '' -or
-        $result.combatFeedbackVersion -ne 1 -or $result.domainFormatVersion -ne 15 -or $result.domainRulesVersion -ne 2 -or
+        $result.combatFeedbackVersion -ne 1 -or $result.domainFormatVersion -ne 16 -or $result.domainRulesVersion -ne 2 -or
         $result.combatTick -le 0 -or $result.combatPreparationTicks -le 0 -or $result.combatCommandsApplied -le 0 -or
         $result.combatBattleId -le 0 -or $result.actualSelectedBattleId -ne $result.combatBattleId -or
         -not $result.actualBattleScreen -or -not $result.actualPaused -or $result.combatWarmRenderedFrames -lt 60 -or

@@ -1056,7 +1056,7 @@ FString CombatEvidence(FCapture& C,UPaxCampaignSubsystem* Session,APaxGalaxyPlay
         &&Domain->GetState().Setup.FreeTravelVersion==1&&Domain->GetState().Setup.RangeTacticsVersion==1
         &&Domain->GetState().Setup.CombatBalanceVersion==1
         &&Domain->GetState().Setup.GalaxyFogOfWarVersion==1
-        &&Format==FPaxCampaign::IntelligenceFormatVersion&&Rules==2
+        &&Format==FPaxCampaign::CombatTelemetryFormatVersion&&Rules==2
         &&Shell&&Shell->GetScreen()==EPaxAppScreen::Battle&&Shell->GetSelectedBattleId()==C.CombatBattle&&Battle&&Session->IsPaused()
         &&C.CombatPhase==FCapture::ECombatPhase::Complete&&C.CombatCommands>0&&C.CombatWarmFrames>=60&&Shots>0
         &&Domain->GetLastCombatShotSequence()>C.CombatSequenceAtCameraWarm&&StoredEffects<=APaxCampaignVisualsActor::EffectCapacity

@@ -4,11 +4,14 @@ param(
     [ValidateRange(60,300)][int]$DeadlineSeconds=240,
     [switch]$DisableAudio,
     [switch]$TitleCombat,
-    [string]$Project = (Join-Path $PSScriptRoot '..\..\PaxAeterna.uproject')
+    [string]$Project = ''
 )
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Get-PaxUnrealProcesses.ps1')
 if (@(Get-PaxUnrealProcesses).Count) {throw 'Another engine/build/Blender process is active.'}
+if ([string]::IsNullOrWhiteSpace($Project)) {
+    $Project = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'PaxAeterna.uproject'
+}
 $Output=[IO.Path]::GetFullPath($Output)
 $launchInput = if ($Executable) { $Executable } else { $Project }
 $launchInput = (Resolve-Path -LiteralPath $launchInput).Path
@@ -27,7 +30,7 @@ $arguments+=@('-RenderOffscreen','-windowed','-ResX=1280','-ResY=720','-WinX=192
     '-culture=en','-unattended','-nosplash','-nop4','-NoLiveCoding',
     "-PaxAudioDeviceAudit=$Output","-UserDir=$userDirectory","-abslog=$Output.log")
 if ($DisableAudio) {$arguments+='-nosound'}
-$wantedCueCount=if($TitleCombat){3}else{16}
+$wantedCueCount=if($TitleCombat){3}else{27}
 if($TitleCombat){$arguments+='-PaxTitleCombatAudioAudit'}
 $program=(Resolve-Path -LiteralPath $program).Path
 $record=[ordered]@{schema=1;kind='PaxAudioProcessRunner';engineLog=$false;executable=$program
@@ -43,7 +46,11 @@ $process.StartInfo.CreateNoWindow=$true
 $process.StartInfo.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
 $process.StartInfo.RedirectStandardOutput=$true
 $process.StartInfo.RedirectStandardError=$true
-foreach ($arg in $arguments) {$process.StartInfo.ArgumentList.Add($arg)}
+# Windows PowerShell 5.1 has no ProcessStartInfo.ArgumentList; pass a quoted command line
+# so this wrapper also works outside PowerShell 7.
+$process.StartInfo.Arguments = (($arguments | ForEach-Object {
+    if ($_ -match '[\s"]') { '"' + ($_ -replace '"','\"') + '"' } else { $_ }
+}) -join ' ')
 try {
     if (-not $process.Start()) {throw 'The owned audio-test process did not start.'}
     $started=$true
@@ -75,6 +82,28 @@ try {
         if ($record.exitCode -notin @(0,2) -or $result.valid -or $result.failure -notmatch 'disabled' -or $result.requestedCues -ne $wantedCueCount -or $result.completedCues -ne 0 -or $result.preparedVoiceCapacity -ne 0 -or $result.uniqueVoiceComponents -ne 0 -or $result.voicePoolReused -ne $false -or $result.deviceId -ne -1 -or $result.deviceSampleRateHz -ne 0 -or $result.backend -ne 'unavailable' -or $result.playingObservationsAfterFenceAndFrames -ne 0 -or $result.fakeSinkObserved -ne $false -or $result.gainOverrideApplied -ne $false -or $result.probeSettingsSaved -ne $false -or $result.operatingSystemDeviceChanged -ne $false -or @($result.loadedSoundWaves).Count -ne 0 -or @($result.cues).Count -ne 0) {throw 'The real -nosound rejection contract failed.'}
     } elseif ($record.exitCode -ne 0 -or -not $result.valid -or $result.fakeSinkObserved -ne $false -or $result.requestedCues -ne $wantedCueCount -or $result.completedCues -ne $wantedCueCount -or $result.preparedVoiceCapacity -ne 8 -or $result.uniqueVoiceComponents -lt 1 -or $result.uniqueVoiceComponents -gt 8 -or $result.voicePoolReused -ne $true -or $result.playingObservationsAfterFenceAndFrames -lt $wantedCueCount -or $result.deviceId -lt 0) {
         throw 'Real audio-device playback observations failed.'
+    }
+    if (-not $TitleCombat -and -not $DisableAudio) {
+        # The eleven newly covered cues must be observed on their declared bus.
+        # Seven combat cues are SFX telemetry; the four report interactions stay
+        # on the dedicated Report bus by design.
+        $newCues = [ordered]@{
+            ShieldRecharge='SFX'; DotTick='SFX'; EmptyMagazine='SFX'; CrewLoss='SFX';
+            MoraleShift='SFX'; BattleVictory='SFX'; BattleDefeat='SFX';
+            ReportOpen='Report'; ReportPage='Report'; ReportReveal='Report'; ReportClose='Report'
+        }
+        foreach ($entry in $newCues.GetEnumerator()) {
+            $rows = @($result.cues | Where-Object { $_.cueName -eq $entry.Key })
+            if ($rows.Count -ne 1) { throw "The real-device probe did not observe exactly one $($entry.Key) cue." }
+            $row = $rows[0]
+            if ($row.expectedBus -ne $entry.Value -or $row.busMatches -ne $true -or $row.matchingActivePlayingVoices -lt 1) {
+                throw "$($entry.Key) did not play on its declared $($entry.Value) bus."
+            }
+            $matching = @($row.components | Where-Object {
+                $_.soundPath -eq $row.path -and $_.bus -eq $entry.Value -and $_.active -eq $true -and $_.playing -eq $true
+            })
+            if ($matching.Count -lt 1) { throw "$($entry.Key) has no active playing voice on the $($entry.Value) bus." }
+        }
     }
     $result
 } catch {

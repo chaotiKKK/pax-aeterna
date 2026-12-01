@@ -10,6 +10,7 @@
 
 #include "PaxMaterialLibrary.h"
 #include "PaxAssetLibrary.h"
+#include "PaxGameAudioSubsystem.h"
 
 namespace
 {
@@ -307,6 +308,10 @@ void APaxBattleSequenceActor::Advance(float DeltaSeconds)
 		// Commit progress before callbacks: listeners may Skip, replace, or replay.
 		OnRoundPlayed.Broadcast(Index);
 		if (Generation != PlaybackGeneration || !bPlaying || IsActorBeingDestroyed()) { return; }
+
+		// The battle-start notification announces the engagement; this quieter
+		// notification opens each presented round, including the first.
+		if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyRoundStart(Index); }
 
 		const FVector From(-FormationOffset, 0.0f, 0.0f);
 		const FVector To(FormationOffset, 0.0f, 0.0f);

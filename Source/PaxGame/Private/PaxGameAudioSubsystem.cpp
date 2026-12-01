@@ -19,11 +19,21 @@
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 #include "Sound/SoundWave.h"
+#include "Sound/SoundSubmix.h"
 #include "Subsystems/SubsystemCollection.h"
+#include "Algo/StableSort.h"
+#include <algorithm>
+#include <cmath>
 
 namespace
 {
     constexpr int32 PreparedVoiceCount=8;
+    constexpr int32 BedVoiceCapacity=6;
+    constexpr float DuckAttackSeconds=.06f;
+    constexpr float DuckReleaseSeconds=.32f;
+    constexpr int32 CriticalVoiceReserve=1;
+    constexpr int32 FamilyDensityCaps[]={3,6,8,4,4};
+    constexpr int32 GlobalDensityCap=14;
     constexpr int32 CueCount=static_cast<int32>(EPaxAudioCue::Count);
     struct FDefinition
     {
@@ -71,6 +81,9 @@ namespace
         {TEXT("FirePlasma"),    EBus::SFX,           -1.f, .037f,    .568, .13, .08, 2},
         {TEXT("FireTorpedo"),   EBus::SFX,           -1.f, .030f,     .66, .16, .12, 2},
         {TEXT("ShieldImpact"),  EBus::SFX,           -2.f, .050f,    .462, .12, .08, 3},
+        // A shield failure gets its own collapse, not the deflection cue at a lower
+        // gain: the barrier hum falls, cracks once and loses its upper band.
+        {TEXT("ShieldBreak"),   EBus::SFX,           -1.f, .026f,    .56, .20, .16, 4, .42f},
         {TEXT("HullImpact"),    EBus::SFX,           -1.f, .048f,    .428, .12, .08, 3},
         {TEXT("ShipExplosion"), EBus::SFX,            0.f, .028f,    1.84, .32, .24, 6, .45f, .50},
         {TEXT("EnginePulse"),   EBus::SFX,           -4.f, .034f,     .63, .45, .35, 1},
@@ -93,15 +106,67 @@ namespace
         {TEXT("Ability"),          EBus::Notifications,-3.f, .010f,    .72, .30, .24, 3, .46f},
         {TEXT("Victory"),          EBus::Notifications,-1.f, 0.f,      1.25, .40, .30, 6, .42f},
         {TEXT("Defeat"),           EBus::Notifications,-2.f, 0.f,      1.20, .40, .30, 6, .46f},
+        // Explicit menu semantics: a confirmation is not the same event as the
+        // generic pointer click, and a cancelled surface is not a close tick.
+        {TEXT("Confirm"),         EBus::UI,            -3.f, .010f,    .22, .10, .08, 4},
+        {TEXT("Cancel"),          EBus::UI,            -4.f, .012f,    .18, .10, .08, 3},
+        {TEXT("Error"),           EBus::UI,            -1.f, 0.f,      .34, .20, .15, 5},
+        {TEXT("Warning"),         EBus::UI,            -3.f, 0.f,      .28, .16, .12, 4},
+        {TEXT("RaceSelect"),      EBus::UI,            -5.f, .018f,    .58, .18, .14, 3},
+        {TEXT("RoundStart"),      EBus::Notifications, 0.f, 0.f,      .54, .18, .14, 5, .42f},
+        {TEXT("TacticClashCounter"),      EBus::SFX, -2.f, .020f,    .64, .15, .12, 4},
+        {TEXT("TacticClashBreakthrough"), EBus::SFX, -1.f, .018f,    .62, .15, .12, 5},
+        {TEXT("TacticClashStalemate"),    EBus::SFX, -3.f, .012f,    .66, .18, .14, 3},
+        {TEXT("TacticClashDistance"),     EBus::SFX, -3.f, .018f,    .60, .15, .12, 3},
+        {TEXT("MusicGalaxy"),     EBus::Music,         -8.f, 0.f,    20.0, 0., 0., 0},
+        {TEXT("MusicTension"),    EBus::Music,          2.f, 0.f,    20.0, 0., 0., 0},
+        // Incoming player fire answers with the material that took the hit. These
+        // are separate from the watched-hit ShieldImpact/HullImpact cues so the
+        // player can hear their own hull and a foreign exchange as different events.
+        {TEXT("IncomingShield"),  EBus::SFX,           -3.f, .035f,    .34, .10, .06, 3},
+        {TEXT("IncomingHull"),    EBus::SFX,           -1.f, .030f,    .62, .12, .08, 4},
+        // A critical hit owns the longest, lowest layer and briefly pulls the bed
+        // down through the same duck table every other cue uses.
+        {TEXT("IncomingCritical"),EBus::SFX,            0.f, .018f,    .95, .18, .12, 6, .40f, .42},
+        // Combat telemetry transitions are reactive presentation only. Each one
+        // owns a distinct file; the two long outcome cues duck the bed deeply, while
+        // ticks and report navigation stay out of the music's way.
+        {TEXT("ShieldRecharge"), EBus::SFX,           -5.f, .025f,    .72, .20, .14, 3, .70f, .35},
+        {TEXT("DotTick"),        EBus::SFX,           -2.f, .030f,    .26, .08, .05, 2},
+        {TEXT("EmptyMagazine"),  EBus::SFX,           -1.f, .018f,    .34, .24, .18, 4, .76f, .18},
+        {TEXT("CrewLoss"),       EBus::SFX,           -1.f, .020f,    .58, .28, .22, 4, .62f, .36},
+        {TEXT("MoraleShift"),    EBus::SFX,           -2.f, .026f,    .48, .24, .18, 3, .68f, .30},
+        {TEXT("BattleVictory"),  EBus::SFX,            0.f, .015f,   1.40, .50, .38, 7, .35f, .70},
+        {TEXT("BattleDefeat"),   EBus::SFX,            0.f, .015f,   1.35, .50, .38, 7, .40f, .65},
+        {TEXT("ReportOpen"),     EBus::Report,        -3.f, .015f,    .52, .14, .10, 4, .72f, .28},
+        {TEXT("ReportPage"),     EBus::Report,        -4.f, .020f,    .22, .08, .06, 3},
+        {TEXT("ReportReveal"),   EBus::Report,        -3.f, .018f,    .31, .10, .08, 3, .80f, .16},
+        {TEXT("ReportClose"),    EBus::Report,        -4.f, .020f,    .26, .10, .08, 3},
     };
     static_assert(UE_ARRAY_COUNT(Definitions) == CueCount);
+    // One documented calibration table for every logical mix group. The runtime
+    // applies TrimDb and the two filters at cue dispatch; the same values are
+    // exported into the capture report for the offline meter.
+    constexpr FPaxAudioBusCalibration BusCalibration[] = {
+        {TEXT("Master"),       -20.f, -14.f, -1.f,  0.f,  20.f, 20000.f, -18.f, 2.0f, 10.f, 120.f},
+        {TEXT("UI"),           -46.f, -23.f, -6.f,  1.f, 120.f, 12000.f, -20.f, 2.0f, 12.f, 120.f},
+        {TEXT("SFX"),          -35.f, -19.5f, -3.f, 1.f,  45.f, 16000.f, -18.f, 2.5f, 12.f, 140.f},
+        {TEXT("Notifications"),-29.f, -20.5f, -6.f, 1.f,  70.f, 14000.f, -20.f, 2.0f, 12.f, 120.f},
+        {TEXT("Music"),        -37.f, -21.5f, -8.f, 5.f,  35.f,  9000.f, -24.f, 1.8f, 10.f, 200.f},
+        {TEXT("Report"),       -34.f, -26.5f, -6.f,  0.f, 120.f, 12000.f, -22.f, 1.8f, 12.f, 140.f},
+    };
+    static_assert(UE_ARRAY_COUNT(BusCalibration) == static_cast<int32>(EPaxAudioBus::Count));
     const FDefinition& Definition(EPaxAudioCue Cue)
     {
         return Definitions[static_cast<int32>(Cue)];
     }
     bool IsOneShot(EPaxAudioCue Cue)
     {
-        return Cue < EPaxAudioCue::QuietSpace || (Cue >= EPaxAudioCue::TitleDefenseLaser && Cue < EPaxAudioCue::Count);
+        // The two added music loops are beds, not one-shots; every other cue from
+        // the title-combat block onward owns a finite one-shot lease.
+        return Cue < EPaxAudioCue::QuietSpace
+            || (Cue >= EPaxAudioCue::TitleDefenseLaser && Cue < EPaxAudioCue::MusicGalaxy)
+            || (Cue >= EPaxAudioCue::IncomingShield && Cue < EPaxAudioCue::Count);
     }
     bool CanOutput(const UWorld* World)
     {
@@ -142,7 +207,7 @@ void UPaxGameAudioSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     if(auto* Instance=GetGameInstance()){BindCampaign(Instance->GetSubsystem<UPaxCampaignSubsystem>());}
     Voices.Reserve(PreparedVoiceCount);
     PreparedComponents.Reserve(PreparedVoiceCount);
-    AtmosphereComponents.Reserve(UE_ARRAY_COUNT(Atmosphere));
+    AtmosphereComponents.Reserve(BedVoiceCapacity);
     Sounds.Reserve(CueCount);
     LastActionTimes.Reserve(128);
     LastCueTimes.Reserve(CueCount);
@@ -172,6 +237,7 @@ bool UPaxGameAudioSubsystem::TickPrepareAudio(float DeltaSeconds)
     {
         ReleasePreparedAudio();PreparedWorld=World;PreparedDeviceId=DeviceId;
     }
+    EnsureMixRouting();
     if(!bSoundPreloadRequested)
     {
         bSoundPreloadRequested=true;
@@ -221,6 +287,29 @@ bool UPaxGameAudioSubsystem::TickPrepareAudio(float DeltaSeconds)
     }
     return true;
 }
+void UPaxGameAudioSubsystem::EnsureMixRouting()
+{
+    if(MasterMixSubmix){return;}
+    MasterMixSubmix=LoadObject<USoundSubmix>(nullptr,TEXT("/Game/Pax/Audio/Mix/SM_PaxMaster.SM_PaxMaster"));
+    if(!MasterMixSubmix){return;}
+    static const TCHAR* Paths[]={
+        TEXT("/Game/Pax/Audio/Mix/SM_PaxUI.SM_PaxUI"),
+        TEXT("/Game/Pax/Audio/Mix/SM_PaxSFX.SM_PaxSFX"),
+        TEXT("/Game/Pax/Audio/Mix/SM_PaxNotifications.SM_PaxNotifications"),
+        TEXT("/Game/Pax/Audio/Mix/SM_PaxMusic.SM_PaxMusic"),
+        TEXT("/Game/Pax/Audio/Mix/SM_PaxReport.SM_PaxReport"),
+    };
+    for(const TCHAR* Path:Paths)
+    {
+        if(USoundSubmix* Bus=LoadObject<USoundSubmix>(nullptr,Path))
+        {
+            // Parent links are runtime-only here so the authored bus assets stay
+            // independent and the master root can be swapped without resaving them.
+            Bus->SetParentSubmix(MasterMixSubmix,false);
+            BusMixSubmixes.Add(Bus);
+        }
+    }
+}
 void UPaxGameAudioSubsystem::HandleWorldCleanup(UWorld* World,bool,bool)
 {if(PreparedWorld.Get()==World){ReleasePreparedAudio();}}
 void UPaxGameAudioSubsystem::ReleasePreparedAudio()
@@ -240,6 +329,32 @@ void UPaxGameAudioSubsystem::ReleasePreparedAudio()
     // Device rebinding does not consume pending host-command acknowledgements.
 }
 
+void UPaxGameAudioSubsystem::GetBedPlan(EPaxAudioCue Scene,TArray<FPaxAudioBedLayer>& Out)
+{
+    Out.Reset();
+    const auto Add=[&](EPaxAudioCue Cue,float Weight)
+    {
+        Out.Add({Cue,Definition(Cue).Bus,Weight});
+    };
+    if (Scene==EPaxAudioCue::TitleSpace)
+    {
+        // The menu owns one music layer; on leaving it the same slot crossfades to
+        // quiet ambience while the travel music enters the second slot.
+        Add(EPaxAudioCue::TitleSpace,1.f);
+    }
+    else if (Scene==EPaxAudioCue::CombatSpace)
+    {
+        Add(EPaxAudioCue::CombatSpace,1.f);
+        Add(EPaxAudioCue::MusicGalaxy,.45f);
+        Add(EPaxAudioCue::MusicTension,1.f);
+    }
+    else
+    {
+        Add(EPaxAudioCue::QuietSpace,.70f);
+        Add(EPaxAudioCue::MusicGalaxy,1.f);
+    }
+}
+
 void UPaxGameAudioSubsystem::RefreshAtmosphere(UWorld& World, float DeltaSeconds)
 {
     static const bool bDeviceProbe = []
@@ -250,91 +365,130 @@ void UPaxGameAudioSubsystem::RefreshAtmosphere(UWorld& World, float DeltaSeconds
     if (bDeviceProbe) { return; }
 
     const EPaxAudioCue Scene = SceneFor(World, Campaign);
-    // Every bed is mixed on the group its cue declares: the menu loop is music, the quiet
-    // and combat beds stay with the effects. A muted group silences only its own beds.
-    if (Gain(Definition(Scene).Bus) <= 0.f)
+    TArray<FPaxAudioBedLayer> Plan;
+    GetBedPlan(Scene,Plan);
+    if (Plan.IsEmpty()) { StopAtmosphere(); return; }
+
+    USoundWave* Seed = nullptr;
+    for (const auto& Layer : Plan)
     {
-        if (ActiveAtmosphere != INDEX_NONE) { StopAtmosphere(); }
-        return;
+        USoundWave* Wave = Sounds.FindRef(static_cast<int32>(Layer.Cue));
+        if (IsValid(Wave) && Wave->bLooping) { Seed = Wave; break; }
     }
-    USoundWave* Wave = Sounds.FindRef(static_cast<int32>(Scene));
-    if (!IsValid(Wave) || !Wave->bLooping) { return; }
+    if (!Seed) { return; }
 
     if (!bAtmospherePreparationAttempted)
     {
-        bAtmospherePreparationAttempted = true;
-        // A separate two-component pool permits crossfades without stealing
-        // a command or an impact from the eight prepared one-shot voices.
-        for (int32 Index = 0; Index < UE_ARRAY_COUNT(Atmosphere); ++Index)
+        // Six bed voices permit three scene layers plus one outgoing voice per slot
+        // during a transition, without stealing any of the eight one-shot voices.
+        for (int32 Index = 0; Index < BedVoiceCapacity; ++Index)
         {
-            auto* Component = UGameplayStatics::CreateSound2D(&World, Wave, 0.f, 1.f, 0.f, nullptr, false, false);
+            auto* Component = UGameplayStatics::CreateSound2D(&World, Seed, 0.f, 1.f, 0.f, nullptr, false, false);
             if (!Component) { break; }
             Component->bCanPlayMultipleInstances = false;
             AtmosphereComponents.Add(Component);
         }
-    }
-    if (AtmosphereComponents.Num() != UE_ARRAY_COUNT(Atmosphere)) { return; }
-
-    if (ActiveAtmosphere == INDEX_NONE || Atmosphere[ActiveAtmosphere].Cue != Scene)
-    {
-        const int32 Next = ActiveAtmosphere == 0 ? 1 : 0;
-        auto& Incoming = Atmosphere[Next];
-        UAudioComponent* Component = AtmosphereComponents[Next];
-        if (Incoming.Cue == Scene && Component->IsPlaying())
+        if (AtmosphereComponents.Num() != BedVoiceCapacity)
         {
-            ActiveAtmosphere = Next;
+            for (const auto& Component : AtmosphereComponents)
+            { if (IsValid(Component.Get())) { Component->DestroyComponent(); } }
+            AtmosphereComponents.Reset();
+            return;
         }
-        else if (Incoming.Blend <= .035f)
+        bAtmospherePreparationAttempted = true;
+    }
+    if (AtmosphereComponents.Num() != BedVoiceCapacity) { return; }
+
+    const float Frame = FMath::Clamp(DeltaSeconds, 0.f, .1f);
+    // Fade every existing layer before allocating an incoming layer, so a component
+    // released this frame can be reused by the next scene request.
+    for (int32 Index = AtmosphereVoices.Num() - 1; Index >= 0; --Index)
+    {
+        auto& Voice = AtmosphereVoices[Index];
+        auto* Component = Voice.Component.Get();
+        if (!Component)
+        {
+            AtmosphereVoices.RemoveAtSwap(Index);
+            continue;
+        }
+        const bool bWanted = Plan.IsValidIndex(Voice.Slot) && Plan[Voice.Slot].Cue == Voice.Cue
+            && Gain(Voice.Bus) > 0.f;
+        if (bWanted) { Voice.Weight = Plan[Voice.Slot].Weight; }
+        Voice.Blend = FMath::FInterpConstantTo(Voice.Blend, bWanted ? 1.f : 0.f, Frame, .8f);
+        if (!bWanted && Voice.Blend <= 0.f)
         {
             Component->Stop();
-            Incoming = {Scene, 0.f, 0.f};
-            Component->SetSound(Wave);
-            Component->SetVolumeMultiplier(0.f);
-            Component->Play();
-            ActiveAtmosphere = Next;
-            PublishBedCue(Scene);
+            AtmosphereVoices.RemoveAtSwap(Index);
         }
+    }
+
+    for (int32 Slot = 0; Slot < Plan.Num(); ++Slot)
+    {
+        const auto& Wanted = Plan[Slot];
+        if (Gain(Wanted.Bus) <= 0.f) { continue; }
+        USoundWave* Wave = Sounds.FindRef(static_cast<int32>(Wanted.Cue));
+        if (!IsValid(Wave) || !Wave->bLooping) { continue; }
+        const bool bPresent = AtmosphereVoices.ContainsByPredicate([&](const FAtmosphereVoice& Voice)
+        {
+            return Voice.Slot == Slot && Voice.Cue == Wanted.Cue;
+        });
+        if (bPresent) { continue; }
+
+        UAudioComponent* Free = nullptr;
+        for (const auto& Component : AtmosphereComponents)
+        {
+            UAudioComponent* Candidate = Component.Get();
+            if (!IsValid(Candidate)) { continue; }
+            const bool bUsed = AtmosphereVoices.ContainsByPredicate([&](const FAtmosphereVoice& Voice)
+            {
+                return Voice.Component.Get() == Candidate;
+            });
+            if (!bUsed) { Free = Candidate; break; }
+        }
+        if (!Free) { continue; }
+
+        Free->Stop();
+        Free->SetSound(Wave);
+        const auto& Cal=GetBusCalibration(Wanted.Bus);
+        Free->SetHighPassFilterEnabled(true);
+        Free->SetHighPassFilterFrequency(Cal.HighPassHz);
+        Free->SetLowPassFilterEnabled(true);
+        Free->SetLowPassFilterFrequency(Cal.LowPassHz);
+        Free->SetVolumeMultiplier(0.f);
+        Free->Play();
+        AtmosphereVoices.Add({Wanted.Cue,Wanted.Bus,Slot,Wanted.Weight,0.f,0.f,Free});
+        PublishBedCue(Wanted.Cue);
     }
 
     // The same side-effect-free decision the automation suite exercises: running cue
     // rows in, target and window out. This method only applies smoothing and bus gain.
     GetRunningDuckCues(DuckScratch);
     const FPaxAudioDuckDecision Duck=DecideBedDuck(DuckScratch,Now());
-    const float Frame = FMath::Clamp(DeltaSeconds, 0.f, .1f);
-    AtmosphereDuck = FMath::FInterpTo(AtmosphereDuck, Duck.Target, Frame, Duck.Target < 1.f ? 12.f : 2.f);
-    for (int32 Index = 0; Index < UE_ARRAY_COUNT(Atmosphere); ++Index)
+    AtmosphereDuck = AtmosphereDuckEnvelope.Step(Duck.Target, Frame, DuckAttackSeconds(), DuckReleaseSeconds());
+    for (auto& Voice : AtmosphereVoices)
     {
-        auto& Layer = Atmosphere[Index];
-        if (Layer.Cue == EPaxAudioCue::Count) { continue; }
-        auto* Component = AtmosphereComponents[Index].Get();
-        const bool bActive = Index == ActiveAtmosphere;
-        Layer.Blend = FMath::FInterpConstantTo(Layer.Blend, bActive ? 1.f : 0.f, Frame, .8f);
-        if (!bActive && Layer.Blend <= 0.f)
-        {
-            Component->Stop();
-            Layer = {};
-            continue;
-        }
-        const float Multiplier = Gain(Definition(Layer.Cue).Bus) * AtmosphereDuck * Layer.Blend
-            * DbToLinear(Definition(Layer.Cue).TrimDb);
+        auto* Component = Voice.Component.Get();
+        if (!Component) { continue; }
+        const float Multiplier = Gain(Voice.Bus) * AtmosphereDuck * Voice.Blend * Voice.Weight
+            * DbToLinear(Definition(Voice.Cue).TrimDb);
         // Relative comparison keeps very quiet but unmuted settings audible.
-        if (!FMath::IsNearlyEqual(Multiplier, Layer.AppliedVolume, FMath::Max(Multiplier * .004f, 1.e-9f)))
+        if (!FMath::IsNearlyEqual(Multiplier, Voice.AppliedVolume, FMath::Max(Multiplier * .004f, 1.e-9f)))
         {
             Component->SetVolumeMultiplier(Multiplier);
-            Layer.AppliedVolume = Multiplier;
+            Voice.AppliedVolume = Multiplier;
         }
     }
 }
 
 void UPaxGameAudioSubsystem::StopAtmosphere()
 {
-    for (const auto& Component : AtmosphereComponents)
+    for (const auto& Voice : AtmosphereVoices)
     {
-        if (IsValid(Component.Get())) { Component->Stop(); }
+        if (UAudioComponent* Component = Voice.Component.Get()) { Component->Stop(); }
     }
-    for (auto& Layer : Atmosphere) { Layer = {}; }
-    ActiveAtmosphere = INDEX_NONE;
+    AtmosphereVoices.Reset();
     AtmosphereDuck = 1.f;
+    AtmosphereDuckEnvelope.Reset();
 }
 
 float UPaxGameAudioSubsystem::DbToLinear(float Decibels)
@@ -342,11 +496,131 @@ float UPaxGameAudioSubsystem::DbToLinear(float Decibels)
     if(!FMath::IsFinite(Decibels)||Decibels<=-60.f){return 0.f;}
     return FMath::Pow(10.f,FMath::Min(0.f,Decibels)/20.f);
 }
-FString UPaxGameAudioSubsystem::SoundPath(EPaxAudioCue Cue)
+FString UPaxGameAudioSubsystem::CueName(EPaxAudioCue Cue)
 {
     if (Cue >= EPaxAudioCue::Count) { return {}; }
-    const TCHAR* Name = Definition(Cue).Name;
-    return FString::Printf(TEXT("/Game/Pax/Audio/Studio/S_%s.S_%s"), Name, Name);
+    return Definition(Cue).Name;
+}
+EPaxAudioBus UPaxGameAudioSubsystem::CueBus(EPaxAudioCue Cue)
+{
+    return Cue < EPaxAudioCue::Count ? Definition(Cue).Bus : EPaxAudioBus::Master;
+}
+float UPaxGameAudioSubsystem::CueTrimDb(EPaxAudioCue Cue)
+{
+    return Cue < EPaxAudioCue::Count ? Definition(Cue).TrimDb : 0.f;
+}
+const FPaxAudioBusCalibration& UPaxGameAudioSubsystem::GetBusCalibration(EPaxAudioBus Bus)
+{
+    const int32 Index=FMath::Clamp(static_cast<int32>(Bus),0,static_cast<int32>(EPaxAudioBus::Count)-1);
+    return BusCalibration[Index];
+}
+const TCHAR* UPaxGameAudioSubsystem::BusName(EPaxAudioBus Bus)
+{
+    return GetBusCalibration(Bus).Name;
+}
+EPaxCombatAudioPriority UPaxGameAudioSubsystem::CombatPriority(EPaxAudioCue Cue)
+{
+    switch(Cue)
+    {
+    case EPaxAudioCue::IncomingCritical:
+    case EPaxAudioCue::ShieldBreak:
+    case EPaxAudioCue::ShipExplosion:
+    case EPaxAudioCue::BattleVictory:
+    case EPaxAudioCue::BattleDefeat:
+        return EPaxCombatAudioPriority::Danger;
+    case EPaxAudioCue::IncomingShield:
+    case EPaxAudioCue::IncomingHull:
+        return EPaxCombatAudioPriority::OwnHit;
+    case EPaxAudioCue::FireKinetic:
+    case EPaxAudioCue::FireEnergy:
+    case EPaxAudioCue::FirePlasma:
+    case EPaxAudioCue::FireTorpedo:
+    case EPaxAudioCue::ShieldImpact:
+    case EPaxAudioCue::HullImpact:
+        return EPaxCombatAudioPriority::WeaponFire;
+    case EPaxAudioCue::ShieldRecharge:
+    case EPaxAudioCue::DotTick:
+    case EPaxAudioCue::EmptyMagazine:
+    case EPaxAudioCue::CrewLoss:
+    case EPaxAudioCue::MoraleShift:
+        return EPaxCombatAudioPriority::Telemetry;
+    case EPaxAudioCue::ReportOpen:
+    case EPaxAudioCue::ReportPage:
+    case EPaxAudioCue::ReportReveal:
+    case EPaxAudioCue::ReportClose:
+        return EPaxCombatAudioPriority::Cosmetic;
+    default:
+        return EPaxCombatAudioPriority::Cosmetic;
+    }
+}
+EPaxCombatAudioFamily UPaxGameAudioSubsystem::CombatFamily(EPaxAudioCue Cue)
+{
+    switch(Cue)
+    {
+    case EPaxAudioCue::FireKinetic:
+    case EPaxAudioCue::FireEnergy:
+    case EPaxAudioCue::FirePlasma:
+    case EPaxAudioCue::FireTorpedo:
+        return EPaxCombatAudioFamily::WeaponFire;
+    case EPaxAudioCue::ShieldImpact:
+    case EPaxAudioCue::HullImpact:
+    case EPaxAudioCue::IncomingShield:
+    case EPaxAudioCue::IncomingHull:
+    case EPaxAudioCue::IncomingCritical:
+    case EPaxAudioCue::ShieldBreak:
+    case EPaxAudioCue::ShipExplosion:
+        return EPaxCombatAudioFamily::Impact;
+    case EPaxAudioCue::ShieldRecharge:
+    case EPaxAudioCue::DotTick:
+    case EPaxAudioCue::EmptyMagazine:
+    case EPaxAudioCue::CrewLoss:
+    case EPaxAudioCue::MoraleShift:
+    case EPaxAudioCue::BattleVictory:
+    case EPaxAudioCue::BattleDefeat:
+        return EPaxCombatAudioFamily::Telemetry;
+    case EPaxAudioCue::ReportOpen:
+    case EPaxAudioCue::ReportPage:
+    case EPaxAudioCue::ReportReveal:
+    case EPaxAudioCue::ReportClose:
+        return EPaxCombatAudioFamily::Report;
+    default:
+        return EPaxCombatAudioFamily::Cosmetic;
+    }
+}
+bool UPaxGameAudioSubsystem::IsCriticalCombatCue(EPaxAudioCue Cue)
+{
+    return CombatPriority(Cue)>=EPaxCombatAudioPriority::Danger;
+}
+const TCHAR* UPaxGameAudioSubsystem::PriorityName(EPaxCombatAudioPriority Priority)
+{
+    static const TCHAR* Names[]={TEXT("Cosmetic"),TEXT("Telemetry"),TEXT("WeaponFire"),TEXT("OwnHit"),TEXT("Danger")};
+    return static_cast<int32>(Priority)<UE_ARRAY_COUNT(Names)?Names[static_cast<int32>(Priority)]:TEXT("Unknown");
+}
+const TCHAR* UPaxGameAudioSubsystem::FamilyName(EPaxCombatAudioFamily Family)
+{
+    static const TCHAR* Names[]={TEXT("Cosmetic"),TEXT("Impact"),TEXT("WeaponFire"),TEXT("Telemetry"),TEXT("Report")};
+    return static_cast<int32>(Family)<UE_ARRAY_COUNT(Names)?Names[static_cast<int32>(Family)]:TEXT("Unknown");
+}
+float UPaxGameAudioSubsystem::DuckAttackSeconds(){return ::DuckAttackSeconds;}
+float UPaxGameAudioSubsystem::DuckReleaseSeconds(){return ::DuckReleaseSeconds;}
+int32 UPaxGameAudioSubsystem::FamilyDensityCap(EPaxCombatAudioFamily Family)
+{
+    const int32 Index=static_cast<int32>(Family);
+    return Index>=0&&Index<UE_ARRAY_COUNT(FamilyDensityCaps)?FamilyDensityCaps[Index]:0;
+}
+int32 UPaxGameAudioSubsystem::GlobalDensityLimit(){return GlobalDensityCap;}
+float FPaxAudioDuckEnvelope::Step(float Target,float DeltaSeconds,float AttackSeconds,float ReleaseSeconds)
+{
+    const float Tau=Target<Current?AttackSeconds:ReleaseSeconds;
+    const float Alpha=1.f-FMath::Exp(-FMath::Max(0.f,DeltaSeconds)/FMath::Max(Tau,1.e-4f));
+    Current=FMath::Lerp(Current,Target,FMath::Clamp(Alpha,0.f,1.f));
+    return Current;
+}
+FString UPaxGameAudioSubsystem::SoundPath(EPaxAudioCue Cue)
+{
+    const FString Name = CueName(Cue);
+    if (Name.IsEmpty()) { return {}; }
+    return FString::Printf(TEXT("/Game/Pax/Audio/Studio/S_%s.S_%s"), *Name, *Name);
 }
 // The one place a cue length leaves the table. Anything that must end together with
 // a cue (the order-result flash) reads it through PaxAudioCueTiming instead of
@@ -364,7 +638,7 @@ void UPaxGameAudioSubsystem::PublishBedCue(EPaxAudioCue Cue)
     if (!CueSink || Cue >= EPaxAudioCue::Count) { return; }
     const auto& Bed = Definition(Cue);
     const float Volume = Gain(Bed.Bus) * DbToLinear(Bed.TrimDb);
-    CueSink({Cue, Bed.Bus, SoundPath(Cue), Volume, 1.f});
+    CueSink({Cue, Bed.Bus, SoundPath(Cue), Volume, 1.f, Now(), 1.f, 0.});
 }
 double UPaxGameAudioSubsystem::Now() const{return TestingTime>=0.?TestingTime:FPlatformTime::Seconds();}
 float UPaxGameAudioSubsystem::Gain(EPaxAudioBus Bus) const
@@ -373,10 +647,21 @@ float UPaxGameAudioSubsystem::Gain(EPaxAudioBus Bus) const
     // Only a regulator's explicit mute floor is silent. A quiet, unmuted
     // master and bus may legitimately sum below -60dB without becoming mute.
     return DbToLinear(Settings?Settings->GetAudioGainDb(EPaxAudioBus::Master):-6.f)
-        *DbToLinear(Settings?Settings->GetAudioGainDb(Bus):-12.f);
+        *DbToLinear(Settings?Settings->GetAudioGainDb(Bus):-12.f)
+        *DbToLinear(GetBusCalibration(Bus).TrimDb);
 }
 bool UPaxGameAudioSubsystem::PlayCue(EPaxAudioCue Cue,FName Action,int32 ActionId,float VolumeScale)
 {
+    return PlayCueInternal(Cue,Action,ActionId,VolumeScale,false,CombatPriority(Cue),nullptr,nullptr,nullptr,nullptr);
+}
+bool UPaxGameAudioSubsystem::PlayCueInternal(EPaxAudioCue Cue,FName Action,int32 ActionId,float VolumeScale,
+    bool bGuaranteed,EPaxCombatAudioPriority RequestPriority,EPaxAudioCue* OutReplacedCue,
+    FString* OutReplacementReason,float* OutGain,float* OutPitch)
+{
+    if(OutReplacedCue){*OutReplacedCue=EPaxAudioCue::Count;}
+    if(OutReplacementReason){OutReplacementReason->Reset();}
+    if(OutGain){*OutGain=0.f;}
+    if(OutPitch){*OutPitch=1.f;}
     if (!IsOneShot(Cue)) { return false; }
     // The recording sink is an explicit logical test boundary. Normal playback
     // must have a real device BEFORE any package or SoundWave is requested.
@@ -394,27 +679,46 @@ bool UPaxGameAudioSubsystem::PlayCue(EPaxAudioCue Cue,FName Action,int32 ActionI
     const double Time=Now();
     Voices.RemoveAll([&](const FVoice& Voice){return CueSink?Voice.Until<=Time:!Voice.Component.IsValid()||!Voice.Component->IsPlaying();});
     const uint64 Key=((uint64(GetTypeHash(Action))<<32)|uint32(ActionId))^((uint64(Cue)+1)*0x9e3779b97f4a7c15ULL);
-    if(const double* Last=LastActionTimes.Find(Key);Last&&Time-*Last<Def.RepeatDelay){return false;}
-    if(const double* Last=LastCueTimes.Find(Cue);Last&&Time-*Last<Def.FamilyDelay){return false;}
+    if(!bGuaranteed)
+    {
+        if(const double* Last=LastActionTimes.Find(Key);Last&&Time-*Last<Def.RepeatDelay){return false;}
+        if(const double* Last=LastCueTimes.Find(Cue);Last&&Time-*Last<Def.FamilyDelay){return false;}
+    }
     int32 BusVoices = 0;
     int32 Replace = INDEX_NONE;
-    int32 LowestPriority = Def.Priority;
+    int32 LowestPriority = MAX_int32;
+    bool bLowestGuaranteed = true;
     for (int32 Index = 0; Index < Voices.Num(); ++Index)
     {
         const auto& Voice = Voices[Index];
         if (Voice.Bus != Def.Bus) { continue; }
         ++BusVoices;
         const int32 Priority = Definition(Voice.Cue).Priority;
-        if (Priority < LowestPriority)
+        if (Priority < LowestPriority || (Priority == LowestPriority && !Voice.bGuaranteed && bLowestGuaranteed))
         {
             Replace = Index;
             LowestPriority = Priority;
+            bLowestGuaranteed = Voice.bGuaranteed;
         }
     }
     UAudioComponent* Component=nullptr;double Duration=Def.Duration;
-    if (Voices.Num() >= PreparedVoiceCount || BusVoices >= VoiceLimit(Def.Bus))
+    const int32 EffectiveBusLimit=VoiceLimit(Def.Bus)+(bGuaranteed?CriticalVoiceReserve:0);
+    const bool bBusFull=BusVoices>=EffectiveBusLimit;
+    const bool bVoicePoolFull=Voices.Num()>=PreparedVoiceCount;
+    if (bBusFull || bVoicePoolFull)
     {
-        if (Replace == INDEX_NONE) { return false; }
+        // A guaranteed head/critical event may displace a non-guaranteed voice
+        // even if that voice has a nominally higher priority. Normal calls keep
+        // the original lower-priority replacement policy.
+        const bool bCanReplace=bGuaranteed?Replace!=INDEX_NONE
+            :(Replace!=INDEX_NONE&&CombatPriority(Voices[Replace].Cue)<RequestPriority);
+        if(!bCanReplace){return false;}
+        if(OutReplacedCue){*OutReplacedCue=Voices[Replace].Cue;}
+        if(OutReplacementReason)
+        {
+            *OutReplacementReason=FString::Printf(TEXT("voice-budget: displaced %s (priority %s)"),
+                *CueName(Voices[Replace].Cue),PriorityName(CombatPriority(Voices[Replace].Cue)));
+        }
         Component = Voices[Replace].Component.Get();
         if (Component) { Component->Stop(); }
         Voices.RemoveAtSwap(Replace);
@@ -433,6 +737,11 @@ bool UPaxGameAudioSubsystem::PlayCue(EPaxAudioCue Cue,FName Action,int32 ActionI
         }
         if(!Component){return false;}
         if(Component->Sound!=Wave){Component->SetSound(Wave);}
+        const auto& Cal=GetBusCalibration(Def.Bus);
+        Component->SetHighPassFilterEnabled(true);
+        Component->SetHighPassFilterFrequency(Cal.HighPassHz);
+        Component->SetLowPassFilterEnabled(true);
+        Component->SetLowPassFilterFrequency(Cal.LowPassHz);
         Component->SetPitchMultiplier(Pitch);
         Component->SetVolumeMultiplier(Volume);Component->Play();
         Duration=FMath::Clamp(double(Wave->GetDuration()),.05,30.);
@@ -445,8 +754,10 @@ bool UPaxGameAudioSubsystem::PlayCue(EPaxAudioCue Cue,FName Action,int32 ActionI
     }
     LastActionTimes.Add(Key,Time);
     LastCueTimes.Add(Cue,Time);
-    Voices.Add({Cue,Def.Bus,Time,Time+Duration/Pitch,Component});
-    if(CueSink){CueSink({Cue,Def.Bus,SoundPath(Cue),Volume,Pitch});}
+    Voices.Add({Cue,Def.Bus,FMath::Clamp(VolumeScale,0.f,1.f),Time,Time+Duration/Pitch,bGuaranteed,Component});
+    if(CueSink){CueSink({Cue,Def.Bus,SoundPath(Cue),Volume,Pitch,Time,Def.DuckTo,Def.DuckSeconds});}
+    if(OutGain){*OutGain=Volume;}
+    if(OutPitch){*OutPitch=Pitch;}
     return true;
 }
 void UPaxGameAudioSubsystem::GetRunningDuckCues(TArray<FPaxAudioDuckCue>& Out) const
@@ -474,6 +785,129 @@ FPaxAudioDuckDecision UPaxGameAudioSubsystem::DecideBedDuck(TConstArrayView<FPax
         {Result.Target=Cue.DuckTo;Result.Until=End;}
     }
     return Result;
+}
+void UPaxGameAudioSubsystem::BeginCombatAudioBatch()
+{
+    bCombatAudioBatchOpen=true;
+}
+void UPaxGameAudioSubsystem::EndCombatAudioBatch()
+{
+    bCombatAudioBatchOpen=false;
+    FlushCombatAudioBatch();
+    PumpCombatAudioQueue(Now());
+}
+void UPaxGameAudioSubsystem::SubmitCombatCue(EPaxAudioCue Cue,FName Action,int32 ActionId,float VolumeScale)
+{
+    if(Cue>=EPaxAudioCue::Count||!IsOneShot(Cue)){return;}
+    FCombatRequest Request;
+    Request.Cue=Cue;Request.Action=Action;Request.ActionId=ActionId;Request.VolumeScale=VolumeScale;
+    Request.Priority=CombatPriority(Cue);Request.Family=CombatFamily(Cue);
+    Request.bCritical=IsCriticalCombatCue(Cue);Request.RequestedAt=Now();
+    Request.Sequence=CombatRequestSequence++;
+    PendingCombatRequests.Add(Request);
+    if(!bCombatAudioBatchOpen)
+    {
+        FlushCombatAudioBatch();
+        PumpCombatAudioQueue(Now());
+    }
+}
+void UPaxGameAudioSubsystem::FlushCombatAudioBatch()
+{
+    if(PendingCombatRequests.IsEmpty()){return;}
+    Algo::StableSort(PendingCombatRequests,[&](const FCombatRequest& A,const FCombatRequest& B)
+    {
+        if(A.Priority!=B.Priority){return static_cast<uint8>(A.Priority)>static_cast<uint8>(B.Priority);}
+        const int32 AP=Definition(A.Cue).Priority,BP=Definition(B.Cue).Priority;
+        if(AP!=BP){return AP>BP;}
+        return A.Sequence<B.Sequence;
+    });
+    const double Time=Now();
+    for(int32 Index=0;Index<PendingCombatRequests.Num();++Index)
+    {
+        FCombatRequest Request=PendingCombatRequests[Index];
+        Request.bGuaranteed=Index==0||Request.bCritical;
+        const double OffsetMs=Index==0?0.:FMath::Min(120.,40.+20.*(Index-1));
+        FPaxCombatAudioDecision Decision;
+        Decision.Cue=Request.Cue;Decision.Action=Request.Action;Decision.ActionId=Request.ActionId;
+        Decision.Priority=Request.Priority;Decision.Family=Request.Family;Decision.bCritical=Request.bCritical;
+        Decision.bGuaranteed=Request.bGuaranteed;Decision.RequestedAt=Request.RequestedAt;
+        Decision.ScheduledAt=Time+OffsetMs/1000.;Decision.Reason=TEXT("scheduled");
+        Request.DecisionIndex=ConductorDecisions.Add(Decision);
+        ++ConductorMetrics.Requested;
+        if(Request.bCritical){++ConductorMetrics.CriticalRequested;}
+        ScheduledCombatRequests.Add({Request,Decision.ScheduledAt});
+    }
+    PendingCombatRequests.Reset();
+}
+void UPaxGameAudioSubsystem::PumpCombatAudioQueueForTesting(double TimeSeconds)
+{
+    if(FMath::IsFinite(TimeSeconds)){SetTimeForTesting(FMath::Max(0.,TimeSeconds));}
+    PumpCombatAudioQueue(Now());
+}
+void UPaxGameAudioSubsystem::PumpCombatAudioQueue(double TimeSeconds)
+{
+    if(ScheduledCombatRequests.IsEmpty()){return;}
+    Algo::StableSort(ScheduledCombatRequests,[](const FScheduledCombatRequest& A,const FScheduledCombatRequest& B)
+    {return A.DueAt<B.DueAt;});
+    int32 Index=0;
+    while(Index<ScheduledCombatRequests.Num())
+    {
+        const FScheduledCombatRequest Scheduled=ScheduledCombatRequests[Index];
+        if(Scheduled.DueAt>TimeSeconds+.000001){break;}
+        ScheduledCombatRequests.RemoveAt(Index);
+        if(!ConductorDecisions.IsValidIndex(Scheduled.Request.DecisionIndex)){continue;}
+        FPaxCombatAudioDecision& Decision=ConductorDecisions[Scheduled.Request.DecisionIndex];
+        auto CountRecent=[](const TArray<double>& Times,double Now)
+        {
+            int32 Count=0;
+            for(const double At:Times){if(At>Now-1.){++Count;}}
+            return Count;
+        };
+        TArray<double>& FamilyTimes=FamilyPlayTimes.FindOrAdd(Scheduled.Request.Family);
+        FamilyTimes.RemoveAll([TimeSeconds](double At){return At<=TimeSeconds-1.;});
+        GlobalPlayTimes.RemoveAll([TimeSeconds](double At){return At<=TimeSeconds-1.;});
+        const int32 FamilyCap=FamilyDensityCaps[static_cast<int32>(Scheduled.Request.Family)];
+        const int32 FamilyDensity=CountRecent(FamilyTimes,TimeSeconds);
+        const int32 GlobalDensity=CountRecent(GlobalPlayTimes,TimeSeconds);
+        if(!Scheduled.Request.bGuaranteed
+            &&(FamilyDensity>=FamilyCap||GlobalDensity>=GlobalDensityCap))
+        {
+            Decision.bPlayed=false;Decision.Reason=TEXT("density-cap");
+            ++ConductorMetrics.Dropped;
+            continue;
+        }
+        EPaxAudioCue Replaced=EPaxAudioCue::Count;FString Replacement;
+        float Gain=0.f,Pitch=1.f;
+        const bool bPlayed=PlayCueInternal(Scheduled.Request.Cue,Scheduled.Request.Action,
+            Scheduled.Request.ActionId,Scheduled.Request.VolumeScale,Scheduled.Request.bGuaranteed,
+            Scheduled.Request.Priority,&Replaced,&Replacement,&Gain,&Pitch);
+        Decision.bPlayed=bPlayed;Decision.PlayedAt=TimeSeconds;Decision.LinearGain=Gain;Decision.Pitch=Pitch;
+        if(!bPlayed)
+        {
+            Decision.Reason=TEXT("unavailable-or-voice-budget");
+            ++ConductorMetrics.Dropped;
+            if(Scheduled.Request.bCritical){++ConductorMetrics.CriticalDropouts;}
+            continue;
+        }
+        Decision.Reason=Replacement.IsEmpty()?TEXT("played"):Replacement;
+        if(Replaced<EPaxAudioCue::Count)
+        {
+            Decision.bDisplacedExisting=true;Decision.ReplacedCue=Replaced;++ConductorMetrics.Displaced;
+        }
+        ++ConductorMetrics.Played;
+        if(Scheduled.Request.bCritical){++ConductorMetrics.CriticalPlayed;}
+        FamilyTimes.Add(TimeSeconds);GlobalPlayTimes.Add(TimeSeconds);
+        const int32 NewFamilyDensity=CountRecent(FamilyTimes,TimeSeconds);
+        const int32 NewGlobalDensity=CountRecent(GlobalPlayTimes,TimeSeconds);
+        ConductorMetrics.PeakFamilyDensity[static_cast<int32>(Scheduled.Request.Family)]=
+            FMath::Max(ConductorMetrics.PeakFamilyDensity[static_cast<int32>(Scheduled.Request.Family)],NewFamilyDensity);
+        ConductorMetrics.PeakGlobalDensity=FMath::Max(ConductorMetrics.PeakGlobalDensity,NewGlobalDensity);
+    }
+}
+void UPaxGameAudioSubsystem::ResetCombatAudioConductor()
+{
+    PendingCombatRequests.Reset();ScheduledCombatRequests.Reset();ConductorDecisions.Reset();
+    FamilyPlayTimes.Reset();GlobalPlayTimes.Reset();ConductorMetrics={};CombatRequestSequence=0;bCombatAudioBatchOpen=false;
 }
 void UPaxGameAudioSubsystem::NotifyHover(FName Action,int32 ActionId)
 {
@@ -504,7 +938,11 @@ void UPaxGameAudioSubsystem::NotifyClick(FName Action,int32 ActionId)
 {
     // These already produce one contextual RTS selection or a post-change
     // volume preview. UI refreshes never call this method.
-    if(Action.IsNone()||Action==TEXT("FleetGroup")||Action==TEXT("SelectShip")||Action==TEXT("SelectFleet")||Action==TEXT("AudioVolume")){return;}
+    if(Action.IsNone()||Action==TEXT("FleetGroup")||Action==TEXT("SelectShip")||Action==TEXT("SelectFleet")||Action==TEXT("AudioVolume")
+        ||Action==TEXT("CloseModal")||Action==TEXT("WorkspaceBack")||Action==TEXT("Quit")
+        ||Action==TEXT("StartNow")||Action==TEXT("SaveNow")||Action==TEXT("LoadNow")||Action==TEXT("HostNow")
+        // Report navigation owns dedicated report cues and must not double with a click.
+        ||Action==TEXT("ReportPage")||Action==TEXT("ReportReveal")||Action==TEXT("ReportClose")){return;}
     PlayCue(EPaxAudioCue::Click,Action,ActionId);
 }
 void UPaxGameAudioSubsystem::NotifySelection(){PlayCue(EPaxAudioCue::Selection,TEXT("RTSSelection"));}
@@ -519,10 +957,115 @@ void UPaxGameAudioSubsystem::NotifyTactic(EPaxCampaignTactic Tactic)
     // gives each stance its own identity without stealing combat impact voices.
     PlayCue(Cue,TEXT("TacticStance"),static_cast<int32>(Tactic),.45f);
 }
+void UPaxGameAudioSubsystem::NotifyConfirm(FName Action,int32 ActionId)
+{
+    if(Action.IsNone()){Action=TEXT("Confirm");}
+    PlayCue(EPaxAudioCue::Confirm,Action,ActionId);
+}
+void UPaxGameAudioSubsystem::NotifyCancel(FName Action,int32 ActionId)
+{
+    if(Action.IsNone()){Action=TEXT("Cancel");}
+    PlayCue(EPaxAudioCue::Cancel,Action,ActionId);
+}
+void UPaxGameAudioSubsystem::NotifyError(FName Action,int32 ActionId)
+{
+    if(Action.IsNone()){Action=TEXT("Error");}
+    PlayCue(EPaxAudioCue::Error,Action,ActionId);
+}
+void UPaxGameAudioSubsystem::NotifyWarning(FName Action,int32 ActionId)
+{
+    if(Action.IsNone()){Action=TEXT("Warning");}
+    PlayCue(EPaxAudioCue::Warning,Action,ActionId);
+}
+void UPaxGameAudioSubsystem::NotifyRaceSelect(int32 RaceId)
+{
+    PlayCue(EPaxAudioCue::RaceSelect,TEXT("RaceSelect"),RaceId);
+}
+void UPaxGameAudioSubsystem::NotifyRoundStart(int32 RoundIndex)
+{
+    PlayCue(EPaxAudioCue::RoundStart,TEXT("RoundStart"),RoundIndex,.78f);
+}
+EPaxTacticClashResult UPaxGameAudioSubsystem::ClassifyTacticClash(EPaxCampaignTactic PlayerTactic,EPaxCampaignTactic EnemyTactic)
+{
+    using T=EPaxCampaignTactic;
+    if(PlayerTactic<T::Hold||PlayerTactic>T::KeepRange||EnemyTactic<T::Hold||EnemyTactic>T::KeepRange)
+    {return EPaxTacticClashResult::Stalemate;}
+    // Mirrored stances hold the line. The off-diagonal cells deliberately reuse the
+    // same three tactical reads as combat: a punishing counter, a closing breakthrough
+    // and a stand-off kept at sensor range. Every one of the sixteen cells is mapped.
+    if(PlayerTactic==EnemyTactic){return EPaxTacticClashResult::Stalemate;}
+    switch(PlayerTactic)
+    {
+    case T::Hold:
+        return EnemyTactic==T::Shield?EPaxTacticClashResult::Counter
+            :EnemyTactic==T::Breakthrough?EPaxTacticClashResult::Breakthrough
+            :EPaxTacticClashResult::Distance;
+    case T::Breakthrough:
+        return EnemyTactic==T::Hold?EPaxTacticClashResult::Breakthrough
+            :EnemyTactic==T::Shield?EPaxTacticClashResult::Counter
+            :EPaxTacticClashResult::Distance;
+    case T::Shield:
+        return EnemyTactic==T::KeepRange?EPaxTacticClashResult::Distance
+            :EPaxTacticClashResult::Counter;
+    case T::KeepRange:
+        return EPaxTacticClashResult::Distance;
+    }
+    return EPaxTacticClashResult::Stalemate;
+}
+EPaxAudioCue UPaxGameAudioSubsystem::IncomingImpactCue(bool bShieldOnly,bool bCritical)
+{
+    if (bCritical) { return EPaxAudioCue::IncomingCritical; }
+    return bShieldOnly ? EPaxAudioCue::IncomingShield : EPaxAudioCue::IncomingHull;
+}
+EPaxAudioCue UPaxGameAudioSubsystem::ClashCue(EPaxTacticClashResult Result)
+{
+    switch(Result)
+    {
+    case EPaxTacticClashResult::Counter:return EPaxAudioCue::TacticClashCounter;
+    case EPaxTacticClashResult::Breakthrough:return EPaxAudioCue::TacticClashBreakthrough;
+    case EPaxTacticClashResult::Stalemate:return EPaxAudioCue::TacticClashStalemate;
+    case EPaxTacticClashResult::Distance:return EPaxAudioCue::TacticClashDistance;
+    default:return EPaxAudioCue::TacticClashStalemate;
+    }
+}
+void UPaxGameAudioSubsystem::NotifyTacticClash(EPaxCampaignTactic PlayerTactic,EPaxCampaignTactic EnemyTactic)
+{
+    const EPaxTacticClashResult Result=ClassifyTacticClash(PlayerTactic,EnemyTactic);
+    PlayCue(ClashCue(Result),TEXT("TacticClash"),static_cast<int32>(PlayerTactic)*4+static_cast<int32>(EnemyTactic));
+}
 void UPaxGameAudioSubsystem::NotifyOutcome(EPaxCampaignOutcome Outcome)
 {
     if(Outcome==EPaxCampaignOutcome::Victory){PlayCue(EPaxAudioCue::Victory,TEXT("CampaignOutcome"));}
     else if(Outcome==EPaxCampaignOutcome::Defeat){PlayCue(EPaxAudioCue::Defeat,TEXT("CampaignOutcome"));}
+}
+EPaxAudioCue UPaxGameAudioSubsystem::BattleOutcomeCue(bool bVictory)
+{
+    return bVictory?EPaxAudioCue::BattleVictory:EPaxAudioCue::BattleDefeat;
+}
+void UPaxGameAudioSubsystem::NotifyBattleOutcome(bool bVictory,int32 BattleId)
+{
+    PlayCue(BattleOutcomeCue(bVictory),TEXT("BattleOutcome"),BattleId);
+}
+EPaxAudioCue UPaxGameAudioSubsystem::ReportCue(EPaxReportInteraction Interaction)
+{
+    switch(Interaction)
+    {
+    case EPaxReportInteraction::Open:return EPaxAudioCue::ReportOpen;
+    case EPaxReportInteraction::Page:return EPaxAudioCue::ReportPage;
+    case EPaxReportInteraction::Reveal:return EPaxAudioCue::ReportReveal;
+    case EPaxReportInteraction::Close:return EPaxAudioCue::ReportClose;
+    default:return EPaxAudioCue::Count;
+    }
+}
+void UPaxGameAudioSubsystem::NotifyReportInteraction(EPaxReportInteraction Interaction,int32 Context)
+{
+    const EPaxAudioCue Cue=ReportCue(Interaction);
+    if(Cue>=EPaxAudioCue::Count){return;}
+    PlayCue(Cue,TEXT("AfterActionReport"),Context);
+}
+void UPaxGameAudioSubsystem::PublishBedForTesting(EPaxAudioCue BedCue)
+{
+    if(BedCue<EPaxAudioCue::Count){PublishBedCue(BedCue);}
 }
 void UPaxGameAudioSubsystem::MarkRemoteCommandPending(){PendingRemoteCommands=FMath::Min(32,PendingRemoteCommands+1);}
 bool UPaxGameAudioSubsystem::ConfirmRemoteCommandResult(bool bAccepted)
@@ -571,7 +1114,23 @@ void UPaxGameAudioSubsystem::ObserveEvents(const FPaxCampaignState& State,int32 
         case EPaxCampaignEventKind::RefitCompleted:Cue=EPaxAudioCue::Refit;break;
         case EPaxCampaignEventKind::Colonized:Cue=EPaxAudioCue::Colony;break;
         case EPaxCampaignEventKind::BattleStarted:Cue=EPaxAudioCue::BattleStart;break;
-        case EPaxCampaignEventKind::BattleEnded:Cue=EPaxAudioCue::BattleEnd;break;
+        case EPaxCampaignEventKind::BattleEnded:
+        {
+            // The battle result has its own SFX signature. A mutual-destruction
+            // draw keeps the neutral report chime because neither side won.
+            const FPaxCampaignBattle* Battle=nullptr;
+            for(const auto& Candidate:State.Battles){if(Candidate.Id==Event.EntityId){Battle=&Candidate;break;}}
+            const bool bPlayerParticipant=Battle&&std::any_of(Battle->ShipIds.begin(),Battle->ShipIds.end(),
+                [&State,PlayerEmpireId](int32 ShipId)
+                {
+                    return std::any_of(State.Ships.begin(),State.Ships.end(),
+                        [ShipId,PlayerEmpireId](const FPaxCampaignShip& Candidate)
+                        {return Candidate.Id==ShipId&&Candidate.OwnerEmpireId==PlayerEmpireId;});
+                });
+            Cue=!bPlayerParticipant||Battle->WinnerEmpireId<0?EPaxAudioCue::BattleEnd
+                :BattleOutcomeCue(Battle->WinnerEmpireId==PlayerEmpireId);
+            break;
+        }
         case EPaxCampaignEventKind::AbilityExecuted:Cue=EPaxAudioCue::Ability;break;
         case EPaxCampaignEventKind::AbilityFailed:Cue=EPaxAudioCue::OrderRejected;break;
         case EPaxCampaignEventKind::Arrived:
@@ -632,19 +1191,35 @@ void UPaxGameAudioSubsystem::RefreshVolumes()
     {
         if (Voice.Component.IsValid())
         {
-            Voice.Component->SetVolumeMultiplier(Gain(Voice.Bus) * DbToLinear(Definition(Voice.Cue).TrimDb));
+            Voice.Component->SetVolumeMultiplier(Gain(Voice.Bus) * DbToLinear(Definition(Voice.Cue).TrimDb) * Voice.Scale);
         }
     }
     // Atmosphere beds follow their own group: muting music leaves combat ambience alone
-    // and muting the effects group stops only the beds that live there.
-    if (ActiveAtmosphere != INDEX_NONE && Atmosphere[ActiveAtmosphere].Cue < EPaxAudioCue::Count
-        && Gain(Definition(Atmosphere[ActiveAtmosphere].Cue).Bus) <= 0.f) { StopAtmosphere(); }
+    // and muting the effects group stops only the beds that live there. A muted layer
+    // is released here; the next tick re-enters it at its own slot when unmuted.
+    for (int32 Index = AtmosphereVoices.Num() - 1; Index >= 0; --Index)
+    {
+        auto& Voice = AtmosphereVoices[Index];
+        if (Gain(Voice.Bus) > 0.f)
+        {
+            Voice.AppliedVolume = Gain(Voice.Bus) * AtmosphereDuck * Voice.Blend * Voice.Weight
+                * DbToLinear(Definition(Voice.Cue).TrimDb);
+            if (auto* Component = Voice.Component.Get())
+            { Component->SetVolumeMultiplier(Voice.AppliedVolume); }
+        }
+        else
+        {
+            if (auto* Component = Voice.Component.Get()) { Component->Stop(); }
+            AtmosphereVoices.RemoveAtSwap(Index);
+        }
+    }
 }
 void UPaxGameAudioSubsystem::StopAll()
 {
     for(const auto& Voice:Voices){if(Voice.Component.IsValid()){Voice.Component->Stop();}}
     StopAtmosphere();
     Voices.Reset();LastActionTimes.Reset();LastCueTimes.Reset();PendingRemoteCommands=0;
+    ResetCombatAudioConductor();
 }
 void UPaxGameAudioSubsystem::SetCueSinkForTesting(TFunction<void(const FPaxAudioEmission&)> Sink)
 {StopAll();ReleasePreparedAudio();CueSink=MoveTemp(Sink);}
@@ -666,7 +1241,7 @@ FPaxAudioRuntimeDiagnostics UPaxGameAudioSubsystem::GetRuntimeDiagnostics() cons
         if(const UAudioComponent* Component=Voice.Component.Get())
         {
             const USoundBase* Sound=Component->Sound;
-            Result.Voices.Add({Sound?Sound->GetPathName():FString(),Component->IsActive(),Component->IsPlaying(),static_cast<int32>(Component->GetPlayState()),Component->GetUniqueID()});
+            Result.Voices.Add({Sound?Sound->GetPathName():FString(),Voice.Bus,Component->IsActive(),Component->IsPlaying(),static_cast<int32>(Component->GetPlayState()),Component->GetUniqueID()});
         }
     }
     return Result;

@@ -13,28 +13,68 @@ unabhängig vom aktuellen Arbeitsverzeichnis funktionieren.
 | Android-APK | `Tools\ci\build_android.ps1` | Unreal Automation Tool (`BuildCookRun`) für Android |
 | Bootstrap | `Tools\unreal\Bootstrap\bootstrap.py` | Graubild-Szene per Editor-Skript (`UnrealEditor-Cmd -ExecCmds`) |
 | PaxSimTest | `Tools\cmake\PaxSimTest` | Eigenständiges C++-Testprogramm des PaxSim-Kerns (CMake, ohne Engine-Abhängigkeit) |
-| Taktik-Balance | `Tools\ci\run_tactic_balance.ps1` | 200-Seed-Guardrail für alle Rassen-, Doktrin-Paarungen und AI-Profile, inkl. 95-%-CI |
+| Taktik-Balance | `Tools\ci\run_tactic_balance.ps1` | 3×200-Seed-Guardrail für alle Rassen-, Doktrin-Paarungen und AI-Profile, inkl. 95-%-CI und Replikatmatrizen |
+| Audio-Audit | `Tools\ci\audit_audio.ps1` | 49 Cues: Quell-WAV, Manifest, Unreal-Loader und nicht-stille Waveform in einem fail-closed Lauf |
+| Audio-Geräteprobe | `Tools\ci\test_audio_device.ps1` | Echte Wiedergabe ausgewählter Cues über das lokale Audiogerät, mit isoliertem `-UserDir` |
 
 ## Taktik-Balance-Guardrail
 
 Der Harness prüft alle Rassen aus `FPaxCampaignCatalog::ExpandedRaces()` als
 explizite Spieler-/Gegnerachse, 4 × 4 Doktrin-Paarungen über die Profile
-`standard`, `aggressive` und `defensive` mit 200 Seeds je Zelle. Er schreibt eine
-maschinenlesbare Matrix (JSON/CSV) mit Rassenachse und beendet sich bei einer
-Bandverletzung mit Exit-Code 1. Methodik, Zielband und die finale Matrix stehen in
-[`Docs/TacticBalance.md`](../../Docs/TacticBalance.md).
+`standard`, `aggressive` und `defensive` mit 200 Seeds je Zelle und standardmäßig
+**drei unabhängigen Replikaten** (Default; Minimum 2, Maximum 20) und 600 Seeds
+je Rassen-/Doktrin-/Profilzelle im Aggregat. Jedes Replikat
+besitzt eine eigene Rassenmatrix und wird separat gegen die 33–67-%-Leitplanke
+geprüft. Er schreibt maschinenlesbare Aggregat- und Replikatmatrizen (JSON/CSV)
+mit Rassenachse und beendet sich bei einer Bandverletzung mit Exit-Code 1.
+Jedes Replikat verwendet einen eigenen Seed-Block; das Haupt-JSON weist die
+Disjunktheit der 9.600 Seeds und die Unterscheidbarkeit der 432-Zellen-Matrizen
+im `audit`-Objekt nach. Methodik, Zielband, Audit und der negative Fehlerfall
+stehen in [`Docs/TacticBalance.md`](../../Docs/TacticBalance.md).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File Tools/ci/run_tactic_balance.ps1
 ```
 
+Das Skript validiert nach dem Lauf sowohl `tactic-balance.json` als auch
+`tactic-balance-replicates.json` mit `ConvertFrom-Json`. Zusätzlich prüft es
+`pass`, das Unabhängigkeits-Audit (`seedBlocksDisjoint`, `seedOverlap == 0`,
+`replicateMatricesDistinct`, `replicatesDifferFromAggregate`) und die Anzahl der
+Replikate im Replikat-JSON. Jede Abweichung beendet das Skript mit Exit-Code 1.
+
 Optional ohne erneute CMake-Konfiguration direkt:
 
 ```powershell
 Tools/cmake/PaxSimTest/build-tactic-msvc/Release/PaxTacticBalance.exe `
-  --seeds=200 --seed-base=730000 `
-  --out=Saved/Automation/TacticBalance-race-200-final4
+  --seeds=200 --repeats=3 --seed-base=730000 --profiles=all `
+  --out=Saved/Automation/TacticBalance-race-repeats-20261130
 ```
+
+## Audio-Audit
+
+Der kombinierte Audit prüft für alle 49 Cues im `EPaxAudioCue`-Enum die
+Manifest-/Quelldatei, die dekodierte 48-kHz-Waveform (Peak, RMS, aktiver Anteil,
+DC-Offset, Loop-Naht) und das tatsächliche Laden als `SoundWave` im Unreal-Editor.
+Ein fehlendes `.uasset` beendet den Lauf mit Exit-Code 1 und nennt den Cue.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools/ci/audit_audio.ps1 `
+  -Output Saved/Automation/AudioAudit-neu `
+  -Project C:/PaxAeterna/PaxAeterna.uproject
+```
+
+Die logischen Audio-Tests laufen über den Qualitäts-Wrapper:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools/ci/test_quality.ps1 `
+  -Filter Pax.Campaign.Audio `
+  -Output Saved/Automation/AudioTests-neu `
+  -Project C:/PaxAeterna/PaxAeterna.uproject
+```
+
+Busse, Cues, Betten, Ducking, Interaktionszuordnung, Fehlfall und die tatsächlich
+beobachteten Ergebnisse stehen in
+[`Docs/quality/Audio-Integration.md`](../../Docs/quality/Audio-Integration.md).
 
 ## Windows-Build
 

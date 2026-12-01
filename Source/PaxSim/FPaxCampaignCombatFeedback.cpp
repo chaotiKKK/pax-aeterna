@@ -38,6 +38,37 @@ const std::vector<FPaxCampaignBattleReport>& FPaxCampaign::GetBattleReports() co
 {
     return State.BattleReports;
 }
+FPaxCampaignCombatTelemetry FPaxCampaign::GetCombatTelemetry(const FPaxCampaignBattleReport& Report,int32_t EmpireId) const
+{
+    FPaxCampaignCombatTelemetry Result;
+    int64_t MoraleStart=0,MoraleEnd=0,CrewStart=0,CrewEnd=0,AmmoStart=0,AmmoEnd=0;
+    const auto AddSaturated=[](uint64_t& Value,uint64_t Amount)
+    {
+        if(Amount>std::numeric_limits<uint64_t>::max()-Value)Value=std::numeric_limits<uint64_t>::max();
+        else Value+=Amount;
+    };
+    for(const auto& P:Report.Participants)
+    {
+        if(EmpireId>=0&&P.OwnerEmpireId!=EmpireId)continue;
+        ++Result.Ships;
+        MoraleStart+=P.MoraleAtStart;MoraleEnd+=P.MoraleAtEnd;
+        CrewStart+=P.CrewAtStart;CrewEnd+=P.CrewAtEnd;
+        AmmoStart+=P.AmmoAtStart;AmmoEnd+=P.AmmoAtEnd;
+        Result.MaxShieldAdaptationPercent=std::max(Result.MaxShieldAdaptationPercent,P.ShieldAdaptationAtEnd);
+        if(P.ShieldAdaptationAtEnd>0)++Result.ShieldAdaptedShips;
+        if(P.ShieldOfflineEvents){++Result.ShieldOfflineShips;AddSaturated(Result.ShieldOfflineEvents,P.ShieldOfflineEvents);}
+        if(P.DotDamageTaken){++Result.DotShips;AddSaturated(Result.DotDamage,P.DotDamageTaken);}
+        if(P.AmmoAtEnd==0)++Result.EmptyAmmoShips;
+    }
+    if(Result.Ships>0)
+    {
+        const auto Average=[&](int64_t Sum){return static_cast<int32_t>((Sum+Result.Ships/2)/Result.Ships);};
+        Result.MoraleAtStart=Average(MoraleStart);Result.MoraleAtEnd=Average(MoraleEnd);
+        Result.CrewAtStart=Average(CrewStart);Result.CrewAtEnd=Average(CrewEnd);
+        Result.AmmoAtStart=Average(AmmoStart);Result.AmmoAtEnd=Average(AmmoEnd);
+    }
+    return Result;
+}
 FPaxCampaignWeaponProfile FPaxCampaign::GetDesignWeaponProfile(const FPaxCampaignDesign& Design) const
 {
     FPaxCampaignWeaponProfile Result;
@@ -75,8 +106,16 @@ void FPaxCampaign::RecordCombatParticipant(const FPaxCampaignBattle& Battle,cons
         State.BattleReports.erase(State.BattleReports.begin());
     if(Details(State.ActiveBattleReports)+Details(State.BattleReports)>=MaxBattleReportParticipants){R->bParticipantsTruncated=true;return;}
     const auto* D=FindDesign(Ship.DesignId,Ship.DesignRevision);
-    R->Participants.push_back({Ship.Id,Ship.OwnerEmpireId,Ship.DesignId,Ship.DesignRevision,D?D->HullId:0,
-        Ship.Hull,Ship.Shield,Ship.Hull,Ship.Shield,false,false,false});
+    FPaxCampaignBattleParticipantReport Participant;
+    Participant.ShipId=Ship.Id;Participant.OwnerEmpireId=Ship.OwnerEmpireId;
+    Participant.DesignId=Ship.DesignId;Participant.DesignRevision=Ship.DesignRevision;
+    Participant.HullId=D?D->HullId:0;Participant.HullAtStart=Ship.Hull;Participant.ShieldAtStart=Ship.Shield;
+    Participant.HullAtEnd=Ship.Hull;Participant.ShieldAtEnd=Ship.Shield;
+    Participant.MoraleAtStart=Participant.MoraleAtEnd=Ship.Morale;
+    Participant.CrewAtStart=Participant.CrewAtEnd=Ship.Crew;
+    Participant.AmmoAtStart=Participant.AmmoAtEnd=Ship.Ammo;
+    Participant.ShieldAdaptationAtStart=Participant.ShieldAdaptationAtEnd=Ship.ShieldAdaptationPercent;
+    R->Participants.push_back(std::move(Participant));
 }
 void FPaxCampaign::RecordCombatShot(FPaxCampaignShotRecord Shot)
 {
@@ -132,6 +171,8 @@ void FPaxCampaign::RecordCombatDeparture(const FPaxCampaignShip& Ship,EPaxCampai
     {
         P->HullAtEnd=Reason==EPaxCampaignBattleEndReason::Destruction?0:Ship.Hull;P->ShieldAtEnd=Ship.Shield;
         P->bDestroyed=Reason==EPaxCampaignBattleEndReason::Destruction;P->bRetreated=Reason==EPaxCampaignBattleEndReason::Retreat;P->bCaptured=Reason==EPaxCampaignBattleEndReason::Capture;
+        P->MoraleAtEnd=Ship.Morale;P->CrewAtEnd=Ship.Crew;P->AmmoAtEnd=Ship.Ammo;
+        P->ShieldAdaptationAtEnd=Ship.ShieldAdaptationPercent;
     }
     R->EndReason=Reason; // Last actual departure is the candidate completion reason until finalized.
 }
@@ -139,6 +180,18 @@ void FPaxCampaign::RecordUnattributedCombatDamage(const FPaxCampaignShip& Ship,i
 {
     if(State.Setup.CombatFeedbackVersion!=1||Damage<=0)return;
     if(auto* R=MutableCombatFeedback(Ship.BattleId))Add(Side(*R,Ship.OwnerEmpireId).UnattributedDamageTaken,static_cast<uint64_t>(Damage),*R);
+}
+void FPaxCampaign::RecordCombatShieldOffline(int32_t BattleId,int32_t ShipId)
+{
+    if(State.Setup.CombatFeedbackVersion!=1)return;
+    auto* R=MutableCombatFeedback(BattleId);if(!R)return;
+    for(auto& P:R->Participants)if(P.ShipId==ShipId){Add(P.ShieldOfflineEvents,1,*R);return;}
+}
+void FPaxCampaign::RecordCombatDotDamage(const FPaxCampaignShip& Ship,int32_t Damage)
+{
+    if(State.Setup.CombatFeedbackVersion!=1||Damage<=0)return;
+    auto* R=MutableCombatFeedback(Ship.BattleId);if(!R)return;
+    for(auto& P:R->Participants)if(P.ShipId==Ship.Id){Add(P.DotDamageTaken,static_cast<uint64_t>(Damage),*R);return;}
 }
 void FPaxCampaign::FinishCombatFeedback(const FPaxCampaignBattle& Battle,EPaxCampaignBattleEndReason Reason)
 {
@@ -149,6 +202,7 @@ void FPaxCampaign::FinishCombatFeedback(const FPaxCampaignBattle& Battle,EPaxCam
     {
         const auto* S=FindShip(P.ShipId);if(!S)continue;
         P.HullAtEnd=S->Hull;P.ShieldAtEnd=S->Shield;
+        P.MoraleAtEnd=S->Morale;P.CrewAtEnd=S->Crew;P.AmmoAtEnd=S->Ammo;P.ShieldAdaptationAtEnd=S->ShieldAdaptationPercent;
         auto& Totals=Side(*It,P.OwnerEmpireId);
         if(S->Hull<=0){P.bDestroyed=true;++Totals.DestroyedShips;Totals.SurvivingShips=std::max(0,Totals.SurvivingShips-1);}
         else if(S->OwnerEmpireId!=P.OwnerEmpireId){P.bCaptured=true;++Totals.CapturedShips;Totals.SurvivingShips=std::max(0,Totals.SurvivingShips-1);}
@@ -209,7 +263,12 @@ FPaxCampaignResult FPaxCampaign::ValidateCombatFeedback() const
                 ||P.HullAtStart<=0||P.HullAtStart>MaxStock||P.ShieldAtStart<0||P.ShieldAtStart>MaxStock||P.HullAtEnd<0||P.HullAtEnd>MaxStock||P.ShieldAtEnd<0||P.ShieldAtEnd>MaxStock
                 ||static_cast<int>(P.bDestroyed)+P.bRetreated+P.bCaptured>1||(P.bDestroyed&&P.HullAtEnd!=0)||(!P.bDestroyed&&P.HullAtEnd<=0)
                 ||P.Hits>P.Shots||P.Misses>P.Shots||P.Intercepted>P.Shots||P.CriticalHits>P.Hits
-                ||P.Hits+P.Misses+P.Intercepted>P.Shots||P.Kills<0||static_cast<uint64_t>(P.Kills)>P.Hits)return false;
+                ||P.Hits+P.Misses+P.Intercepted>P.Shots||P.Kills<0||static_cast<uint64_t>(P.Kills)>P.Hits
+                ||P.MoraleAtStart<0||P.MoraleAtStart>100||P.MoraleAtEnd<0||P.MoraleAtEnd>100
+                ||P.CrewAtStart<0||P.CrewAtStart>100||P.CrewAtEnd<0||P.CrewAtEnd>100
+                ||P.AmmoAtStart<0||P.AmmoAtStart>100||P.AmmoAtEnd<0||P.AmmoAtEnd>100
+                ||P.ShieldAdaptationAtStart<0||P.ShieldAdaptationAtStart>100
+                ||P.ShieldAdaptationAtEnd<0||P.ShieldAdaptationAtEnd>100)return false;
             auto& C=Counted[P.OwnerEmpireId];++C.JoinedShips;if(P.bDestroyed)++C.DestroyedShips;else if(P.bCaptured)++C.CapturedShips;else ++C.SurvivingShips;if(P.bRetreated)++C.RetreatedShips;
         }
         for(const auto& S:R.Sides)

@@ -98,6 +98,9 @@
     },
     "sh_landungsschiff": {
       "hullPermille": 600
+    },
+    "sh_org_kokon": {
+      "shieldPermille": 150
     }
   }
 }

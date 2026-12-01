@@ -963,16 +963,53 @@ bool FPaxHapticsTest::RunTest(const FString&)
         const PaxHaptics::FProfile Value = PaxHaptics::Profile(EKind::Value);
         const PaxHaptics::FProfile Confirm = PaxHaptics::Profile(EKind::Confirm);
         const PaxHaptics::FProfile Reject = PaxHaptics::Profile(EKind::Reject);
+        const PaxHaptics::FProfile ShieldBreak = PaxHaptics::Profile(EKind::ShieldBreak);
+        const PaxHaptics::FProfile IncomingShield = PaxHaptics::Profile(EKind::IncomingShield);
+        const PaxHaptics::FProfile IncomingHull = PaxHaptics::Profile(EKind::IncomingHull);
+        const PaxHaptics::FProfile IncomingCritical = PaxHaptics::Profile(EKind::IncomingCritical);
         TestTrue(TEXT("Focus is the lightest sting"),
             Focus.Intensity > 0.f && Focus.Intensity < Value.Intensity && Value.Intensity < Confirm.Intensity);
         TestTrue(TEXT("Reject is at least as strong as confirm"), Reject.Intensity >= Confirm.Intensity);
         TestTrue(TEXT("Focus is shorter than confirm"), Focus.Duration < Confirm.Duration);
         TestTrue(TEXT("No sting runs long"), Reject.Duration <= .15f);
-        for (const EKind Kind : {EKind::Focus, EKind::Value, EKind::Confirm, EKind::Reject})
+        TestTrue(TEXT("A failed barrier is stronger and longer than a reject"),
+            ShieldBreak.Intensity > Reject.Intensity && ShieldBreak.Duration > Reject.Duration);
+        TestTrue(TEXT("A failed barrier is lower than the interface stings"),
+            ShieldBreak.Frequency < Confirm.Frequency && ShieldBreak.Frequency > 0.f);
+        TestTrue(TEXT("Incoming shield, hull and critical grow in weight"),
+            IncomingShield.Intensity < IncomingHull.Intensity
+            && IncomingHull.Intensity < IncomingCritical.Intensity);
+        TestTrue(TEXT("Incoming shield, hull and critical grow in length"),
+            IncomingShield.Duration < IncomingHull.Duration
+            && IncomingHull.Duration < IncomingCritical.Duration);
+        TestTrue(TEXT("Incoming profiles fall in motor frequency as they harden"),
+            IncomingShield.Frequency > IncomingHull.Frequency
+            && IncomingHull.Frequency > IncomingCritical.Frequency);
+        for (const EKind Kind : {EKind::Focus, EKind::Value, EKind::Confirm, EKind::Reject,
+            EKind::ShieldBreak, EKind::IncomingShield, EKind::IncomingHull, EKind::IncomingCritical})
         {
             TestTrue(TEXT("Every kind has a positive throttle window"), PaxHaptics::ThrottleSeconds(Kind) > 0.);
             TestTrue(TEXT("Every kind has a real frequency"), PaxHaptics::Profile(Kind).Frequency > 0.f);
         }
+
+        // The same picker feeds both motors. Direction must survive a missing
+        // colour or a mono preference, and the independent gain must scale it.
+        const PaxHaptics::FChannelMix Centre = PaxHaptics::MixChannels(0.f, 1.f, 1.f, false);
+        const PaxHaptics::FChannelMix Right = PaxHaptics::MixChannels(1.f, 1.f, 1.f, false);
+        const PaxHaptics::FChannelMix Left = PaxHaptics::MixChannels(-1.f, 1.f, 1.f, false);
+        const PaxHaptics::FChannelMix Mono = PaxHaptics::MixChannels(1.f, 1.f, 1.f, true);
+        const PaxHaptics::FChannelMix Half = PaxHaptics::MixChannels(0.f, 1.f, .5f, false);
+        const PaxHaptics::FChannelMix Muted = PaxHaptics::MixChannels(1.f, 1.f, 0.f, false);
+        TestTrue(TEXT("A centred source drives both motors equally"),
+            FMath::IsNearlyEqual(Centre.Left, 1.f, .001f) && FMath::IsNearlyEqual(Centre.Right, 1.f, .001f));
+        TestTrue(TEXT("A right-side source leans the right motor"), Right.Right > Right.Left + .5f);
+        TestTrue(TEXT("A left-side source leans the left motor"), Left.Left > Left.Right + .5f);
+        TestTrue(TEXT("Mono collapses direction without lowering the pulse"),
+            FMath::IsNearlyEqual(Mono.Left, Mono.Right, .001f)
+            && FMath::IsNearlyEqual(Mono.Left, 1.f, .001f));
+        TestTrue(TEXT("The independent gain scales both motors"),
+            FMath::IsNearlyEqual(Half.Left, .5f, .001f) && FMath::IsNearlyEqual(Half.Right, .5f, .001f));
+        TestTrue(TEXT("Zero gain is silent on both motors"), Muted.Left == 0.f && Muted.Right == 0.f);
     }
 
     if (!GEngine || !FSlateApplication::IsInitialized()) { return false; }
