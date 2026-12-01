@@ -49,6 +49,7 @@ STUDIO_AUDIO_CUES = (
     "IncomingShield", "IncomingHull", "IncomingCritical",
     "ShieldRecharge", "DotTick", "EmptyMagazine", "CrewLoss", "MoraleShift",
     "BattleVictory", "BattleDefeat",
+    "Miss", "ShieldAdaptation", "AmmoLow",
     "ReportOpen", "ReportPage", "ReportReveal", "ReportClose",
 )
 STUDIO_AUDIO_FILES = tuple(f"{STUDIO_AUDIO_ROOT}/S_{cue}.uasset" for cue in STUDIO_AUDIO_CUES)

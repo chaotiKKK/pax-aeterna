@@ -359,16 +359,16 @@ require(materials and all(r['valid'] and r['ownShaderMapPresent'] and r['ownShad
                          and r['shaderCompilationSucceeded'] for r in materials),
         'A cooked material lacks positive own-shader proof')
 audio=proofs['audio-device']
-expected_cues=27 if combat_release else 8
+expected_cues=30 if combat_release else 8
 require(audio['valid'] and audio['shipping'] and audio['requiresCookedData']
         and audio['fakeSinkObserved'] is False and audio['completedCues']==expected_cues
         and audio['playingObservationsAfterFenceAndFrames']>0,'Real cooked audio-device proof is incomplete')
 require(Path(audio['executable']).resolve()==binary.resolve(),'Audio-device proof belongs to another candidate')
 if combat_release:
-    require(audio.get('requestedCues')==27 and audio.get('preparedVoiceCapacity')==8
+    require(audio.get('requestedCues')==30 and audio.get('preparedVoiceCapacity')==8
             and type(audio.get('uniqueVoiceComponents')) is int and 1<=audio['uniqueVoiceComponents']<=8
-            and audio.get('voicePoolReused') is True and len(audio.get('cues',[]))==27,
-            'The real-device proof lacks twenty-seven cues through eight reusable voices')
+            and audio.get('voicePoolReused') is True and len(audio.get('cues',[]))==30,
+            'The real-device proof lacks thirty cues through eight reusable voices')
     observed_components=set()
     for cue in audio['cues']:
         require(cue.get('spawnAccepted') is True and cue.get('audioFenceComplete') is True
@@ -389,6 +389,7 @@ if combat_release:
                 'A 0.5.0 audio cue has no matching actually active/playing component')
     new_cue_buses = {'ShieldRecharge':'SFX','DotTick':'SFX','EmptyMagazine':'SFX','CrewLoss':'SFX',
                      'MoraleShift':'SFX','BattleVictory':'SFX','BattleDefeat':'SFX',
+                     'Miss':'SFX','ShieldAdaptation':'SFX','AmmoLow':'SFX',
                      'ReportOpen':'Report','ReportPage':'Report','ReportReveal':'Report','ReportClose':'Report'}
     seen_new = {cue.get('cueName') for cue in audio['cues'] if cue.get('cueName') in new_cue_buses}
     require(seen_new == set(new_cue_buses), 'The real-device proof is missing combat/report cue coverage')
@@ -399,7 +400,7 @@ if combat_release:
                     and any(c.get('bus') == expected and c.get('active') is True and c.get('playing') is True
                             for c in cue.get('components', [])),
                     'A combat/report cue did not play on its declared bus')
-    require(len({cue.get('cue') for cue in audio['cues']})==27
+    require(len({cue.get('cue') for cue in audio['cues']})==30
             and len(observed_components)==audio['uniqueVoiceComponents'],
             'The audio cue/component identities do not match the reuse proof')
 disabled=proofs['audio-disabled']

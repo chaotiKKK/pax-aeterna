@@ -13,23 +13,27 @@ stehen im generierten Report:
   (6 Schiffe je Seite, echte Starterpakete).
 - Referenzmatrix: dieselbe Matrix mit einer gemeinsamen Referenzhülle, um die
   Doktrinwirkung von den Rassenpaketen zu trennen.
-- Produktionsmatrix: 9.216 Kämpfe über `Pax.Campaign.Balance.CampaignMatrix`
-  (32 Seeds je Zelle, echte 3×3-Kampagnenhüllen).
+- Produktionsmatrix: **2.304 gewertete Kämpfe** über
+  `Pax.Campaign.Balance.CampaignMatrix` (8 Seeds je Zelle × 2 Seiten), echte
+  3×3-Kampagnenhüllen; 0 ungültige Ergebnisse und 0 Determinismusfehler.
 
 | Achse | Messbereich | Bewertung |
 | --- | --- | --- |
-| Doktrin aggregiert (alle Rassen/Profile) | 47,5–50,7 % | im 33–67-%-Band |
-| Rasse × Doktrin | 41,1–55,1 % | im 33–67-%-Band |
-| Rassenpaar × Doktrin | 34,8–66,9 % | im 33–67-%-Band |
-| Einzelne Rassenpaar × Taktik-Zelle | 7,5–91,0 % | 48 Zellen außerhalb 33–67 %, keine außerhalb 5–95 % |
-| Produktionsmatrix | 45,7–50,0 % je Rasse; 47,7–49,1 % je Taktik | `pass=true`, keine Pathologie |
+| Doktrin aggregiert (alle Rassen/Profile) | 46,39–54,91 % | im 33–67-%-Band; 40–60-%-Ziel eingehalten |
+| Rasse × Doktrin | 43,43–55,79 % | im 33–67-%-Band |
+| Rassenpaar × Doktrin | 37,63–65,79 % | im 33–67-%-Band |
+| Einzelne Rassenpaar × Taktik-Zelle | 32,00–68,17 % | 6 Zellen außerhalb 33–67 %, keine außerhalb 5–95 % |
+| Produktionsmatrix | 45,05–51,04 % je Rasse; 45,83–53,12 % je Taktik | `pass=true`, 0 ungültige, 0 Determinismusfehler, keine Pathologie |
 
-Die 48 Detailzellen außerhalb des engeren Ziels sind **Rassen-×-Taktik-Konter**,
-keine Durchschnittsdominanz. Sie sind vollständig in
-`Docs/quality/balance/native-outliers.csv` aufgeführt. Eine Garantie von
-33–67 % für jede geordnete Detailzelle würde eine Modelländerung
-(Schadensvarianz, größere Hüllenpools oder Fokusfeuer-Streuung) erfordern und
-ist als offene Entscheidung dokumentiert, nicht eigenmächtig eingebaut.
+Die sechs verbleibenden Detailzellen sind **Randzellen**, keine strukturellen
+Locks: maximal 1,17 Prozentpunkte Abweichung, alle 95-%-CIs schneiden das
+33–67-%-Band, keine Near-Locks. Sie sind vollständig in
+`Docs/quality/balance/native-outliers.csv` aufgeführt. Ursache ist die diskrete
+Salven-/Kill-Auflösung: Ein Kandidatenlauf mit nur +1 Kristallin-Schild bzw.
++5 Kristallin-Hülle kippte sofort in 6,88 %/92,5 % bzw. 0 %/99,4 %. Deshalb
+wurde keine rassenspezifische Sonderregel hart eingebaut; eine Modelländerung
+(Schadensvarianz, größere Hüllenpools oder Fokusfeuer-Streuung) ist als offene
+Entscheidung dokumentiert.
 
 ## Prüfungen des Harness
 
@@ -69,9 +73,10 @@ Native-Matrix mit `pass`-, `replicatesPass`- und Audit-Prüfung aus.
 
 ## Offene Entscheidungen
 
-1. **Detail-Hard-Counter:** 48 von 432 Zellen liegen außerhalb 33–67 %, aber
-   keine außerhalb 5–95 %. Ursache ist die diskrete Salven-/Kill-Auflösung; eine
-   Modelländerung wäre nötig, um sie zu glätten.
+1. **Detail-Randzellen:** 6 von 144 aggregierten Rassenpaar-×-Taktik-Zellen
+   liegen maximal 1,17 pp außerhalb 33–67 %; 18 von 432 Profilzellen liegen
+   außerhalb, keine außerhalb 5–95 %. Ursache ist die diskrete
+   Salven-/Kill-Auflösung; eine Modelländerung wäre nötig, um sie zu glätten.
 2. **Profil-AI:** `standard`, `aggressive`, `defensive` teilen dieselbe
    Eröffnungsgeometrie und sind Kalibrierungslabels, keine eigenen AI-Verhalten.
 3. **Crew/Munition:** Die Simulation verbraucht beides nicht als Attrition; die

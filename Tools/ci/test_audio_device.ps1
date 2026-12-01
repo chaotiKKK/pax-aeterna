@@ -30,7 +30,7 @@ $arguments+=@('-RenderOffscreen','-windowed','-ResX=1280','-ResY=720','-WinX=192
     '-culture=en','-unattended','-nosplash','-nop4','-NoLiveCoding',
     "-PaxAudioDeviceAudit=$Output","-UserDir=$userDirectory","-abslog=$Output.log")
 if ($DisableAudio) {$arguments+='-nosound'}
-$wantedCueCount=if($TitleCombat){3}else{27}
+$wantedCueCount=if($TitleCombat){3}else{30}
 if($TitleCombat){$arguments+='-PaxTitleCombatAudioAudit'}
 $program=(Resolve-Path -LiteralPath $program).Path
 $record=[ordered]@{schema=1;kind='PaxAudioProcessRunner';engineLog=$false;executable=$program
@@ -84,12 +84,13 @@ try {
         throw 'Real audio-device playback observations failed.'
     }
     if (-not $TitleCombat -and -not $DisableAudio) {
-        # The eleven newly covered cues must be observed on their declared bus.
-        # Seven combat cues are SFX telemetry; the four report interactions stay
+        # The fourteen newly covered cues must be observed on their declared bus.
+        # Ten combat cues are SFX answers; the four report interactions stay
         # on the dedicated Report bus by design.
         $newCues = [ordered]@{
             ShieldRecharge='SFX'; DotTick='SFX'; EmptyMagazine='SFX'; CrewLoss='SFX';
             MoraleShift='SFX'; BattleVictory='SFX'; BattleDefeat='SFX';
+            Miss='SFX'; ShieldAdaptation='SFX'; AmmoLow='SFX';
             ReportOpen='Report'; ReportPage='Report'; ReportReveal='Report'; ReportClose='Report'
         }
         foreach ($entry in $newCues.GetEnumerator()) {

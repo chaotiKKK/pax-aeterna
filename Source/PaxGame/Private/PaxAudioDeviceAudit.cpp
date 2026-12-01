@@ -27,10 +27,11 @@ constexpr EPaxAudioCue ProbeCues[]={EPaxAudioCue::Research,EPaxAudioCue::Click,E
     EPaxAudioCue::Building,EPaxAudioCue::Ship,EPaxAudioCue::Colony,EPaxAudioCue::BattleStart,EPaxAudioCue::OrderRejected,
     EPaxAudioCue::FireKinetic,EPaxAudioCue::FireEnergy,EPaxAudioCue::FirePlasma,EPaxAudioCue::FireTorpedo,
     EPaxAudioCue::ShieldImpact,EPaxAudioCue::HullImpact,EPaxAudioCue::ShipExplosion,EPaxAudioCue::EnginePulse,
-    // Eleven combat/report cues. The first seven are SFX telemetry; the four
-    // report interactions deliberately stay on the dedicated Report bus.
+    // Fourteen combat/report cues. Ten are SFX answers; the four report
+    // interactions deliberately stay on the dedicated Report bus.
     EPaxAudioCue::ShieldRecharge,EPaxAudioCue::DotTick,EPaxAudioCue::EmptyMagazine,
     EPaxAudioCue::CrewLoss,EPaxAudioCue::MoraleShift,EPaxAudioCue::BattleVictory,EPaxAudioCue::BattleDefeat,
+    EPaxAudioCue::Miss,EPaxAudioCue::ShieldAdaptation,EPaxAudioCue::AmmoLow,
     EPaxAudioCue::ReportOpen,EPaxAudioCue::ReportPage,EPaxAudioCue::ReportReveal,EPaxAudioCue::ReportClose};
 constexpr EPaxAudioCue TitleCombatCues[]={EPaxAudioCue::TitleDefenseLaser,EPaxAudioCue::TitleRaiderLaser,EPaxAudioCue::TitleHullRupture};
 struct FProbe

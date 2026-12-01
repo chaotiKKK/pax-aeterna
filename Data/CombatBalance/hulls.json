@@ -100,7 +100,10 @@
       "hullPermille": 600
     },
     "sh_org_kokon": {
-      "shieldPermille": 150
+      "shieldPermille": 135
+    },
+    "sh_kri_prisma": {
+      "evasionPercent": 11
     }
   }
 }

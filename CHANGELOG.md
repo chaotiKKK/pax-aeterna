@@ -1,5 +1,73 @@
 # Changelog
 
+## [1.0.2] – 2026-12-01
+
+### Gefechtsbericht und Nachbesprechung
+
+- Vergleichs-Scorecard im Gefechtsbericht: Überlebensrate, Trefferquote und
+  Schadensanteil beider Seiten als lesbare Balken, mit absoluten Werten für
+  Schiffe, Treffer und Schaden.
+- Regelbasiertes **Actionable Debrief** mit vier getrennten Beobachtungen zu
+  Munitionsmangel, Crewverlusten, Moralkollaps und Schildadaption. Jede Zeile
+  nennt Beobachtung und Testhinweis; neutrale Fälle bleiben sichtbar. Es werden
+  keine KI-Texte erzeugt und keine Kampf-, Moral-, Crew- oder Schildregel
+  automatisch verändert.
+- Die Berichtsübersicht lässt sich separat aufklappen und besitzt einen eigenen
+  Report-Cue, damit sie nicht als generischer Klick doppelt klingt.
+- Kompakte Bereitschaftsanzeige mit Zustandsstufen für Moral, Crew, Munition
+  und Schildadaption sowie verbleibender Schild-Offline-Zeit. Die Anzeige folgt
+  der Auswahlreihenfolge und dem ersten lebenden Schiff; das Tooltip erklärt
+  alle Schwellen.
+
+### Audio und Präsentation
+
+- Drei neue In-Gefechts-Cues: `Miss`, `ShieldAdaptation` und `AmmoLow`. Der
+  Studio-Bestand wächst damit auf **66 Cues / 21.184.680 Bytes**.
+- Zentrale Ereignis-zu-Cue-Tabelle (`EPaxCombatAudioEvent`) für Waffenfeuer,
+  Treffer, Fehlschüsse, Schildbruch, Telemetrie, Ausgänge und UI. Die
+  Präsentation fragt Ereignisse ab, keine frei gewählten Cue-Namen.
+- Der Combat-Conductor dedupliziert identische Cue/Action/Schiff-Anfragen im
+  selben Batch und zählt sie als `Deduplicated`; unterschiedliche Schiffe
+  bleiben getrennte Anfragen und unterliegen weiterhin den Dichte-Obergrenzen.
+- Hörbare Schwellen für niedrige Munition, Schildadaption und Moralbrüche,
+  ohne jede kleine Wertänderung zu einem Dauerton zu machen.
+
+### Taktik-Balance
+
+- Finaler kontrollierter Lauf über **259.200 Kämpfe** mit echten Rassenpaketen,
+  drei Profilen und drei unabhängigen Replikaten. Der Harness prüft die
+  aggregierten Bänder, Rassen-/Doktrin-Achsen, Determinismus und
+  Near-Lock-Grenzen.
+- Die sechs verbleibenden Detail-Randzellen liegen höchstens 1,17
+  Prozentpunkte außerhalb des 33–67-%-Ziels, alle 95-%-CIs schneiden das Band
+  und keine Zelle liegt außerhalb der 5–95-%-Near-Lock-Grenze. 18 von 432
+  Profilzellen liegen außerhalb des Ziels, keine außerhalb der Near-Lock-Grenze.
+- Der Organisch-Kokon behält mit 135 ‰ eine robuste Nahkampfidentität und
+  erhält als Schildformation +1 % Schaden; der Laser erhält +14 %
+  Trefferbonus, Plasma liegt bei 980 ‰, das Kristallin-Prisma bei 11 %
+  Ausweichen. Die Schild-/Halten-, Schild-/Durchbruch- und
+  Durchbruch-/Distanz-Konter bleiben als lesbare Antworten erhalten.
+- Die produktionsnahe Kampagnenmatrix besteht mit **2.304 Kämpfen**,
+  `pass=true`, 0 ungültigen Ergebnissen, 0 Determinismusfehlern und ohne
+  Pathologie. Der fokussierte Taktikmatrixtest bestätigt die Formations-
+  korridore: Halten 52 %, Durchbruch 45 %, Schild 45 %, Distanz 48 %.
+
+### Kompatibilität
+
+- Keine neue Save-Formatversion und keine geänderte Campaign-Serialisierung.
+  Bestehende Spielstände, Profile und abgeschlossene Gefechtsberichte bleiben
+  lesbar.
+
+### Qualität
+
+- Editor-Build: **Succeeded** (`Saved/Automation/EditorBuild-Release-1.0.2b.log`).
+- Vollständige Unreal-Automation-Suite: **402 succeeded, 0 failed, 0 not run**
+  (`Saved/Automation/FullSuite-Release-1.0.2b/index.json`).
+- Balance-Harness: **259.200 Kämpfe**, 3 Replikate, deterministisch,
+  `pass=True`; 6/144 Matrix-Randzellen, 18/432 Profil-Randzellen, 0 Near-Locks.
+- Produktionsmatrix: **2.304 Kämpfe**, `pass=True`, keine Pathologien.
+- Python-Werkzeuge: **265 Tests OK**; CI-Werkzeuge: **12 Tests OK**.
+
 ## [1.0.1] – 2026-12-01
 
 ### Gefechtstiefe und Bericht

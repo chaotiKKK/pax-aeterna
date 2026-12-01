@@ -32,6 +32,7 @@ BUS_TO_CUES = {
         "TacticClashCounter", "TacticClashBreakthrough", "TacticClashStalemate", "TacticClashDistance",
         "IncomingShield", "IncomingHull", "IncomingCritical", "ShieldRecharge", "DotTick",
         "EmptyMagazine", "CrewLoss", "MoraleShift", "BattleVictory", "BattleDefeat",
+        "Miss", "ShieldAdaptation", "AmmoLow",
     },
     "Notifications": {
         "Research", "Building", "Ship", "Refit", "Colony", "BattleStart", "BattleEnd", "Ability",

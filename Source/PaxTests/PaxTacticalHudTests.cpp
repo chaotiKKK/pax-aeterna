@@ -383,6 +383,8 @@ bool FPaxTacticalHudOrders::RunTest(const FString&)
     Hud->Refresh();
     auto* Readiness=FindTacticalWidget<UTextBlock>(*Hud,TEXT("TacticalReadiness"));
     TestNotNull(TEXT("The combat dock owns a compact readiness readout"),Readiness);
+    TestTrue(TEXT("Readiness explains every threshold in its tooltip"),
+        Readiness&&Readiness->GetToolTipText().ToString().Contains(TEXT("SCHILDADAPTION")));
     TestFalse(TEXT("Readiness stays out of the strategic galaxy view"),Readiness&&Readiness->IsVisible());
     auto* Move=FindDockAction(*Hud,TEXT("DockMove"));
     if(!TestNotNull(TEXT("Real Move card"),Move))return false;
@@ -537,19 +539,34 @@ bool FPaxReadinessSummaryTest::RunTest(const FString&)
     FPaxCampaignState State;State.Tick=100;
     FPaxCampaignShip Lead;Lead.Id=7;Lead.OwnerEmpireId=0;Lead.Hull=60;Lead.Morale=84;Lead.Crew=92;Lead.Ammo=76;
     State.Ships.push_back(Lead);
-    TestEqual(TEXT("A live selected ship exposes its real readiness")
+    TestEqual(TEXT("A live selected ship exposes every readiness value and state")
         ,UPaxTacticalHudWidget::ReadinessSummary(State,{7}),
-        FString(TEXT("#7 BEREIT · MOR 84 · CREW 92 · AMMO 76")));
+        FString(TEXT("#7 BEREIT\nMORAL 84 STABIL · CREW 92 VOLL · AMMO 76 VOLL · ADAPT 0% KEINE")));
     FPaxCampaignShip Wing=Lead;Wing.Id=8;Wing.Morale=70;State.Ships.push_back(Wing);
     TestEqual(TEXT("A formation keeps the lead ship and counts its wing")
         ,UPaxTacticalHudWidget::ReadinessSummary(State,{7,8}),
-        FString(TEXT("#7 BEREIT +1 · MOR 84 · CREW 92 · AMMO 76")));
+        FString(TEXT("#7 BEREIT +1\nMORAL 84 STABIL · CREW 92 VOLL · AMMO 76 VOLL · ADAPT 0% KEINE")));
+    TestEqual(TEXT("The first selected live ship is the lead, not the state array order")
+        ,UPaxTacticalHudWidget::ReadinessSummary(State,{8,7}),
+        FString(TEXT("#8 BEREIT +1\nMORAL 70 STABIL · CREW 92 VOLL · AMMO 76 VOLL · ADAPT 0% KEINE")));
+    State.Ships[0].Morale=30;State.Ships[0].Crew=40;State.Ships[0].Ammo=20;
+    State.Ships[0].ShieldAdaptationPercent=25;State.Ships[0].ShieldOfflineUntilTick=0;
+    TestEqual(TEXT("Warning thresholds name the affected values and the learned adaptation")
+        ,UPaxTacticalHudWidget::ReadinessSummary(State,{7}),
+        FString(TEXT("#7 WARNUNG\nMORAL 30 ANGESCHLAGEN · CREW 40 DÜNN · AMMO 20 KNAPP · ADAPT 25% ADAPTIERT")));
     State.Ships[0].Morale=10;State.Ships[0].Crew=20;State.Ships[0].Ammo=0;
     State.Ships[0].ShieldAdaptationPercent=12;State.Ships[0].ShieldOfflineUntilTick=116;
     TestEqual(TEXT("Critical morale, crew, ammo, barrier and adaptation are all visible")
         ,UPaxTacticalHudWidget::ReadinessSummary(State,{7}),
-        FString(TEXT("#7 WARNUNG · MOR 10 · CREW 20 · AMMO 0 · RÜCKZUG · CREW · MAGAZIN · SCHILD · ADAPT 12%")));
+        FString(TEXT("#7 KRITISCH\nMORAL 10 RÜCKZUG · CREW 20 KRITISCH · AMMO 0 LEER · ADAPT 12% LERNEND · SCHILD OFFLINE 4.0 s")));
+    State.Ships[0].Morale=80;State.Ships[0].Crew=80;State.Ships[0].Ammo=80;
+    State.Ships[0].ShieldAdaptationPercent=50;State.Ships[0].ShieldOfflineUntilTick=0;
+    TestTrue(TEXT("The highest adaptation threshold is named, not treated as a warning"),
+        UPaxTacticalHudWidget::ReadinessSummary(State,{7}).Contains(TEXT("ADAPT 50% RESISTENT")));
     State.Ships[0].Hull=0;
+    TestEqual(TEXT("A destroyed lead falls back to the next live selected ship")
+        ,UPaxTacticalHudWidget::ReadinessSummary(State,{7,8}),
+        FString(TEXT("#8 BEREIT\nMORAL 70 STABIL · CREW 92 VOLL · AMMO 76 VOLL · ADAPT 0% KEINE")));
     TestTrue(TEXT("A destroyed lead cannot claim readiness"),UPaxTacticalHudWidget::ReadinessSummary(State,{7}).IsEmpty());
     return true;
 }

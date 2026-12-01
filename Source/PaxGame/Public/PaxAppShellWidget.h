@@ -412,6 +412,7 @@ private:
     // the campaign domain; opening another report resets it.
     int32 BattleReportPage = 0, BattleReportBattleId = 0;
     bool bBattleReportReveal = false;
+    bool bBattleReportOverviewReveal = false;
     int32 ReportAudioTriggerCount = 0;
     FString LastReportAudioCue;
     bool bPageDirty = false;
@@ -552,6 +553,7 @@ private:
     bool StartInspectedHullCopy();
     void RestoreWorkingDraft();
     void BuildBattleReport(UVerticalBox* Parent,int32 BattleId);
+    void BuildBattleReportScorecard(UVerticalBox* Parent,const FPaxCampaignBattleReport& Report);
     void PlayReportCue(EPaxReportInteraction Interaction,int32 Context);
     void CloseBattleReport();
     FString DescribeShipOrder(const FPaxCampaignShip& Ship) const;

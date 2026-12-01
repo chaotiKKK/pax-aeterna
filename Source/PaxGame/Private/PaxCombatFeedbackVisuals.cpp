@@ -1221,9 +1221,15 @@ void APaxCampaignVisualsActor::PresentRecordedImpact(const FRecordedImpact& Impa
 	}
     // Player hits own a material-specific incoming cue; watched hits keep the
     // shared shield/hull cues used by foreign exchanges and the title battle.
-    const EPaxAudioCue ImpactCue = bPlayerTarget
+    // Interception is a failed attack, not a hull hit. The old fallback played
+    // HullImpact for a stopped shot; the central event table now gives it Miss.
+    const EPaxAudioCue ImpactCue = Impact.bIntercepted
+        ? UPaxGameAudioSubsystem::CueForCombatEvent(EPaxCombatAudioEvent::Miss)
+        : bPlayerTarget
         ? UPaxGameAudioSubsystem::IncomingImpactCue(bShieldOnly,Impact.bCritical)
-        : Impact.bShieldDamage ? EPaxAudioCue::ShieldImpact : EPaxAudioCue::HullImpact;
+        : UPaxGameAudioSubsystem::CueForCombatEvent(Impact.bShieldDamage
+            ? EPaxCombatAudioEvent::HitShield:EPaxCombatAudioEvent::HitHull);
+    if(Impact.bIntercepted){++MissAudioTriggerCount;}
     LastImpactAudioCue=UPaxGameAudioSubsystem::CueName(ImpactCue);
     ++ImpactAudioTriggerCount;
     if (auto* Audio=UPaxGameAudioSubsystem::Get(this))
@@ -1275,8 +1281,30 @@ bool APaxCampaignVisualsActor::IsCrewLoss(const int32 PreviousCrew,const int32 C
 
 bool APaxCampaignVisualsActor::IsMoraleShift(const int32 PreviousMorale,const int32 CurrentMorale)
 {
-    // A one-point drift is noise; a five-point move is a visible swing worth a cue.
-    return FMath::Abs(CurrentMorale-PreviousMorale)>=5;
+    // A one-point drift above the warning bands is noise; a five-point move is a
+    // visible swing. Crossing 50/25/10 is also a real threshold event even when
+    // the step itself is smaller than five points.
+    if(FMath::Abs(CurrentMorale-PreviousMorale)>=5){return true;}
+    return CurrentMorale<PreviousMorale
+        &&((PreviousMorale>50&&CurrentMorale<=50)||(PreviousMorale>25&&CurrentMorale<=25)
+            ||(PreviousMorale>10&&CurrentMorale<=10));
+}
+
+bool APaxCampaignVisualsActor::IsAmmoLowTransition(const int32 PreviousAmmo,const int32 CurrentAmmo)
+{
+    // The low-feed warning is an early threshold, not a second empty-magazine
+    // event. Crossing straight to zero belongs only to EmptyMagazine.
+    return PreviousAmmo>25&&CurrentAmmo<=25&&CurrentAmmo>0;
+}
+
+bool APaxCampaignVisualsActor::IsShieldAdaptationTransition(const int32 PreviousAdaptation,
+    const int32 CurrentAdaptation)
+{
+    // Adaptation rises in small steps. The first learned response and the 25%
+    // and 50% milestones are worth a cue; every five-point increment is not.
+    return CurrentAdaptation>PreviousAdaptation
+        &&(PreviousAdaptation==0||(PreviousAdaptation<25&&CurrentAdaptation>=25)
+            ||(PreviousAdaptation<50&&CurrentAdaptation>=50));
 }
 
 void APaxCampaignVisualsActor::PresentShieldBreak(const FPaxCampaignShip& Ship,
@@ -1314,7 +1342,8 @@ void APaxCampaignVisualsActor::PresentShieldBreak(const FPaxCampaignShip& Ship,
     ++ShieldBreakAudioTriggerCount;
     if(auto* Audio=UPaxGameAudioSubsystem::Get(this))
     {
-        Audio->SubmitCombatCue(EPaxAudioCue::ShieldBreak,TEXT("CombatShieldBreak"),Ship.Id,MomentScale);
+        Audio->SubmitCombatCue(UPaxGameAudioSubsystem::CueForCombatEvent(
+            EPaxCombatAudioEvent::ShieldBreak),TEXT("CombatShieldBreak"),Ship.Id,MomentScale);
     }
     const UPaxGameUserSettings* Preferences=UPaxGameUserSettings::GetPaxSettings();
     if(Preferences==nullptr||Preferences->GetCombatImpactEnabled())
@@ -1381,7 +1410,8 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
             AddFeedbackImpact({EEffectKind::Explosion,ShotWorldPosition(SelectedBattleId,Ship.BattleX,Ship.BattleY),
                 Radius,KillingWeaponKind(Ship.Id),Ship.Id,Before->Shield>0});
             PresentedDeaths.Add(Ship.Id);
-            if(Audio){Audio->SubmitCombatCue(EPaxAudioCue::ShipExplosion,TEXT("CombatDeath"),Ship.Id);}
+            if(Audio){Audio->SubmitCombatCue(UPaxGameAudioSubsystem::CueForCombatEvent(
+                EPaxCombatAudioEvent::ShipDestroyed),TEXT("CombatDeath"),Ship.Id);}
         }
     }
     // A live shield turning offline is a result event of its own. It is derived
@@ -1418,6 +1448,12 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
             PlayTelemetryCue(EPaxAudioCue::ShieldRecharge,TEXT("CombatShieldRecharge"),Ship.Id,
                 ShieldRechargeAudioTriggerCount,OwnedScale);
         }
+        if(IsShieldAdaptationTransition(Before->ShieldAdaptationPercent,Ship.ShieldAdaptationPercent))
+        {
+            PlayTelemetryCue(UPaxGameAudioSubsystem::CueForCombatEvent(
+                EPaxCombatAudioEvent::ShieldAdaptation),TEXT("CombatShieldAdaptation"),Ship.Id,
+                ShieldAdaptationAudioTriggerCount,OwnedScale);
+        }
         if(IsDotTick(Before->DotDamage,Ship.DotDamage))
         {
             PlayTelemetryCue(EPaxAudioCue::DotTick,TEXT("CombatDotTick"),Ship.Id,
@@ -1425,17 +1461,26 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
         }
         if(IsEmptyMagazineTransition(Before->Ammo,Ship.Ammo))
         {
-            PlayTelemetryCue(EPaxAudioCue::EmptyMagazine,TEXT("CombatEmptyMagazine"),Ship.Id,
+            PlayTelemetryCue(UPaxGameAudioSubsystem::CueForCombatEvent(
+                EPaxCombatAudioEvent::AmmoEmpty),TEXT("CombatEmptyMagazine"),Ship.Id,
                 EmptyMagazineAudioTriggerCount,OwnedScale);
+        }
+        if(IsAmmoLowTransition(Before->Ammo,Ship.Ammo))
+        {
+            PlayTelemetryCue(UPaxGameAudioSubsystem::CueForCombatEvent(
+                EPaxCombatAudioEvent::AmmoLow),TEXT("CombatAmmoLow"),Ship.Id,
+                AmmoLowAudioTriggerCount,OwnedScale);
         }
         if(IsCrewLoss(Before->Crew,Ship.Crew))
         {
-            PlayTelemetryCue(EPaxAudioCue::CrewLoss,TEXT("CombatCrewLoss"),Ship.Id,
+            PlayTelemetryCue(UPaxGameAudioSubsystem::CueForCombatEvent(
+                EPaxCombatAudioEvent::CrewThreshold),TEXT("CombatCrewLoss"),Ship.Id,
                 CrewLossAudioTriggerCount,OwnedScale);
         }
         if(IsMoraleShift(Before->Morale,Ship.Morale))
         {
-            PlayTelemetryCue(EPaxAudioCue::MoraleShift,TEXT("CombatMoraleShift"),Ship.Id,
+            PlayTelemetryCue(UPaxGameAudioSubsystem::CueForCombatEvent(
+                EPaxCombatAudioEvent::MoraleThreshold),TEXT("CombatMoraleShift"),Ship.Id,
                 MoraleShiftAudioTriggerCount,bPlayerShip?1.f:.70f);
         }
     }
@@ -1478,12 +1523,14 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
             if(Side.IsNearlyZero()){Side=FVector::RightVector;}
             To+=Side*FMath::Max(120.,Radius*1.5);
         }
-        EEffectKind Kind=EEffectKind::Energy;EPaxAudioCue Cue=EPaxAudioCue::FireEnergy;
+        EEffectKind Kind=EEffectKind::Energy;EPaxSharedCombatKind WeaponKind=EPaxSharedCombatKind::Energy;
         if(Weapon->Family=="kinetik"||(!State.Setup.bExpandedCatalog&&Weapon->Id==1))
-        {Kind=EEffectKind::Kinetic;Cue=EPaxAudioCue::FireKinetic;}
-        else if(Weapon->Family=="plasma"){Kind=EEffectKind::Plasma;Cue=EPaxAudioCue::FirePlasma;}
+        {Kind=EEffectKind::Kinetic;WeaponKind=EPaxSharedCombatKind::Kinetic;}
+        else if(Weapon->Family=="plasma"){Kind=EEffectKind::Plasma;WeaponKind=EPaxSharedCombatKind::Plasma;}
         else if(Weapon->Family=="torpedo"||Weapon->Family=="jaeger"||Weapon->Family=="bomber")
-        {Kind=EEffectKind::Torpedo;Cue=EPaxAudioCue::FireTorpedo;}
+        {Kind=EEffectKind::Torpedo;WeaponKind=EPaxSharedCombatKind::Torpedo;}
+        const EPaxAudioCue Cue=UPaxGameAudioSubsystem::CueForCombatEvent(
+            UPaxGameAudioSubsystem::WeaponFireEvent(WeaponKind));
         const double Distance=FVector::Dist(From,To);
         FEffectSlot* Projectile=nullptr;
         if(Kind==EEffectKind::Energy)
@@ -1494,6 +1541,14 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
         {Projectile=AddFeedbackEffect(Kind,From,To,FVector(.70,.12,.12),.38f,true,false,55.f);}
         else{Projectile=AddFeedbackEffect(Kind,From,To,FVector(FMath::Clamp(Distance*.04,30.,150.)/100.,.09,.09),.14f,true);}
         if(Audio&&Shot.SalvoIndex==0){Audio->SubmitCombatCue(Cue,TEXT("CombatFire"),Shot.SourceShipId);}
+        if(!Shot.bHit&&!Shot.bIntercepted)
+        {
+            // A clean miss has no damage layer, so it would otherwise be silent.
+            // The source ship id keeps simultaneous misses from different ships distinct.
+            ++MissAudioTriggerCount;
+            if(Audio){Audio->SubmitCombatCue(UPaxGameAudioSubsystem::CueForCombatEvent(
+                EPaxCombatAudioEvent::Miss),TEXT("CombatMiss"),Shot.SourceShipId);}
+        }
         		const FRecordedImpact Impact{Shot.TargetShipId,Radius,Shot.bIntercepted,
             Shot.bHit && Shot.ShieldDamage>0,Shot.bHit && Shot.HullDamage>0,
             Shot.ShieldDamage,Shot.HullDamage,Shot.bCritical,Shot.FireTick,From,true};
@@ -1508,7 +1563,7 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
         Observed.Add(Ship.Id,{Ship.Hull,Ship.Shield,Ship.CooldownTicks,Ship.BattleId,Ship.TargetShipId,
             Ship.PlanetFireReadyTick,Ship.ShieldOfflineUntilTick,Ship.NavigationPlanetId,
             Ship.bSiegeOrder || Ship.PlanetLandingCompleteTick>State.Tick,
-            Ship.Crew,Ship.Morale,Ship.Ammo,Ship.DotDamage});
+            Ship.Crew,Ship.Morale,Ship.Ammo,Ship.DotDamage,Ship.ShieldAdaptationPercent});
     }
     ObservedTick=State.Tick;bObserved=true;
 }

@@ -2136,3 +2136,98 @@ bool FPaxCombatTelemetryAudioHooksTest::RunTest(const FString&)
         Fixture.Visuals->GetMoraleShiftAudioTriggerCountForTesting(),1);
     return true;
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatTelemetryThresholdHooksTest,
+    "Pax.Campaign.Visual.TelemetryThresholdHooks",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxCombatTelemetryThresholdHooksTest::RunTest(const FString&)
+{
+    TestTrue(TEXT("Crossing the low-ammo threshold is one warning"),
+        APaxCampaignVisualsActor::IsAmmoLowTransition(30,20));
+    TestFalse(TEXT("An already low magazine is not a second warning"),
+        APaxCampaignVisualsActor::IsAmmoLowTransition(20,20));
+    TestFalse(TEXT("A direct drop to empty belongs to EmptyMagazine, not AmmoLow"),
+        APaxCampaignVisualsActor::IsAmmoLowTransition(30,0));
+    TestTrue(TEXT("The first shield-learning step is audible"),
+        APaxCampaignVisualsActor::IsShieldAdaptationTransition(0,5));
+    TestTrue(TEXT("The 25% adaptation milestone is audible"),
+        APaxCampaignVisualsActor::IsShieldAdaptationTransition(20,25));
+    TestTrue(TEXT("The 50% adaptation milestone is audible"),
+        APaxCampaignVisualsActor::IsShieldAdaptationTransition(45,50));
+    TestFalse(TEXT("A five-point adaptation step after the first is not repeated"),
+        APaxCampaignVisualsActor::IsShieldAdaptationTransition(5,10));
+    TestFalse(TEXT("An unchanged adaptation is silent"),
+        APaxCampaignVisualsActor::IsShieldAdaptationTransition(50,50));
+    TestTrue(TEXT("Crossing the 50-point morale band is audible even on a small step"),
+        APaxCampaignVisualsActor::IsMoraleShift(51,50));
+    TestTrue(TEXT("Crossing the 25-point morale band is audible"),
+        APaxCampaignVisualsActor::IsMoraleShift(26,25));
+    TestTrue(TEXT("Crossing the 10-point morale band is audible"),
+        APaxCampaignVisualsActor::IsMoraleShift(11,10));
+    TestFalse(TEXT("A one-point morale drift above every band is still noise"),
+        APaxCampaignVisualsActor::IsMoraleShift(80,79));
+
+    FScopedCombatImpactSettings Environment;
+    FCombatFeedbackVisualFixture Fixture;
+    if(!Fixture.Initialize(*this,1,false,"sh_org_kokon")) {return false;}
+    auto& State=const_cast<FPaxCampaignState&>(Fixture.Session->GetCampaign()->GetState());
+    if(!TestTrue(TEXT("The fixture has a live player participant"),!State.Ships.empty())) {return false;}
+    State.Tick+=1;
+    FPaxCampaignShip& Ship=State.Ships[0];
+    Ship.ShieldAdaptationPercent=5;
+    Ship.Ammo=20;
+    ++State.NextEventSequence;
+    Fixture.Visuals->ObserveFeedbackEffectsForTesting();
+    TestEqual(TEXT("A real shield-adaptation step reaches its audio hook"),
+        Fixture.Visuals->GetShieldAdaptationAudioTriggerCountForTesting(),1);
+    TestEqual(TEXT("A real low-ammo crossing reaches its audio hook"),
+        Fixture.Visuals->GetAmmoLowAudioTriggerCountForTesting(),1);
+
+    State.Tick+=1;
+    ++State.NextEventSequence;
+    Fixture.Visuals->ObserveFeedbackEffectsForTesting();
+    TestEqual(TEXT("An unchanged adaptation does not repeat"),
+        Fixture.Visuals->GetShieldAdaptationAudioTriggerCountForTesting(),1);
+    TestEqual(TEXT("An unchanged low-ammo warning does not repeat"),
+        Fixture.Visuals->GetAmmoLowAudioTriggerCountForTesting(),1);
+
+    State.Tick+=1;
+    Ship.ShieldAdaptationPercent=25;
+    ++State.NextEventSequence;
+    Fixture.Visuals->ObserveFeedbackEffectsForTesting();
+    TestEqual(TEXT("The 25% adaptation milestone reaches the audio hook once"),
+        Fixture.Visuals->GetShieldAdaptationAudioTriggerCountForTesting(),2);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatMissAudioTest,
+    "Pax.Campaign.Visual.MissAudio",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxCombatMissAudioTest::RunTest(const FString&)
+{
+    FScopedCombatImpactSettings Environment;
+    FCombatFeedbackVisualFixture Fixture;
+    if(!Fixture.Initialize(*this,1,false)) {return false;}
+    auto& State=const_cast<FPaxCampaignState&>(Fixture.Session->GetCampaign()->GetState());
+    const auto& Source=State.Ships[0];
+    const auto& Target=State.Ships[1];
+    FPaxCampaignShotRecord Miss;
+    Miss.Sequence=State.NextCombatShotSequence++;
+    Miss.FireTick=State.Tick;Miss.BattleId=Fixture.BattleId;
+    Miss.SourceShipId=Source.Id;Miss.SourceEmpireId=Source.OwnerEmpireId;
+    Miss.TargetShipId=Target.Id;Miss.TargetEmpireId=Target.OwnerEmpireId;
+    Miss.WeaponModuleId=Fixture.KineticId;
+    Miss.SourceX=Source.BattleX;Miss.SourceY=Source.BattleY;
+    Miss.TargetX=Target.BattleX;Miss.TargetY=Target.BattleY;
+    Miss.bHit=false;Miss.bIntercepted=false;
+    Miss.ShieldDamage=0;Miss.HullDamage=0;
+    State.CombatShotJournal.push_back(Miss);
+    ++State.NextEventSequence;
+    Fixture.Visuals->AdvancePresentationForTesting(0.f);
+    TestEqual(TEXT("A real clean miss reaches exactly one audio hook"),
+        Fixture.Visuals->GetMissAudioTriggerCountForTesting(),1);
+    Fixture.Visuals->AdvancePresentationForTesting(.05f);
+    TestEqual(TEXT("The same miss does not repeat on the next presentation frame"),
+        Fixture.Visuals->GetMissAudioTriggerCountForTesting(),1);
+    return true;
+}

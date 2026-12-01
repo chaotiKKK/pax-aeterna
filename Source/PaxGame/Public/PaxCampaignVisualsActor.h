@@ -138,7 +138,11 @@ public:
 	static bool IsDotTick(int32 PreviousDotDamage,int32 CurrentDotDamage);
 	static bool IsEmptyMagazineTransition(int32 PreviousAmmo,int32 CurrentAmmo);
 	static bool IsCrewLoss(int32 PreviousCrew,int32 CurrentCrew);
+	// A five-point swing or a crossing of the 50/25/10 warning bands.
 	static bool IsMoraleShift(int32 PreviousMorale,int32 CurrentMorale);
+	static bool IsAmmoLowTransition(int32 PreviousAmmo,int32 CurrentAmmo);
+	// First learning step and the 25%/50% milestones, not every 5% increment.
+	static bool IsShieldAdaptationTransition(int32 PreviousAdaptation,int32 CurrentAdaptation);
 	void PresentShieldBreakForTesting(int32 ShipId);
 	// Drives the production observer after the caller mutates a test fixture's
 	// in-memory campaign snapshot. It only reads the domain.
@@ -148,6 +152,9 @@ public:
 	int32 GetEmptyMagazineAudioTriggerCountForTesting() const { return EmptyMagazineAudioTriggerCount; }
 	int32 GetCrewLossAudioTriggerCountForTesting() const { return CrewLossAudioTriggerCount; }
 	int32 GetMoraleShiftAudioTriggerCountForTesting() const { return MoraleShiftAudioTriggerCount; }
+	int32 GetAmmoLowAudioTriggerCountForTesting() const { return AmmoLowAudioTriggerCount; }
+	int32 GetShieldAdaptationAudioTriggerCountForTesting() const { return ShieldAdaptationAudioTriggerCount; }
+	int32 GetMissAudioTriggerCountForTesting() const { return MissAudioTriggerCount; }
 	FString GetLastCombatTelemetryAudioCueForTesting() const { return LastCombatTelemetryAudioCue; }
 	bool GetLastImpactHeavyForTesting() const { return bLastImpactHeavy; }
 	void AdvancePresentationForTesting(float DeltaSeconds) { Tick(DeltaSeconds); }
@@ -297,6 +304,7 @@ private:
 		bool bSiegingOrLanding = false;
 		// Telemetry transitions consumed by the reactive audio layer.
 		int32 Crew = 100, Morale = 100, Ammo = 100, DotDamage = 0;
+		int32 ShieldAdaptationPercent = 0;
 	};
 	struct FPlanetAssaultSurface
 	{
@@ -598,6 +606,8 @@ private:
 	int32 ShieldRechargeAudioTriggerCount = 0, DotTickAudioTriggerCount = 0;
 	int32 EmptyMagazineAudioTriggerCount = 0, CrewLossAudioTriggerCount = 0;
 	int32 MoraleShiftAudioTriggerCount = 0;
+	int32 AmmoLowAudioTriggerCount = 0, ShieldAdaptationAudioTriggerCount = 0;
+	int32 MissAudioTriggerCount = 0;
 	FString LastCombatTelemetryAudioCue;
 	TSet<int32> SelectedParticipants;
 	TSet<int32> PresentedDeaths;

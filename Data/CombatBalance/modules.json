@@ -5,7 +5,7 @@
       "damagePermille": 1000,
       "cooldownTicks": 7,
       "salvoDelta": 0,
-      "hitBonusPercent": 12
+      "hitBonusPercent": 14
     },
     "maser": {
       "damagePermille": 900,
@@ -20,7 +20,7 @@
       "hitBonusPercent": 0
     },
     "plasma": {
-      "damagePermille": 950,
+      "damagePermille": 980,
       "cooldownTicks": 8,
       "salvoDelta": 0,
       "hitBonusPercent": 2

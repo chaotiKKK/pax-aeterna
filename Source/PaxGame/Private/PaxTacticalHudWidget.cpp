@@ -37,6 +37,39 @@ const TCHAR* OrderName(EPaxTacticalOrder Kind)
      case EPaxTacticalOrder::Colonize:return TEXT("Kolonisieren");case EPaxTacticalOrder::Orbit:return TEXT("Orbit verteidigen");
      case EPaxTacticalOrder::Escort:return TEXT("Geleitschutz");default:return TEXT("Befehl");}
 }
+const TCHAR* MoraleState(int32 Value)
+{
+    if(Value<=10) {return TEXT("RÜCKZUG");}
+    if(Value<=25) {return TEXT("KRITISCH");}
+    if(Value<=50) {return TEXT("ANGESCHLAGEN");}
+    return TEXT("STABIL");
+}
+const TCHAR* CrewState(int32 Value)
+{
+    if(Value<=25) {return TEXT("KRITISCH");}
+    if(Value<=50) {return TEXT("DÜNN");}
+    return TEXT("VOLL");
+}
+const TCHAR* AmmoState(int32 Value)
+{
+    if(Value<=0) {return TEXT("LEER");}
+    if(Value<=25) {return TEXT("KNAPP");}
+    if(Value<=50) {return TEXT("REDUZIERT");}
+    return TEXT("VOLL");
+}
+const TCHAR* AdaptationState(int32 Value)
+{
+    if(Value<=0) {return TEXT("KEINE");}
+    if(Value<25) {return TEXT("LERNEND");}
+    if(Value<50) {return TEXT("ADAPTIERT");}
+    return TEXT("RESISTENT");
+}
+int32 ReadinessSeverity(int32 Morale,int32 Crew,int32 Ammo,bool bShieldOffline)
+{
+    if(Morale<=10||Crew<=25||Ammo<=0||bShieldOffline) {return 2;}
+    if(Morale<=25||Crew<=50||Ammo<=25) {return 1;}
+    return 0;
+}
 }
 TSharedRef<SWidget> UPaxTacticalHudWidget::RebuildWidget()
 {
@@ -95,8 +128,13 @@ TSharedRef<SWidget> UPaxTacticalHudWidget::RebuildWidget()
         auto* Commands=WidgetTree->ConstructWidget<UVerticalBox>();CommandPanel->SetContent(Commands);
         Status=Text(TEXT("Eigene Schiffe auswählen"),11);Status->SetColorAndOpacity(FPaxUiTheme::Secondary());Status->SetAutoWrapText(false);Status->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
         auto* StatusSize=WidgetTree->ConstructWidget<USizeBox>();StatusSize->SetMaxDesiredWidth(360);StatusSize->SetContent(Status);Commands->AddChildToVerticalBox(StatusSize)->SetPadding(FMargin(2,0,0,3));
-        Readiness=Text(FString(),10);Readiness->Rename(TEXT("TacticalReadiness"),WidgetTree.Get());Readiness->SetColorAndOpacity(FPaxUiTheme::Ready());Readiness->SetAutoWrapText(false);
+        Readiness=Text(FString(),10);Readiness->Rename(TEXT("TacticalReadiness"),WidgetTree.Get());Readiness->SetColorAndOpacity(FPaxUiTheme::Ready());Readiness->SetAutoWrapText(true);
         Readiness->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);Readiness->SetVisibility(ESlateVisibility::Collapsed);
+        Tooltip(Readiness,TEXT("MORAL: ab 51 stabil, 26–50 angeschlagen, 11–25 kritisch, ≤10 Rückzug.\n")
+            TEXT("CREW: ab 51 voll, 26–50 dünn, ≤25 kritisch.\n")
+            TEXT("MUNITION: ab 51 voll, 26–50 reduziert, 1–25 knapp, 0 leer.\n")
+            TEXT("SCHILDADAPTION: 0 keine, 1–24 lernend, 25–49 adaptiert, ≥50 resistent.\n")
+            TEXT("SCHILD OFFLINE zeigt die verbleibende Kampagnenzeit bis zur Reaktivierung."));
         auto* ReadinessSize=WidgetTree->ConstructWidget<USizeBox>();ReadinessSize->SetMaxDesiredWidth(360);ReadinessSize->SetContent(Readiness);
         Commands->AddChildToVerticalBox(ReadinessSize)->SetPadding(FMargin(2,0,0,3));
         auto* Row=WidgetTree->ConstructWidget<UHorizontalBox>();Commands->AddChildToVerticalBox(Row);
@@ -194,25 +232,35 @@ FPaxCampaignCommand UPaxTacticalHudWidget::MakeCommand(int32 TargetId) const
 }
 FString UPaxTacticalHudWidget::ReadinessSummary(const FPaxCampaignState& State,const TArray<int32>& ShipIds)
 {
-    const FPaxCampaignShip* Lead=nullptr;int32 Count=0;
-    for(const FPaxCampaignShip& Ship:State.Ships)
+    const FPaxCampaignShip* Lead=nullptr;int32 Count=0;TSet<int32> Seen;
+    // Selection order is command order: the first live selected ship is the lead,
+    // not whichever ship happens to appear first in the state array.
+    for(const int32 Id:ShipIds)
     {
-        if(Ship.Hull<=0||!ShipIds.Contains(Ship.Id)) {continue;}
-        if(!Lead) {Lead=&Ship;}
+        if(Seen.Contains(Id)) {continue;}
+        Seen.Add(Id);
+        const FPaxCampaignShip* Ship=nullptr;
+        for(const FPaxCampaignShip& Candidate:State.Ships)
+        {
+            if(Candidate.Id==Id) {Ship=&Candidate;break;}
+        }
+        if(!Ship||Ship->Hull<=0) {continue;}
+        if(!Lead) {Lead=Ship;}
         ++Count;
     }
     if(!Lead) {return {};}
-    TArray<FString> Alerts;
-    if(Lead->Morale<=15) {Alerts.Add(TEXT("RÜCKZUG"));}
-    if(Lead->Crew<=25) {Alerts.Add(TEXT("CREW"));}
-    if(Lead->Ammo<=0) {Alerts.Add(TEXT("MAGAZIN"));}
-    if(Lead->ShieldOfflineUntilTick>State.Tick) {Alerts.Add(TEXT("SCHILD"));}
-    if(Lead->ShieldAdaptationPercent>0) {Alerts.Add(FString::Printf(TEXT("ADAPT %d%%"),Lead->ShieldAdaptationPercent));}
-    const bool bWarning=Lead->Morale<=15||Lead->Crew<=25||Lead->Ammo<=0||Lead->ShieldOfflineUntilTick>State.Tick;
+    const bool bShieldOffline=Lead->ShieldOfflineUntilTick>State.Tick;
+    const int32 Severity=ReadinessSeverity(Lead->Morale,Lead->Crew,Lead->Ammo,bShieldOffline);
+    const TCHAR* Header=Severity>=2?TEXT("KRITISCH"):Severity==1?TEXT("WARNUNG"):TEXT("BEREIT");
     const FString Formation=Count>1?FString::Printf(TEXT(" +%d"),Count-1):FString();
-    FString Result=FString::Printf(TEXT("#%d %s%s · MOR %d · CREW %d · AMMO %d"),
-        Lead->Id,bWarning?TEXT("WARNUNG"):TEXT("BEREIT"),*Formation,Lead->Morale,Lead->Crew,Lead->Ammo);
-    for(const FString& Alert:Alerts) {Result+=TEXT(" · ")+Alert;}
+    FString Result=FString::Printf(TEXT("#%d %s%s\nMORAL %d %s · CREW %d %s · AMMO %d %s · ADAPT %d%% %s"),
+        Lead->Id,Header,*Formation,Lead->Morale,MoraleState(Lead->Morale),Lead->Crew,CrewState(Lead->Crew),
+        Lead->Ammo,AmmoState(Lead->Ammo),Lead->ShieldAdaptationPercent,AdaptationState(Lead->ShieldAdaptationPercent));
+    if(bShieldOffline)
+    {
+        const double Seconds=double(Lead->ShieldOfflineUntilTick-State.Tick)*FPaxCampaign::TickSeconds;
+        Result+=FString::Printf(TEXT(" · SCHILD OFFLINE %.1f s"),Seconds);
+    }
     return Result;
 }
 
@@ -286,8 +334,12 @@ void UPaxTacticalHudWidget::Refresh()
         const FString ReadinessText=bBattle?ReadinessSummary(Campaign->GetCampaign()->GetState(),Sources):FString();
         TextValue(Readiness,ReadinessText);
         Readiness->SetVisibility(ReadinessText.IsEmpty()?ESlateVisibility::Collapsed:ESlateVisibility::Visible);
-        Readiness->SetColorAndOpacity(ReadinessText.Contains(TEXT("WARNUNG"))?FPaxUiTheme::Coral()
-            :ReadinessText.Contains(TEXT("ADAPT"))?FPaxUiTheme::Amber():FPaxUiTheme::Ready());
+        const bool bCritical=ReadinessText.Contains(TEXT("KRITISCH"))||ReadinessText.Contains(TEXT("RÜCKZUG"))
+            ||ReadinessText.Contains(TEXT("LEER"))||ReadinessText.Contains(TEXT("SCHILD OFFLINE"));
+        const bool bWarning=!bCritical&&(ReadinessText.Contains(TEXT("WARNUNG"))
+            ||ReadinessText.Contains(TEXT("ANGESCHLAGEN"))||ReadinessText.Contains(TEXT("DÜNN"))
+            ||ReadinessText.Contains(TEXT("KNAPP"))||ReadinessText.Contains(TEXT("REDUZIERT")));
+        Readiness->SetColorAndOpacity(bCritical?FPaxUiTheme::Coral():bWarning?FPaxUiTheme::Amber():FPaxUiTheme::Ready());
     }
     if(Order==EPaxTacticalOrder::None)
     {

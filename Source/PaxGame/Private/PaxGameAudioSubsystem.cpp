@@ -5,6 +5,7 @@
 #include "PaxAudioCueTiming.h"
 #include "PaxGalaxyPlayerController.h"
 #include "PaxGameUserSettings.h"
+#include "PaxSharedCombatPresentation.h"
 #include "AudioDeviceHandle.h"
 #include "Components/AudioComponent.h"
 #include "Engine/AssetManager.h"
@@ -142,6 +143,12 @@ namespace
         {TEXT("ReportPage"),     EBus::Report,        -4.f, .020f,    .22, .08, .06, 3},
         {TEXT("ReportReveal"),   EBus::Report,        -3.f, .018f,    .31, .10, .08, 3, .80f, .16},
         {TEXT("ReportClose"),    EBus::Report,        -4.f, .020f,    .26, .10, .08, 3},
+        // The three final in-combat answers. Miss is deliberately airy and has
+        // no impact body; adaptation rises like a learned response; AmmoLow is
+        // the early feed warning, leaving EmptyMagazine as the final dry clack.
+        {TEXT("Miss"),           EBus::SFX,           -2.f, .024f,    .24, .10, .07, 2},
+        {TEXT("ShieldAdaptation"), EBus::SFX,        -3.f, .020f,    .62, .26, .18, 3, .66f, .30},
+        {TEXT("AmmoLow"),        EBus::SFX,           -2.f, .020f,    .36, .22, .16, 4, .72f, .20},
     };
     static_assert(UE_ARRAY_COUNT(Definitions) == CueCount);
     // One documented calibration table for every logical mix group. The runtime
@@ -537,12 +544,15 @@ EPaxCombatAudioPriority UPaxGameAudioSubsystem::CombatPriority(EPaxAudioCue Cue)
     case EPaxAudioCue::FireTorpedo:
     case EPaxAudioCue::ShieldImpact:
     case EPaxAudioCue::HullImpact:
+    case EPaxAudioCue::Miss:
         return EPaxCombatAudioPriority::WeaponFire;
     case EPaxAudioCue::ShieldRecharge:
     case EPaxAudioCue::DotTick:
     case EPaxAudioCue::EmptyMagazine:
     case EPaxAudioCue::CrewLoss:
     case EPaxAudioCue::MoraleShift:
+    case EPaxAudioCue::ShieldAdaptation:
+    case EPaxAudioCue::AmmoLow:
         return EPaxCombatAudioPriority::Telemetry;
     case EPaxAudioCue::ReportOpen:
     case EPaxAudioCue::ReportPage:
@@ -564,6 +574,7 @@ EPaxCombatAudioFamily UPaxGameAudioSubsystem::CombatFamily(EPaxAudioCue Cue)
         return EPaxCombatAudioFamily::WeaponFire;
     case EPaxAudioCue::ShieldImpact:
     case EPaxAudioCue::HullImpact:
+    case EPaxAudioCue::Miss:
     case EPaxAudioCue::IncomingShield:
     case EPaxAudioCue::IncomingHull:
     case EPaxAudioCue::IncomingCritical:
@@ -575,6 +586,8 @@ EPaxCombatAudioFamily UPaxGameAudioSubsystem::CombatFamily(EPaxAudioCue Cue)
     case EPaxAudioCue::EmptyMagazine:
     case EPaxAudioCue::CrewLoss:
     case EPaxAudioCue::MoraleShift:
+    case EPaxAudioCue::ShieldAdaptation:
+    case EPaxAudioCue::AmmoLow:
     case EPaxAudioCue::BattleVictory:
     case EPaxAudioCue::BattleDefeat:
         return EPaxCombatAudioFamily::Telemetry;
@@ -814,6 +827,24 @@ void UPaxGameAudioSubsystem::SubmitCombatCue(EPaxAudioCue Cue,FName Action,int32
 void UPaxGameAudioSubsystem::FlushCombatAudioBatch()
 {
     if(PendingCombatRequests.IsEmpty()){return;}
+    // One frame can observe the same event from more than one presentation
+    // path (for example a salvo record and its deferred impact). Collapse only
+    // identical cue/action/id requests: two ships firing the same weapon keep
+    // distinct action ids and still reach the density regulator.
+    TArray<FCombatRequest> Unique;
+    Unique.Reserve(PendingCombatRequests.Num());
+    for(const FCombatRequest& Request:PendingCombatRequests)
+    {
+        const bool bDuplicate=Unique.ContainsByPredicate([&Request](const FCombatRequest& Existing)
+        {
+            return Existing.Cue==Request.Cue&&Existing.Action==Request.Action
+                &&Existing.ActionId==Request.ActionId;
+        });
+        if(bDuplicate){++ConductorMetrics.Deduplicated;continue;}
+        Unique.Add(Request);
+    }
+    PendingCombatRequests=MoveTemp(Unique);
+    if(PendingCombatRequests.IsEmpty()){return;}
     Algo::StableSort(PendingCombatRequests,[&](const FCombatRequest& A,const FCombatRequest& B)
     {
         if(A.Priority!=B.Priority){return static_cast<uint8>(A.Priority)>static_cast<uint8>(B.Priority);}
@@ -942,12 +973,14 @@ void UPaxGameAudioSubsystem::NotifyClick(FName Action,int32 ActionId)
         ||Action==TEXT("CloseModal")||Action==TEXT("WorkspaceBack")||Action==TEXT("Quit")
         ||Action==TEXT("StartNow")||Action==TEXT("SaveNow")||Action==TEXT("LoadNow")||Action==TEXT("HostNow")
         // Report navigation owns dedicated report cues and must not double with a click.
-        ||Action==TEXT("ReportPage")||Action==TEXT("ReportReveal")||Action==TEXT("ReportClose")){return;}
+        ||Action==TEXT("ReportPage")||Action==TEXT("ReportReveal")||Action==TEXT("ReportOverviewReveal")||Action==TEXT("ReportClose")){return;}
     PlayCue(EPaxAudioCue::Click,Action,ActionId);
 }
-void UPaxGameAudioSubsystem::NotifySelection(){PlayCue(EPaxAudioCue::Selection,TEXT("RTSSelection"));}
+void UPaxGameAudioSubsystem::NotifySelection()
+{PlayCue(CueForCombatEvent(EPaxCombatAudioEvent::UiSelection),TEXT("RTSSelection"));}
 void UPaxGameAudioSubsystem::NotifyOrderResult(bool bAccepted)
-{PlayCue(bAccepted?EPaxAudioCue::OrderAccepted:EPaxAudioCue::OrderRejected,TEXT("CommandResult"));}
+{PlayCue(CueForCombatEvent(bAccepted?EPaxCombatAudioEvent::UiOrderAccepted
+    :EPaxCombatAudioEvent::UiOrderRejected),TEXT("CommandResult"));}
 void UPaxGameAudioSubsystem::NotifyTactic(EPaxCampaignTactic Tactic)
 {
     const EPaxAudioCue Cue = Tactic==EPaxCampaignTactic::Breakthrough ? EPaxAudioCue::TacticBreakthrough
@@ -1012,10 +1045,86 @@ EPaxTacticClashResult UPaxGameAudioSubsystem::ClassifyTacticClash(EPaxCampaignTa
     }
     return EPaxTacticClashResult::Stalemate;
 }
+EPaxAudioCue UPaxGameAudioSubsystem::CueForCombatEvent(EPaxCombatAudioEvent Event)
+{
+    // This switch is the executable form of the table documented in the header.
+    // Presentation code asks for the event, never for a loose cue name.
+    switch(Event)
+    {
+    case EPaxCombatAudioEvent::WeaponFireKinetic:return EPaxAudioCue::FireKinetic;
+    case EPaxCombatAudioEvent::WeaponFireEnergy:return EPaxAudioCue::FireEnergy;
+    case EPaxCombatAudioEvent::WeaponFirePlasma:return EPaxAudioCue::FirePlasma;
+    case EPaxCombatAudioEvent::WeaponFireTorpedo:return EPaxAudioCue::FireTorpedo;
+    case EPaxCombatAudioEvent::HitShield:return EPaxAudioCue::ShieldImpact;
+    case EPaxCombatAudioEvent::HitHull:return EPaxAudioCue::HullImpact;
+    case EPaxCombatAudioEvent::Miss:return EPaxAudioCue::Miss;
+    case EPaxCombatAudioEvent::ShieldAdaptation:return EPaxAudioCue::ShieldAdaptation;
+    case EPaxCombatAudioEvent::ShieldBreak:return EPaxAudioCue::ShieldBreak;
+    case EPaxCombatAudioEvent::MoraleThreshold:return EPaxAudioCue::MoraleShift;
+    case EPaxCombatAudioEvent::CrewThreshold:return EPaxAudioCue::CrewLoss;
+    case EPaxCombatAudioEvent::AmmoLow:return EPaxAudioCue::AmmoLow;
+    case EPaxCombatAudioEvent::AmmoEmpty:return EPaxAudioCue::EmptyMagazine;
+    case EPaxCombatAudioEvent::ShipDestroyed:return EPaxAudioCue::ShipExplosion;
+    case EPaxCombatAudioEvent::BattleVictory:return EPaxAudioCue::BattleVictory;
+    case EPaxCombatAudioEvent::BattleDefeat:return EPaxAudioCue::BattleDefeat;
+    case EPaxCombatAudioEvent::CampaignVictory:return EPaxAudioCue::Victory;
+    case EPaxCombatAudioEvent::CampaignDefeat:return EPaxAudioCue::Defeat;
+    case EPaxCombatAudioEvent::IncomingHitShield:return EPaxAudioCue::IncomingShield;
+    case EPaxCombatAudioEvent::IncomingHitHull:return EPaxAudioCue::IncomingHull;
+    case EPaxCombatAudioEvent::IncomingHitCritical:return EPaxAudioCue::IncomingCritical;
+    case EPaxCombatAudioEvent::UiSelection:return EPaxAudioCue::Selection;
+    case EPaxCombatAudioEvent::UiOrderAccepted:return EPaxAudioCue::OrderAccepted;
+    case EPaxCombatAudioEvent::UiOrderRejected:return EPaxAudioCue::OrderRejected;
+    default:return EPaxAudioCue::Count;
+    }
+}
+const TCHAR* UPaxGameAudioSubsystem::CombatEventName(EPaxCombatAudioEvent Event)
+{
+    switch(Event)
+    {
+    case EPaxCombatAudioEvent::WeaponFireKinetic:return TEXT("WeaponFireKinetic");
+    case EPaxCombatAudioEvent::WeaponFireEnergy:return TEXT("WeaponFireEnergy");
+    case EPaxCombatAudioEvent::WeaponFirePlasma:return TEXT("WeaponFirePlasma");
+    case EPaxCombatAudioEvent::WeaponFireTorpedo:return TEXT("WeaponFireTorpedo");
+    case EPaxCombatAudioEvent::HitShield:return TEXT("HitShield");
+    case EPaxCombatAudioEvent::HitHull:return TEXT("HitHull");
+    case EPaxCombatAudioEvent::Miss:return TEXT("Miss");
+    case EPaxCombatAudioEvent::ShieldAdaptation:return TEXT("ShieldAdaptation");
+    case EPaxCombatAudioEvent::ShieldBreak:return TEXT("ShieldBreak");
+    case EPaxCombatAudioEvent::MoraleThreshold:return TEXT("MoraleThreshold");
+    case EPaxCombatAudioEvent::CrewThreshold:return TEXT("CrewThreshold");
+    case EPaxCombatAudioEvent::AmmoLow:return TEXT("AmmoLow");
+    case EPaxCombatAudioEvent::AmmoEmpty:return TEXT("AmmoEmpty");
+    case EPaxCombatAudioEvent::ShipDestroyed:return TEXT("ShipDestroyed");
+    case EPaxCombatAudioEvent::BattleVictory:return TEXT("BattleVictory");
+    case EPaxCombatAudioEvent::BattleDefeat:return TEXT("BattleDefeat");
+    case EPaxCombatAudioEvent::CampaignVictory:return TEXT("CampaignVictory");
+    case EPaxCombatAudioEvent::CampaignDefeat:return TEXT("CampaignDefeat");
+    case EPaxCombatAudioEvent::IncomingHitShield:return TEXT("IncomingHitShield");
+    case EPaxCombatAudioEvent::IncomingHitHull:return TEXT("IncomingHitHull");
+    case EPaxCombatAudioEvent::IncomingHitCritical:return TEXT("IncomingHitCritical");
+    case EPaxCombatAudioEvent::UiSelection:return TEXT("UiSelection");
+    case EPaxCombatAudioEvent::UiOrderAccepted:return TEXT("UiOrderAccepted");
+    case EPaxCombatAudioEvent::UiOrderRejected:return TEXT("UiOrderRejected");
+    default:return TEXT("Unknown");
+    }
+}
+EPaxCombatAudioEvent UPaxGameAudioSubsystem::WeaponFireEvent(EPaxSharedCombatKind Kind)
+{
+    switch(Kind)
+    {
+    case EPaxSharedCombatKind::Kinetic:return EPaxCombatAudioEvent::WeaponFireKinetic;
+    case EPaxSharedCombatKind::Plasma:return EPaxCombatAudioEvent::WeaponFirePlasma;
+    case EPaxSharedCombatKind::Torpedo:return EPaxCombatAudioEvent::WeaponFireTorpedo;
+    case EPaxSharedCombatKind::Energy:
+    default:return EPaxCombatAudioEvent::WeaponFireEnergy;
+    }
+}
 EPaxAudioCue UPaxGameAudioSubsystem::IncomingImpactCue(bool bShieldOnly,bool bCritical)
 {
-    if (bCritical) { return EPaxAudioCue::IncomingCritical; }
-    return bShieldOnly ? EPaxAudioCue::IncomingShield : EPaxAudioCue::IncomingHull;
+    if (bCritical) { return CueForCombatEvent(EPaxCombatAudioEvent::IncomingHitCritical); }
+    return CueForCombatEvent(bShieldOnly?EPaxCombatAudioEvent::IncomingHitShield
+        :EPaxCombatAudioEvent::IncomingHitHull);
 }
 EPaxAudioCue UPaxGameAudioSubsystem::ClashCue(EPaxTacticClashResult Result)
 {
@@ -1035,12 +1144,13 @@ void UPaxGameAudioSubsystem::NotifyTacticClash(EPaxCampaignTactic PlayerTactic,E
 }
 void UPaxGameAudioSubsystem::NotifyOutcome(EPaxCampaignOutcome Outcome)
 {
-    if(Outcome==EPaxCampaignOutcome::Victory){PlayCue(EPaxAudioCue::Victory,TEXT("CampaignOutcome"));}
-    else if(Outcome==EPaxCampaignOutcome::Defeat){PlayCue(EPaxAudioCue::Defeat,TEXT("CampaignOutcome"));}
+    if(Outcome==EPaxCampaignOutcome::Victory){PlayCue(CueForCombatEvent(EPaxCombatAudioEvent::CampaignVictory),TEXT("CampaignOutcome"));}
+    else if(Outcome==EPaxCampaignOutcome::Defeat){PlayCue(CueForCombatEvent(EPaxCombatAudioEvent::CampaignDefeat),TEXT("CampaignOutcome"));}
 }
 EPaxAudioCue UPaxGameAudioSubsystem::BattleOutcomeCue(bool bVictory)
 {
-    return bVictory?EPaxAudioCue::BattleVictory:EPaxAudioCue::BattleDefeat;
+    return CueForCombatEvent(bVictory?EPaxCombatAudioEvent::BattleVictory
+        :EPaxCombatAudioEvent::BattleDefeat);
 }
 void UPaxGameAudioSubsystem::NotifyBattleOutcome(bool bVictory,int32 BattleId)
 {

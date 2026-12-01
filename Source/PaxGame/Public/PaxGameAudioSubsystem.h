@@ -11,6 +11,7 @@ struct FStreamableHandle;
 class USoundWave;
 class USoundSubmix;
 class UPaxCampaignSubsystem;
+enum class EPaxSharedCombatKind : uint8;
 
 /**
  * Mix groups. Music is its own group so the bed can be regulated without touching the
@@ -33,6 +34,53 @@ enum class EPaxAudioCue : uint8
     ShieldRecharge, DotTick, EmptyMagazine, CrewLoss, MoraleShift,
     BattleVictory, BattleDefeat,
     ReportOpen, ReportPage, ReportReveal, ReportClose,
+    Miss, ShieldAdaptation, AmmoLow,
+    Count
+};
+
+/**
+ * The single event-to-cue table for in-combat feedback. Every event named by
+ * the combat presentation layer maps to exactly one authored cue here; tests
+ * assert the mapping and the delivered package for every row. Keep this table
+ * and CueForCombatEvent in sync when a new combat event is added.
+ *
+ * Event                         Cue
+ * WeaponFireKinetic             FireKinetic
+ * WeaponFireEnergy              FireEnergy
+ * WeaponFirePlasma              FirePlasma
+ * WeaponFireTorpedo             FireTorpedo
+ * HitShield                     ShieldImpact
+ * HitHull                       HullImpact
+ * Miss                          Miss
+ * ShieldAdaptation              ShieldAdaptation
+ * ShieldBreak                   ShieldBreak
+ * MoraleThreshold               MoraleShift
+ * CrewThreshold                 CrewLoss
+ * AmmoLow                       AmmoLow
+ * AmmoEmpty                     EmptyMagazine
+ * ShipDestroyed                 ShipExplosion
+ * BattleVictory                 BattleVictory
+ * BattleDefeat                  BattleDefeat
+ * CampaignVictory               Victory
+ * CampaignDefeat                Defeat
+ * IncomingHitShield             IncomingShield
+ * IncomingHitHull               IncomingHull
+ * IncomingHitCritical           IncomingCritical
+ * UiSelection                   Selection
+ * UiOrderAccepted               OrderAccepted
+ * UiOrderRejected               OrderRejected
+ *
+ * Miss, ShieldAdaptation and AmmoLow are appended after the established
+ * roster so every earlier cue index and delivered package stays stable.
+ */
+enum class EPaxCombatAudioEvent : uint8
+{
+    WeaponFireKinetic, WeaponFireEnergy, WeaponFirePlasma, WeaponFireTorpedo,
+    HitShield, HitHull, Miss, ShieldAdaptation, ShieldBreak,
+    MoraleThreshold, CrewThreshold, AmmoLow, AmmoEmpty,
+    ShipDestroyed, BattleVictory, BattleDefeat, CampaignVictory, CampaignDefeat,
+    IncomingHitShield, IncomingHitHull, IncomingHitCritical,
+    UiSelection, UiOrderAccepted, UiOrderRejected,
     Count
 };
 
@@ -134,6 +182,8 @@ struct FPaxAudioConductorMetrics
     int32 Requested=0;
     int32 Played=0;
     int32 Dropped=0;
+    /** Requests collapsed because the same cue/action/id was already in this batch. */
+    int32 Deduplicated=0;
     int32 Displaced=0;
     int32 CriticalRequested=0;
     int32 CriticalPlayed=0;
@@ -192,6 +242,11 @@ public:
     static float DuckReleaseSeconds();
     static int32 FamilyDensityCap(EPaxCombatAudioFamily Family);
     static int32 GlobalDensityLimit();
+    /** The one event-to-cue mapping used by combat presentation and tests. */
+    static EPaxAudioCue CueForCombatEvent(EPaxCombatAudioEvent Event);
+    static const TCHAR* CombatEventName(EPaxCombatAudioEvent Event);
+    /** Weapon-family selector that feeds CueForCombatEvent. */
+    static EPaxCombatAudioEvent WeaponFireEvent(EPaxSharedCombatKind Kind);
     /** One source of truth for the material of an incoming player hit. */
     static EPaxAudioCue IncomingImpactCue(bool bShieldOnly,bool bCritical);
     /**

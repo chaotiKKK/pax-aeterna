@@ -22,6 +22,7 @@ CUES = frozenset((
     "IncomingShield", "IncomingHull", "IncomingCritical",
     "ShieldRecharge", "DotTick", "EmptyMagazine", "CrewLoss", "MoraleShift",
     "BattleVictory", "BattleDefeat",
+    "Miss", "ShieldAdaptation", "AmmoLow",
     "ReportOpen", "ReportPage", "ReportReveal", "ReportClose",
 ))
 LOOPS = frozenset(("QuietSpace", "CombatSpace", "TitleSpace", "MusicGalaxy", "MusicTension"))

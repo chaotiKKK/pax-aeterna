@@ -262,6 +262,7 @@ bool FPaxAudioConductorCaptureTest::RunTest(const FString&)
     Summary->SetNumberField(TEXT("requested"),Metrics.Requested);
     Summary->SetNumberField(TEXT("played"),Metrics.Played);
     Summary->SetNumberField(TEXT("dropped"),Metrics.Dropped);
+    Summary->SetNumberField(TEXT("deduplicated"),Metrics.Deduplicated);
     Summary->SetNumberField(TEXT("displaced"),Metrics.Displaced);
     Summary->SetNumberField(TEXT("criticalRequested"),Metrics.CriticalRequested);
     Summary->SetNumberField(TEXT("criticalPlayed"),Metrics.CriticalPlayed);

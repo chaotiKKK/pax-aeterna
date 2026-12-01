@@ -185,7 +185,8 @@ class CombatTelemetryAndReportCueTests(unittest.TestCase):
     """Every combat transition and report interaction owns a dedicated signature."""
 
     CUES = ("ShieldRecharge", "DotTick", "EmptyMagazine", "CrewLoss", "MoraleShift",
-            "BattleVictory", "BattleDefeat", "ReportOpen", "ReportPage", "ReportReveal", "ReportClose")
+            "BattleVictory", "BattleDefeat", "Miss", "ShieldAdaptation", "AmmoLow",
+            "ReportOpen", "ReportPage", "ReportReveal", "ReportClose")
 
     def test_every_new_cue_is_delivered_as_a_distinct_mono_one_shot(self):
         clips = {clip["cue"]: clip for clip in json.loads(MANIFEST.read_text(encoding="utf-8"))["clips"]}
@@ -215,7 +216,10 @@ class CombatTelemetryAndReportCueTests(unittest.TestCase):
             self.assertIn(f"EPaxAudioCue::{cue}", sources)
 
     def test_generator_import_and_stage_rosters_agree(self):
-        generator = (ROOT / "Tools/assets_add_combat_audio.py").read_text(encoding="utf-8")
+        generator = "\n".join((ROOT / path).read_text(encoding="utf-8") for path in (
+            "Tools/assets_add_combat_audio.py",
+            "Tools/assets_add_combat_feedback_audio.py",
+        ))
         importer = (ROOT / "Tools/unreal/Import/import_studio_audio.py").read_text(encoding="utf-8")
         staging = (ROOT / "Tools/ci/stage_public_project.py").read_text(encoding="utf-8")
         for name in self.CUES:

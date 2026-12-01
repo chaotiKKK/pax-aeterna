@@ -56,6 +56,29 @@ struct FCell
     double DrawRate() const { return Battles() ? double(Draws) / double(Battles()) : 0.0; }
     double MeanTicks() const { return Battles() ? double(TicksSum) / double(Battles()) : 0.0; }
     double MeanDamage() const { return Battles() ? double(DamageSum) / double(Battles()) : 0.0; }
+    // Normalised Shannon entropy of the three outcomes. 0 means the cell is a
+    // certainty; 1 means wins, losses and draws are equally likely. This is a
+    // diagnostic for decision tension, not a balance band: a healthy counter
+    // can still be decisive.
+    double DecisionDiversity() const
+    {
+        if (Battles() <= 0) { return 0.0; }
+        const double N = double(Battles());
+        double Entropy = 0.0;
+        for (const int32_t Count : {Wins, Losses, Draws})
+        {
+            if (Count <= 0) { continue; }
+            const double P = double(Count) / N;
+            Entropy -= P * (std::log(P) / std::log(2.0));
+        }
+        return Entropy / (std::log(3.0) / std::log(2.0));
+    }
+    const char* Winner() const
+    {
+        if (Wins > Losses) { return "player"; }
+        if (Losses > Wins) { return "enemy"; }
+        return "draw";
+    }
     double SdTicks() const
     {
         if (Battles() < 2) { return 0.0; }
@@ -387,6 +410,18 @@ bool BuildRaceDesigns(std::string& Error)
             Error = "race design missing for " + RaceName(Race);
             return false;
         }
+        const auto* NativeHull = CampaignHullByKey(FPaxCampaignCatalog::Hull(Design->HullId)->Key.c_str());
+        std::cout << "RACE_DESIGN " << RaceName(Race)
+            << " hull=" << (NativeHull ? NativeHull->Key : "?")
+            << " modules=";
+        for (int32_t ModuleId : Design->ModuleIds)
+        {
+            if (const auto* Module = FPaxCampaignCatalog::Module(ModuleId))
+            {
+                std::cout << Module->Key << '(' << Module->Damage << ',' << Module->Range << "), ";
+            }
+        }
+        std::cout << '\n';
         FPaxCampaignDesign Native = *Design;
         Native.Id = 1;
         Native.Revision = 1;
@@ -924,6 +959,8 @@ void BuildReplicateSummaries(FReplicate& Replicate)
 void WriteMetricsJson(std::ostream& Out, const FCell& Cell)
 {
     Out << ",\"drawRate\":" << std::fixed << std::setprecision(6) << Cell.DrawRate()
+        << ",\"decisionDiversity\":" << Cell.DecisionDiversity()
+        << ",\"winner\":\"" << Cell.Winner() << "\""
         << ",\"meanTicks\":" << Cell.MeanTicks()
         << ",\"sdTicks\":" << Cell.SdTicks()
         << ",\"minTicks\":" << Cell.MinRounds()
@@ -953,6 +990,7 @@ void WriteMetricsJson(std::ostream& Out, const FCell& Cell)
 std::string CellCsvHeader()
 {
     return "seeds,wins,losses,draws,win_rate,ci95_low,ci95_high,draw_rate,"
+        "decision_diversity,winner,"
         "mean_ticks,sd_ticks,min_ticks,max_ticks,mean_damage,sd_damage,"
         "mean_player_ship_losses,mean_enemy_ship_losses,"
         "mean_player_crew_start,mean_player_crew_end,mean_player_crew_delta,"
@@ -968,6 +1006,7 @@ void WriteCellCsv(std::ostream& Out, const FCell& Cell)
     Out << Cell.Battles() << ',' << Cell.Wins << ',' << Cell.Losses << ',' << Cell.Draws << ','
         << std::fixed << std::setprecision(6) << Cell.WinRate() << ','
         << Ci.Low << ',' << Ci.High << ',' << Cell.DrawRate() << ','
+        << Cell.DecisionDiversity() << ',' << Cell.Winner() << ','
         << Cell.MeanTicks() << ',' << Cell.SdTicks() << ',' << Cell.MinRounds() << ',' << Cell.MaxRounds() << ','
         << Cell.MeanDamage() << ',' << Cell.SdDamage() << ','
         << Cell.MeanPlayerShipLosses() << ',' << Cell.MeanEnemyShipLosses() << ','
@@ -1409,13 +1448,24 @@ bool CheckDetailedDoctrine(const FDoctrine& Doctrine)
     return true;
 }
 
-bool CheckMetricsMatrix(const FMatrix& Matrix)
+bool CheckMetricsMatrix(const FMatrix& Matrix, const char* Context = nullptr)
 {
     for (int32_t Player = 0; Player < TacticCount; ++Player)
     {
         for (int32_t Enemy = 0; Enemy < TacticCount; ++Enemy)
         {
-            if (!CellMetricsSane(Matrix[Player][Enemy])) { return false; }
+            if (!CellMetricsSane(Matrix[Player][Enemy]))
+            {
+                if (Context)
+                {
+                    const FCell& Cell = Matrix[Player][Enemy];
+                    std::cerr << "REPLICATE METRIC FAIL " << Context
+                        << " player=" << TacticName(Player) << " enemy=" << TacticName(Enemy)
+                        << " battles=" << Cell.Battles() << " ticks=" << Cell.MeanTicks()
+                        << " damage=" << Cell.MeanDamage() << '\n';
+                }
+                return false;
+            }
         }
     }
     return true;
@@ -1570,15 +1620,41 @@ bool CheckReplicate(const FOptions& Options, const FReplicate& Replicate)
                 // Its band estimate is reported in the replicate artifact; the
                 // aggregate is the statistical band test, while the replicate
                 // test guards telemetry and independence from sampling noise.
-                if (!CheckMetricsMatrix(Replicate.Matrices[static_cast<size_t>(Scenario)])) { return false; }
+                std::ostringstream ScenarioContext;
+                ScenarioContext << "replicate=" << (Replicate.Index + 1)
+                    << " scenario playerRace=" << RaceName(PlayerRace)
+                    << " enemyRace=" << RaceName(EnemyRace)
+                    << " profile=" << ProfileName(Profile);
+                if (!CheckMetricsMatrix(Replicate.Matrices[static_cast<size_t>(Scenario)],
+                    ScenarioContext.str().c_str())) { return false; }
             }
             const int32_t Pair = RacePairIndex(PlayerRace, EnemyRace);
-            if (!CheckMetricsMatrix(Replicate.RacePairCombined[static_cast<size_t>(Pair)])) { return false; }
+            std::ostringstream PairContext;
+            PairContext << "replicate=" << (Replicate.Index + 1)
+                << " racePair playerRace=" << RaceName(PlayerRace)
+                << " enemyRace=" << RaceName(EnemyRace);
+            if (!CheckMetricsMatrix(Replicate.RacePairCombined[static_cast<size_t>(Pair)],
+                PairContext.str().c_str())) { return false; }
         }
-        if (!CheckDetailedMatrix(Replicate.RaceCombined[static_cast<size_t>(PlayerRace)])
-            || !CheckTacticBand(Replicate.RaceCombinedDoctrine[static_cast<size_t>(PlayerRace)])) { return false; }
+        if (!CheckDetailedMatrix(Replicate.RaceCombined[static_cast<size_t>(PlayerRace)]))
+        {
+            std::cerr << "REPLICATE DETAIL FAIL replicate=" << (Replicate.Index + 1)
+                << " race=" << RaceName(PlayerRace) << '\n';
+            return false;
+        }
+        if (!CheckTacticBand(Replicate.RaceCombinedDoctrine[static_cast<size_t>(PlayerRace)]))
+        {
+            std::cerr << "REPLICATE TACTIC BAND FAIL replicate=" << (Replicate.Index + 1)
+                << " race=" << RaceName(PlayerRace) << '\n';
+            return false;
+        }
     }
-    return CheckTacticBand(Replicate.CombinedDoctrine);
+    if (!CheckTacticBand(Replicate.CombinedDoctrine))
+    {
+        std::cerr << "REPLICATE COMBINED BAND FAIL replicate=" << (Replicate.Index + 1) << '\n';
+        return false;
+    }
+    return true;
 }
 
 bool CheckIdentity(const FMatrix& Matrix)

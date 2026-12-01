@@ -1,28 +1,36 @@
 {
   "generated": "2026-12-01",
   "native": {
-    "path": "Saved\\Automation\\TacticBalance-Native-6v6\\tactic-balance.json",
-    "sha256": "0e4f592003a3da6d835e4a3aba52cb648633670ec925d15de81d32b855c79fcf",
-    "pass": false,
+    "path": "Saved\\Automation\\TacticBalance-Release-1.0.2\\tactic-balance.json",
+    "sha256": "e379306f1e899b6dacce007a4c17a438c0e921fe23a1e10d6f8c02d91d221fd5",
+    "pass": true,
+    "replicatesPass": true,
     "deterministic": true,
-    "cells": 432,
-    "outliers33_67": 48,
-    "outside5_95": 0,
-    "battles": 259200
+    "matrixCells": 144,
+    "profileCells": 432,
+    "matrixOutliers33_67": 6,
+    "matrixOutside5_95": 0,
+    "profileOutliers33_67": 18,
+    "profileOutside5_95": 0,
+    "battles": 259200,
+    "dominantTactic": "KeepRange",
+    "weakestTactic": "Breakthrough",
+    "deadTactics": [],
+    "racePairsWithoutAnswer": []
   },
-  "reference": {
-    "path": "Saved\\Automation\\TacticBalance-Reference-6v6\\tactic-balance.json",
-    "sha256": "1f9302c7db4f80327fe33b7d33a3be1e63b8fa7b6d1875f85146f3bbec22e6e1",
-    "pass": false,
-    "cells": 432,
-    "outliers33_67": 0,
-    "outside5_95": 0
+  "baseline": {
+    "path": "Saved\\Automation\\TacticBalance-Final-20261201d\\tactic-balance.json",
+    "sha256": "a56afbd17c57ca16922c742d54330b814ffd47e5d8500970344bfb87bf07ca74",
+    "pass": true,
+    "matrixOutliers33_67": 9,
+    "profileOutliers33_67": 27
   },
   "production": {
-    "path": "Saved\\Automation\\CampaignBalanceMatrix-final-32\\campaign-balance-summary.json",
-    "sha256": "439d671c0c5c0a1c9da3c90c880ca19651276a644cc49885ea34a7f82a5ee0e5",
+    "path": "Saved\\Automation\\CampaignBalanceMatrix-Release-1.0.2b\\campaign-balance-summary.json",
+    "sha256": "90b16d80281d57d24e709375eb7d64a05fc0647afc9cc92a9d7b0917011ec9c7",
     "pass": true,
-    "battles": 9216,
+    "battles": 2304,
     "pathologies": []
-  }
+  },
+  "generatorHash": "2c240b26c3989efa18459c580fb103db099938f692adeb5797f8eb8852421b1c"
 }

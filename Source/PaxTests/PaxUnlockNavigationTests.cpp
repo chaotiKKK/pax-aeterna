@@ -7,6 +7,7 @@
 #include "PaxAppShellWidget.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxShellActionButton.h"
+#include "PaxUiMotion.h"
 #include "PaxUiTestSettings.h"
 #include "Engine/Engine.h"
 #include "Misc/ScopeExit.h"
@@ -18,6 +19,7 @@
 #include "Widgets/SWidget.h"
 #include "Layout/ArrangedChildren.h"
 #include "Components/HorizontalBox.h"
+#include "Components/ProgressBar.h"
 #include "Components/ScrollBox.h"
 #include "UObject/GarbageCollection.h"
 #include <algorithm>
@@ -104,6 +106,60 @@ namespace
             return UnlockAction(Shell.Get(),TEXT("Research"),TechId)!=nullptr;
         }
     };
+
+    // A presentation fixture, not a combat shortcut: the report is a finished,
+    // immutable record with the same participant and side shape the authority
+    // freezes after a real battle. Rendering it never advances the simulation.
+    void UnlockAddActionableReport(FPaxCampaign& Domain,const bool bAnomalies)
+    {
+        auto& State=const_cast<FPaxCampaignState&>(Domain.GetState());
+        FPaxCampaignBattle Battle;
+        Battle.Id=State.NextBattleId++;
+        Battle.SystemId=State.Systems.empty()?0:State.Systems.front().Id;
+        Battle.bActive=false;
+        Battle.WinnerEmpireId=0;
+        Battle.StartedTick=State.Tick;
+        State.Battles.push_back(Battle);
+
+        FPaxCampaignBattleReport Report;
+        Report.BattleId=Battle.Id;Report.SystemId=Battle.SystemId;Report.WinnerEmpireId=0;
+        Report.StartedTick=State.Tick;Report.EndedTick=State.Tick+40;
+        Report.EndReason=EPaxCampaignBattleEndReason::Destruction;
+        const auto AddParticipant=[&](const int32 ShipId,const int32 Owner,const int32 MoraleStart,const int32 MoraleEnd,
+            const int32 CrewStart,const int32 CrewEnd,const int32 AmmoStart,const int32 AmmoEnd,const int32 Adaptation)
+        {
+            FPaxCampaignBattleParticipantReport P;
+            P.ShipId=ShipId;P.OwnerEmpireId=Owner;P.HullAtStart=P.HullAtEnd=100;P.ShieldAtStart=P.ShieldAtEnd=50;
+            P.MoraleAtStart=MoraleStart;P.MoraleAtEnd=MoraleEnd;
+            P.CrewAtStart=CrewStart;P.CrewAtEnd=CrewEnd;
+            P.AmmoAtStart=AmmoStart;P.AmmoAtEnd=AmmoEnd;
+            P.ShieldAdaptationAtStart=0;P.ShieldAdaptationAtEnd=Adaptation;
+            Report.Participants.push_back(P);
+        };
+        if(bAnomalies)
+        {
+            AddParticipant(9001,0,90,30,100,55,80,0,20);
+            AddParticipant(9002,0,80,35,90,60,60,0,15);
+            AddParticipant(9101,1,80,70,100,100,100,100,0);
+        }
+        else
+        {
+            AddParticipant(9001,0,100,100,100,100,100,100,0);
+            AddParticipant(9002,0,100,100,100,100,100,100,0);
+            AddParticipant(9101,1,100,100,100,100,100,100,0);
+        }
+        FPaxCampaignBattleSideReport PlayerSide;
+        PlayerSide.EmpireId=0;PlayerSide.JoinedShips=2;PlayerSide.SurvivingShips=2;
+        PlayerSide.Shots=20;PlayerSide.Hits=12;PlayerSide.Misses=7;PlayerSide.Intercepted=1;
+        PlayerSide.ShieldDamage=700;PlayerSide.HullDamage=450;
+        Report.Sides.push_back(PlayerSide);
+        FPaxCampaignBattleSideReport EnemySide;
+        EnemySide.EmpireId=1;EnemySide.JoinedShips=1;EnemySide.SurvivingShips=1;
+        EnemySide.Shots=10;EnemySide.Hits=4;EnemySide.Misses=5;EnemySide.Intercepted=1;
+        EnemySide.ShieldDamage=300;EnemySide.HullDamage=180;
+        Report.Sides.push_back(EnemySide);
+        State.BattleReports.push_back(Report);
+    }
 }
 
 // These regressions intentionally use only the existing public shell/buttons.
@@ -482,13 +538,68 @@ bool FPaxActualBattleReportRoutingTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("The report route retains the exact concluded battle"),Fixture.Shell->GetSelectedBattleId(),BattleId);
     auto* Summary=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportSummary")));
     TestTrue(TEXT("A concluded battle displays its real report rather than live coordinate commands"),Summary&&!Summary->GetText().IsEmpty());
-    TestTrue(TEXT("The report exposes compact telemetry instead of only hull and shot totals"),
-        Summary&&Summary->GetText().ToString().Contains(TEXT("Telemetrie"))
-        &&Summary->GetText().ToString().Contains(TEXT("Schildadaption")));
+    TestTrue(TEXT("The report exposes a two-sided scorecard"),Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportScorecard"))!=nullptr);
+    for(const TCHAR* BarName:{TEXT("ReportScorePlayerSurvival"),TEXT("ReportScoreEnemySurvival"),
+        TEXT("ReportScorePlayerAccuracy"),TEXT("ReportScoreEnemyAccuracy"),
+        TEXT("ReportScorePlayerDamage"),TEXT("ReportScoreEnemyDamage")})
+    {
+        auto* Bar=Cast<UProgressBar>(Fixture.Shell->WidgetTree->FindWidget(FName(BarName)));
+        if(!TestNotNull(TEXT("The scorecard exposes both side bars"),Bar)) {return false;}
+        TestTrue(TEXT("Every scorecard bar is a real normalized meter"),Bar->GetPercent()>=0.f&&Bar->GetPercent()<=1.f);
+    }
+    const auto HasOverviewText=[&](const TCHAR* Needle)
+    {
+        TArray<UWidget*> Widgets;Fixture.Shell->WidgetTree->GetAllWidgets(Widgets);
+        for(const auto* Widget:Widgets)
+            if(const auto* TextWidget=Cast<UTextBlock>(Widget);TextWidget&&TextWidget->GetText().ToString().Contains(Needle))return true;
+        return false;
+    };
+    TestTrue(TEXT("The overview exposes the rule-based Actionable Debrief without AI text"),
+        HasOverviewText(TEXT("Actionable Debrief"))&&HasOverviewText(TEXT("keine KI-Texte")));
+    for(const TCHAR* DebriefName:{TEXT("ReportDebriefAmmo"),TEXT("ReportDebriefCrew"),
+        TEXT("ReportDebriefMorale"),TEXT("ReportDebriefShield")})
+    {
+        auto* Block=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(FName(DebriefName)));
+        if(!TestNotNull(TEXT("Every actionable observation has its own stable readout"),Block)) {return false;}
+        const FString Value=Block->GetText().ToString();
+        TestTrue(TEXT("Every actionable observation carries evidence and a cautious test hint"),
+            Value.Contains(TEXT("Beobachtung:"))&&Value.Contains(TEXT("Testhinweis:")));
+    }
+    auto* AmmoDebrief=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("ReportDebriefAmmo")));
+    auto* CrewDebrief=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("ReportDebriefCrew")));
+    auto* MoraleDebrief=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("ReportDebriefMorale")));
+    auto* ShieldDebrief=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("ReportDebriefShield")));
+    TestTrue(TEXT("The actionable debrief names ammunition, crew, morale and shield adaptation"),
+        AmmoDebrief&&AmmoDebrief->GetText().ToString().Contains(TEXT("Munitionsmangel"))
+        &&CrewDebrief&&CrewDebrief->GetText().ToString().Contains(TEXT("Crewverluste"))
+        &&MoraleDebrief&&MoraleDebrief->GetText().ToString().Contains(TEXT("Moralkollaps"))
+        &&ShieldDebrief&&ShieldDebrief->GetText().ToString().Contains(TEXT("Schildadaption")));
+    TestFalse(TEXT("The overview no longer duplicates the aggregate telemetry above the collapsible details"),
+        [&](){TArray<UWidget*> Widgets;Fixture.Shell->WidgetTree->GetAllWidgets(Widgets);for(const auto* Widget:Widgets)
+        {if(const auto* TextWidget=Cast<UTextBlock>(Widget);TextWidget&&TextWidget->GetText().ToString().Contains(TEXT("Telemetrie")))return true;}return false;}());
     TestEqual(TEXT("Opening the real report plays its dedicated SFX cue"),
         Fixture.Shell->GetLastReportAudioCueForTesting(),FString(TEXT("ReportOpen")));
     TestEqual(TEXT("Opening the report is one report audio interaction"),
         Fixture.Shell->GetReportAudioTriggerCountForTesting(),1);
+    auto* Details=UnlockAction(Fixture.Shell.Get(),TEXT("ReportOverviewReveal"),0);
+    if(TestNotNull(TEXT("The overview exposes collapsible side details"),Details))
+    {
+        Details->OnClicked.Broadcast();
+        TestEqual(TEXT("Opening the side details plays the reveal cue"),
+            Fixture.Shell->GetLastReportAudioCueForTesting(),FString(TEXT("ReportReveal")));
+        TArray<UWidget*> Widgets;Fixture.Shell->WidgetTree->GetAllWidgets(Widgets);bool HasTelemetry=false;
+        for(const auto* Widget:Widgets)
+        {if(const auto* TextWidget=Cast<UTextBlock>(Widget);TextWidget&&TextWidget->GetText().ToString().Contains(TEXT("Telemetrie"))) {HasTelemetry=true;break;}}
+        TestTrue(TEXT("Opening the details reveals the per-side telemetry only once"),HasTelemetry);
+        Details=UnlockAction(Fixture.Shell.Get(),TEXT("ReportOverviewReveal"),0);
+        if(TestNotNull(TEXT("The opened details retain a close action"),Details))
+        {
+            Details->OnClicked.Broadcast();
+            TestFalse(TEXT("Closing the details removes the duplicated telemetry block again"),
+                [&](){TArray<UWidget*> Inner;Fixture.Shell->WidgetTree->GetAllWidgets(Inner);for(const auto* Widget:Inner)
+                {if(const auto* TextWidget=Cast<UTextBlock>(Widget);TextWidget&&TextWidget->GetText().ToString().Contains(TEXT("Telemetrie")))return true;}return false;}());
+        }
+    }
     auto* ParticipantsTab=UnlockAction(Fixture.Shell.Get(),TEXT("ReportPage"),1);
     if(TestNotNull(TEXT("The report exposes its participant page"),ParticipantsTab))
     {
@@ -537,9 +648,112 @@ bool FPaxActualBattleReportRoutingTest::RunTest(const FString& Parameters)
             Fixture.Shell->GetLastReportAudioCueForTesting(),FString(TEXT("ReportClose")));
     }
     TestEqual(TEXT("Every report interaction reached the real shell audio path"),
-        Fixture.Shell->GetReportAudioTriggerCountForTesting(),6);
+        Fixture.Shell->GetReportAudioTriggerCountForTesting(),8);
     TestTrue(TEXT("Reading a completed report never reopens or mutates its simulation"),!Domain->FindBattle(BattleId)->bActive&&Hash==Domain->StateHash());
     return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxActionableDebriefScreenTest,
+    "Pax.Campaign.Feedback.UI.ActionableDebriefScreen",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxActionableDebriefScreenTest::RunTest(const FString& Parameters)
+{
+    FEditorScriptExecutionGuard ScriptExecution;
+    PaxUiMotion::SetSurfaceMotionOverrideForTesting(0);
+    ON_SCOPE_EXIT { PaxUiMotion::SetSurfaceMotionOverrideForTesting(-1); };
+    const auto RunCase=[&](const bool bAnomalies)
+    {
+        FUnlockNavigationFixture Fixture;
+        if(!TestTrue(TEXT("The actual shell initializes with report telemetry enabled"),Fixture.Initialize(false,true))) {return false;}
+        auto& Domain=*const_cast<FPaxCampaign*>(Fixture.Session->GetCampaign());
+        UnlockAddActionableReport(Domain,bAnomalies);
+        const uint64 Hash=Domain.StateHash();
+        Fixture.Shell->ShowScreen(EPaxAppScreen::Battle);
+        const FVector2D Size(960,540);
+        for(int32 Frame=0;Frame<2;++Frame)
+        {
+            Fixture.Shell->NativeTick(FGeometry::MakeRoot(Size,FSlateLayoutTransform()),0.f);
+            Fixture.SlateRoot->SlatePrepass(1.f);
+        }
+
+        const auto HasVisibleText=[&](const TCHAR* Needle)
+        {
+            TArray<UWidget*> Widgets;Fixture.Shell->WidgetTree->GetAllWidgets(Widgets);
+            for(const auto* Widget:Widgets)
+                if(const auto* Block=Cast<UTextBlock>(Widget);Block&&UnlockIsDisplayed(Block)&&Block->GetText().ToString().Contains(Needle))return true;
+            return false;
+        };
+        const TCHAR* Names[]={TEXT("ReportDebriefAmmo"),TEXT("ReportDebriefCrew"),TEXT("ReportDebriefMorale"),TEXT("ReportDebriefShield")};
+        TArray<FString> Lines;
+        for(const TCHAR* Name:Names)
+        {
+            auto* Block=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(FName(Name)));
+            if(!TestNotNull(TEXT("The rendered overview contains each actionable observation"),Block)) {return false;}
+            if(!TestTrue(TEXT("The actionable observation is visible in the actual screen"),UnlockIsDisplayed(Block))) {return false;}
+            const FString Value=Block->GetText().ToString();
+            Lines.Add(Value);
+            TestTrue(TEXT("Every actionable observation names its evidence"),Value.Contains(TEXT("Beobachtung:")));
+            const int32 Hint=Value.Find(TEXT("Testhinweis:"));
+            TestTrue(TEXT("Every actionable observation carries a non-empty cautious test hint"),Hint>=0&&Value.Len()>Hint+20);
+            TestTrue(TEXT("The report observation has a real arranged Slate widget"),Block->GetCachedWidget().IsValid());
+            FBox2D Bounds;
+            TestTrue(TEXT("The report observation is arranged inside the real viewport"),
+                UnlockArrangedBounds(Fixture.SlateRoot.ToSharedRef(),FGeometry::MakeRoot(Size,FSlateLayoutTransform()),Block->GetCachedWidget().ToSharedRef(),Bounds));
+        }
+        TestTrue(TEXT("The overview presents the rule-based Actionable Debrief without AI generation"),
+            HasVisibleText(TEXT("Actionable Debrief"))&&HasVisibleText(TEXT("keine KI-Texte"))
+            &&HasVisibleText(TEXT("keine automatische Regeländerung")));
+        int32 Hints=0;TArray<UWidget*> Widgets;Fixture.Shell->WidgetTree->GetAllWidgets(Widgets);
+        for(const auto* Widget:Widgets)
+            if(const auto* Block=Cast<UTextBlock>(Widget);Block&&UnlockIsDisplayed(Block)&&Block->GetText().ToString().Contains(TEXT("Testhinweis:"))) {++Hints;}
+        TestEqual(TEXT("Exactly four actionable observations and no duplicate test hints are rendered"),Hints,4);
+
+        UScrollBox* ReportScroll=nullptr;
+        for(UWidget* Parent=Fixture.Shell->WidgetTree->FindWidget(TEXT("ReportDebriefShield"))->GetParent();Parent;Parent=Parent->GetParent())
+        {if(auto* Scroll=Cast<UScrollBox>(Parent)) {ReportScroll=Scroll;break;}}
+        if(!TestNotNull(TEXT("The report observations live in a real scroll area for small windows"),ReportScroll)) {return false;}
+        TestTrue(TEXT("The small-window report has a scrollable overflow instead of clipping the last observation"),ReportScroll->GetScrollOffsetOfEnd()>1.f);
+        auto* Shield=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("ReportDebriefShield")));
+        if(!TestNotNull(TEXT("The last actionable observation is available for scrolling"),Shield)) {return false;}
+        FBox2D ScrollBounds,ShieldBounds;
+        if(!TestTrue(TEXT("The scroll area and last observation have arranged bounds"),
+            UnlockArrangedBounds(Fixture.SlateRoot.ToSharedRef(),FGeometry::MakeRoot(Size,FSlateLayoutTransform()),ReportScroll->GetCachedWidget().ToSharedRef(),ScrollBounds)
+            &&UnlockArrangedBounds(Fixture.SlateRoot.ToSharedRef(),FGeometry::MakeRoot(Size,FSlateLayoutTransform()),Shield->GetCachedWidget().ToSharedRef(),ShieldBounds))) {return false;}
+        const float TargetOffset=FMath::Max(0.f,ShieldBounds.Min.Y-ScrollBounds.Min.Y-(ScrollBounds.GetSize().Y-ShieldBounds.GetSize().Y)*.5f);
+        ReportScroll->SetScrollOffset(TargetOffset);
+        Fixture.SlateRoot->SlatePrepass(1.f);
+        if(!TestTrue(TEXT("The scroll area and last observation retain arranged bounds after scrolling"),
+            UnlockArrangedBounds(Fixture.SlateRoot.ToSharedRef(),FGeometry::MakeRoot(Size,FSlateLayoutTransform()),ReportScroll->GetCachedWidget().ToSharedRef(),ScrollBounds)
+            &&UnlockArrangedBounds(Fixture.SlateRoot.ToSharedRef(),FGeometry::MakeRoot(Size,FSlateLayoutTransform()),Shield->GetCachedWidget().ToSharedRef(),ShieldBounds))) {return false;}
+        const float ScrolledShieldTop=ShieldBounds.Min.Y-ReportScroll->GetScrollOffset();
+        const float ScrolledShieldBottom=ShieldBounds.Max.Y-ReportScroll->GetScrollOffset();
+        AddInfo(FString::Printf(TEXT("ActionableDebrief scroll offset %.1f end %.1f scrollY %.1f..%.1f shieldY %.1f..%.1f displayedY %.1f..%.1f"),
+            ReportScroll->GetScrollOffset(),ReportScroll->GetScrollOffsetOfEnd(),ScrollBounds.Min.Y,ScrollBounds.Max.Y,ShieldBounds.Min.Y,ShieldBounds.Max.Y,ScrolledShieldTop,ScrolledShieldBottom));
+        TestTrue(TEXT("The last test hint can be scrolled fully into the small-window viewport"),
+            ReportScroll->GetScrollOffset()>1.f&&ScrolledShieldTop>=ScrollBounds.Min.Y-1.f&&ScrolledShieldBottom<=ScrollBounds.Max.Y+1.f);
+
+        TestFalse(TEXT("The general debrief no longer duplicates the old ammunition line"),HasVisibleText(TEXT("Munition endete")));
+        TestFalse(TEXT("The general debrief no longer duplicates the old morale line"),HasVisibleText(TEXT("Moral fiel")));
+        TestFalse(TEXT("The general debrief no longer duplicates the old shield line"),HasVisibleText(TEXT("Die Schildadaption erreichte")));
+        if(bAnomalies)
+        {
+            TestTrue(TEXT("Ammunition shortage is observed from empty magazines"),Lines[0].Contains(TEXT("Munitionsmangel"))&&Lines[0].Contains(TEXT("leere Magazine: 2"))&&Lines[0].Contains(TEXT("Versorgung und Feuerdisziplin"))&&!Lines[0].Contains(TEXT("Keine Auffälligkeit")));
+            TestTrue(TEXT("Crew losses are observed with a cautious rescue/cover test hint"),Lines[1].Contains(TEXT("Crewverluste"))&&Lines[1].Contains(TEXT("Rettung, Deckung"))&&!Lines[1].Contains(TEXT("Keine gemeldeten Verluste")));
+            TestTrue(TEXT("Morale collapse is observed with a cautious withdrawal/rest test hint"),Lines[2].Contains(TEXT("Moralkollaps"))&&Lines[2].Contains(TEXT("Rückzugslinie"))&&!Lines[2].Contains(TEXT("Kein Kollaps")));
+            TestTrue(TEXT("Shield adaptation is observed with a mixed-channel comparison hint"),Lines[3].Contains(TEXT("Schildadaption"))&&Lines[3].Contains(TEXT("Gemischte Waffenkanäle"))&&!Lines[3].Contains(TEXT("Keine messbare Adaption")));
+        }
+        else
+        {
+            TestTrue(TEXT("Full ammunition renders a clean non-anomalous observation"),Lines[0].Contains(TEXT("Keine Auffälligkeit"))&&!Lines[0].Contains(TEXT("Versorgung und Feuerdisziplin")));
+            TestTrue(TEXT("No crew losses render a clean non-anomalous observation"),Lines[1].Contains(TEXT("Keine gemeldeten Verluste"))&&!Lines[1].Contains(TEXT("Rettung, Deckung")));
+            TestTrue(TEXT("Stable morale renders a clean non-anomalous observation"),Lines[2].Contains(TEXT("Kein Kollaps"))&&!Lines[2].Contains(TEXT("Rückzugslinie")));
+            TestTrue(TEXT("No shield adaptation renders a clean non-anomalous observation"),Lines[3].Contains(TEXT("Keine messbare Adaption"))&&!Lines[3].Contains(TEXT("Gemischte Waffenkanäle")));
+        }
+        TestEqual(TEXT("Rendering the actionable report never changes the campaign or a combat rule"),Domain.StateHash(),Hash);
+        return true;
+    };
+    if(!RunCase(true)) {return false;}
+    return RunCase(false);
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxForeignHullNavigationTest,

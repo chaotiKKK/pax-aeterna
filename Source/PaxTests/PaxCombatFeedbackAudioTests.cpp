@@ -3,6 +3,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "PaxGameAudioSubsystem.h"
+#include "PaxSharedCombatPresentation.h"
 #include "PaxUiTestSettings.h"
 #include "UObject/StrongObjectPtr.h"
 #include "HAL/FileManager.h"
@@ -355,6 +356,9 @@ bool FPaxCombatAudioCombatAndReportCoverageTest::RunTest(const FString&)
         {TEXT("Empty magazine"), EPaxAudioCue::EmptyMagazine},
         {TEXT("Crew loss"), EPaxAudioCue::CrewLoss},
         {TEXT("Morale swing"), EPaxAudioCue::MoraleShift},
+        {TEXT("Clean miss"), EPaxAudioCue::Miss},
+        {TEXT("Shield adaptation"), EPaxAudioCue::ShieldAdaptation},
+        {TEXT("Low ammunition"), EPaxAudioCue::AmmoLow},
     };
     TSet<FString> Paths;
     for (int32 Index = 0; Index < UE_ARRAY_COUNT(Telemetry); ++Index)
@@ -422,8 +426,8 @@ bool FPaxCombatAudioCombatAndReportCoverageTest::RunTest(const FString&)
         TestTrue(TEXT("The report interaction package is delivered"), FPackageName::DoesPackageExist(Package));
         Paths.Add(Emission.AssetPath);
     }
-    TestEqual(TEXT("All eleven combat and report cues deliver distinct files"),
-        Paths.Num(), 11);
+    TestEqual(TEXT("All fourteen combat and report cues deliver distinct files"),
+        Paths.Num(), 14);
     TestFalse(TEXT("A report page cue is not a generic click"),
         UPaxGameAudioSubsystem::ReportCue(EPaxReportInteraction::Page) == EPaxAudioCue::Click);
     Environment.Audio->StopAll();
@@ -735,5 +739,97 @@ bool FPaxCombatAudioCalibrationTest::RunTest(const FString&)
     {
         TestNotNull(TEXT("Authored cue is routed to a bus submix"),Click->SoundSubmixObject.Get());
     }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatAudioEventCueTableTest,
+    "Pax.Campaign.Feedback.Audio.EventCueTable",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxCombatAudioEventCueTableTest::RunTest(const FString&)
+{
+    const struct { EPaxCombatAudioEvent Event; EPaxAudioCue Cue; } Cases[] = {
+        {EPaxCombatAudioEvent::WeaponFireKinetic, EPaxAudioCue::FireKinetic},
+        {EPaxCombatAudioEvent::WeaponFireEnergy, EPaxAudioCue::FireEnergy},
+        {EPaxCombatAudioEvent::WeaponFirePlasma, EPaxAudioCue::FirePlasma},
+        {EPaxCombatAudioEvent::WeaponFireTorpedo, EPaxAudioCue::FireTorpedo},
+        {EPaxCombatAudioEvent::HitShield, EPaxAudioCue::ShieldImpact},
+        {EPaxCombatAudioEvent::HitHull, EPaxAudioCue::HullImpact},
+        {EPaxCombatAudioEvent::Miss, EPaxAudioCue::Miss},
+        {EPaxCombatAudioEvent::ShieldAdaptation, EPaxAudioCue::ShieldAdaptation},
+        {EPaxCombatAudioEvent::ShieldBreak, EPaxAudioCue::ShieldBreak},
+        {EPaxCombatAudioEvent::MoraleThreshold, EPaxAudioCue::MoraleShift},
+        {EPaxCombatAudioEvent::CrewThreshold, EPaxAudioCue::CrewLoss},
+        {EPaxCombatAudioEvent::AmmoLow, EPaxAudioCue::AmmoLow},
+        {EPaxCombatAudioEvent::AmmoEmpty, EPaxAudioCue::EmptyMagazine},
+        {EPaxCombatAudioEvent::ShipDestroyed, EPaxAudioCue::ShipExplosion},
+        {EPaxCombatAudioEvent::BattleVictory, EPaxAudioCue::BattleVictory},
+        {EPaxCombatAudioEvent::BattleDefeat, EPaxAudioCue::BattleDefeat},
+        {EPaxCombatAudioEvent::CampaignVictory, EPaxAudioCue::Victory},
+        {EPaxCombatAudioEvent::CampaignDefeat, EPaxAudioCue::Defeat},
+        {EPaxCombatAudioEvent::IncomingHitShield, EPaxAudioCue::IncomingShield},
+        {EPaxCombatAudioEvent::IncomingHitHull, EPaxAudioCue::IncomingHull},
+        {EPaxCombatAudioEvent::IncomingHitCritical, EPaxAudioCue::IncomingCritical},
+        {EPaxCombatAudioEvent::UiSelection, EPaxAudioCue::Selection},
+        {EPaxCombatAudioEvent::UiOrderAccepted, EPaxAudioCue::OrderAccepted},
+        {EPaxCombatAudioEvent::UiOrderRejected, EPaxAudioCue::OrderRejected},
+    };
+    TSet<EPaxAudioCue> Distinct;
+    for (const auto& Case : Cases)
+    {
+        TestTrue(*FString::Printf(TEXT("%s maps to its declared cue"),
+            UPaxGameAudioSubsystem::CombatEventName(Case.Event)),
+            UPaxGameAudioSubsystem::CueForCombatEvent(Case.Event) == Case.Cue);
+        TestTrue(*FString::Printf(TEXT("%s has a readable event name"),
+            UPaxGameAudioSubsystem::CombatEventName(Case.Event)),
+            FCString::Strlen(UPaxGameAudioSubsystem::CombatEventName(Case.Event)) > 0
+            && FCString::Strcmp(UPaxGameAudioSubsystem::CombatEventName(Case.Event), TEXT("Unknown")) != 0);
+        const FString Path = UPaxGameAudioSubsystem::SoundPath(Case.Cue);
+        TestTrue(*FString::Printf(TEXT("%s names a delivered studio asset"),
+            UPaxGameAudioSubsystem::CombatEventName(Case.Event)), Path.Contains(TEXT("/Audio/Studio/")));
+        TestTrue(*FString::Printf(TEXT("%s has a package"),
+            UPaxGameAudioSubsystem::CombatEventName(Case.Event)),
+            FPackageName::DoesPackageExist(Path.Left(Path.Find(TEXT(".")))));
+        Distinct.Add(Case.Cue);
+    }
+    TestEqual(TEXT("Every requested combat/UI event owns a distinct cue"), Distinct.Num(),
+        static_cast<int32>(UE_ARRAY_COUNT(Cases)));
+    TestEqual(TEXT("An invalid event has no cue"),
+        UPaxGameAudioSubsystem::CueForCombatEvent(EPaxCombatAudioEvent::Count), EPaxAudioCue::Count);
+    TestTrue(TEXT("The weapon-family selector uses the kinetic cue"),
+        UPaxGameAudioSubsystem::CueForCombatEvent(UPaxGameAudioSubsystem::WeaponFireEvent(
+            EPaxSharedCombatKind::Kinetic)) == EPaxAudioCue::FireKinetic);
+    TestTrue(TEXT("The weapon-family selector uses the torpedo cue"),
+        UPaxGameAudioSubsystem::CueForCombatEvent(UPaxGameAudioSubsystem::WeaponFireEvent(
+            EPaxSharedCombatKind::Torpedo)) == EPaxAudioCue::FireTorpedo);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatAudioBatchDedupeTest,
+    "Pax.Campaign.Feedback.Audio.ConductorDedupe",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxCombatAudioBatchDedupeTest::RunTest(const FString&)
+{
+    FCombatAudioEnvironment Environment;
+    for (int32 Bus = 0; Bus < static_cast<int32>(EPaxAudioBus::Count); ++Bus)
+    {
+        Environment.Settings->SetAudioGainDb(static_cast<EPaxAudioBus>(Bus), 0.f);
+    }
+    auto* Audio = Environment.Audio.Get();
+    Audio->SetTimeForTesting(700.);
+    Audio->BeginCombatAudioBatch();
+    Audio->SubmitCombatCue(EPaxAudioCue::FireKinetic, TEXT("CombatFire"), 11);
+    Audio->SubmitCombatCue(EPaxAudioCue::FireKinetic, TEXT("CombatFire"), 11);
+    Audio->SubmitCombatCue(EPaxAudioCue::FireKinetic, TEXT("CombatFire"), 12);
+    Audio->SubmitCombatCue(EPaxAudioCue::ShieldImpact, TEXT("CombatImpact"), 21);
+    Audio->SubmitCombatCue(EPaxAudioCue::ShieldImpact, TEXT("CombatImpact"), 21);
+    Audio->EndCombatAudioBatch();
+
+    TArray<FPaxCombatAudioDecision> Decisions;
+    Audio->GetConductorDecisions(Decisions);
+    const FPaxAudioConductorMetrics& Metrics = Audio->GetConductorMetrics();
+    TestEqual(TEXT("Only distinct cue/action/ship requests reach the conductor"), Decisions.Num(), 3);
+    TestEqual(TEXT("The duplicate requests are reported, not silently lost"), Metrics.Deduplicated, 2);
+    TestEqual(TEXT("Different ships keep their own request"), Metrics.Requested, 3);
+    TestTrue(TEXT("The first request still owns the guaranteed head"), Decisions[0].bGuaranteed);
     return true;
 }

@@ -4,8 +4,8 @@ Diese Integration ergänzt lokale Bedienungs-, Befehls-, Gefechts- und Kampagnen
 
 ## Umfang
 
-- 63 Cues in `EPaxAudioCue`.
-- 11 Cues für Combat-Telemetrie und After-Action-Report: Schild-Recharge, DoT-Tick, leeres Magazin, Crew-Verlust, Moral-Umschwung, Gefechtssieg/-niederlage sowie Report öffnen, Seite wechseln, Abschnitt aufklappen und schließen.
+- 66 Cues in `EPaxAudioCue`.
+- 14 Cues für Combat-Telemetrie und After-Action-Report: Schild-Recharge, DoT-Tick, leeres Magazin, Crew-Verlust, Moral-Umschwung, Gefechtssieg/-niederlage, Verfehlen, Schildadaption, niedrige Munition sowie Report öffnen, Seite wechseln, Abschnitt aufklappen und schließen.
 - 15 frühere Cues für Bestätigen/Abbrechen/Fehler/Warnung, Rassenwahl, Rundenstart, die vier Taktik-Clash-Ergebnisse, zwei Musikschichten sowie die drei eingehenden Spielertreffer (Schild, Hülle, Critical).
 - Ein gemeinsames Cue-Sink für Logik, Unreal-Loader und echte Geräteprobe.
 - Drei Szenen-Bettpläne: Titel, Galaxis, Gefecht.
@@ -82,10 +82,13 @@ Alle Cues liegen als `/Game/Pax/Audio/Studio/S_<Cue>.S_<Cue>` vor. Ein-Shots sin
 | `ReportPage` | Report | 0.220 s | nein |
 | `ReportReveal` | Report | 0.310 s | nein |
 | `ReportClose` | Report | 0.260 s | nein |
+| `Miss` | SFX | 0.240 s | nein |
+| `ShieldAdaptation` | SFX | 0.620 s | nein |
+| `AmmoLow` | SFX | 0.360 s | nein |
 
 Die vier Taktik-Signale sind eigenständige, kurze Bestätigungs-Cues und keine umgemappten Treffer. Sie werden in `Tools/assets_replace_tactic_audio.py` aus tonalen Motiven ohne Strike-Transienten synthetisiert; `TacticShield` öffnet mit einem langsamen Durakkord und erreicht seinen halben Pegel erst nach 46 ms (`ShieldImpact`: 4 ms). Der Import erlaubt einen Quellhash-Wechsel ausschließlich für diese vier Cues (`REPLACEABLE_CUES`), alle übrigen Studio-Pakete bleiben hash-strikt. `test_audio_cue_table` prüft Rolle, Dateihashes, Attack-Zeiten und die Abgrenzung zu Schild-/Hüllentreffern.
 
-Der Manifeststand umfasst **63 Clips / 21.067.428 Bytes**. Die elf Combat-/Report-Cues werden von `Tools/assets_add_combat_audio.py` erzeugt; `--verify-only` prüft sie gegen ihre Manifestzeilen, ohne bestehende Dateien zu überschreiben. Die zwölf früheren Interaktions-/Musik-Clips stammen aus `Tools/assets_add_interaction_music.py`, die drei eingehenden Trefferclips aus `Tools/assets_generate_studio_audio.py`. Der Studio-Import prüft alle Quellhashes und legt für jeden Cue ein eigenes Paket ab. `ShieldBreak` ist ein eigener, prozedural erzeugter Kampf-Cue für den sichtbaren Schildbruch; `ShieldRecharge` ist davon getrennt und markiert die Rückkehr der Barriere.
+Der Manifeststand umfasst **66 Clips / 21.184.680 Bytes**. Die elf älteren Combat-/Report-Cues werden von `Tools/assets_add_combat_audio.py` erzeugt; die drei fehlenden In-Gefechts-Antworten `Miss`, `ShieldAdaptation` und `AmmoLow` kommen append-only aus `Tools/assets_add_combat_feedback_audio.py`. Beide Skripte prüfen bestehende Hashes und unterstützen `--verify-only`, ohne gelieferte Dateien zu überschreiben. Die zwölf früheren Interaktions-/Musik-Clips stammen aus `Tools/assets_add_interaction_music.py`, die drei eingehenden Trefferclips aus `Tools/assets_generate_studio_audio.py`. Der Studio-Import prüft alle Quellhashes und legt für jeden Cue ein eigenes Paket ab. `ShieldBreak` ist ein eigener, prozedural erzeugter Kampf-Cue für den sichtbaren Schildbruch; `ShieldRecharge` ist davon getrennt und markiert die Rückkehr der Barriere.
 
 ## Interaktionen und Verdrahtung
 
@@ -106,11 +109,14 @@ Der Manifeststand umfasst **63 Clips / 21.067.428 Bytes**. Die elf Combat-/Repor
 | Forschung, Gebäude, Schiff, Refit, Kolonie | jeweiliger Cue | eigene Kampagnenereignisse, nach lokalem Reich gefiltert |
 | Gefecht beginnt/endet | `BattleStart`/`BattleEnd` | beteiligte eigene Schiffe |
 | Eigener Schiffstreffer (Spieler) | `IncomingShield`/`IncomingHull`/`IncomingCritical` | `PresentRecordedImpact`, Material bzw. Critical; fremde Treffer bleiben `ShieldImpact`/`HullImpact` |
+| Waffe verfehlt | `Miss` | `ObserveFeedbackEffects` bei `!bHit && !bIntercepted`; ein abgefangener Schuss nutzt denselben Cue statt eines falschen Hüllentreffers |
+| Schild lernt | `ShieldAdaptation` | erster Schritt sowie 25%- und 50%-Meilenstein von `ShieldAdaptationPercent` |
 | Schild kommt zurück | `ShieldRecharge` | `ObserveFeedbackEffects`, autoritativer Übergang `ShieldOfflineUntilTick` von offline zu online |
 | DoT-Schaden tickt | `DotTick` | Anstieg von `FPaxCampaignShip::DotDamage` im selben Observer |
 | Magazin leer | `EmptyMagazine` | `Ammo` von >0 auf 0 |
+| Munition niedrig | `AmmoLow` | `Ammo` fällt erstmals auf oder unter 25 und ist noch nicht leer |
 | Crew-Verlust | `CrewLoss` | `Crew` sinkt |
-| Moral-Umschwung | `MoraleShift` | `Morale` ändert sich um mindestens 5 Punkte |
+| Moral-Schwelle | `MoraleShift` | `Morale` ändert sich um mindestens 5 Punkte oder überschreitet 50/25/10 |
 | Gefecht gewonnen/verloren | `BattleVictory`/`BattleDefeat` | `BattleEnded` mit Spielerteilnahme und eindeutigem Sieger; Remis behält `BattleEnd` |
 | Report öffnen | `ReportOpen` | erster Aufbau eines abgeschlossenen Berichts |
 | Report-Seite wechseln | `ReportPage` | `Übersicht` ↔ `Teilnehmer` |
@@ -119,6 +125,8 @@ Der Manifeststand umfasst **63 Clips / 21.067.428 Bytes**. Die elf Combat-/Repor
 | Ankunft im selben System / Systemwechsel | `EnginePulse`/`JumpTransit` | `Arrived`-Ereignis und vorheriges System |
 | Fähigkeit | `Ability` | `AbilityExecuted` |
 | Titelgefecht | `TitleDefenseLaser`/`TitleRaiderLaser`/`TitleHullRupture` | Titelkampf-Szene |
+
+Die zentrale Zuordnung steht als `EPaxCombatAudioEvent` und `UPaxGameAudioSubsystem::CueForCombatEvent` in `PaxGameAudioSubsystem.h/.cpp`. Die Präsentation fragt das Ereignis ab, nicht einen frei gewählten Cue-Namen. `Pax.Campaign.Feedback.Audio.EventCueTable` prüft alle 24 Zeilen inklusive Paketexistenz; `Pax.Campaign.Feedback.Audio.ConductorDedupe` belegt, dass identische Cue/Action/Schiff-Anfragen im selben Batch genau einmal geplant werden, während unterschiedliche Schiffe eigene Anfragen behalten.
 
 Ein abgewiesener Befehl spielt `OrderRejected`; die Shell kann zusätzlich `Error` als Menü-/Ergebnisquittung spielen. `Submit` spielt den Stance-Cue nur bei angenommenem Befehl. `NotifyClick` überspringt `CloseModal`, `WorkspaceBack`, `FleetGroup`, `SelectShip`, `SelectFleet`, `AudioVolume`, `Quit`, `StartNow`, `SaveNow`, `LoadNow` und `HostNow`, damit diese Aktionen keinen doppelten Klick neben ihrem eigenen Cue erhalten.
 
@@ -247,7 +255,7 @@ python Tools/audio/render_battle_capture.py
 
 `Tools/audio/render_battle_capture.py` rendert die Emissionen mit den echten Studio-WAVs, wendet Duck-Envelope, Bus-EQ, Bus-Kompressor und Master-Limiter an und schreibt
 
-- `Docs/quality/audio-capture/pax-battle-capture-60s.wav`
+- `Docs/quality/audio-capture/pax-battle-capture-60s.wav` (lokale Validierungsdatei, nicht im Quell-Repository)
 - `Docs/quality/audio-capture/capture-report.json`
 
 Der Report ist die Regressionsevidenz. Aktueller Lauf:
@@ -281,7 +289,7 @@ Der Renderer ist eine **offline Rekonstruktion des autorisierten Mix-Graphen** a
 
 - Sieben Interface-Cues (`Hover`, `Click`, `Selection`, `OrderAccepted`, `OrderRejected`, `Focus`, `Close`) sind Kenney Interface Sounds, CC0 1.0, auf das jeweilige Cue-Level normalisiert.
 - `TitleSpace` ist der vom Nutzer gelieferte Titel-Loop, auf 12.215 s seam-crossfaded.
-- Die übrigen Clips sind originale, sample-freie prozedurale Synthese aus den Projektgeneratoren. Dazu gehören die taktischen Stance-Signaturen, Fähigkeit/Ausgang, Titelgefecht, die zwölf Interaktions-/Clash-/Musik-Cues, die drei eingehenden Treffer-Cues, die elf Combat-/Report-Cues sowie `QuietSpace`, `CombatSpace`, `MusicGalaxy` und `MusicTension`.
+- Die übrigen Clips sind originale, sample-freie prozedurale Synthese aus den Projektgeneratoren. Dazu gehören die taktischen Stance-Signaturen, Fähigkeit/Ausgang, Titelgefecht, die zwölf Interaktions-/Clash-/Musik-Cues, die drei eingehenden Treffer-Cues, die vierzehn Combat-/Report-Cues sowie `QuietSpace`, `CombatSpace`, `MusicGalaxy` und `MusicTension`.
 - Bestehende Clips werden beim additiven Generator über SHA-256 geschützt und nicht neu geschrieben.
 
 ## Audits und Fehlfall
@@ -367,7 +375,7 @@ Der Kampagnen-Clash-Bridge-Lauf verwendete denselben Editor-Build: `Pax.Campaign
 | Volle Automation-Suite | **396/396 Success**, 0 Warnungen, 0 Fehler, 0 nicht ausgeführt (`Saved/Automation/FullSuite-Final2/index.json`) |
 | Conductor-Capture | 646 Entscheidungen, 364 Emissionen, 8/8 kritische Cues, **0 Critical Dropouts**, 8 benannte Verdrängungen (`Saved/Automation/AudioConductorCapture/conductor-capture.json`) |
 | Gerenderter Capture | −18.002 LUFS, −1.179 dBTP, 9.119 dB Duck-Tiefe, Dichte 8 global / 5 WeaponFire, alle Bus-Peaks und -Loudness im Fenster (`Docs/quality/audio-capture/capture-report.json`) |
-| Capture-WAV | 60.00 s, 48 kHz, stereo, 11 MB (`Docs/quality/audio-capture/pax-battle-capture-60s.wav`) |
+| Capture-WAV | 60.00 s, 48 kHz, stereo, 11 MB (lokale Validierungsdatei, nicht im Quell-Repository) |
 | Mix-Assets | 63 Cues geroutet, Master + fünf Busse mit DSP (`Saved/QualityUpgrade/audio-mix/build-receipt.json`) |
 | Quell-/Waveform-Audit | `AUDIO CUE AUDIT PASS cues=63 referenced=63 packages=63 nonSilent=63` (`Saved/Logs/AudioAuditFinal.log`) |
 | Unreal-Loader-Audit | 63/63 Cues existieren, laden und sind nicht still (`Saved/QualityUpgrade/audio-audit-conductor/index.json`) |
@@ -375,6 +383,34 @@ Der Kampagnen-Clash-Bridge-Lauf verwendete denselben Editor-Build: `Pax.Campaign
 | `git diff --check` | Exit 0 |
 
 Der Capture-Test läuft im Editor mit `-NullRHI -NoSound` und schreibt den JSON-Stream; der Renderer rekonstruiert daraus die hörbare Summe mit denselben Bus-/DSP-Parametern. Das ist kein OS-Loopback-Mitschnitt. Die Messwerte belegen die Entscheidungen, Pegel, Dichte, Ducking und kritische Abdeckung; eine menschliche Hörprüfung bleibt ausdrücklich offen.
+
+## In-Gefechts-Klang-Erweiterung (01.12.2026)
+
+Drei zuvor stumme Ereignisse besitzen jetzt eigene, prozedurale Signaturen:
+`Miss` (0.240 s), `ShieldAdaptation` (0.620 s) und `AmmoLow` (0.360 s). Der
+Manifeststand wächst dadurch auf **66 Clips / 21.184.680 Bytes**. Die zentrale
+Zuordnung `EPaxCombatAudioEvent` → `EPaxAudioCue` steht in
+`PaxGameAudioSubsystem.h/.cpp`; der Conductor verwirft identische
+Cue/Action/Schiff-Anfragen innerhalb eines Batches und zählt sie als
+`Deduplicated`. Unterschiedliche Schiffe bleiben getrennte Anfragen und
+unterliegen weiterhin den Familien- und Global-Dichte-Obergrenzen.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Editor-Build (UBT, `PaxAeternaEditor Win64 Development`) | Exit 0, `Result: Succeeded` |
+| Studio-Import | 66/66 SoundWaves importiert und verifiziert (`Saved/Automation/StudioAudioImport-20261201/receipt.json`) |
+| Quell-/Waveform-Audit | `AUDIO CUE AUDIT PASS cues=66 ... packages=66 nonSilent=66` (`Saved/Automation/StudioAudioImport-20261201/audio-audit.txt`) |
+| Python-Cue-Tabelle | 19/19 OK, inkl. Manifest-/Runtime-/Import-/Stage-Roster und vierzehn Combat-/Report-Cues |
+| Fokussierte Automation `Pax.Campaign.Feedback.Audio` | 20/20 Success, 0 Fehler; inkl. `EventCueTable`, `ConductorDedupe` und `CombatAndReportCoverage` (`Saved/Automation/InCombatAudioSuite-20261201/index.json`) |
+| Fokussierte Automation `Pax.Campaign.Visual.Telemetry` | 2/2 Success, 0 Fehler; inkl. `TelemetryThresholdHooks` (`Saved/Automation/InCombatTelemetry-20261201b/index.json`) |
+| Fokussierte Automation `Pax.Campaign.Visual.MissAudio` | 1/1 Success, 0 Fehler (`Saved/Automation/InCombatMiss-20261201/index.json`) |
+| `git diff --check` | Exit 0 |
+
+Die echte Geräteprobe wurde in diesem Durchlauf nicht erneut gestartet; ihr
+Probe-Roster ist auf 30 Cues erweitert (vorher 27) und `test_audio_device.ps1`
+prüft die drei neuen Cues auf dem SFX-Bus. Die früheren 27/27-Messwerte unten
+bleiben als historischer Nachweis stehen und sind keine Aussage über den
+aktuellen 30-Cue-Lauf.
 
 ## Geräteprobe Combat/Report (01.12.2026)
 

@@ -43,12 +43,13 @@ int32_t Bounded(int64_t V) {return static_cast<int32_t>(std::clamp<int64_t>(V,0,
 // into a near-certain win. These values are the measured 33-67% band controls.
 constexpr int32_t HoldHitBonusPercent=2;
 constexpr int32_t HoldHullDefencePercent=2;
-constexpr int32_t BreakthroughDamageBonusPercent=10;
+constexpr int32_t BreakthroughDamageBonusPercent=14;
 constexpr int32_t BreakthroughEvasionPenaltyPercent=0;
 constexpr int32_t ShieldAbsorptionBonusPercent=0;
 constexpr int32_t ShieldDamagePenaltyPercent=2;
 constexpr int32_t ShieldHullDefencePercent=2;
-constexpr int32_t KeepRangeEvasionBonusPercent=4;
+constexpr int32_t OrganicCocoonShieldDamageBonusPercent=1;
+constexpr int32_t KeepRangeEvasionBonusPercent=3;
 constexpr int32_t KeepRangeDamagePenaltyPercent=0;
 // A shield formation deliberately closes its outer plates against plasma
 // wash: the initial hit is already covered by absorption, while the lingering
@@ -62,28 +63,32 @@ constexpr int32_t ShieldPlasmaDotResistancePercent=25;
 // collapse toward 50%.
 int32_t TacticCounterHitPercent(EPaxCampaignTactic Attacker, EPaxCampaignTactic Defender)
 {
-    if (Attacker == EPaxCampaignTactic::Hold && Defender == EPaxCampaignTactic::Shield) return 0;
-    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Hold) return 4;
+    if (Attacker == EPaxCampaignTactic::Hold && Defender == EPaxCampaignTactic::Shield) return 1;
+    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Hold) return 1;
     if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Hold) return 1;
     if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Shield) return 1;
     if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Shield) return 0;
     if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Breakthrough) return 1;
-    if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::KeepRange) return 0;
-    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Breakthrough) return 1;
+    if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::KeepRange) return 1;
+    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Breakthrough) return 3;
     if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::KeepRange) return 0;
     if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Hold) return 2;
+    if (Attacker == EPaxCampaignTactic::Hold && Defender == EPaxCampaignTactic::KeepRange) return 0;
     return 0;
 }
 
 int32_t TacticCounterDamagePercent(EPaxCampaignTactic Attacker, EPaxCampaignTactic Defender)
 {
-    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Hold) return 11;
+    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Hold) return 10;
     if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Shield) return 3;
     if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Breakthrough) return 7;
     if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Hold) return 3;
     if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Shield) return 0;
-    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Hold) return 2;
-    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Breakthrough) return 0;
+    if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::KeepRange) return 2;
+    if (Attacker == EPaxCampaignTactic::Hold && Defender == EPaxCampaignTactic::Shield) return 4;
+    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Hold) return 0;
+    if (Attacker == EPaxCampaignTactic::Hold && Defender == EPaxCampaignTactic::KeepRange) return 0;
+    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Breakthrough) return 2;
     return 0;
 }
 Family WeaponFamily(const std::string& Key)
@@ -505,6 +510,8 @@ void FPaxCampaign::AdvanceExpandedBattles()
                         :S->Tactic==EPaxCampaignTactic::Shield ? -ShieldDamagePenaltyPercent
                         :S->Tactic==EPaxCampaignTactic::KeepRange ? -KeepRangeDamagePenaltyPercent:0;
                 A.DamageBonusPercent+=TacticCounterDamagePercent(S->Tactic, Target->Tactic);
+                if(S->Tactic==EPaxCampaignTactic::Shield && FiringHull && FiringHull->Key=="sh_org_kokon")
+                    A.DamageBonusPercent+=OrganicCocoonShieldDamageBonusPercent;
                 A.DamageBonusPercent+=static_cast<int32_t>(Value(S->OwnerEmpireId,"notenergie"))*(S->MaxHull-S->Hull)/std::max(1,S->MaxHull);
                 if(S->bCloaked && Value(S->OwnerEmpireId,"angriffAusTarnung"))A.DamageBonusPercent+=20;
                 A.HitBonusPercent=static_cast<int32_t>(Value(S->OwnerEmpireId,"trefferchance")+Value(S->OwnerEmpireId,"koordination")+(Value(S->OwnerEmpireId,"vorhersage")?10:0));
