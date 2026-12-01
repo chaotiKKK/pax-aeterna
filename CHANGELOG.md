@@ -36,6 +36,13 @@
 
 ### Release-Artefakte 1.0.1
 
+- Windows-ZIP `PaxAeterna-1.0.1-Windows.zip`: 681.475.037 Bytes,
+  SHA-256 `90c7142a26c65ef5d8c944784e376b451380d0ec9ebdf01780bce9606e028333`.
+  39 Mitglieder, vollständige CRC-/Größen-/SHA-256-Prüfung aus dem
+  Shipping-Layout, inklusive GameInput-Redistributable und Credits.
+- Public Build Inputs: SHA-256
+  `48a587de434b0946a8ab81eaaee746dcb80a6c4118953726519caeacabe4f3fc`
+  (1.430 Dateien, Profil `cruisers-and-raid-smart-factory-v1`).
 - Windows-Patchrelease. Die Android-SDK-Umgebung ist auf diesem Host weiterhin
   ungültig; für 1.0.1 wird daher kein Android-Paket behauptet.
 
