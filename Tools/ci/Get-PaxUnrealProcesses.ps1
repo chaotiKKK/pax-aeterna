@@ -26,6 +26,8 @@ function Get-PaxUnrealProcesses {
         # CIM can retain a process record after termination. Check the live
         # process table before treating it as another active engine task.
         $live = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue
-        $live -and $live.ProcessName -eq [IO.Path]::GetFileNameWithoutExtension($_.Name)
+        # Exited process handles can remain visible in CIM and tasklist for a
+        # short time; they are not another active engine task.
+        $live -and -not $live.HasExited -and $live.ProcessName -eq [IO.Path]::GetFileNameWithoutExtension($_.Name)
     }
 }

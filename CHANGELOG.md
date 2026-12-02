@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.0.4] – 2026-12-02
+
+### Frontier-Startpfad
+
+- Der Format-14-Playthrough aktiviert die Frontier-Krise jetzt über denselben
+  sichtbaren New-Game-Schalter, den auch Spieler bedienen. Die Logik liegt in
+  `UPaxAppShellWidget::EnsureFrontierScenarioEnabled`; Playthrough und
+  Automationstest rufen dieselbe Funktion auf.
+- Der neue Automationstest `Pax.Campaign.UI.RaceSetup.FrontierReplayToggle`
+  prüft den Ausgangszustand, den tatsächlichen Klick, die Idempotenz und den
+  daraus entstehenden Start mit Frontier=1, einer Frontier-Site und zwei
+  eigenen Kolonien.
+- Gegenprobe im Testlauf: Ohne den Klick bleibt Frontier=0, es entstehen keine
+  Frontier-Site und nur eine Kolonie; der Test schlägt dann fehl. Anschließend
+  wurde der Klick wiederhergestellt und der Test erneut grün ausgeführt.
+
+### Kompatibilität
+
+- Keine neue Save-Formatversion; bestehende Spielstände, Profile und Berichte
+  bleiben lesbar. 1.0.4 enthält alle Korrekturen aus 1.0.3.
+
 ## [1.0.3] – 2026-12-02
 
 ### Startklarheit

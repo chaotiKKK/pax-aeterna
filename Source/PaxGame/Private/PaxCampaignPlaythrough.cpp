@@ -79,6 +79,7 @@ struct FRun
     int32 CpuOverviewReadyCount = 0, PlayerViewReadyCount = 0;
     bool bCapturePerspectiveCheckpoint = false;
     bool bSawNewGame = false;
+    bool bFrontierReady = false;
     bool bStartedThroughMenu = false;
     bool bStarted = false;
     bool bEnteredGalaxy = false;
@@ -783,6 +784,21 @@ bool TickPlaythrough(float)
         Session->SetPlaythroughControlsClock(true);
         if (Current.DomainFormat == FPaxCampaign::FreePortFormatVersion)
         {
+            if (!Current.bFrontierReady)
+            {
+                bool bChanged = false;
+                FString Error;
+                if (!Shell->EnsureFrontierScenarioEnabled(bChanged, Error))
+                { return Finish(Current, Session, Error); }
+                if (bChanged)
+                {
+                    // The click rebuilt the page; start on the next frame so
+                    // the visible toggle and the draft setup agree.
+                    Current.NextActionTime = 0.;
+                    return true;
+                }
+                Current.bFrontierReady = true;
+            }
             auto* Start = Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("StartCampaign")));
             if (!Start || !Start->GetIsEnabled() || Session->HasActiveGame())
             { return Finish(Current, Session, TEXT("Kampagnenstart im Menü ist nicht verfügbar.")); }

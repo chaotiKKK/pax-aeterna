@@ -99,6 +99,52 @@ bool FPaxNewGameRaceSetupTest::RunTest(const FString& Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxFrontierReplayToggleTest,"Pax.Campaign.UI.RaceSetup.FrontierReplayToggle",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+
+bool FPaxFrontierReplayToggleTest::RunTest(const FString& Parameters)
+{
+    UGameInstance* Instance=NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session=NewObject<UPaxCampaignSubsystem>(Instance);
+    auto* Shell=CreateWidget<UPaxAppShellWidget>(Instance,UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Actual replay setup shell"),Shell)) {return false;}
+    Shell->BindCampaign(Session);Shell->ShowScreen(EPaxAppScreen::NewGame);
+    auto Find=[Shell](FName Action)->UPaxShellActionButton*
+    {
+        TArray<UWidget*> Widgets;Shell->WidgetTree->GetAllWidgets(Widgets);
+        for (UWidget* Widget:Widgets)
+        {auto* Button=Cast<UPaxShellActionButton>(Widget);if (Button&&Button->Action==Action) {return Button;}}
+        return nullptr;
+    };
+    auto* Frontier=Find(TEXT("FrontierSetup"));
+    if (!TestNotNull(TEXT("Replay helper sees the actual frontier control"),Frontier)) {return false;}
+    TestFalse(TEXT("Replay setup starts from the ordinary one-colony default"),Frontier->IsSelectionMarked());
+    bool bChanged=false;FString Error;
+    if (!TestTrue(TEXT("The same toggle path used by the playthrough succeeds"),Shell->EnsureFrontierScenarioEnabled(bChanged,Error)))
+    {AddError(Error);return false;}
+    TestTrue(TEXT("The first replay call actually flips the visible toggle"),bChanged);
+    Frontier=Find(TEXT("FrontierSetup"));
+    if (!TestNotNull(TEXT("The rebuilt page keeps the frontier control"),Frontier)) {return false;}
+    TestTrue(TEXT("The visible control now reads enabled"),Frontier->IsSelectionMarked());
+    bChanged=true;Error.Reset();
+    if (!TestTrue(TEXT("A second replay call remains valid"),Shell->EnsureFrontierScenarioEnabled(bChanged,Error)))
+    {AddError(Error);return false;}
+    TestFalse(TEXT("An already enabled toggle is not clicked twice"),bChanged);
+    auto* Start=Find(TEXT("AskStart"));
+    if (!TestNotNull(TEXT("The replay setup can be started"),Start)) {return false;}
+    Start->OnClicked.Broadcast();
+    if (!TestTrue(TEXT("The replay setup starts a real campaign"),Session->HasActiveGame())) {return false;}
+    TestEqual(TEXT("The replay helper enables the frontier scenario"),
+        Session->GetCampaign()->GetState().Setup.FrontierSectorVersion,1);
+    TestEqual(TEXT("The helper produces exactly one frontier site"),
+        static_cast<int32>(Session->GetCampaign()->GetState().FrontierSectors.size()),1);
+    int32 OwnedColonies=0;
+    for (const auto& Planet:Session->GetCampaign()->GetState().Planets)
+    { if (Planet.OwnerEmpireId==0&&!Planet.bDestroyed) {++OwnedColonies;} }
+    TestEqual(TEXT("The helper produces the frontier colony beside Sol"),OwnedColonies,2);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxShipyardRaceOffersTest,"Pax.Campaign.UI.ShipyardRaceOffers",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 

@@ -163,6 +163,30 @@ void UPaxAppShellWidget::EnsureBuilt()
 
 bool UPaxAppShellWidget::IsFrontEndPresentationActive() const {return bStudioIntroActive||CurrentScreen<EPaxAppScreen::Galaxy;}
 bool UPaxAppShellWidget::IsStudioIntroActive() const {return bStudioIntroActive;}
+bool UPaxAppShellWidget::EnsureFrontierScenarioEnabled(bool& bOutChanged, FString& OutError)
+{
+    bOutChanged = false;
+    OutError.Reset();
+    if (CurrentScreen != EPaxAppScreen::NewGame)
+    {
+        OutError = TEXT("Der Frontier-Schalter ist nur im New-Game-Menü verfügbar.");
+        return false;
+    }
+    UPaxShellActionButton* Toggle = NewGameFrontierButton;
+    if (!Toggle && WidgetTree) { Toggle = Cast<UPaxShellActionButton>(WidgetTree->FindWidget(TEXT("FrontierSetup"))); }
+    const UTextBlock* Label = Toggle ? Cast<UTextBlock>(Toggle->GetContent()) : nullptr;
+    if (!Toggle || !Label)
+    {
+        OutError = TEXT("Der Schalter für die Frontier-Kolonie fehlt im New-Game-Menü.");
+        return false;
+    }
+    if (Label->GetText().ToString().Contains(TEXT("· An"))) { return true; }
+    // Drive the same control the player uses; the handler captures the form
+    // and rebuilds the page, so the caller must retry on the next frame.
+    Toggle->OnClicked.Broadcast();
+    bOutChanged = true;
+    return true;
+}
 void UPaxAppShellWidget::SkipStudioIntro()
 {
     bStudioIntroActive=false;

@@ -114,6 +114,12 @@ public:
     void ToggleCampaignPause();
     bool IsFrontEndPresentationActive() const;
     bool IsStudioIntroActive() const;
+    /**
+     * Enables the optional frontier scenario through the visible new-game
+     * toggle. Returns false when that control is unavailable. bOutChanged is
+     * true when the click rebuilt the page and the caller must retry next frame.
+     */
+    bool EnsureFrontierScenarioEnabled(bool& bOutChanged, FString& OutError);
     bool IsStudioIntroVisible() const { return IsStudioIntroActive(); }
     bool IsNativeFocusFrameVisibleForTesting() const { return FocusOverlay && FocusOverlay->HasTarget(); }
     FVector2D GetNativeFocusFrameSizeForTesting() const { return FocusOverlay ? FocusOverlay->GetTargetSize() : FVector2D::ZeroVector; }
