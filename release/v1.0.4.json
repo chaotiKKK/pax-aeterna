@@ -1,0 +1,412 @@
+{
+  "version": "1.0.4",
+  "releaseDate": "2026-12-02",
+  "publicInputsSha256": "0af243dde92d5dc49e00307c17f61d89dc7bf9509927294a978321be5c5073f5",
+  "publicAssetProfile": "project-original-survival-nasa-title",
+  "meshyRuntimeProfile": "cruisers-and-raid-smart-factory-v1",
+  "meshyDebrisProfile": "smart-topology-debris-v1",
+  "titleRaidVfxProfile": "campaign-and-title-v1",
+  "windowsDefaultRhi": "D3D11",
+  "publicInputFiles": 1433,
+  "commandShipAttributionSha256": "f53ef4811d5ee6eae5088319e58ed7433eeea2a6499ca057e3a7e8d472869bc0",
+  "facilityAttributionSha256": "1e3529aef640768127b7a4069856837cb2cea441b3b3ec93333856535c33f6d2",
+  "trafficAndArksAttributionSha256": "23b40b8bd128a73bc903100e650515479fb714fe7c512f5ea9f7694824600ee2",
+  "cruisersAndRaidAttributionSha256": "0150e129680d6ffaf052ebeb30389d24db498fcb43dcb481c486f272054c2754",
+  "smartFactoryAttributionSha256": "749c2aaad9c663a845285ef89a11134dc82ef482c76feac70e424e2e29e01e72",
+  "artifacts": {
+    "PaxAeterna-1.0.4-Windows.zip": {
+      "size": 614934334,
+      "sha256": "e63a936872fd4254c01590e860063b2d5f88f0ed181f1f3f4862685dee770db8"
+    },
+    "PaxAeterna-1.0.4-Android.apk": {
+      "size": 399356860,
+      "sha256": "e050a9f906e74fdf56fb58eb4823b8c86dc16eee64498e0d329ad16a55b5f9cc"
+    }
+  },
+  "validation": {
+    "nativeTests": {
+      "passed": 263,
+      "warnings": 0,
+      "failed": 6,
+      "notRun": 0,
+      "scope": "Saved/Automation/Campaign-Final-Frontier-20261202.log",
+      "command": "UnrealEditor-Cmd.exe C:/PaxAeterna/PaxAeterna.uproject -nullrhi -ExecCmds=\"Automation RunTests Pax.Campaign\" -TestExit=\"Automation Test Queue Empty\""
+    },
+    "frontierReplay": {
+      "test": "Pax.Campaign.UI.RaceSetup.FrontierReplayToggle",
+      "greenLog": "Saved/Automation/Campaign-Final-Frontier-20261202.log",
+      "focusedGreenLog": "Saved/Automation/FrontierReplayToggle-20261202.log",
+      "mutationLog": "Saved/Automation/FrontierReplayToggle-Mutation-20261202.log",
+      "mutationResult": "Fail",
+      "mutationObserved": {
+        "frontierSectorVersion": 0,
+        "frontierSites": 0,
+        "ownedColonies": 1
+      },
+      "restoredResult": "Success",
+      "artifactScope": "Windows editor/QA only: PaxCampaignPlaythrough.cpp is guarded by PLATFORM_WINDOWS && !UE_BUILD_SHIPPING. Shipping and Android retain the 1.0.3 UI toggle behavior."
+    },
+    "windowsArchive": {
+      "crcVerified": true,
+      "membersVerified": true,
+      "entries": 39,
+      "receipt": "WindowsArchiveVerification.json"
+    },
+    "android": {
+      "versionName": "1.0.4",
+      "versionCode": 1000004,
+      "abis": [
+        "arm64-v8a",
+        "x86_64"
+      ],
+      "signatureSchemes": [
+        "v2",
+        "v3"
+      ],
+      "signerSha256": "b27b5675e8b6540f4353ddb9c0fa86b71e79d5f852f0dc99bd66dabc64e9a534",
+      "copyRecoveredAfterDiskFull": true
+    },
+    "publicCook": {
+      "verifiedProjectPackages": 963,
+      "verifiedFallbackPackages": 428,
+      "verifiedKenneyAudioPackages": 173,
+      "verifiedMeshyPackages": 150,
+      "verifiedStudioAudioPackages": 66,
+      "verifiedTitleRaidVfxPackages": 19,
+      "receipt": "PublicCookVerification.json"
+    },
+    "limitations": [
+      "The six failing Pax.Campaign tests are render-dependent and blocked on this host: -nullrhi produces no render-target pixels, and both D3D11 and D3D12 hang while checking RHI support. None of the failures is a frontier, colony, or campaign-start assertion.",
+      "Removing the frontier toggle click makes the new test fail with frontierSectorVersion=0, zero frontier sites and one owned colony; restoring the click makes it pass. Both runs are recorded.",
+      "The Windows package was container-, config-, archive- and cook-verified; no new manual mouse playthrough was performed.",
+      "The Android APK was manifest-, ABI-, signature- and container-verified; it was not installed or played on a physical ARM64 device in this round.",
+      "The Android build script completed Gradle, universal APK packaging and signing, but its final Copy-Item failed because F: ran out of space. The universal APK was copied manually from Saved/AndroidUniversal and re-verified with the same SHA-256 before being recorded here.",
+      "The new frontier replay helper is intentionally editor/QA-only: PaxCampaignPlaythrough.cpp is not compiled into Shipping or Android. The green/mutation proof covers the Windows editor build; the shipped containers keep the already released 1.0.3 player-facing toggle behavior. No new player-facing frontier behavior is claimed for the shipping artifacts."
+    ],
+    "archivedConfig": {
+      "windows": {
+        "projectVersionVerified": true,
+        "configsInspected": 81,
+        "gameModeVerified": true,
+        "archiveEntries": 39,
+        "crcVerified": true
+      },
+      "android": {
+        "projectVersionVerified": true,
+        "configsInspected": 81,
+        "gameModeVerified": true,
+        "archiveEntries": 556,
+        "crcVerified": true,
+        "embeddedDataSettingVerified": true
+      },
+      "receipt": "ArchivedConfigVerification.json"
+    }
+  },
+  "assetNotice": "Public build uses the NASA, Kenney, project and Meshy assets included in the verified package. Local models and logos without documented public redistribution rights are excluded. Meshy attribution notices are included in the Windows ZIP.\n\nPAX AETERNA - MESHY COMMAND SHIP ATTRIBUTION\n\nOriginal text-to-3D models created with Meshy (https://www.meshy.ai/).\nOriginal project prompts, Blender preparation and Unreal integration by\nSeBBos chaotiKKK Game Studio.\n\nMODEL / RACE / PAX HULL ID / MESHY TEXTURING TASK\nSM_MeshyCommand_Terran / Terran / 3008 / 01a21efe-165a-75ac-bbd3-e4c026432d22\nSM_MeshyCommand_Organic / Organic / 3043 / 01a21efe-266b-7487-b447-70c5f613e104\nSM_MeshyCommand_Crystalline / Crystalline / 3035 / 01a21efe-0c9a-7512-9bdb-79c309076ee5\n\nMeshy's ownership guidance describes CC BY 4.0 for models from the Free plan\nand private ownership for paid-plan output subject to Meshy's conditions.\nThe individual task receipts contain no subscription or model licence field.\nMeshy credit and the CC BY 4.0 reference are provided for all three models,\nincluding any output governed by the Free-plan terms.\n\nCC BY 4.0: https://creativecommons.org/licenses/by/4.0/\nProvider terms: https://www.meshy.ai/terms-of-use\nProvider ownership guidance:\nhttps://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models\n\nThe provider GLBs are preserved in the workspace. The derived Unreal models\nuse the project's hull dimensions and orientation, three triangle LODs, PBR\ntextures, simple selection collision and faction tint. No reference image or\nexternal model was submitted to Meshy for this batch.\n\nPAX AETERNA - MESHY FACILITIES ATTRIBUTION\n\nOriginal text-to-3D models created with Meshy (https://www.meshy.ai/).\nOriginal project prompts, Blender preparation and Unreal integration by\nSeBBos chaotiKKK Game Studio.\n\nMODEL / PAX BUILDING ID / MESHY TEXTURING TASK\nSM_MeshyFacility_PlanetYard / 2106 / 01a21f0d-be6f-76f9-963a-702a2bf8d104\nSM_MeshyFacility_OrbitalYard / 2030 / 01a21f0d-e342-73a7-b9bb-360015092621\nSM_MeshyFacility_GasSkimmer / 2114 / 01a21f0d-d545-701a-a828-7b869de820cd\n\nMeshy's ownership guidance describes CC BY 4.0 for models from the Free plan\nand private ownership for paid-plan output subject to Meshy's conditions.\nThe task receipts contain no subscription or model licence field. Meshy credit\nand the CC BY 4.0 reference are provided for all three models, including any\noutput governed by the Free-plan terms.\n\nCC BY 4.0: https://creativecommons.org/licenses/by/4.0/\nProvider terms: https://www.meshy.ai/terms-of-use\nProvider ownership guidance:\nhttps://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models\n\nThe original GLBs and 2K texture sources are preserved in the workspace.\nThe Unreal derivatives retain the building envelopes and pivots, use three\ntriangle LODs and limit runtime PBR textures to 1,024 pixels. The shared\ninstance material uses the existing campaign faction accent. No third-party\nreference image or model was submitted to Meshy for this batch.\n\nPAX AETERNA - MESHY TRAFFIC AND COLONY ARK ATTRIBUTION\nAttribution schema: pax-meshy-traffic-and-arks-attribution-v1\nBatch date: 2026-11-28\nProvider and generation credit: Meshy, https://www.meshy.ai/\nProject prompts, local Blender preparation and Unreal integration:\nSeBBos chaotiKKK Game Studio.\n\nFour project-specific text-to-3D models were generated with Meshy.\nThe recorded generation plan uses original project text prompts; no image\nor external model reference input is recorded for this batch. The ISS cargo\nshuttle is an original generated model for the title sequence, not NASA's\nISS model. This notice does not cover or alter the attribution of the\nseparate NASA station or any other third-party model.\n\nLICENCE STATUS AND EVIDENCE\nMeshy's official ownership guide, checked 2026-11-28, describes CC BY 4.0\nfor Free-plan output and private ownership for paid-plan output subject to\nits stated conditions, including rights in inputs and Community publication.\nThe four downloads.json entries contain providerLicense: null.\ncredit-verification.json records licenseFieldReturned: false. These records\nestablish the task identities and generation charge, not the account plan\nor an individual asset licence. No paid-plan ownership claim is made here.\nMeshy credit and the CC BY 4.0 reference are provided for all four models,\nincluding any output governed by the Free-plan conditions. This notice\nis not a separate licence grant or a determination of the applicable plan.\n\nOfficial provider ownership guidance:\nhttps://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models\nCC BY 4.0 reference: https://creativecommons.org/licenses/by/4.0/\nProvider terms reference: https://www.meshy.ai/terms-of-use\nWhen checked, the terms page displayed \"Last Updated: December 4, 2026\",\na date later than this batch. That live page is linked for reference and\nis not treated as evidence of the terms version in force on 2026-11-28.\nThe local receipts contain no archived governing terms or subscription tier.\n\nLOCAL DERIVATIVES AND RETAINED SOURCES\nThe source GLBs remain unchanged. Local derivatives include orientation and\npivot normalization, explicit triangulation, three mesh LODs, PBR texture\nconversion and Unreal import. BaseColor retains the source colour; Normal\nretains the embedded normal map; ORM packs R=constant unoccluded AO,\nG=source roughness and B=source metallic. Prepared PBR maps are 2,048 pixels.\nThe shuttle uses uniform sphere normalization and a measured DockingCollar\nanchor. The three arks use documented per-axis stock hull dimensions;\nthat anisotropic normalization intentionally changes their raw proportions.\nTerran and Organic use the R3 normal repairs: respectively two and four\ninvalid LOD0 corner normals were replaced. Supported Blender storage drift\nof previously valid directions is bounded to one degree. Their geometry,\nindices, UVs and PBR were preserved; unchanged LOD1/2 FBX bytes come from R1.\nThe preparation and import receipts below identify these actual derivatives.\n\nEVIDENCE PATH CONVENTION\nAll paths below are relative to this ATTRIBUTION.txt, unless a path begins\nwith /Game/ (an Unreal package path). The prompt request IDs and provider\ntask IDs are different identifiers and are listed separately.\nPrompt records: generation-plan.json, jobs identified by each Role.\nProvider submissions: preview-submissions.json and refine-submissions.json.\nSource downloads and hashes: downloads.json and glb-verification.json.\nGeneration charge evidence: credit-verification.json (60 credits for batch).\nIndependent current export validation:\nreview/independent-current-traffic-validation.json\nIndependent R3 repair comparison:\nreview/independent-normal-repair-validation.json\n\nMODEL RECORDS\n\nRole: title-iss-cargo-shuttle\nModel: SM_MeshyTraffic_ISSCargoShuttle\nGeometry prompt record: generation-plan.json -> jobs[id=title-iss-cargo-shuttle].mesh\nGeometry prompt request ID: 3ccb1d0d-c6ab-44bc-8233-3883755425e9\nGeometry preview task ID: 01a21fee-5505-7459-9c1d-375fb8bad58b\nGeometry generator: meshy-t2.5\nPBR prompt record: generation-plan.json -> jobs[id=title-iss-cargo-shuttle].texture\nPBR prompt request ID: 413ed2e2-6916-42b7-91ab-8676e52a1042\nPBR refine task ID: 01a21fef-bd65-70ef-bf5c-312e9fc40872\nTexture generator: meshy-7\nSource GLB: source/title-iss-cargo-shuttle.glb\nSource GLB SHA256: 700bfe8d07593b02225794bca4b84c5c09299384a7a171c8b064d2707d2b8b31\nProvider licence field: null (no per-model licence returned)\nPrepared directory: prepared-title-iss-cargo-shuttle/\nPreparation receipt: prepared-title-iss-cargo-shuttle/preparation-receipt.json\nPreparation receipt SHA256: a7e1d8ac3432bf91f9543a9cc59dfcccb601b67af525d5a60729801351ad4fe5\nUnreal import receipt: prepared-title-iss-cargo-shuttle/unreal-import-receipt.json\nUnreal import receipt SHA256: 53a976f7d3d451dd70c5bd551c21023d5d8167f4a8a67ba94b99b598fc53e88d\nUnreal mesh package: /Game/Pax/Meshy/TrafficAndArks/SM_MeshyTraffic_ISSCargoShuttle\nLOD triangles (0/1/2): 12398 / 4492 / 892\n\nRole: terran-colony-ark\nModel: SM_MeshyArk_Terran\nGeometry prompt record: generation-plan.json -> jobs[id=terran-colony-ark].mesh\nGeometry prompt request ID: 62975b09-f139-4340-97d1-407dae775ef4\nGeometry preview task ID: 01a21fee-4ab9-75d2-ac54-ff90682517e7\nGeometry generator: meshy-t2.5\nPBR prompt record: generation-plan.json -> jobs[id=terran-colony-ark].texture\nPBR prompt request ID: 4d5b16bf-0ae1-4e5d-b879-16f2af57cb3c\nPBR refine task ID: 01a21fef-c994-74f4-8316-01ceea450e85\nTexture generator: meshy-7\nSource GLB: source/terran-colony-ark.glb\nSource GLB SHA256: e3c181d637c47caaa927e1423c71289dc42b56b3bb55b34972d9b356cece5ad2\nProvider licence field: null (no per-model licence returned)\nPrepared directory: prepared-terran-colony-ark-r3/\nPreparation receipt: prepared-terran-colony-ark-r3/preparation-receipt.json\nPreparation receipt SHA256: a40f04c494ee22ea5630904bb90ef8295341aabceba6a44ecadcf9fd04db463a\nUnreal import receipt: prepared-terran-colony-ark-r3/unreal-import-receipt.json\nUnreal import receipt SHA256: 7e80e6c790625fb0386b2e194deba00f363d9c3e307afadb16c97bff1f761116\nUnreal mesh package: /Game/Pax/Meshy/TrafficAndArks/SM_MeshyArk_Terran\nLOD triangles (0/1/2): 9992 / 4492 / 1192\n\nRole: organic-colony-ark\nModel: SM_MeshyArk_Organic\nGeometry prompt record: generation-plan.json -> jobs[id=organic-colony-ark].mesh\nGeometry prompt request ID: eada1199-a1cc-4080-a898-dff9c3ddb1b5\nGeometry preview task ID: 01a21fee-0227-7528-a565-6ee478a04f35\nGeometry generator: meshy-t2.5\nPBR prompt record: generation-plan.json -> jobs[id=organic-colony-ark].texture\nPBR prompt request ID: 3926eed4-2126-49f9-9d8e-897b15927e5d\nPBR refine task ID: 01a21ff0-1e6c-7631-bc3c-da3358b862dc\nTexture generator: meshy-7\nSource GLB: source/organic-colony-ark.glb\nSource GLB SHA256: a1492e5662ac3c4f1cb58b7dc05625d198e0eb9f98dd37a173ecfc5771a03f12\nProvider licence field: null (no per-model licence returned)\nPrepared directory: prepared-organic-colony-ark-r3/\nPreparation receipt: prepared-organic-colony-ark-r3/preparation-receipt.json\nPreparation receipt SHA256: a286297c290751fadcbf7c7047296c413b564192acfeec4c3391b73a31b62e77\nUnreal import receipt: prepared-organic-colony-ark-r3/unreal-import-receipt.json\nUnreal import receipt SHA256: 0d488e859300d4e8442d218b8adde7c61bffc0f87884b4dc1f7fc3022ec7343f\nUnreal mesh package: /Game/Pax/Meshy/TrafficAndArks/SM_MeshyArk_Organic\nLOD triangles (0/1/2): 9992 / 4492 / 1192\n\nRole: crystalline-colony-ark\nModel: SM_MeshyArk_Crystalline\nGeometry prompt record: generation-plan.json -> jobs[id=crystalline-colony-ark].mesh\nGeometry prompt request ID: bbc04c81-f337-4e15-a836-5ffa8519c0ab\nGeometry preview task ID: 01a21fed-f9c8-7033-a6cc-c6bf0a339fae\nGeometry generator: meshy-t2.5\nPBR prompt record: generation-plan.json -> jobs[id=crystalline-colony-ark].texture\nPBR prompt request ID: 83a78901-9fc2-4e78-a365-215259a9e2c1\nPBR refine task ID: 01a21fef-d3d0-7697-972c-421a1228e77e\nTexture generator: meshy-7\nSource GLB: source/crystalline-colony-ark.glb\nSource GLB SHA256: d2e11275a1f7c20150949c916744cb8a4dd2146d443e5d48303849a8e57ea800\nProvider licence field: null (no per-model licence returned)\nPrepared directory: prepared-crystalline-colony-ark/\nPreparation receipt: prepared-crystalline-colony-ark/preparation-receipt.json\nPreparation receipt SHA256: f7c7c0515f5acb54ac095b923106829cafc5b6aae504e001771617d7cb7cf039\nUnreal import receipt: prepared-crystalline-colony-ark/unreal-import-receipt.json\nUnreal import receipt SHA256: c2bb9a85d0c6f94abb0f1772b2b36656e9711b5dd1a29815a68c4d5dbfeb94ac\nUnreal mesh package: /Game/Pax/Meshy/TrafficAndArks/SM_MeshyArk_Crystalline\nLOD triangles (0/1/2): 9992 / 4492 / 1192\n\nPAX AETERNA — CRUISERS AND ISS RAIDER MODEL ATTRIBUTION\n\nGeometry and PBR generation provided by Meshy (https://www.meshy.ai/).\nOriginal project prompts and game adaptation by SeBBos chaotiKKK Game Studio.\n\nBatch date 2026-11-28. All six models were generated from original written\nprompts. No external model, image source or third-party franchise was submitted.\nThe generation used Meshy 7.1 4K geometry and Meshy 7 refinement at the 8K\nsetting. The downloaded GLBs contain actual 8192 x 8192 base color textures\nand actual 4096 x 4096 normal and metallic/roughness textures.\n\nMeshy did not return an asset-specific license value for these tasks.\nThe original GLBs are preserved unchanged under source/. Credits, task IDs,\nsigned-download validation, dimensions and SHA-256 values are recorded\nin the adjacent JSON receipts. Meshy's public ownership guidance describes the\napplicable plan terms and CC BY 4.0 attribution for Free-plan results. No\npaid-plan ownership claim is made here. This notice does not cover the NASA ISS.\n\nMeshy ownership guide:\nhttps://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models\nCC BY 4.0:\nhttps://creativecommons.org/licenses/by/4.0/\n\nSOURCE RECEIPTS\nterran-line-cruiser | 01a220cb-4f43-72c5-bf97-02b41afbb344 | 01a220cd-785b-756f-a38a-c6fc251018da | source/terran-line-cruiser.glb | SHA-256 3541599db6edce6a2cea88b9ee50ce7a6ffc02cf8ec1f0340b6701db5ccab140\norganic-symbiosis-cruiser | 01a220cb-39b8-74b5-a9f1-1f2ae8dd13eb | 01a220cd-8436-77c5-8226-99bba286f332 | source/organic-symbiosis-cruiser.glb | SHA-256 916139d4c3a3bd93c00b9e3ad0a55eb77bfde8307f6c2b8de670710e68a1ef7c\ncrystalline-druse-cruiser | 01a220cb-2c6e-70af-ae21-20006b2fd53f | 01a220cd-901a-70a3-a953-1d86c9318305 | source/crystalline-druse-cruiser.glb | SHA-256 465554125417e018c1d269dbc1da376d7572269c0eb94a7d8b01f12464c8d0fd\nterran-kinetic-twin-turret | 01a220cb-65e3-7535-a331-b45639f1501c | 01a220cf-ec5f-74db-8450-2f032b9cac69 | source/terran-kinetic-twin-turret.glb | SHA-256 8826cf138e183df39ac621550a9755c2b8fb3a3d354a27793ceae3e1b8fec4f3\nplanetary-factory-hall | 01a220cb-5b40-7109-9ba5-118114ae923e | 01a220cf-f7f7-7088-8f24-3abcf23094df | source/planetary-factory-hall.glb | SHA-256 b75e101811e2a6c1b2305ca188595a4146328b29d438a4d9c00ce2f5f2daed68\niss-raid-cutlass | 01a220cb-4515-70b4-b98b-77b2bd55e86f | 01a220cd-6ec8-734d-8fdc-cfd854b106a5 | source/iss-raid-cutlass.glb | SHA-256 fd8aad3ed4e36295b10e065e7b98906742acdadc72fa394bee46c2c6ecac8ad0\n\nPAX AETERNA – PLANETARY FACTORY HALL\n\nThe planetary factory hall was generated from original project text with\nMeshy and prepared for Unreal by SeBBos chaotiKKK Game Studio. Meshy T2.5\ngenerated the geometry and Meshy 7 generated its PBR textures.\n\nMeshy ownership and licensing guidance\nhttps://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models\n\nMeshy makes free-plan output available under Creative Commons Attribution\n4.0. Rights to paid-plan output follow the applicable Meshy terms.\nThe generation receipts leave the account tier unspecified. Credit is\nprovided here for the model and its textures.\n\nMeshy https://www.meshy.ai/\nCreative Commons Attribution 4.0 https://creativecommons.org/licenses/by/4.0/\n\nSOURCE RECORD\nplanetary-factory-hall | 01a22124-aa66-762f-8e6b-9869202e4f21 | 01a22127-19a8-77e0-871e-121739b8563b | source/planetary-factory-hall.glb | SHA-256 731c75a10f6c8a7e4e75bbc584a747c8a079ca3127a2c528766b3553e3e31d26",
+  "contentEvidence": {
+    "referenceVersion": "1.0.3",
+    "referenceArtifacts": {
+      "PaxAeterna-1.0.3-Windows.zip": {
+        "size": 614932994,
+        "sha256": "7e17105c09389df9a9a6bb9c14a7e2a92edda2374950fd1ea0be8f8bd4c5d5d6",
+        "source": "GitHub release v1.0.3 asset"
+      },
+      "PaxAeterna-1.0.3-Android.apk": {
+        "size": 399356860,
+        "sha256": "beec42ef578c0d029a31b5e0a726c615e039afd7a2334c3c26493e9b7cb3c1eb",
+        "source": "local 1.0.3 build"
+      }
+    },
+    "containerDiff": {
+      "report": "Saved/Automation/ReleaseDiff-1.0.4-vs-1.0.3-20261202.json",
+      "log": "Saved/Automation/ReleaseDiff-1.0.4-vs-1.0.3-20261202.log",
+      "exitCode": 0,
+      "windows": {
+        "oldEntries": 39,
+        "newEntries": 39,
+        "added": [],
+        "removed": [],
+        "changed": [
+          {
+            "path": "Manifest_NonUFSFiles_Win64.txt",
+            "oldSize": 1607,
+            "newSize": 1607,
+            "oldSha256": "9064924803a916ef08f3d75716f4fddaac962523d10fa406ba4f8a15f9f1d189",
+            "newSha256": "9fa7b447b1c708bb02ea9d315c8db81b89c32edca14d8c734142474d36437dcd",
+            "oldCrc32": "dcfc6cc0",
+            "newCrc32": "8bdf49f1"
+          },
+          {
+            "path": "Manifest_UFSFiles_Win64.txt",
+            "oldSize": 484226,
+            "newSize": 484226,
+            "oldSha256": "03eefef8ac288bf46bcab90092c648d719ca4945eec7b7e42b7756a97f8a5a83",
+            "newSha256": "e2e2ae3b17e992591a872e68351d65a84dae6d64ed0c276e703727c49542ce91",
+            "oldCrc32": "6374765e",
+            "newCrc32": "c5abbd0f"
+          },
+          {
+            "path": "PaxAeterna/Binaries/Win64/PaxAeterna-Win64-Shipping.exe",
+            "oldSize": 169264128,
+            "newSize": 169270272,
+            "oldSha256": "e94a5f315439c1200946c9154c25486ed1e5fb3b7f42f3ba3e6d61b243bc29fd",
+            "newSha256": "c9b599939f33ee16d53db1dbdf15fc493edc9fbe2512070852b562c683b85881",
+            "oldCrc32": "d775f321",
+            "newCrc32": "33e571da"
+          },
+          {
+            "path": "PaxAeterna/Content/Paks/PaxAeterna-Windows.pak",
+            "oldSize": 10690611,
+            "newSize": 10690611,
+            "oldSha256": "075bfa156cb9db2c56da2675de304f6ec1752877978a9711fb4ced73fa5af421",
+            "newSha256": "b0ddb6b2b81691f98631832efafbc68f70a3b705ac9e35126d470fc6400632e6",
+            "oldCrc32": "f05aea69",
+            "newCrc32": "357d9b59"
+          }
+        ],
+        "unchanged": 35
+      },
+      "android": {
+        "oldEntries": 556,
+        "newEntries": 556,
+        "added": [],
+        "removed": [],
+        "changed": [
+          {
+            "path": "AndroidManifest.xml",
+            "oldSize": 21952,
+            "newSize": 21952,
+            "oldSha256": "cd1e7c5106e91045cc112ef9a9d22bdccba4e9fd6f025f89b5a79aa6ebfc9dab",
+            "newSha256": "702299421571a819faf845f54cb2cdeb7d4f7781e5dfc9a8597d0daafac7f657",
+            "oldCrc32": "443f4d05",
+            "newCrc32": "abb21042"
+          },
+          {
+            "path": "assets/dexopt/baseline.prof",
+            "oldSize": 308,
+            "newSize": 308,
+            "oldSha256": "0090aa7bcc84e877afbfa6578914c68ae1a520fcf12b8322c011c94b21d80980",
+            "newSha256": "bdff53f845300c00090db09f08aa962d7da70e2c2d2577c5c994db23644bbad1",
+            "oldCrc32": "1b8dd705",
+            "newCrc32": "4b5aefa0"
+          },
+          {
+            "path": "assets/main.obb.png",
+            "oldSize": 267184312,
+            "newSize": 267184312,
+            "oldSha256": "dc25f5f61077f02a69cbcd0e3fc8bc54bfe265442a2654eccde0007fb0657a3e",
+            "newSha256": "39f828351bdb87618aa12b2824634c888766801bdef945597e534cff94ec763e",
+            "oldCrc32": "a0302f2d",
+            "newCrc32": "e81acee5"
+          },
+          {
+            "path": "classes.dex",
+            "oldSize": 2572244,
+            "newSize": 2572244,
+            "oldSha256": "7803ecdb29ba930bf52b37d5153599ef2cfbb9f8f34edc6337e16f03f5b1c740",
+            "newSha256": "205fe5a7fcd280c0fceaf6140073c3334b9faaf559d3fcea56032b9a852a26a7",
+            "oldCrc32": "bc35b7fb",
+            "newCrc32": "613097ee"
+          },
+          {
+            "path": "lib/arm64-v8a/libUnreal.so",
+            "oldSize": 174154920,
+            "newSize": 174154920,
+            "oldSha256": "bf4ea3e55ff92260ff59a08b34dae2af8559745f8d6668d226f5d51b2298fc63",
+            "newSha256": "2c22152a376e43f3eb49c71e8050b38285fd105f2ff5da386ce89a78d431d4b1",
+            "oldCrc32": "77ac93cd",
+            "newCrc32": "c786d9e0"
+          },
+          {
+            "path": "lib/x86_64/libUnreal.so",
+            "oldSize": 184596080,
+            "newSize": 184596080,
+            "oldSha256": "5a13faea8020ab0e80dbb3ec13b7ae5684b60fee9d04a9a4d881ccc0cd251e6c",
+            "newSha256": "0c5b89051511c2f776003b3da5e8a5fbbaf9d2001472b87675ff98d1bb82e3e3",
+            "oldCrc32": "136efb77",
+            "newCrc32": "0386d2bb"
+          }
+        ],
+        "unchanged": 550
+      }
+    },
+    "inputManifest": {
+      "report": "Saved/Automation/InputDiff-1.0.4-vs-1.0.3-20261202.json",
+      "oldFiles": 1433,
+      "newFiles": 1433,
+      "added": [],
+      "removed": [],
+      "unchangedCount": 1428,
+      "changed": [
+        {
+          "path": "Config/DefaultGame.ini",
+          "old": {
+            "bytes": 1041,
+            "sha256": "251f8e205442e81642ca4c5dd3894e94c2a21688a5f51ddcfa2379b71795e543"
+          },
+          "new": {
+            "bytes": 1041,
+            "sha256": "d60773266716830c2656073c83261a10d8580f2342bb343b2d689dee15c21fcd"
+          }
+        },
+        {
+          "path": "Source/PaxGame/Private/PaxAppShellWidget.cpp",
+          "old": {
+            "bytes": 210763,
+            "sha256": "67687ed4927248ef7c4538fb2264323b55562a3f8348724e250c0e6f70cf94f2"
+          },
+          "new": {
+            "bytes": 211828,
+            "sha256": "ba137c354bb39ce07d167a632406379769cf07f1bedaf99e9744711fc6fcce1f"
+          }
+        },
+        {
+          "path": "Source/PaxGame/Private/PaxCampaignPlaythrough.cpp",
+          "old": {
+            "bytes": 46672,
+            "sha256": "d8f82d0ae6d84b09eb53db6a683b8a4832e364348ea83de7ed80f55cc348e804"
+          },
+          "new": {
+            "bytes": 47338,
+            "sha256": "37eb4646ea4f4dd55b8ab0c17aabf88c0f38dbe5d99f6d9cc7eb7845f15362d5"
+          }
+        },
+        {
+          "path": "Source/PaxGame/Public/PaxAppShellWidget.h",
+          "old": {
+            "bytes": 41615,
+            "sha256": "e0aa4d1d91b1805dc33d9076501f476412d02a56c4f2af97e433e03094bf6590"
+          },
+          "new": {
+            "bytes": 41950,
+            "sha256": "bcd35b7faff83a49fbedf1ba2bde3660b9a44c05000c4d971b2bc4b2cc17a820"
+          }
+        },
+        {
+          "path": "Source/PaxTests/PaxRaceSetupTests.cpp",
+          "old": {
+            "bytes": 11148,
+            "sha256": "e30a846b2e0f2dcfde6610e7e99dbdc77fe32c9d683980a2eb2c6c258f52bbab"
+          },
+          "new": {
+            "bytes": 14100,
+            "sha256": "61039c16ffcbd60a2fa90a4d663ce08bacf6a0ce8d111e69167e3b9f286f0e4e"
+          }
+        }
+      ]
+    },
+    "pakContent": {
+      "report": "Saved/Automation/PakContentDiff-1.0.4-vs-1.0.3-20261202.json",
+      "windows": {
+        "rows": 1731,
+        "changedRows": [
+          {
+            "path": "../../../PaxAeterna/Config/DefaultGame.ini",
+            "oldSize": 877,
+            "newSize": 877,
+            "oldHash": "4BCFF5D82D38D253781A777AC53C86EB33C2C956",
+            "newHash": "D4914ADA352C3B6115511504C3DACF15BB2281B3"
+          }
+        ]
+      },
+      "android": {
+        "rows": 1726,
+        "changedRows": [
+          {
+            "path": "../../../PaxAeterna/Config/DefaultGame.ini",
+            "oldSize": 877,
+            "newSize": 877,
+            "oldHash": "4BCFF5D82D38D253781A777AC53C86EB33C2C956",
+            "newHash": "D4914ADA352C3B6115511504C3DACF15BB2281B3"
+          }
+        ]
+      },
+      "windowsUtocRows": 2520,
+      "androidUtocRows": 3154,
+      "utocChangedRows": 0,
+      "utocUcasByteIdentical": true,
+      "note": "All 1,731 Windows pak rows and all 1,726 Android pak rows are unchanged except PaxAeterna/Config/DefaultGame.ini. The .utoc and .ucas containers are byte-identical to 1.0.3."
+    },
+    "shippingIncluded": [
+      {
+        "claim": "ProjectVersion=1.0.4 is in the shipped config",
+        "evidence": [
+          "pakContent.windows.changedRows[0]",
+          "pakContent.android.changedRows[0]",
+          "validation.archivedConfig"
+        ]
+      },
+      {
+        "claim": "All 1.0.3 cooked asset/package content is unchanged",
+        "evidence": [
+          "pakContent",
+          "containerDiff",
+          "inputManifest.unchangedCount=1428"
+        ]
+      },
+      {
+        "claim": "The shipping binaries were rebuilt for 1.0.4",
+        "evidence": [
+          "containerDiff.windows.changed",
+          "containerDiff.android.changed"
+        ]
+      }
+    ],
+    "editorOnly": [
+      {
+        "change": "PaxAppShellWidget::EnsureFrontierScenarioEnabled helper",
+        "shippingPresence": "not observed",
+        "reason": "Its only caller is PaxCampaignPlaythrough.cpp, guarded by PLATFORM_WINDOWS && !UE_BUILD_SHIPPING; shipping string/function scan is zero while the editor module contains the same string."
+      },
+      {
+        "change": "PaxCampaignPlaythrough frontier replay call",
+        "shippingPresence": "not compiled",
+        "reason": "File guard PLATFORM_WINDOWS && !UE_BUILD_SHIPPING; no shipping string/symbol."
+      },
+      {
+        "change": "Pax.Campaign.UI.RaceSetup.FrontierReplayToggle test",
+        "shippingPresence": "not shipped",
+        "reason": "PaxTests module is not in the Windows ZIP or APK; editor test DLL contains the test name."
+      },
+      {
+        "change": "Tools/ci/Get-PaxUnrealProcesses.ps1, CHANGELOG.md, release metadata",
+        "shippingPresence": "not shipped",
+        "reason": "Repository/tooling/documentation only."
+      }
+    ],
+    "stringScan": {
+      "report": "Saved/Automation/ShippingStringScan-1.0.4-20261202.json",
+      "log": "Saved/Automation/ShippingStringScan-1.0.4-20261202.log",
+      "exitCode": 0,
+      "result": "PASS",
+      "checks": {
+        "shipping_positive_control_PaxAppShellWidget": true,
+        "shipping_has_no_frontier_helper": true,
+        "shipping_has_no_frontier_error_text": true,
+        "shipping_has_no_playthrough": true,
+        "editor_has_frontier_error_text": true,
+        "editor_has_frontier_helper": true,
+        "editor_tests_reference_frontier_helper": true,
+        "editor_tests_reference_frontier_test": true
+      },
+      "shippingFiles": [
+        "PaxAeterna-Win64-Shipping.exe",
+        "lib/arm64-v8a/libUnreal.so",
+        "lib/x86_64/libUnreal.so"
+      ],
+      "editorControls": [
+        "UnrealEditor-PaxGame.dll",
+        "UnrealEditor-PaxTests.dll"
+      ]
+    },
+    "notShipped": [
+      "Frontier replay helper",
+      "Frontier replay test",
+      "PaxCampaignPlaythrough.cpp compile unit",
+      "CHANGELOG.md",
+      "Tools/ci/Get-PaxUnrealProcesses.ps1",
+      "release/v1.0.4.json",
+      "release/v1.0.4-notes.md"
+    ]
+  }
+}
