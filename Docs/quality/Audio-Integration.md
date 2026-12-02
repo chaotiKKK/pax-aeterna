@@ -399,37 +399,51 @@ unterliegen weiterhin den Familien- und Global-Dichte-Obergrenzen.
 |---|---|
 | Editor-Build (UBT, `PaxAeternaEditor Win64 Development`) | Exit 0, `Result: Succeeded` |
 | Studio-Import | 66/66 SoundWaves importiert und verifiziert (`Saved/Automation/StudioAudioImport-20261201/receipt.json`) |
-| Quell-/Waveform-Audit | `AUDIO CUE AUDIT PASS cues=66 ... packages=66 nonSilent=66` (`Saved/Automation/StudioAudioImport-20261201/audio-audit.txt`) |
+| Finaler Quell-/Loader-Audit 1.0.2 | **66/66 Cues** vorhanden, geladen und nicht still (`Saved/Automation/AudioAudit-Release-1.0.2-66cues/index.json`) |
+| Finaler Geräte-Audit 1.0.2 | **66/66 Runtime-Cues** einzeln auf dem echten Gerät nachgewiesen: 61 Ein-Schüsse mit aktiver Wiedergabe, 5 Loops mit 2,5 s Sustain; 66/66 SoundWaves geladen, 8 vorbereitete Stimmen, ein Component-Slot seriell wiederverwendet (`Saved/Automation/AudioDevice-Release-1.0.2-66cues.json`) |
 | Python-Cue-Tabelle | 19/19 OK, inkl. Manifest-/Runtime-/Import-/Stage-Roster und vierzehn Combat-/Report-Cues |
 | Fokussierte Automation `Pax.Campaign.Feedback.Audio` | 20/20 Success, 0 Fehler; inkl. `EventCueTable`, `ConductorDedupe` und `CombatAndReportCoverage` (`Saved/Automation/InCombatAudioSuite-20261201/index.json`) |
 | Fokussierte Automation `Pax.Campaign.Visual.Telemetry` | 2/2 Success, 0 Fehler; inkl. `TelemetryThresholdHooks` (`Saved/Automation/InCombatTelemetry-20261201b/index.json`) |
 | Fokussierte Automation `Pax.Campaign.Visual.MissAudio` | 1/1 Success, 0 Fehler (`Saved/Automation/InCombatMiss-20261201/index.json`) |
 | `git diff --check` | Exit 0 |
 
-Die echte Geräteprobe wurde in diesem Durchlauf nicht erneut gestartet; ihr
-Probe-Roster ist auf 30 Cues erweitert (vorher 27) und `test_audio_device.ps1`
-prüft die drei neuen Cues auf dem SFX-Bus. Die früheren 27/27-Messwerte unten
-bleiben als historischer Nachweis stehen und sind keine Aussage über den
-aktuellen 30-Cue-Lauf.
+Der finale Geräte-Audit für den 66-Cue-Stand wurde am 01.12.2026 ausgeführt.
+Das Probe-Roster umfasst jetzt **alle 66 Runtime-Cues**: **61 Ein-Schüsse**
+mit aktiver, spielender Komponente und authored Dauer sowie **fünf Loops**
+(`QuietSpace`, `CombatSpace`, `TitleSpace`, `MusicGalaxy`, `MusicTension`), die
+jeweils **2,5 Sekunden** auf dem echten Gerät aktiv blieben und als
+`sustainedPlaybackVerified` ausgewiesen sind. Der Lauf meldet `valid=true`,
+Gerät 1, 48 kHz, **66/66 abgeschlossene Cues**, **66/66 geladene SoundWaves**,
+8 vorbereitete Stimmen und eine seriell wiederverwendete Component. Es gibt
+keinen `10000`-s-Dauerwert; der Report führt für jeden Cue die authored Dauer
+(0,045 s bis 20,0 s) und den Loop-Status. Der separate Quell-/Loader-Audit
+bestätigt alle **66/66** Packages als vorhanden, ladbar und nicht still.
+Während des Probe-Laufs werden reguläre Spiel-Cues unterdrückt, damit sie den
+Sustain-Loop nicht aus dem gemeinsamen SFX-Budget verdrängen; dieser Pfad ist
+nur mit `-PaxAudioDeviceAudit` aktiv. Der Geräte-Audit wurde mit dem
+Editor-Runtime ausgeführt (`shipping=false`, `requiresCookedData=false`); ein
+Shipping-/Cooked-Gerätebeweis ist damit nicht behauptet. Die menschliche
+Hörprüfung bleibt offen (`humanHearingVerified=false`) und ist Teil des
+Playtest-Bogens.
 
-## Geräteprobe Combat/Report (01.12.2026)
+## Geräteprobe-Zwischenstand 27 Cues (01.12.2026)
 
-`PaxAudioDeviceAudit.cpp` führt die bisherigen 16 Cues unverändert weiter und
-ergänzt elf Cues in dieser Reihenfolge:
+Dieser Abschnitt dokumentiert den Zwischenstand vor der 66-Cue-Erweiterung.
+Der damalige Harness führte die bisherigen 16 Cues unverändert weiter und
+ergänzte elf Cues in dieser Reihenfolge:
 
 `ShieldRecharge`, `DotTick`, `EmptyMagazine`, `CrewLoss`, `MoraleShift`,
 `BattleVictory`, `BattleDefeat` (jeweils SFX) sowie `ReportOpen`,
 `ReportPage`, `ReportReveal`, `ReportClose` (jeweils Report).
 
-Jeder Cue-Eintrag trägt jetzt `cueName`, `expectedBus`, `busMatches` und pro
-Voice den tatsächlichen `bus`. `test_audio_device.ps1` verlangt für die elf
-neuen Cues genau eine aktive, spielende Stimme auf dem deklarierten Bus; die
-bestehenden 16 Cues und der `-TitleCombat`-Modus bleiben unverändert. Der
-Lauf verwendet weiterhin acht wiederverwendete Stimmen und ein isoliertes
-`-UserDir`.
+Jeder Cue-Eintrag trägt `cueName`, `expectedBus`, `busMatches` und pro Voice den
+tatsächlichen `bus`. `test_audio_device.ps1` verlangte für die elf neuen Cues
+genau eine aktive, spielende Stimme auf dem deklarierten Bus; die bestehenden
+16 Cues und der `-TitleCombat`-Modus blieben unverändert. Der Lauf verwendete
+aut acht wiederverwendete Stimmen und ein isoliertes `-UserDir`.
 
-Verifikationslauf am 01.12.2026: Editor-Build `Succeeded`; echte Geräteprobe
-**27/27** mit Gerät 1 und 48 kHz; `ShieldRecharge`/`DotTick`/`EmptyMagazine`/
+Historischer Verifikationslauf am 01.12.2026 (27-Cue-Roster): Editor-Build
+`Succeeded`; echte Geräteprobe **27/27** mit Gerät 1 und 48 kHz; `ShieldRecharge`/`DotTick`/`EmptyMagazine`/
 `CrewLoss`/`MoraleShift`/`BattleVictory`/`BattleDefeat` auf **SFX** und
 `ReportOpen`/`ReportPage`/`ReportReveal`/`ReportClose` auf **Report**;
 `-DisableAudio` meldet 27 angeforderte, 0 abgeschlossene Cues;
@@ -439,7 +453,7 @@ Verifikationslauf am 01.12.2026: Editor-Build `Succeeded`; echte Geräteprobe
 ## Grenzen
 
 - Der Quell-/Loader-Audit beweist Existenz, Ladbarkeit und nicht-stille Wellenform, nicht dass ein Mensch den Klang als gut oder ausreichend laut empfindet.
-- Die echte Geräteprobe deckt 27 Ein-Shot-Cues ab: die bisherigen 16 unverändert plus die elf neuen Combat-/Report-Cues. Die sieben Combat-Cues werden auf dem **SFX**-Bus, die vier Report-Interaktionen auf dem **Report**-Bus beobachtet. Nicht abgedeckt sind die drei Titelgefechts-Cues (separater `-TitleCombat`-Modus) und die fünf Loops; diese bleiben durch Quell-, Wellenform- und Unreal-Loader-Audit belegt.
+- Die echte Geräteprobe deckt **alle 66 Runtime-Cues** ab: 61 Ein-Schüsse (einschließlich der drei Titelgefechts-Cues) und fünf Loops. Die fünf Loops werden nicht mehr nur über den Loader, sondern mit **2,5 Sekunden** anhaltender Gerätewiedergabe und `sustainedPlaybackVerified` belegt. `-TitleCombat` bleibt als separater 3-Cue-Subset-Modus erhalten und ist keine zusätzliche Abdeckung.
 - Die Geräteprobe senkt nur Master/UI/SFX/Notifications ab; die Musikgruppe bleibt auf dem Benutzerwert. Die Report-Cues werden auf dem Report-Bus beobachtet, aber nicht zusätzlich abgesenkt. Das ist eine dokumentierte Grenze des Probeformats und keine Aussage über das Mischsystem.
 - `humanHearingVerified` bleibt im Gerätebericht `false`. Es gab weder Mikrofon- noch OS-Loopback- noch menschliche Abnahme.
 - `-nosound`-Tests und der Loader-Audit öffnen kein Audiogerät. Die echte Geräteprobe lief separat mit einem isolierten `-UserDir`.

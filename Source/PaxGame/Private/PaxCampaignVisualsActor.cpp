@@ -489,11 +489,14 @@ void APaxCampaignVisualsActor::SetBattleView(int32 BattleId)
 	UpdateAdaptiveBattleFraming();
 }
 
-void APaxCampaignVisualsActor::SetBattleViewportRightInset(float Fraction)
+void APaxCampaignVisualsActor::SetBattleViewportInsets(float LeftFraction,float RightFraction)
 {
-	const float Clamped=FMath::Clamp(FMath::IsFinite(Fraction)?Fraction:0.f,0.f,.30f);
-	if (FMath::IsNearlyEqual(BattleViewportRightInset,Clamped,.0005f)) { return; }
-	BattleViewportRightInset=Clamped;
+	const float Left=FMath::Clamp(FMath::IsFinite(LeftFraction)?LeftFraction:0.f,0.f,.30f);
+	const float Right=FMath::Clamp(FMath::IsFinite(RightFraction)?RightFraction:0.f,0.f,.30f);
+	if (FMath::IsNearlyEqual(BattleViewportLeftInset,Left,.0005f)
+		&& FMath::IsNearlyEqual(BattleViewportRightInset,Right,.0005f)) { return; }
+	BattleViewportLeftInset=Left;
+	BattleViewportRightInset=Right;
 	// Pending observer framing is consumed where the switch happens: directly
 	// for an open battle, or in the new-battle branch of SetBattleView. This
 	// path only has to keep an already automatic shot fitted; a pinned shot is
@@ -505,6 +508,11 @@ void APaxCampaignVisualsActor::SetBattleViewportRightInset(float Fraction)
 		return;
 	}
 	UpdateBattleCamera();
+}
+
+void APaxCampaignVisualsActor::SetBattleViewportRightInset(float Fraction)
+{
+	SetBattleViewportInsets(BattleViewportLeftInset,Fraction);
 }
 
 FVector APaxCampaignVisualsActor::GetBattleFocusWorldPosition() const
@@ -533,16 +541,18 @@ void APaxCampaignVisualsActor::UpdateBattleCamera()
 	const FVector Offset=FRotator(BattlePitch,BattleYaw,0).Vector()*BattleDistance;
 	const FRotator Rotation=(-Offset).Rotation();
 	FVector CameraOffset=Offset;
-	// The inspector is an overlay, not a viewport split. Move the lens sideways so
-	// the focus lands in the middle of the free map area instead of underneath it.
-	// Translation (not rotation) keeps the orbit centre and every world marker stable.
-	if (BattleViewportRightInset > 0.f)
+	// The navigation rail and inspector are overlays, not a viewport split. Move
+	// the lens sideways so the focus lands in the middle of the free map area
+	// instead of underneath either rail. Translation (not rotation) keeps the
+	// orbit centre and every world marker stable.
+	if (BattleViewportRightInset > 0.f || BattleViewportLeftInset > 0.f)
 	{
 		// UCameraComponent::FieldOfView is horizontal in Unreal, so no aspect
-		// multiplier belongs here. The lateral term is the width of half the
-		// covered strip at the focus depth.
+		// multiplier belongs here. The lateral term is the offset between the
+		// two rail widths at the focus depth; equal rails leave the lens centred.
 		const double TanHalfHorizontal=FMath::Tan(FMath::DegreesToRadians(BattleCamera->FieldOfView*.5));
-		const double Lateral=BattleDistance*TanHalfHorizontal*BattleViewportRightInset;
+		const double Lateral=BattleDistance*TanHalfHorizontal
+			*(BattleViewportRightInset-BattleViewportLeftInset);
 		CameraOffset+=FRotationMatrix(Rotation).GetUnitAxis(EAxis::Y)*Lateral;
 	}
 	const FVector ShakeOffset=FRotationMatrix(Rotation).GetUnitAxis(EAxis::Y)*BattleShakeOffset.Y

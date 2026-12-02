@@ -14,8 +14,8 @@ unabhängig vom aktuellen Arbeitsverzeichnis funktionieren.
 | Bootstrap | `Tools\unreal\Bootstrap\bootstrap.py` | Graubild-Szene per Editor-Skript (`UnrealEditor-Cmd -ExecCmds`) |
 | PaxSimTest | `Tools\cmake\PaxSimTest` | Eigenständiges C++-Testprogramm des PaxSim-Kerns (CMake, ohne Engine-Abhängigkeit) |
 | Taktik-Balance | `Tools\ci\run_tactic_balance.ps1` | 3×200-Seed-Guardrail für alle Rassen-, Doktrin-Paarungen und AI-Profile, inkl. 95-%-CI und Replikatmatrizen |
-| Audio-Audit | `Tools\ci\audit_audio.ps1` | 49 Cues: Quell-WAV, Manifest, Unreal-Loader und nicht-stille Waveform in einem fail-closed Lauf |
-| Audio-Geräteprobe | `Tools\ci\test_audio_device.ps1` | Echte Wiedergabe ausgewählter Cues über das lokale Audiogerät, mit isoliertem `-UserDir` |
+| Audio-Audit | `Tools\ci\audit_audio.ps1` | 66 Cues: Quell-WAV, Manifest, Unreal-Loader und nicht-stille Waveform in einem fail-closed Lauf |
+| Audio-Geräteprobe | `Tools\ci\test_audio_device.ps1` | Echte Wiedergabe aller 66 Cues über das lokale Audiogerät: 61 Ein-Schüsse, 5 Loops mit 2,5-s-Sustain, isoliertes `-UserDir` |
 
 ## Taktik-Balance-Guardrail
 
@@ -52,7 +52,7 @@ Tools/cmake/PaxSimTest/build-tactic-msvc/Release/PaxTacticBalance.exe `
 
 ## Audio-Audit
 
-Der kombinierte Audit prüft für alle 49 Cues im `EPaxAudioCue`-Enum die
+Der kombinierte Audit prüft für alle 66 Cues im `EPaxAudioCue`-Enum die
 Manifest-/Quelldatei, die dekodierte 48-kHz-Waveform (Peak, RMS, aktiver Anteil,
 DC-Offset, Loop-Naht) und das tatsächliche Laden als `SoundWave` im Unreal-Editor.
 Ein fehlendes `.uasset` beendet den Lauf mit Exit-Code 1 und nennt den Cue.
@@ -62,6 +62,29 @@ powershell -ExecutionPolicy Bypass -File Tools/ci/audit_audio.ps1 `
   -Output Saved/Automation/AudioAudit-neu `
   -Project C:/PaxAeterna/PaxAeterna.uproject
 ```
+
+## Audio-Geräteprobe
+
+`test_audio_device.ps1` startet im Standardmodus (ohne `-TitleCombat`/`-DisableAudio`) **alle 66 Cues** einzeln auf dem
+echten Audiogerät: 61 Ein-Schüsse werden mit aktiver, spielender
+`UAudioComponent`-Komponente, authored Dauer, Kanälen, Gerät und Component-ID
+nachgewiesen; die fünf Loops `QuietSpace`, `CombatSpace`, `TitleSpace`,
+`MusicGalaxy` und `MusicTension` müssen mindestens **2,5 Sekunden** anhaltend
+spielen und werden als `sustainedPlaybackVerified` markiert. Der Report enthält
+66 `cues`-Einträge, 66 geladene SoundWaves und keinen 10000-s-Dauerwert.
+Während des Probe-Laufs werden reguläre Spiel-Cues unterdrückt, damit sie den
+Sustain-Loop nicht aus dem SFX-Budget verdrängen.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools/ci/test_audio_device.ps1 `
+  -Output C:/PaxAeterna/Saved/Automation/AudioDevice-Release-1.0.2-66cues.json `
+  -DeadlineSeconds 240
+```
+
+`-TitleCombat` prüft weiterhin nur die drei Titelkampf-Cues. `-DisableAudio`
+bleibt der negative `-nosound`-Fall und erwartet 66 angeforderte, 0
+abgeschlossene Cues. Der Lauf ist ein Editor-Runtime-Nachweis; Shipping/Cooked
+und ein menschlicher Hörtest sind damit nicht bewiesen.
 
 Die logischen Audio-Tests laufen über den Qualitäts-Wrapper:
 

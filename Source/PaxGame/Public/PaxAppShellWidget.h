@@ -97,6 +97,8 @@ public:
     EPaxAppScreen GetScreen() const { return CurrentScreen; }
     /** Share of the viewport covered by the live battle's right-hand orders panel. */
     float GetBattleViewportRightInsetFraction() const;
+    /** Share of the viewport covered by the full-height navigation rail. */
+    float GetBattleViewportLeftInsetFraction() const;
     int32 GetSelectedSystemId() const { return SelectedSystemId; }
     int32 GetSelectedPlanetId() const { return SelectedPlanetId; }
     int32 GetSelectedShipId() const { return SelectedShipId; }
@@ -323,6 +325,7 @@ protected:
     UPROPERTY() TObjectPtr<UWrapBox> OptionsMenuDeck;
     UPROPERTY() TObjectPtr<UTextBlock> NewGameFeedback;
     UPROPERTY() TObjectPtr<UTextBlock> NewGameTraitBudget;
+    UPROPERTY() TObjectPtr<UPaxShellActionButton> NewGameFrontierButton;
     UPROPERTY() TMap<int32, TObjectPtr<UPaxShellActionButton>> NewGameRaceButtons;
     UPROPERTY() TMap<FName, TObjectPtr<UPaxShellActionButton>> OptionValues;
     UPROPERTY() TArray<TObjectPtr<UPaxShellActionButton>> OptionAudio;
@@ -427,6 +430,8 @@ private:
     int32 BuildingScopeFilter = 0;
     int32 BuildingPage = 0;
     int32 PartsPage = 0;
+    /** 0 all, 1 weapons, 2 protection, 3 drive, 4 command/sensor. */
+    int32 PartsFilter = 0;
     enum class EUnlockKind : uint8 { Building, Hull, Module, Core };
     int32 InspectedBuildingId = 0;
     int32 InspectedPartId = 0;
@@ -705,6 +710,12 @@ private:
     EPaxAppScreen WorkspaceGateScreen = EPaxAppScreen::Title;
     TWeakObjectPtr<UTextBlock> FleetVitals;
     TMap<int32, TWeakObjectPtr<UTextBlock>> BattleVitals;
+    TWeakObjectPtr<UBorder> BattleConditionCard;
+    TWeakObjectPtr<UTextBlock> BattleConditionState;
+    TWeakObjectPtr<UTextBlock> BattleConditionHullValue;
+    TWeakObjectPtr<UTextBlock> BattleConditionShieldValue;
+    TWeakObjectPtr<UProgressBar> BattleConditionHullBar;
+    TWeakObjectPtr<UProgressBar> BattleConditionShieldBar;
     TWeakObjectPtr<UTextBlock> BattleOrderState;
     TWeakObjectPtr<UTextBlock> BattleWeaponState;
     TWeakObjectPtr<UBorder> BattleTacticCard;

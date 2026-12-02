@@ -69,7 +69,9 @@ void UPaxAppShellWidget::BuildShell()
     Setup.RangeTacticsVersion = 1;
     Setup.EscortVersion = 1;
     Setup.CombatBalanceVersion = 1;
-    Setup.FrontierSectorVersion = 1;
+    // The frontier colony is an optional scenario, not part of the default
+    // one-home-world start. The New Game page exposes it explicitly.
+    Setup.FrontierSectorVersion = 0;
     Setup.FreePortVersion = 1;
     if(const auto* Race=FPaxCampaignCatalog::RacePreset(2)){Setup.PlayerRace=*Race;Setup.VisualStyle=0;}
     if(Draft.Name.empty()){Draft.Name="Spitze I";Draft.ModuleIds={1};}

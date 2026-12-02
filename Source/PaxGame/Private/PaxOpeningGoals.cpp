@@ -82,6 +82,16 @@ void UPaxAppShellWidget::BuildOpeningGoals(UOverlay* View)
     SetVisibility(OpeningGoalsFrame, !HoloSystemWidget || !HoloSystemWidget->IsActiveSystem());
     SetVisibility(OpeningGoalsDetails, !bOpeningGoalsCollapsed);
     const uint8 Done = Empire->OpeningMilestones;
+    // The optional frontier colony already gives the player a second world.
+    // Keep the opening task meaningful instead of claiming it is still the first.
+    if (OpeningGoalButtons.Num() > 0)
+    {
+        if (auto* Caption = Cast<UTextBlock>(OpeningGoalButtons[0]->GetContent()))
+        {
+            SetText(Caption, Domain->GetState().Setup.FrontierSectorVersion == 1
+                ? TEXT("Eine weitere Welt besiedeln") : TEXT("Eine zweite Welt besiedeln"));
+        }
+    }
     const int32 Completed = (Done&OpeningColony ? 1 : 0) + (Done&OpeningResearch ? 1 : 0) + (Done&OpeningShip ? 1 : 0);
     if (auto* Caption = Cast<UTextBlock>(OpeningGoalsToggle->GetContent()))
     {

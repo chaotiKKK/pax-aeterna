@@ -359,24 +359,38 @@ require(materials and all(r['valid'] and r['ownShaderMapPresent'] and r['ownShad
                          and r['shaderCompilationSucceeded'] for r in materials),
         'A cooked material lacks positive own-shader proof')
 audio=proofs['audio-device']
-expected_cues=30 if combat_release else 8
+expected_cues=66 if combat_release else 8
 require(audio['valid'] and audio['shipping'] and audio['requiresCookedData']
         and audio['fakeSinkObserved'] is False and audio['completedCues']==expected_cues
         and audio['playingObservationsAfterFenceAndFrames']>0,'Real cooked audio-device proof is incomplete')
 require(Path(audio['executable']).resolve()==binary.resolve(),'Audio-device proof belongs to another candidate')
 if combat_release:
-    require(audio.get('requestedCues')==30 and audio.get('preparedVoiceCapacity')==8
+    require(audio.get('requestedCues')==66 and audio.get('preparedVoiceCapacity')==8
             and type(audio.get('uniqueVoiceComponents')) is int and 1<=audio['uniqueVoiceComponents']<=8
-            and audio.get('voicePoolReused') is True and len(audio.get('cues',[]))==30,
-            'The real-device proof lacks thirty cues through eight reusable voices')
+            and audio.get('voicePoolReused') is True and len(audio.get('cues',[]))==66
+            and audio.get('oneShotCueCount')==61 and audio.get('loopCueCount')==5
+            and audio.get('sustainedLoopCues')==5 and audio.get('allOneShotsObserved') is True
+            and audio.get('allLoopsSustained') is True and audio.get('durationSentinelDetected') is False,
+            'The real-device proof lacks all 66 cues through eight reusable voices')
     observed_components=set()
     for cue in audio['cues']:
         require(cue.get('spawnAccepted') is True and cue.get('audioFenceComplete') is True
                 and cue.get('engineFramesAfterRequest',0)>=2
                 and type(cue.get('path')) is str and cue['path']
                 and type(cue.get('components')) is list and cue['components']
-                and cue.get('matchingActivePlayingVoices',0)>0,
+                and cue.get('matchingActivePlayingVoices',0)>0
+                and cue.get('observedPlaying') is True
+                and 0<float(cue.get('durationSeconds',0))<1000
+                and cue.get('channels') in (1,2) and cue.get('componentId',0)>0
+                and cue.get('deviceId')==audio['deviceId'],
                 'A 0.5.0 audio cue lacks actual post-fence playing evidence')
+        if cue.get('looping') is True:
+            require(cue.get('sustainedPlaybackVerified') is True
+                    and float(cue.get('sustainedPlaybackSeconds',0))>=2.0,
+                    'A looping audio cue lacks sustained real-device playback')
+        else:
+            require(cue.get('sustainedPlaybackVerified') is False,
+                    'A one-shot audio cue falsely claims loop playback')
         matching_playing=0
         for component in cue.get('components',[]):
             component_id=component.get('componentId')
@@ -400,7 +414,10 @@ if combat_release:
                     and any(c.get('bus') == expected and c.get('active') is True and c.get('playing') is True
                             for c in cue.get('components', [])),
                     'A combat/report cue did not play on its declared bus')
-    require(len({cue.get('cue') for cue in audio['cues']})==30
+    require(len({cue.get('cue') for cue in audio['cues']})==66
+            and len(audio.get('loadedSoundWaves',[]))==66
+            and all(row.get('valid') is True for row in audio['loadedSoundWaves'])
+            and sum(1 for row in audio['loadedSoundWaves'] if row.get('looping') is True)==5
             and len(observed_components)==audio['uniqueVoiceComponents'],
             'The audio cue/component identities do not match the reuse proof')
 disabled=proofs['audio-disabled']

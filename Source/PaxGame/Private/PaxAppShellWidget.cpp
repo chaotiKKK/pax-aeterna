@@ -596,6 +596,7 @@ void UPaxAppShellWidget::HandleCampaignReplaced()
     FleetSelection.Reset(); SelectedFleetNumber = 0;
     bFleetGroupAssignmentArmed = false;
     bShipyardBuildView = false;
+    PartsPage=0;PartsFilter=0;
     InspectedBuildingId=InspectedPartId=0;
     bHasComparisonBase=bHasPreservedWorkingDraft=false;
     SelectionOrderSignature=MAX_uint64;CachedSelectionOrder.Empty();
@@ -614,10 +615,20 @@ void UPaxAppShellWidget::HandleCampaignReplaced()
 
 float UPaxAppShellWidget::GetBattleViewportRightInsetFraction() const
 {
-    // BuildBattle uses the same two widths. Clamp against a degenerate first frame;
-    // the camera contract never consumes more than a third of the view.
-    const float PanelWidth=bCompactViewport?264.f:300.f;
+    // BuildBattle uses the same two widths. The extra gutter keeps the outermost
+    // hull pixel out of the projected scrollbar/rim at the panel's left edge;
+    // without it an adaptive fit can end exactly on the painted border.
+    const float PanelWidth=(bCompactViewport?264.f:300.f)+16.f;
     return FMath::Clamp(PanelWidth/FMath::Max(1.f,static_cast<float>(LastLayoutSize.X)),.12f,.30f);
+}
+
+float UPaxAppShellWidget::GetBattleViewportLeftInsetFraction() const
+{
+    // The full-height navigation rail is part of the battle chrome. The camera
+    // must reserve it as well, otherwise the left side of a fitted fleet can
+    // disappear beneath the rail while the right edge is already protected.
+    const float RailWidth=(bCompactViewport?64.f:88.f)+20.f;
+    return FMath::Clamp(RailWidth/FMath::Max(1.f,static_cast<float>(LastLayoutSize.X)),.04f,.12f);
 }
 
 bool UPaxAppShellWidget::AllowsMapInput() const
@@ -1496,13 +1507,18 @@ void UPaxAppShellWidget::RefreshPlanetDirectory()
         {
             if (Planet.SystemId != System->Id || Planet.bDestroyed) { continue; }
             const FString Name = PlanetName(State, Planet);
-            const TCHAR* Owner = Planet.OwnerEmpireId == Player ? TEXT("Eigene Kolonie")
+            const FPaxFrontierSector Frontier = Domain->GetFrontierSector();
+            const bool bFrontierColony = State.Setup.FrontierSectorVersion == 1
+                && Frontier.ColonyPlanetId == Planet.Id && Planet.OwnerEmpireId == Player;
+            const TCHAR* Owner = bFrontierColony ? TEXT("Grenzsektor-Kolonie")
+                : Planet.OwnerEmpireId == Player ? TEXT("Eigene Kolonie")
                 : Planet.OwnerEmpireId < 0 ? TEXT("Unbesiedelt") : TEXT("Fremde Kolonie");
             auto* Entry = Button(PlanetDirectoryList, Name, TEXT("PlanetDirectoryEntry"), Planet.Id, 0,
                 FName(*FString::Printf(TEXT("NavPlanet%d"), Planet.Id)), true, FString(Owner));
             PlanetDirectoryButtons.Add(Planet.Id, Entry);
             auto* Detail = Text(PlanetDirectoryList, Owner, 11, true);
-            Detail->SetColorAndOpacity(FSlateColor(FPaxUiTheme::MetricColor(FPaxUiTheme::PlanetMetric(Planet.TypeId))));
+            Detail->SetColorAndOpacity(FSlateColor(bFrontierColony ? FPaxUiTheme::Amber()
+                : FPaxUiTheme::MetricColor(FPaxUiTheme::PlanetMetric(Planet.TypeId))));
             if (auto* Layout = Cast<UVerticalBoxSlot>(Detail->Slot)) { Layout->SetPadding(FMargin(7, 0, 0, 4)); }
         }
         if (PlanetDirectoryButtons.IsEmpty()) { Text(PlanetDirectoryList, TEXT("Keine Planeten in diesem System"), 13, true); }
@@ -2056,6 +2072,7 @@ void UPaxAppShellWidget::BuildNewGame()
     Body->ClearChildren();
     ResetMenuDensityTracking();
     NewGameRaceButtons.Reset();
+    NewGameFrontierButton = nullptr;
     NewGameTraitBudget = nullptr;
     CustomBaseRaceChoice=nullptr;CustomBaseRaceInfo=nullptr;
     Heading(Body, TEXT("Neues Spiel"), TEXT("Bestimme deine Spezies und die Größe der Galaxie."));
@@ -2069,6 +2086,16 @@ void UPaxAppShellWidget::BuildNewGame()
     for (const TCHAR* Count : {TEXT("8"), TEXT("16"), TEXT("32")}) { SystemChoice->AddOption(Count); }
     SystemChoice->SetSelectedOption(FString::FromInt(Setup.SystemCount));
     AddMenuField(Galaxy, SystemChoice, FMargin(0, 0, 0, 8));
+    Text(Galaxy, TEXT("Startlage"));
+    NewGameFrontierButton = Button(Galaxy,
+        Setup.FrontierSectorVersion == 1 ? TEXT("Grenzsektor-Krise · An") : TEXT("Grenzsektor-Krise · Aus"),
+        TEXT("FrontierSetup"), 0, 0, TEXT("SetupFrontier"));
+    FPaxUiTheme::ApplyButton(NewGameFrontierButton, EPaxUiTone::Navigation, Setup.FrontierSectorVersion == 1);
+    Text(Galaxy, Setup.FrontierSectorVersion == 1
+        ? TEXT("Du beginnst mit Sol und einer eigenen Frontier-Kolonie in einem Nachbarsystem. Deren Krise öffnet nach 2:30 Spielzeit.")
+        : TEXT("Du beginnst nur mit Sol. Die optionale Krise fügt eine zweite eigene Kolonie in einem Nachbarsystem hinzu."), 12, true);
+    FPaxUiTheme::SetToolTipText(NewGameFrontierButton, FText::FromString(
+        TEXT("Aus: Standardstart mit einer Heimatkolonie. An: Zusätzlich eine Frontier-Kolonie in einem Nachbarsystem; die Krise startet nach 600 Simulationsschritten (2:30).")));
     auto* Races = MenuSection(NewGameMenuDeck);
     Heading(Races, TEXT("Spezies"), TEXT("Jede Spezies hat eigene Forschungswege und Schiffsrümpfe."));
     for (const auto& Race : FPaxCampaignCatalog::ExpandedRaces())
@@ -2114,7 +2141,9 @@ void UPaxAppShellWidget::BuildNewGame()
     {
         RaceNameInput = nullptr;
         Heading(Custom, Ui(Setup.PlayerRace.Name), SetupRaceDescription(Setup.PlayerRace.PresetId-2));
-        Text(Custom, TEXT("Du startest mit einer Kolonie, einem Labor und einer kleinen Flotte."), 14, true);
+        Text(Custom, Setup.FrontierSectorVersion == 1
+            ? TEXT("Du startest mit deiner Heimatkolonie, einer Frontier-Kolonie in einem Nachbarsystem, einem Labor und einer kleinen Flotte.")
+            : TEXT("Du startest mit einer Kolonie, einem Labor und einer kleinen Flotte."), 14, true);
     }
     const auto ValidRace = FPaxCampaignCatalog::ValidateRace(Setup.PlayerRace);
     if (auto* Scroll = Scrolls.FindRef(EPaxAppScreen::NewGame).Get()) { Scroll->SetScrollOffset(ScrollOffset); }
@@ -2995,6 +3024,12 @@ void UPaxAppShellWidget::BuildBattle()
     BattleTacticClash.Reset();
     BattleExplicitTarget.Reset();
     BattleEscortState.Reset();
+    BattleConditionCard.Reset();
+    BattleConditionState.Reset();
+    BattleConditionHullValue.Reset();
+    BattleConditionShieldValue.Reset();
+    BattleConditionHullBar.Reset();
+    BattleConditionShieldBar.Reset();
     auto* Body = Bodies[EPaxAppScreen::Battle].Get();
     const auto* Domain = Campaign ? Campaign->GetCampaign() : nullptr;
     if (!Domain)
@@ -3071,7 +3106,7 @@ void UPaxAppShellWidget::BuildBattle()
 #if PLATFORM_ANDROID || PLATFORM_IOS
     auto* Hint=Text(Orders, TEXT("Schiff antippen · Ziel gedrückt halten"), 12, true);
 #else
-    auto* Hint=Text(Orders, TEXT("Linksklick wählt · Rechtsklick bewegt oder greift an"), 12, true);
+    auto* Hint=Text(Orders, TEXT("Klick wählt · Rechtsklick: Angriff"), 12, true);
 #endif
     Hint->SetAutoWrapText(false);
     Hint->SetWrapTextAt(bCompactViewport?236.f:272.f);
@@ -3087,11 +3122,59 @@ void UPaxAppShellWidget::BuildBattle()
         BattleOrderState = Text(Orders, FString(), 17);
         BattleExplicitTarget = Text(Orders, FString(), 12, true);
         BattleWeaponState = Text(Orders, FString(), 12, true);
+        // The selected ship gets one fixed condition instrument above the order
+        // controls. It stays visible at compact heights, keeps the numbers in the
+        // shared mono face and reuses the status palette of the battle HUD.
+        BattleConditionCard = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("BattleConditionCard"));
+        FPaxUiTheme::ApplyPanel(BattleConditionCard.Get(), true);
+        BattleConditionCard->SetPadding(FMargin(7, 5, 7, 6));
+        BattleConditionCard->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+        FPaxUiTheme::SetToolTipText(BattleConditionCard.Get(), FText::FromString(
+            TEXT("Hülle und Schild des ausgewählten Schiffs. Ab 34 % Hülle wird der Zustand angeschlagen, ab 67 % wieder stabil; ein offline geschalteter Schild bleibt als kritisch markiert.")));
+        auto* Condition = WidgetTree->ConstructWidget<UVerticalBox>();
+        BattleConditionCard->SetContent(Condition);
+        BattleConditionState = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("BattleConditionState"));
+        FPaxUiTheme::ApplyText(BattleConditionState.Get(), 8, false, true);
+        BattleConditionState->SetAutoWrapText(false);
+        Condition->AddChildToVerticalBox(BattleConditionState.Get());
+        auto* ConditionNumbers = WidgetTree->ConstructWidget<UHorizontalBox>();
+        Condition->AddChildToVerticalBox(ConditionNumbers)->SetPadding(FMargin(0, 2, 0, 0));
+        BattleConditionHullValue = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("BattleConditionHullValue"));
+        FPaxUiTheme::ApplyText(BattleConditionHullValue.Get(), 9, false, true);
+        BattleConditionHullValue->SetFont(FPaxUiTheme::NumberFont(9));
+        BattleConditionHullValue->SetAutoWrapText(false);
+        ConditionNumbers->AddChildToHorizontalBox(BattleConditionHullValue.Get());
+        auto* ConditionSpacer = WidgetTree->ConstructWidget<USpacer>();
+        ConditionNumbers->AddChildToHorizontalBox(ConditionSpacer)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        BattleConditionShieldValue = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("BattleConditionShieldValue"));
+        FPaxUiTheme::ApplyText(BattleConditionShieldValue.Get(), 9, false, true);
+        BattleConditionShieldValue->SetFont(FPaxUiTheme::NumberFont(9));
+        BattleConditionShieldValue->SetAutoWrapText(false);
+        ConditionNumbers->AddChildToHorizontalBox(BattleConditionShieldValue.Get());
+        auto* ConditionMeters = WidgetTree->ConstructWidget<UHorizontalBox>();
+        Condition->AddChildToVerticalBox(ConditionMeters)->SetPadding(FMargin(0, 2, 0, 0));
+        const auto AddConditionMeter = [this, ConditionMeters](const TCHAR* Prefix, EPaxUiMetric Metric) -> UProgressBar*
+        {
+            auto* Bar = WidgetTree->ConstructWidget<UProgressBar>(UProgressBar::StaticClass(),
+                FName(*FString::Printf(TEXT("BattleCondition%sBar"), Prefix)));
+            FPaxUiTheme::ApplyProgress(Bar, Metric);
+            Bar->SetBorderPadding(FVector2D(1, 1));
+            auto* BarSize = WidgetTree->ConstructWidget<USizeBox>();
+            BarSize->SetHeightOverride(3.f);
+            BarSize->SetContent(Bar);
+            auto* Cell = ConditionMeters->AddChildToHorizontalBox(BarSize);
+            Cell->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+            if (FCString::Strcmp(Prefix, TEXT("Shield")) == 0) { Cell->SetPadding(FMargin(3, 0, 0, 0)); }
+            return Bar;
+        };
+        BattleConditionHullBar = AddConditionMeter(TEXT("Hull"), EPaxUiMetric::Health);
+        BattleConditionShieldBar = AddConditionMeter(TEXT("Shield"), EPaxUiMetric::Shield);
+        Orders->AddChildToVerticalBox(BattleConditionCard.Get())->SetPadding(FMargin(0, 3, 0, 1));
         // The doctrine is a compact instrument card rather than a lone tinted line:
         // a colored rule, an eyebrow, a bold stance title and two quiet detail rows.
         BattleTacticCard = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("BattleTacticCard"));
         FPaxUiTheme::ApplyPanel(BattleTacticCard.Get());
-        BattleTacticCard->SetPadding(FMargin(7, 5, 7, 6));
+        BattleTacticCard->SetPadding(FMargin(7, 4, 7, 5));
         auto* Doctrine = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("BattleTacticDoctrine"));
         BattleTacticCard->SetContent(Doctrine);
         auto* RailSize = WidgetTree->ConstructWidget<USizeBox>();
@@ -3105,7 +3188,9 @@ void UPaxAppShellWidget::BuildBattle()
         BattleTacticTitle = Text(Doctrine, FString(), 17, false, TEXT("BattleTacticTitle"));
         FPaxUiTheme::ApplyText(BattleTacticTitle.Get(), 17, false, true);
         BattleTacticReadout = Text(Doctrine, FString(), 11, true, TEXT("BattleTacticReadout"));
+        FPaxUiTheme::ApplyText(BattleTacticReadout.Get(), 10, true);
         BattleTacticMeta = Text(Doctrine, FString(), 10, true, TEXT("BattleTacticMeta"));
+        FPaxUiTheme::ApplyText(BattleTacticMeta.Get(), 9, true);
         BattleTacticClash = Text(Doctrine, FString(), 10, true, TEXT("BattleTacticClash"));
         Orders->AddChildToVerticalBox(BattleTacticCard.Get())->SetPadding(FMargin(0, 4, 0, 4));
         if (bIndividualEscort && Selected->EscortTargetShipId > 0)
@@ -3173,7 +3258,10 @@ void UPaxAppShellWidget::BuildBattle()
             FPaxUiTheme::ApplyButton(Give, EPaxUiTone::Action);
             Row->AddChildToHorizontalBox(Give->GetParent());
         }
-        BattleVitals.Add(Ship->Id, Text(List, FString(), 12, true));
+        auto* Readout = Text(List, FString::Printf(TEXT("Hülle %d/%d · Schild %d/%d"),
+            Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield), 10, true,
+            FName(*FString::Printf(TEXT("BattleVitalReadout_%d"), Ship->Id)));
+        BattleVitals.Add(Ship->Id, Readout);
     }
     auto* Targets = List;
     Text(Targets, TEXT("Gegnerische Ziele"), 17);
@@ -3189,7 +3277,10 @@ void UPaxAppShellWidget::BuildBattle()
             TEXT("Target"), Id, 0, NAME_None, Result.Ok(), Availability(Result));
         FPaxUiTheme::ApplyButton(Target, EPaxUiTone::Danger, Selected && Selected->TargetShipId==Id);
         BindWorkspaceGate(Target, Cmd);
-        BattleVitals.Add(Id, Text(Targets, FString(), 12, true));
+        auto* Readout = Text(Targets, FString::Printf(TEXT("Hülle %d/%d · Schild %d/%d"),
+            Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield), 10, true,
+            FName(*FString::Printf(TEXT("BattleVitalReadout_%d"), Ship->Id)));
+        BattleVitals.Add(Ship->Id, Readout);
     }
     const int32 CommandBonus = Domain->CommandBonusPercent(Player, Battle->Id);
     if (CommandBonus>0) { Text(Targets, FString::Printf(TEXT("Flaggschiff · +%d %% Feuerkraft"), CommandBonus), 12, true); }
@@ -3235,16 +3326,63 @@ void UPaxAppShellWidget::RefreshBattleReadouts(const FPaxCampaign& Domain)
     for (const auto& Entry : BattleVitals)
     {
         const auto* Ship = Domain.FindShip(Entry.Key);
-        if (auto* Label = Entry.Value.Get(); Ship && Label)
+        if (!Ship) { continue; }
+        const bool bHullCritical = Ship->MaxHull > 0 && Ship->Hull * 3 <= Ship->MaxHull;
+        if (auto* Readout = Entry.Value.Get())
         {
-            SetTextIfChanged(Label, FString::Printf(TEXT("Hülle %d/%d · Schild %d/%d"),
+            SetTextIfChanged(Readout, FString::Printf(TEXT("Hülle %d/%d · Schild %d/%d"),
                 Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield));
-            const FSlateColor Tone(Ship->Hull <= Ship->MaxHull / 3 ? FPaxUiTheme::Coral() : FPaxUiTheme::Secondary());
-            if (Label->GetColorAndOpacity() != Tone) { Label->SetColorAndOpacity(Tone); }
+            const FSlateColor Tone(bHullCritical ? FPaxUiTheme::Coral() : FPaxUiTheme::Secondary());
+            if (Readout->GetColorAndOpacity() != Tone) { Readout->SetColorAndOpacity(Tone); }
         }
     }
     const auto* Selected = Domain.FindShip(SelectedShipId);
     if (!BattleOrderState.IsValid() || !Selected || Selected->BattleId != SelectedBattleId) { return; }
+    const float HullPercent = Selected->MaxHull > 0
+        ? FMath::Clamp(static_cast<float>(Selected->Hull) / static_cast<float>(Selected->MaxHull), 0.f, 1.f) : 0.f;
+    const float ShieldPercent = Selected->MaxShield > 0
+        ? FMath::Clamp(static_cast<float>(Selected->Shield) / static_cast<float>(Selected->MaxShield), 0.f, 1.f) : 0.f;
+    const bool bShieldOffline = Selected->ShieldOfflineUntilTick > Domain.GetState().Tick;
+    const bool bHullCritical = Selected->MaxHull > 0 && Selected->Hull * 3 <= Selected->MaxHull;
+    const bool bHullWorn = !bHullCritical && Selected->MaxHull > 0 && Selected->Hull * 3 <= Selected->MaxHull * 2;
+    const FLinearColor HullTone = bHullCritical ? FPaxUiTheme::Coral()
+        : bHullWorn ? FPaxUiTheme::Amber() : FPaxUiTheme::Ready();
+    const FLinearColor ShieldTone = bShieldOffline ? FPaxUiTheme::Coral()
+        : Selected->Shield <= 0 ? FPaxUiTheme::Steel() : FPaxUiTheme::Cyan();
+    const bool bCritical = bHullCritical || bShieldOffline;
+    const bool bWarning = !bCritical && (bHullWorn || Selected->Shield <= 0);
+    const FLinearColor StateTone = Selected->bRetreating ? FPaxUiTheme::Amber()
+        : bCritical ? FPaxUiTheme::Coral() : bWarning ? FPaxUiTheme::Amber() : FPaxUiTheme::Ready();
+    const TCHAR* StateText = Selected->bRetreating ? TEXT("RÜCKZUG")
+        : bShieldOffline ? TEXT("SCHILD OFFLINE")
+        : bHullCritical ? TEXT("KRITISCH")
+        : bHullWorn ? TEXT("ANGESCHLAGEN")
+        : Selected->Shield <= 0 ? TEXT("SCHILD LEER") : TEXT("STABIL");
+    if (auto* Bar = BattleConditionHullBar.Get())
+    {
+        ShowProgress(Bar, HullPercent);
+        Bar->SetFillColorAndOpacity(HullTone);
+    }
+    if (auto* Bar = BattleConditionShieldBar.Get())
+    {
+        ShowProgress(Bar, ShieldPercent);
+        Bar->SetFillColorAndOpacity(ShieldTone);
+    }
+    if (auto* Value = BattleConditionHullValue.Get())
+    {
+        SetTextIfChanged(Value, FString::Printf(TEXT("HÜLLE %d/%d"), Selected->Hull, Selected->MaxHull));
+        Value->SetColorAndOpacity(FSlateColor(HullTone));
+    }
+    if (auto* Value = BattleConditionShieldValue.Get())
+    {
+        SetTextIfChanged(Value, FString::Printf(TEXT("SCHILD %d/%d"), Selected->Shield, Selected->MaxShield));
+        Value->SetColorAndOpacity(FSlateColor(ShieldTone));
+    }
+    if (auto* Status = BattleConditionState.Get())
+    {
+        SetTextIfChanged(Status, StateText);
+        Status->SetColorAndOpacity(FSlateColor(StateTone));
+    }
     const bool bAtWaypoint = Selected->BattleX==Selected->MoveTargetX && Selected->BattleY==Selected->MoveTargetY;
     const TCHAR* Name = Selected->bRetreating ? TEXT("Rückzug") : Selected->bManualBattleMove
         ? (bAtWaypoint ? TEXT("Hält Position") : TEXT("Manövriert")) : Selected->TargetShipId>0
@@ -3497,6 +3635,12 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
     if (Action == TEXT("BuildingPage")) { BuildingPage=FMath::Max(0,BuildingPage+Id); RefreshPage(); return; }
     if (Action == TEXT("BuildingLocked")) { bShowLockedBuildings=!bShowLockedBuildings; BuildingPage=0; RefreshPage(); return; }
     if (Action == TEXT("PartsPage")) { PartsPage=FMath::Max(0,PartsPage+Id); RefreshPage(); return; }
+    if (Action == TEXT("PartsFilter"))
+    {
+        const int32 Filter=FMath::Clamp(Id,0,4);
+        if (Filter!=PartsFilter) { PartsFilter=Filter; PartsPage=0; RefreshPage(); }
+        return;
+    }
     if (Action == TEXT("SystemMap"))
     {
         const int32 SystemId = GetNavigationSystemId();
@@ -3547,6 +3691,20 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
     {
         if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("Quit")); }
         UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false); return;
+    }
+    if (Action == TEXT("FrontierSetup"))
+    {
+        const bool RestoreFocus = GetOwningPlayer() && IsInViewport() && Control->HasUserFocus(GetOwningPlayer());
+        CaptureSetupForm();
+        Setup.PhysicalWorldVersion = 1;
+        Setup.AstronomicalDaysPerSimSecondMillionths = FPaxCampaignSetup::CurrentAstronomicalDaysPerSimSecondMillionths;
+        Setup.FrontierSectorVersion = Setup.FrontierSectorVersion == 1 ? 0 : 1;
+        BuildNewGame();
+        if (RestoreFocus && NewGameFrontierButton)
+        {
+            NewGameFrontierButton->SetUserFocus(GetOwningPlayer());
+        }
+        return;
     }
     if (Action == TEXT("Race"))
     {

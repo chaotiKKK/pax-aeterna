@@ -50,6 +50,12 @@ bool FPaxNewGameRaceSetupTest::RunTest(const FString& Parameters)
             Session->GetCampaign()->GetState().Setup.SalvageVersion, 1);
         TestEqual(TEXT("Ordinary new-game setup uses direct flight without propulsion costs"),
             Session->GetCampaign()->GetState().Setup.FreeTravelVersion, 1);
+        TestEqual(TEXT("Ordinary new games start without the optional frontier colony"),
+            Session->GetCampaign()->GetState().Setup.FrontierSectorVersion, 0);
+        int32 OwnedColonies=0;
+        for (const auto& Planet:Session->GetCampaign()->GetState().Planets)
+        { if (Planet.OwnerEmpireId==0&&!Planet.bDestroyed) {++OwnedColonies;} }
+        TestEqual(TEXT("A default new game owns exactly its home colony"),OwnedColonies,1);
         TestEqual(TEXT("Ordinary new-game setup enables individual distance tactics"),
             Session->GetCampaign()->GetState().Setup.RangeTacticsVersion, 1);
         TestEqual(TEXT("New campaigns enable individual escort orders"), Session->GetCampaign()->GetState().Setup.EscortVersion, 1);
@@ -76,6 +82,20 @@ bool FPaxNewGameRaceSetupTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("The custom race preserves the chosen name"),FString(UTF8_TO_TCHAR(Empire->Race.Name.c_str())),FString(TEXT("Abnahme-Kollektiv")));
     TestEqual(TEXT("The organic base applies actual organic rules"),FString(UTF8_TO_TCHAR(Session->GetCampaign()->GetEmpireRaceKey(0).c_str())),FString(TEXT("organisch")));
     TestEqual(TEXT("The organic base applies organic ship visuals"),Session->GetCampaign()->GetEmpireVisualStyle(0),1);
+    Shell->ShowScreen(EPaxAppScreen::NewGame);
+    auto* Frontier=Find(TEXT("FrontierSetup"));
+    if (!TestNotNull(TEXT("The optional frontier scenario has its own setup control"),Frontier)) {return false;}
+    Frontier->OnClicked.Broadcast();
+    Start=Find(TEXT("AskStart"));if (!TestNotNull(TEXT("The toggled setup can still start"),Start)) {return false;}Start->OnClicked.Broadcast();
+    Confirm=Find(TEXT("StartNow"));if (!TestNotNull(TEXT("The toggled setup asks before replacing the active campaign"),Confirm)) {return false;}Confirm->OnClicked.Broadcast();
+    TestEqual(TEXT("The explicit toggle enables the frontier scenario"),
+        Session->GetCampaign()->GetState().Setup.FrontierSectorVersion,1);
+    TestEqual(TEXT("The enabled scenario creates exactly one frontier site"),
+        static_cast<int32>(Session->GetCampaign()->GetState().FrontierSectors.size()),1);
+    int32 FrontierColonies=0;
+    for (const auto& Planet:Session->GetCampaign()->GetState().Planets)
+    { if (Planet.OwnerEmpireId==0&&!Planet.bDestroyed) {++FrontierColonies;} }
+    TestEqual(TEXT("The enabled frontier scenario adds exactly one second colony"),FrontierColonies,2);
     return true;
 }
 

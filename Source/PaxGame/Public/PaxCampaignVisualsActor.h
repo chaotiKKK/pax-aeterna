@@ -60,8 +60,10 @@ public:
 	void OrbitBattle(float YawDelta,float PitchDelta);
 	void PanBattle(float RightDelta,float ForwardDelta);
 	UCameraComponent* GetBattleCamera() const { return BattleCamera; }
-	/** Fraction of the viewport covered by the battle inspector on the right. */
+	/** Fractions of the viewport covered by the two full-height battle rails. */
+	void SetBattleViewportInsets(float LeftFraction, float RightFraction);
 	void SetBattleViewportRightInset(float Fraction);
+	float GetBattleViewportLeftInset() const { return BattleViewportLeftInset; }
 	float GetBattleViewportRightInset() const { return BattleViewportRightInset; }
 	FVector GetBattleFocusWorldPosition() const;
 	int32 GetShipIdForComponent(UPrimitiveComponent* Component) const;
@@ -618,6 +620,7 @@ private:
 	uint64 LastMapProjectionRevision = 0;
 	int32 SelectedBattleId = 0;
 	float BattleDistance = 20000.f;
+	float BattleViewportLeftInset = 0.f;
 	float BattleViewportRightInset = 0.f;
 	bool bBattleCameraPinned = false;
 	bool bNeedsObserverBattleFraming = false;

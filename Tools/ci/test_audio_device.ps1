@@ -30,7 +30,7 @@ $arguments+=@('-RenderOffscreen','-windowed','-ResX=1280','-ResY=720','-WinX=192
     '-culture=en','-unattended','-nosplash','-nop4','-NoLiveCoding',
     "-PaxAudioDeviceAudit=$Output","-UserDir=$userDirectory","-abslog=$Output.log")
 if ($DisableAudio) {$arguments+='-nosound'}
-$wantedCueCount=if($TitleCombat){3}else{30}
+$wantedCueCount=if($TitleCombat){3}else{66}
 if($TitleCombat){$arguments+='-PaxTitleCombatAudioAudit'}
 $program=(Resolve-Path -LiteralPath $program).Path
 $record=[ordered]@{schema=1;kind='PaxAudioProcessRunner';engineLog=$false;executable=$program
@@ -80,10 +80,45 @@ try {
         # initialization gracefully with exit0. The native disabled-device
         # evidence remains mandatory; an exit code alone cannot pass this case.
         if ($record.exitCode -notin @(0,2) -or $result.valid -or $result.failure -notmatch 'disabled' -or $result.requestedCues -ne $wantedCueCount -or $result.completedCues -ne 0 -or $result.preparedVoiceCapacity -ne 0 -or $result.uniqueVoiceComponents -ne 0 -or $result.voicePoolReused -ne $false -or $result.deviceId -ne -1 -or $result.deviceSampleRateHz -ne 0 -or $result.backend -ne 'unavailable' -or $result.playingObservationsAfterFenceAndFrames -ne 0 -or $result.fakeSinkObserved -ne $false -or $result.gainOverrideApplied -ne $false -or $result.probeSettingsSaved -ne $false -or $result.operatingSystemDeviceChanged -ne $false -or @($result.loadedSoundWaves).Count -ne 0 -or @($result.cues).Count -ne 0) {throw 'The real -nosound rejection contract failed.'}
-    } elseif ($record.exitCode -ne 0 -or -not $result.valid -or $result.fakeSinkObserved -ne $false -or $result.requestedCues -ne $wantedCueCount -or $result.completedCues -ne $wantedCueCount -or $result.preparedVoiceCapacity -ne 8 -or $result.uniqueVoiceComponents -lt 1 -or $result.uniqueVoiceComponents -gt 8 -or $result.voicePoolReused -ne $true -or $result.playingObservationsAfterFenceAndFrames -lt $wantedCueCount -or $result.deviceId -lt 0) {
+    } elseif ($record.exitCode -ne 0 -or -not $result.valid -or $result.fakeSinkObserved -ne $false -or $result.requestedCues -ne $wantedCueCount -or $result.completedCues -ne $wantedCueCount -or @($result.cues).Count -ne $wantedCueCount -or $result.preparedVoiceCapacity -ne 8 -or $result.uniqueVoiceComponents -lt 1 -or $result.uniqueVoiceComponents -gt 8 -or $result.voicePoolReused -ne $true -or $result.playingObservationsAfterFenceAndFrames -lt $wantedCueCount -or $result.deviceId -lt 0) {
         throw 'Real audio-device playback observations failed.'
     }
     if (-not $TitleCombat -and -not $DisableAudio) {
+        # Full 66-cue contract: every authored cue has its own component, device,
+        # channel, actual duration and playback class. The five beds must be held
+        # for at least two seconds; they may not use the 10000 s sentinel.
+        $cueRows=@($result.cues)
+        $loopNames=@('QuietSpace','CombatSpace','TitleSpace','MusicGalaxy','MusicTension')
+        $loopRows=@($cueRows | Where-Object { $_.looping -eq $true })
+        $oneShotRows=@($cueRows | Where-Object { $_.looping -ne $true })
+        if ($cueRows.Count -ne 66 -or @($cueRows.cueName | Sort-Object -Unique).Count -ne 66 -or $oneShotRows.Count -ne 61 -or $loopRows.Count -ne 5) {
+            throw 'The real-device probe does not cover exactly 61 one-shots and five loops.'
+        }
+        if (@($loopRows.cueName | Sort-Object) -join ',' -ne (@($loopNames | Sort-Object) -join ',')) {
+            throw 'The real-device probe loop roster differs from the authored five beds.'
+        }
+        $loadedRows=@($result.loadedSoundWaves)
+        if ($loadedRows.Count -ne 66 -or @($loadedRows | Where-Object { $_.valid -ne $true }).Count -ne 0 -or @($loadedRows | Where-Object { $_.looping -eq $true }).Count -ne 5) {
+            throw 'The real-device probe loaded-wave receipt is not the complete 66-cue set.'
+        }
+        foreach ($row in $cueRows) {
+            if ([double]$row.durationSeconds -le 0 -or [double]$row.durationSeconds -ge 1000 -or $row.channels -notin @(1,2) -or $row.componentId -le 0 -or $row.deviceId -ne $result.deviceId) {
+                throw "$($row.cueName) lacks authored duration, channels, component or device identity."
+            }
+            if ($row.observedPlaying -ne $true -or $row.matchingActivePlayingVoices -lt 1 -or @($row.components).Count -lt 1 -or $row.audioFenceComplete -ne $true -or $row.engineFramesAfterRequest -lt 2) {
+                throw "$($row.cueName) has no observed real-device playback."
+            }
+            if ($row.looping -eq $true) {
+                if ($row.sustainedPlaybackVerified -ne $true -or [double]$row.sustainedPlaybackSeconds -lt 2.0) {
+                    throw "$($row.cueName) did not sustain playback for two seconds."
+                }
+            } elseif ($row.sustainedPlaybackVerified -eq $true) {
+                throw "$($row.cueName) incorrectly claims sustained loop playback."
+            }
+        }
+        if ($result.oneShotCueCount -ne 61 -or $result.loopCueCount -ne 5 -or $result.sustainedLoopCues -ne 5 -or $result.allOneShotsObserved -ne $true -or $result.allLoopsSustained -ne $true -or $result.durationSentinelDetected -ne $false) {
+            throw 'The real-device probe top-level coverage is incomplete.'
+        }
         # The fourteen newly covered cues must be observed on their declared bus.
         # Ten combat cues are SFX answers; the four report interactions stay
         # on the dedicated Report bus by design.

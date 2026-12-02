@@ -394,8 +394,12 @@ void APaxGalaxyPlayerController::RefreshCampaignPresentation()
 	}
 	// The orders panel is drawn over the world, so the battle lens has to reserve
 	// its width. Re-evaluated every tick to follow live viewport resizes.
-	CampaignVisuals->SetBattleViewportRightInset(DesiredBattleId>0 && AppShell
-		&& AppShell->GetScreen()==EPaxAppScreen::Battle ? AppShell->GetBattleViewportRightInsetFraction() : 0.f);
+	if (DesiredBattleId>0 && AppShell && AppShell->GetScreen()==EPaxAppScreen::Battle)
+	{
+		CampaignVisuals->SetBattleViewportInsets(AppShell->GetBattleViewportLeftInsetFraction(),
+			AppShell->GetBattleViewportRightInsetFraction());
+	}
+	else { CampaignVisuals->SetBattleViewportInsets(0.f,0.f); }
 }
 
 void APaxGalaxyPlayerController::RefreshFrontEndPresentation()

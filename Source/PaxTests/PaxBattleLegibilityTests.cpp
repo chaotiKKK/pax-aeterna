@@ -772,6 +772,85 @@ bool FPaxBattleRightPanelSafeAreaTest::RunTest(const FString& Parameters)
     return true;
 }
 
+// The battle camera has two full-height overlays: the navigation rail on the
+// left and the inspector on the right. A right-only inset keeps the hull out of
+// the orders panel but can still hide the wing under the rail. This contract
+// reserves both edges and proves the fit against the real rendered hull bounds.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxBattleCombinedSafeAreaTest,
+    "Pax.Campaign.Battle.Legibility.CombinedSafeArea",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxBattleCombinedSafeAreaTest::RunTest(const FString& Parameters)
+{
+    FBattleLegibilityFixture Fixture;
+    if (!Fixture.Initialize(*this, 2)) { return false; }
+    const auto& Domain = *Fixture.Session->GetCampaign();
+    const auto* Battle = Domain.FindBattle(Fixture.BattleId);
+    auto* Visuals = Fixture.Visuals.Get();
+    auto* Camera = Visuals ? Visuals->GetBattleCamera() : nullptr;
+    if (!TestTrue(TEXT("A real active battle and camera exist for the combined safe-area contract"),
+        Battle && Battle->bActive && Camera && Camera->IsActive())) { return false; }
+
+    const auto Project = [Camera](const FVector& World, int32 Width, int32 Height, FVector2D& Out)
+    {
+        FMinimalViewInfo View;
+        Camera->GetCameraView(0.f, View);
+        View.AspectRatio = float(Width) / float(Height);
+        FMatrix ViewMatrix, ProjectionMatrix, ViewProjection;
+        UGameplayStatics::CalculateViewProjectionMatricesFromMinimalView(View, TOptional<FMatrix>(),
+            ViewMatrix, ProjectionMatrix, ViewProjection);
+        return FSceneView::ProjectWorldToScreen(World, FIntRect(0, 0, Width, Height), ViewProjection, Out);
+    };
+
+    const uint64 AuthorityHash = Domain.StateHash();
+    Visuals->SetBattleViewportInsets(.06f, .20f);
+    TestTrue(TEXT("The camera retains both requested overlay shares"),
+        FMath::IsNearlyEqual(Visuals->GetBattleViewportLeftInset(), .06f)
+        && FMath::IsNearlyEqual(Visuals->GetBattleViewportRightInset(), .20f));
+
+    FVector2D FocusPixel;
+    if (!TestTrue(TEXT("The combined safe-area focus projects into the viewport"),
+        Project(Visuals->GetBattleFocusWorldPosition(), 1280, 720, FocusPixel))) { return false; }
+    TestTrue(TEXT("The focus sits in the centre of the rail-to-inspector band"),
+        FMath::Abs(FocusPixel.X - 1280. * (.06 + 1. - .20) / 2.) < 2.);
+
+    int32 CheckedShips = 0;
+    for (const FIntPoint Resolution : {FIntPoint(1280, 720), FIntPoint(1920, 1080)})
+    {
+        const double SafeLeft = Resolution.X * .06;
+        const double SafeRight = Resolution.X * .80;
+        for (const int32 ShipId : Battle->ShipIds)
+        {
+            const auto* Ship = Domain.FindShip(ShipId);
+            if (!Ship || Ship->Hull <= 0 || Ship->OwnerEmpireId != 0) { continue; }
+            FBox Bounds;
+            if (!TestTrue(TEXT("Every own hull has real rendered bounds for the combined safe area"),
+                Visuals->GetShipWorldBounds(ShipId, Bounds))) { continue; }
+            double Left = TNumericLimits<double>::Max(), Right = -TNumericLimits<double>::Max();
+            bool bProjected = true;
+            for (int32 Corner = 0; Corner != 8; ++Corner)
+            {
+                const FVector Point((Corner & 1) ? Bounds.Max.X : Bounds.Min.X,
+                    (Corner & 2) ? Bounds.Max.Y : Bounds.Min.Y,
+                    (Corner & 4) ? Bounds.Max.Z : Bounds.Min.Z);
+                FVector2D Pixel;
+                if (!Project(Point, Resolution.X, Resolution.Y, Pixel)) { bProjected = false; break; }
+                Left = FMath::Min(Left, Pixel.X); Right = FMath::Max(Right, Pixel.X);
+            }
+            if (!TestTrue(TEXT("Every own hull projects in front of the combined-safe-area camera"), bProjected))
+            { continue; }
+            TestTrue(FString::Printf(TEXT("Own ship %d clears the navigation rail at %dx%d (left %.1f, safe %.1f)"),
+                ShipId, Resolution.X, Resolution.Y, Left, SafeLeft), Left >= SafeLeft);
+            TestTrue(FString::Printf(TEXT("Own ship %d clears the inspector at %dx%d (right %.1f, safe %.1f)"),
+                ShipId, Resolution.X, Resolution.Y, Right, SafeRight), Right <= SafeRight);
+        }
+        ++CheckedShips;
+    }
+    TestTrue(TEXT("Both tested resolutions exercise a real own participant"), CheckedShips > 0);
+    TestEqual(TEXT("The combined framing contract preserves authoritativeStateHash"),
+        Domain.StateHash(), AuthorityHash);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxBattleObserverPerspectiveFramingTest,
     "Pax.Campaign.Battle.Legibility.ObserverPerspectiveFraming",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)

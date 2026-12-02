@@ -256,6 +256,13 @@ bool FPaxResearchEquipmentNavigationContextTest::RunTest(const FString& Paramete
     }
     if (!TestNotNull(TEXT("A concrete canonical module beyond the first parts page exists"),Target)) {return false;}
     const FPaxCampaignDesign Before=Fixture.Shell->GetDraftDesign();const uint64 Hash=Domain->StateHash();
+    // A filter chosen before leaving the shipyard must not hide the module that
+    // the research link asks the destination page to reveal.
+    Fixture.Shell->ShowScreen(EPaxAppScreen::Shipyard);
+    const int32 HiddenByFilter=Target->Kind==EPaxCampaignModuleKind::Weapon?2:1;
+    auto* Filter=UnlockAction(Fixture.Shell.Get(),TEXT("PartsFilter"),HiddenByFilter);
+    if (!TestNotNull(TEXT("The fixture can choose a role filter that excludes the target"),Filter)) {return false;}
+    Filter->OnClicked.Broadcast();
     if (!TestTrue(TEXT("The actual equipment project opens"),Fixture.OpenProject(Target->RequiredTechId))) {return false;}
     auto* Link=UnlockAction(Fixture.Shell.Get(),TEXT("ResearchEquipment"),Target->Id);
     if (!TestNotNull(TEXT("The exact module is a research unlock action"),Link)) {return false;}

@@ -278,7 +278,8 @@ bool APaxCampaignVisualsActor::FrameAdaptiveBattleForCombat(bool bAnimate)
     const FVector Up = ViewBasis.GetUnitAxis(EAxis::Z);
     const double TanHorizontal = FMath::Tan(FMath::DegreesToRadians(double(BattleCamera->FieldOfView) * .5));
     const double TanVertical = TanHorizontal / FMath::Max(Aspect, .5);
-    const double SafeHorizontal = FMath::Clamp(1. - double(BattleViewportRightInset), .6, 1.);
+    const double SafeHorizontal = FMath::Clamp(1. - double(BattleViewportLeftInset)
+        - double(BattleViewportRightInset), .5, 1.);
     constexpr double SafeVertical = .86;
     double NeededDistance = 0.;
     for (int32 Corner = 0; Corner != 8; ++Corner)
@@ -402,7 +403,8 @@ double APaxCampaignVisualsActor::ComputeBattleTravelSafeDistance(const FBox& Bou
     const FVector Up = ViewBasis.GetUnitAxis(EAxis::Z);
     const double TanHorizontal = FMath::Tan(FMath::DegreesToRadians(double(BattleCamera->FieldOfView) * .5));
     const double TanVertical = TanHorizontal / FMath::Max(Aspect, .5);
-    const double SafeHorizontal = FMath::Clamp(1. - double(BattleViewportRightInset), .6, 1.);
+    const double SafeHorizontal = FMath::Clamp(1. - double(BattleViewportLeftInset)
+        - double(BattleViewportRightInset), .5, 1.);
     constexpr double SafeVertical = .86;
     double NeededDistance = 0.;
     // Fit each point against both endpoint focuses. Perpendicular and depth
@@ -523,7 +525,8 @@ bool APaxCampaignVisualsActor::FrameBattleForObservation()
     const FVector Up = ViewBasis.GetUnitAxis(EAxis::Z);
     const double TanHorizontal = FMath::Tan(FMath::DegreesToRadians(double(BattleCamera->FieldOfView) * .5));
     const double TanVertical = TanHorizontal / FMath::Max(Aspect, .5);
-    const double SafeHorizontal = FMath::Clamp(1. - double(BattleViewportRightInset), .6, 1.);
+    const double SafeHorizontal = FMath::Clamp(1. - double(BattleViewportLeftInset)
+        - double(BattleViewportRightInset), .5, 1.);
     constexpr double SafeVertical = .86;
     double NeededDistance = 0.;
     for (int32 Corner = 0; Corner != 8; ++Corner)

@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.0.3] – 2026-12-02
+
+### Startklarheit
+
+- Ein normales neues Spiel beginnt nur noch mit **Sol** und genau einer
+  Heimatkolonie. Die Grenzsektor-Krise ist keine aufgezwungene zweite Kolonie
+  mehr, sondern ein sichtbarer Schalter im New-Game-Setup.
+- Der Schalter **„Grenzsektor-Krise · Aus/An“** erklärt beide Startlagen. Nur
+  bei „An“ entsteht zusätzlich eine Frontier-Kolonie in einem Nachbarsystem;
+  die Krise öffnet weiterhin nach 2:30 Spielzeit.
+- Die Frontier-Welt heißt im Planetenverzeichnis **„Grenzsektor-Kolonie“**.
+  Das Startziel lautet bei aktiver Krise „Eine weitere Welt besiedeln“ und
+  sonst „Eine zweite Welt besiedeln“.
+- Der bisherige Sol/Altair-Start ist damit erklärt: Altair war bei Seed 42 der
+  erste Nachbar von Sol und wurde durch die standardmäßig aktive Frontier-
+  Kolonie sofort zum zweiten aufgedeckten System.
+
+### Weitere behobene Punkte
+
+- Gefechtsrahmung reserviert jetzt auch die linke Navigationsleiste; die
+  Kamera zentriert zwischen beiden Leisten statt unter dem rechten Inspector.
+- Feste Gefechts-Zustandsleiste mit absoluten Hüllen-/Schildwerten und zwei
+  getrennten Metern.
+- Werftfilter als feste Werkzeugleiste mit echten Katalogzahlen, Seitenangabe
+  und Rücksprung auf Seite 1; ein Forschungslink setzt den Filter zurück.
+- Leere Nachbarschaftsliste im erweiterten Gefecht wird ohne Schleifen-
+  Fehlzugriff behandelt.
+- `Rest` in der Spielstandliste ist initialisiert; die C4701-Warnung ist
+  beseitigt.
+- Audio-Geräteprüfung robuster gegen gleichzeitig laufende Spiel-Cues.
+
+### Kompatibilität
+
+- Keine neue Save-Formatversion; bestehende Spielstände, Profile und Berichte
+  bleiben lesbar.
+
 ## [1.0.2] – 2026-12-01
 
 ### Gefechtsbericht und Nachbesprechung

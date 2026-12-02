@@ -114,8 +114,10 @@ struct FPaxAudioEmission
 struct FPaxAudioSoundDiagnostics
 {
     FString Path;
+    /** Authored duration in seconds. Never the INDEFINITELY_LOOPING_DURATION sentinel. */
     float DurationSeconds=0.f,SampleRateHz=0.f;
     int32 Channels=0;
+    bool bLooping=false;
 };
 struct FPaxAudioVoiceDiagnostics
 {
@@ -255,7 +257,8 @@ public:
      * music layer. The runtime crossfades each slot independently.
      */
     static void GetBedPlan(EPaxAudioCue Scene,TArray<FPaxAudioBedLayer>& Out);
-    bool PlayCue(EPaxAudioCue Cue,FName Action=NAME_None,int32 ActionId=0,float VolumeScale=1.f);
+    bool PlayCue(EPaxAudioCue Cue,FName Action=NAME_None,int32 ActionId=0,float VolumeScale=1.f,
+        bool bAllowLoopForAudit=false);
     /**
      * Combat-only ingress. Requests are collected during a presentation batch,
      * then ordered and staggered by the conductor. A call outside an open batch
@@ -418,7 +421,7 @@ private:
     void PumpCombatAudioQueue(double TimeSeconds);
     bool PlayCueInternal(EPaxAudioCue Cue,FName Action,int32 ActionId,float VolumeScale,bool bGuaranteed,
         EPaxCombatAudioPriority RequestPriority,EPaxAudioCue* OutReplacedCue,FString* OutReplacementReason,
-        float* OutGain,float* OutPitch);
+        float* OutGain,float* OutPitch,bool bAllowLoopForAudit=false);
     void HandleCampaignChanged();
     void HandleCampaignReplaced();
     bool TickPrepareAudio(float DeltaSeconds);

@@ -169,8 +169,51 @@ void UPaxAppShellWidget::BuildShipyard()
         if (Design.OwnerEmpireId != Player || Domain->FindDesign(Design.Id)->Revision != Design.Revision) { continue; }
         Button(Preview, FString::Printf(TEXT("%s · #%d / R%d"), *Ui(Design.Name), Design.Id, Design.Revision), TEXT("EditDesign"), Design.Id, Design.Revision);
     }
-    auto* Parts = Column(Row, bCompactViewport?260:300);
-    Heading(Parts, TEXT("Bauteile"), TEXT("Gesperrte Forschung bleibt sichtbar."));
+    UVerticalBox* PartsHeader = nullptr;
+    auto* Parts = Column(Row, bCompactViewport?260:300, &PartsHeader);
+    Heading(PartsHeader, TEXT("Bauteile"), TEXT("Gesperrte Forschung bleibt sichtbar."));
+    const auto MatchesFilter=[](EPaxCampaignModuleKind Kind,int32 Filter)
+    {
+        switch(Filter)
+        {
+        case 1: return Kind==EPaxCampaignModuleKind::Weapon;
+        case 2: return Kind==EPaxCampaignModuleKind::Shield||Kind==EPaxCampaignModuleKind::Armour;
+        case 3: return Kind==EPaxCampaignModuleKind::Engine;
+        case 4: return Kind==EPaxCampaignModuleKind::Command||Kind==EPaxCampaignModuleKind::Sensor;
+        default: return true;
+        }
+    };
+    const TCHAR* FilterLabels[]={TEXT("Alle"),TEXT("Waffen"),TEXT("Schutz"),TEXT("Antrieb"),TEXT("Spezial")};
+    int32 FilterCounts[5]={};
+    for (const auto& Module:FPaxCampaignCatalog::Modules())
+    {
+        if ((Module.Id>=1000)!=State.Setup.bExpandedCatalog) {continue;}
+        ++FilterCounts[0];
+        for (int32 Filter=1;Filter<5;++Filter) {if (MatchesFilter(Module.Kind,Filter)) {++FilterCounts[Filter];}}
+    }
+    PartsFilter=FMath::Clamp(PartsFilter,0,4);
+    PartsPage=FMath::Clamp(PartsPage,0,FMath::Max(0,(FilterCounts[PartsFilter]-1)/12));
+    // The role filter is a pinned toolbar: it stays visible while the parts
+    // catalog scrolls, so the module list never loses its active filter context.
+    const auto AddFilterRow=[&](const TArray<int32>& Filters)
+    {
+        auto* FilterRow=WidgetTree->ConstructWidget<UHorizontalBox>();
+        PartsHeader->AddChildToVerticalBox(FilterRow)->SetPadding(FMargin(0,0,0,2));
+        for (const int32 Filter:Filters)
+        {
+            auto* Cell=WidgetTree->ConstructWidget<UVerticalBox>();
+            auto* CellLayout=FilterRow->AddChildToHorizontalBox(Cell);
+            CellLayout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+            CellLayout->SetPadding(FMargin(2,0));
+            const FString Label=FString::Printf(TEXT("%s %d"),FilterLabels[Filter],FilterCounts[Filter]);
+            const FString Hint=FString::Printf(TEXT("Filter: %s · %d Module im Katalog. Gesperrte Forschung bleibt sichtbar."),FilterLabels[Filter],FilterCounts[Filter]);
+            auto* Choice=Button(Cell,Label,TEXT("PartsFilter"),Filter,0,NAME_None,true,Hint);
+            FPaxUiTheme::ApplyButton(Choice,EPaxUiTone::Navigation,PartsFilter==Filter);
+        }
+    };
+    AddFilterRow({0,1});
+    AddFilterRow({2,3});
+    AddFilterRow({4});
     if (InspectedPartId)
     {
         FString Name;
@@ -207,13 +250,19 @@ void UPaxAppShellWidget::BuildShipyard()
         Text(Parts, FString::Printf(TEXT("Leistung %d · %s"), Core.PowerOutput, *TechRequirement(Core.RequiredTechId)), 14, true);
     }
     Text(Parts, TEXT("Module hinzufügen"), 21);
+    const int32 VisibleModuleCount=FilterCounts[PartsFilter];
+    if (VisibleModuleCount==0)
+    {
+        Text(Parts,FString::Printf(TEXT("Keine Module im Filter %s."),FilterLabels[PartsFilter]),14,true,TEXT("ShipyardPartsSummary"));
+    }
+    else
+    {
+        Text(Parts,FString::Printf(TEXT("Module %d–%d von %d · Filter %s"),PartsPage*12+1,FMath::Min((PartsPage+1)*12,VisibleModuleCount),VisibleModuleCount,FilterLabels[PartsFilter]),14,true,TEXT("ShipyardPartsSummary"));
+    }
     int32 ModuleIndex=0;
-    int32 ModuleCount=0;
-    for (const auto& Module:FPaxCampaignCatalog::Modules()) {if ((Module.Id>=1000)==State.Setup.bExpandedCatalog) {++ModuleCount;}}
-    PartsPage=FMath::Clamp(PartsPage,0,FMath::Max(0,(ModuleCount-1)/12));
     for (const auto& Module : FPaxCampaignCatalog::Modules())
     {
-        if ((Module.Id>=1000)!=State.Setup.bExpandedCatalog) {continue;}
+        if ((Module.Id>=1000)!=State.Setup.bExpandedCatalog||!MatchesFilter(Module.Kind,PartsFilter)) {continue;}
         const int32 ThisIndex=ModuleIndex++;
         if (ThisIndex<PartsPage*12||ThisIndex>=(PartsPage+1)*12) {continue;}
         auto Candidate = Draft.ModuleIds;
@@ -224,11 +273,10 @@ void UPaxAppShellWidget::BuildShipyard()
         Text(Parts, FString::Printf(TEXT("Verbrauch %d · %s"), Module.PowerDraw, *TechRequirement(Module.RequiredTechId)), 14, true);
         Text(Parts, CatalogDisplayDescription(Module) + TEXT(" · ") + Availability(Result), 14, true);
     }
-    if (ModuleCount>12)
+    if (VisibleModuleCount>12)
     {
-        Text(Parts,FString::Printf(TEXT("Module %d–%d von %d"),PartsPage*12+1,FMath::Min((PartsPage+1)*12,ModuleCount),ModuleCount),14,true);
         Button(Parts,TEXT("Vorherige Module"),TEXT("PartsPage"),-1,0,NAME_None,PartsPage>0);
-        Button(Parts,TEXT("Weitere Module"),TEXT("PartsPage"),1,0,NAME_None,(PartsPage+1)*12<ModuleCount);
+        Button(Parts,TEXT("Weitere Module"),TEXT("PartsPage"),1,0,NAME_None,(PartsPage+1)*12<VisibleModuleCount);
     }
     RefreshDraftSummary();
 

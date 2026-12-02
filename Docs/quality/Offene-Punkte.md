@@ -1,5 +1,32 @@
 # Offene Punkte — Pax Aeterna
 
+## 1. Dezember 2026 — Werftfilter und Taktikmatrix
+
+Die Modullisten-Bedienung der Werft hat jetzt fünf Rollenfilter (Alle, Waffen, Schutz, Antrieb, Spezial) mit echten Katalogzahlen, sichtbarer Seitenangabe und einem sauberen Rücksprung auf Seite 1 beim Filterwechsel. Der Filter bleibt nur auf der Werft lokal; ein Forschungslink auf ein bestimmtes Modul setzt ihn vor der Navigation zurück. Geprüft mit `Pax.Campaign.UI.ShipyardModuleFilter` und `Pax.Campaign.UI.UnlockNavigation.EquipmentContext` (je 1/1 Success, `Saved/Automation/ShipyardFilter-*`).
+
+Die seitengleiche Taktikmatrix löste alle 576 Duelle über drei Rassen, zwei Flotten und drei Formationen. Die aggregierten Siegquoten je Taktik lagen bei 45–52 % (Halten 52 %, Durchbruch 45 %, Schirm 45 %, Distanz 48 %); es gibt damit in diesem Lauf keine dominante Taktik. `Pax.Campaign.Combat.TacticRaceMatrix` und `Pax.Campaign.Combat.TacticCounterMatrix` waren 2/2 Success (`Saved/Automation/TacticMatrix-20261201`). Keine Balancewerte wurden geändert.
+
+## 1. Dezember 2026 — Gefechtsrahmung, Zustandsanzeige und fixierte Werftfilter
+
+Die Gefechtskamera reserviert jetzt links die Navigationsleiste und rechts den Inspector. `UPaxCampaignVisualsActor::SetBattleViewportInsets` verschiebt die Linse um den halben Differenzbetrag; alle drei Fit-Pfade in `PaxCampaignBattleCamera.cpp` rechnen mit der verbleibenden sicheren Breite. Der Controller setzt die Insets pro Tick aus der realen Shell-Geometrie (Rail 64/88 px, Inspector 264/300 px plus 16 px Zusatzabstand). Eigene Schiffe bleiben damit zwischen beiden Leisten statt unter dem rechten Panel.
+
+Der rechte Inspector zeigt für das ausgewählte eigene Schiff eine feste Zustandsleiste: Status (`STABIL`, `ANGESCHLAGEN`, `KRITISCH`, `SCHILD OFFLINE`, `SCHILD LEER`, `RÜCKZUG`), absolute Hüllen-/Schildzahlen im Mono-Font und zwei getrennte Meter. Die Leiste sitzt oberhalb der Taktik-Doktrin, bleibt bei 720 p sichtbar und nutzt die bestehenden Farbtoken (Grün/Amber/Coral/Cyan/Steel). Die Schiffslistenzeilen behalten kompakte Zahlen; die Sektion „Eigene Schiffe“ bleibt erreichbar. Die Taktik-Doktrin wurde dafür vertikal verdichtet (Readout 10 pt, Meta 9 pt), ohne Text oder Bedeutung zu entfernen.
+
+Die fünf Werftfilter (Alle, Waffen, Schutz, Antrieb, Spezial) sind jetzt eine **fixierte Werkzeugleiste** im Kopf des Bauteile-Panels statt unterhalb von Rümpfen und Kernen. Sie bleibt beim Scrollen der Teileliste sichtbar, zeigt echte Katalogzahlen und ist in drei Zeilen angeordnet, damit die Beschriftungen bei 1280 × 720 nicht kollidieren.
+
+Nachweise am selben Stand:
+
+- Editor-Build `PaxAeternaEditor Win64 Development`: **Succeeded**.
+- `Pax.Campaign.UI.BattleConditionMeters`: **1/1 Success** (feste Karte, absolute Zahlen, beide Meter, gegnerische Zeile, Shell-Insets, kritischer Zustand).
+- `Pax.Campaign.UI.ShipyardModuleFilter`: **1/1 Success**.
+- `Pax.Campaign.UI.UnlockNavigation`: **4/4 Success**.
+- `Pax.Campaign.UI.CompactBattleOrders`: **1/1 Success**.
+- Vollständige `Pax.Campaign.UI`-Suite: **65/65 Success, 0 Fail, 0 NotRun**.
+- `Pax.Campaign.Battle.Legibility`: **13/13 Success**, inklusive `CombinedSafeArea` bei 1280 × 720 und 1920 × 1080.
+- Gerenderte Abnahme 1280 × 720: `Saved/Automation/Final-Battle-20261201.png` (`valid: True`, `actualScreen: Battle`, `actualBattleCamera: True`) und `Saved/Automation/Final-Shipyard-20261201.png` (`valid: True`, `actualScreen: Shipyard`). Beide wurden gesichtet; die Filterleiste und die Zustandsleiste sind im Bild lesbar.
+
+In dieser Runde wurden keine Balancewerte, keine Taktikmatrix und keine Audio-Cues geändert. Weiterhin nur manuell prüfbar: 960 × 540/Android-Touch, sehr lange lokalisierte Taktiktexte und die vollständige UI-Matrix auf physischen Geräten.
+
 <!-- playability-076-start -->
 ## Aktuelle Folgearbeit 0.7.6 — Paketbau läuft
 

@@ -376,7 +376,8 @@ void FPaxCampaign::AdvanceExpandedBattles()
                         // when every neighbouring system is contested. Escape through
                         // the first available lane; the transit itself ends its battle
                         // participation and can be intercepted in the destination.
-                        for(int32_t Neighbor:GetNeighborSystemIds(Battle.SystemId)){Destination=Neighbor;break;}
+                        const auto Neighbors=GetNeighborSystemIds(Battle.SystemId);
+                        if(!Neighbors.empty())Destination=Neighbors.front();
                     }
                     if(!Destination)
                     {

@@ -122,7 +122,7 @@ bool UPaxCampaignSubsystem::SaveSlot(int32 Slot)
 	const TArray<uint8> Bytes = EncodeEnvelope(false);
 	if (Bytes.IsEmpty()) { LastError = TEXT("Die Kampagne konnte nicht vollständig gespeichert werden."); return false; }
 	FPaxCampaign Verification;
-	double Rest; int32 Tempo; bool User, Event; uint32 Mask; FString Reason;
+	double Rest = 0.0; int32 Tempo; bool User, Event; uint32 Mask; FString Reason;
 	if (!DecodeEnvelope(Bytes, Verification, Rest, Tempo, User, Event, Mask, Reason))
 	{
 		LastError = TEXT("Die Spielstandprüfung ist fehlgeschlagen. Der bisherige Speicherplatz bleibt erhalten."); return false;
@@ -157,7 +157,7 @@ bool UPaxCampaignSubsystem::LoadSlot(int32 Slot, bool bUpgradeForPlay)
 	if (Size < 41 || Size > MaxEnvelopeBytes) { LastError = TEXT("Der Spielstand fehlt, ist beschädigt oder hat eine nicht unterstützte Größe."); return false; }
 	TArray<uint8> Bytes;
 	FPaxCampaign Candidate;
-	double Rest; int32 Tempo; bool User, Event; uint32 Mask; FString Reason;
+	double Rest = 0.0; int32 Tempo; bool User, Event; uint32 Mask; FString Reason;
 	if (!FFileHelper::LoadFileToArray(Bytes, *Path) || !DecodeEnvelope(Bytes, Candidate, Rest, Tempo, User, Event, Mask, Reason))
 	{
 		LastError = TEXT("Der Spielstand ist beschädigt oder gehört zu einer nicht unterstützten Version. Die laufende Partie bleibt erhalten."); return false;
@@ -216,7 +216,7 @@ TArray<FPaxCampaignSaveSlotInfo> UPaxCampaignSubsystem::GetSaveSlots() const
 		if (Size >= 41 && Size <= MaxEnvelopeBytes)
 		{
 			TArray<uint8> Bytes; FPaxCampaign Read;
-			double Rest; int32 Tempo; bool User, Event; uint32 Mask; FString Reason;
+			double Rest = 0.0; int32 Tempo; bool User, Event; uint32 Mask; FString Reason;
 			Info.bValid = FFileHelper::LoadFileToArray(Bytes, *Path) && DecodeEnvelope(Bytes, Read, Rest, Tempo, User, Event, Mask, Reason);
 			if (Info.bValid)
 			{

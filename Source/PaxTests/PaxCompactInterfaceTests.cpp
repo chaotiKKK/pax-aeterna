@@ -325,6 +325,123 @@ bool FPaxCompactBattleOrdersTest::RunTest(const FString&)
     return true;
 }
 
+// The inspector used to expose ship condition as a single quiet line of text.
+// A real battle now carries one compact instrument card per hull with a live
+// hull/shield bar, absolute numbers and a state tone that changes with damage.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxBattleConditionMetersTest,"Pax.Campaign.UI.BattleConditionMeters",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxBattleConditionMetersTest::RunTest(const FString&)
+{
+    auto* Instance = NewObject<UGameInstance>(GetTransientPackage());
+    auto* Session = NewObject<UPaxCampaignSubsystem>(Instance);
+    auto* Shell = CreateWidget<UPaxAppShellWidget>(Instance, UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Campaign shell for the battle condition contract"), Shell)) { return false; }
+    Shell->BindCampaign(Session);
+    Shell->SkipStudioIntro();
+
+    FPaxCampaignSetup Setup;
+    Setup.Seed = 42;
+    Setup.bExpandedCatalog = true;
+    Setup.PlayerRace = *FPaxCampaignCatalog::RacePreset(2);
+    Setup.PhysicalWorldVersion = Setup.FreeTravelVersion = Setup.RangeTacticsVersion = 1;
+    Setup.CombatFeedbackVersion = Setup.ResearchPacingVersion = Setup.SalvageVersion = 1;
+    if (!TestTrue(*Session->GetLastError(), Session->NewCampaign(Setup))) { return false; }
+    Session->SetAutoPauseMaskForTesting(0);
+    if (!Session->SetEmpireAIForTesting(0, false) || !Session->SetEmpireAIForTesting(1, false)) { return false; }
+
+    const auto& Domain = *Session->GetCampaign();
+    auto& State = const_cast<FPaxCampaignState&>(Domain.GetState());
+    const auto Warrior = std::find_if(State.Ships.begin(), State.Ships.end(), [&](const FPaxCampaignShip& Ship)
+    {
+        const auto* Design = Domain.FindDesign(Ship.DesignId, Ship.DesignRevision);
+        return Ship.OwnerEmpireId == 0 && Ship.Hull > 0 && Design && Domain.GetDesignWeaponProfile(*Design).WeaponCount > 0;
+    });
+    const auto Invader = std::find_if(State.Ships.begin(), State.Ships.end(), [&](const FPaxCampaignShip& Ship)
+    {
+        return Ship.Hull > 0 && Domain.IsHostile(0, Ship.OwnerEmpireId);
+    });
+    if (!TestTrue(TEXT("The real catalog supplies both sides for the meter contract"),
+        Warrior != State.Ships.end() && Invader != State.Ships.end())) { return false; }
+    const int32 OwnId = Warrior->Id;
+    Invader->SystemId = Warrior->SystemId;
+    Session->SetAuthorityPause(false);
+    Session->AdvanceForTesting(FPaxCampaign::TickSeconds);
+    Session->SetAuthorityPause(true);
+    const auto* Own = Domain.FindShip(OwnId);
+    const auto* Battle = Own ? Domain.FindBattle(Own->BattleId) : nullptr;
+    if (!TestTrue(TEXT("Production detection opens the battle used by the meter contract"), Battle && Battle->bActive))
+    { return false; }
+
+    Shell->ShowScreen(EPaxAppScreen::Battle);
+    Shell->SetFleetSelection({OwnId});
+    Shell->SetSelectedShipContext(OwnId);
+    const FVector2D Size(1280, 720);
+    const auto Geometry = FGeometry::MakeRoot(Size, FSlateLayoutTransform());
+    Shell->NativeTick(Geometry, 0.f);
+    Shell->Refresh();
+    Shell->NativeTick(Geometry, .6f);
+    TestTrue(TEXT("The live shell reserves both battle rails and leaves the centre free"),
+        Shell->GetBattleViewportLeftInsetFraction() > 0.f
+        && Shell->GetBattleViewportRightInsetFraction() > Shell->GetBattleViewportLeftInsetFraction()
+        && Shell->GetBattleViewportLeftInsetFraction() + Shell->GetBattleViewportRightInsetFraction() < .5f);
+
+    const auto Find = [Shell](const FString& Name) { return Shell->WidgetTree->FindWidget(FName(*Name)); };
+    auto* OwnCard = Cast<UBorder>(Find(TEXT("BattleConditionCard")));
+    auto* OwnState = Cast<UTextBlock>(Find(TEXT("BattleConditionState")));
+    auto* OwnHullValue = Cast<UTextBlock>(Find(TEXT("BattleConditionHullValue")));
+    auto* OwnShieldValue = Cast<UTextBlock>(Find(TEXT("BattleConditionShieldValue")));
+    auto* OwnHullBar = Cast<UProgressBar>(Find(TEXT("BattleConditionHullBar")));
+    auto* OwnShieldBar = Cast<UProgressBar>(Find(TEXT("BattleConditionShieldBar")));
+    if (!TestNotNull(TEXT("The selected hull receives a fixed condition card"), OwnCard)
+        || !TestNotNull(TEXT("The selected hull receives a state readout"), OwnState)
+        || !TestNotNull(TEXT("The selected hull receives absolute hull numbers"), OwnHullValue)
+        || !TestNotNull(TEXT("The selected hull receives absolute shield numbers"), OwnShieldValue)
+        || !TestNotNull(TEXT("The selected hull receives a hull bar"), OwnHullBar)
+        || !TestNotNull(TEXT("The selected hull receives a shield bar"), OwnShieldBar)) { return false; }
+    Own = Domain.FindShip(OwnId);
+    TestEqual(TEXT("The hull numbers are the live authority values"), OwnHullValue->GetText().ToString(),
+        FString::Printf(TEXT("HÜLLE %d/%d"), Own->Hull, Own->MaxHull));
+    TestFalse(TEXT("The state readout is never an empty decorative caption"), OwnState->GetText().ToString().IsEmpty());
+    TestTrue(TEXT("Both live meters are normalized"), OwnHullBar->GetPercent() >= 0.f && OwnHullBar->GetPercent() <= 1.f
+        && OwnShieldBar->GetPercent() >= 0.f && OwnShieldBar->GetPercent() <= 1.f);
+    FBox2D CardBounds;
+    TestTrue(TEXT("The condition card is arranged and visible inside the inspector"),
+        CompactWidgetBounds(Shell, OwnCard, Size, CardBounds) && CardBounds.GetSize().X > 100.);
+
+    int32 EnemyId = 0;
+    for (const int32 ShipId : Battle->ShipIds)
+    {
+        const auto* Ship = Domain.FindShip(ShipId);
+        if (Ship && Ship->Hull > 0 && Ship->OwnerEmpireId != 0) { EnemyId = ShipId; break; }
+    }
+    TestTrue(TEXT("The battle exposes an enemy condition readout as well"), EnemyId > 0
+        && Find(FString::Printf(TEXT("BattleVitalReadout_%d"), EnemyId)) != nullptr);
+
+    auto* Damaged = const_cast<FPaxCampaignShip*>(Domain.FindShip(OwnId));
+    Damaged->Hull = 1;
+    Damaged->Shield = 0;
+    Damaged->ShieldOfflineUntilTick = State.Tick + 50;
+    // Refresh the real battle page after the authoritative damage mutation. The
+    // shared readout updater must show the new values instead of the build-time
+    // snapshot.
+    Shell->Refresh();
+    Shell->NativeTick(Geometry, .6f);
+    OwnState = Cast<UTextBlock>(Find(TEXT("BattleConditionState")));
+    OwnHullValue = Cast<UTextBlock>(Find(TEXT("BattleConditionHullValue")));
+    OwnShieldValue = Cast<UTextBlock>(Find(TEXT("BattleConditionShieldValue")));
+    if (!TestNotNull(TEXT("The live condition card survives a damage refresh"), OwnState)
+        || !TestNotNull(TEXT("The live hull values survive a damage refresh"), OwnHullValue)
+        || !TestNotNull(TEXT("The live shield values survive a damage refresh"), OwnShieldValue)) { return false; }
+    TestEqual(TEXT("The condition state names the real shield outage"), OwnState->GetText().ToString(), FString(TEXT("SCHILD OFFLINE")));
+    TestTrue(TEXT("A critical condition uses the coral warning tone"),
+        OwnState->GetColorAndOpacity().GetSpecifiedColor().Equals(FPaxUiTheme::Coral(), .001f));
+    TestEqual(TEXT("The damage refresh writes the fresh hull fraction to the readout"),
+        OwnHullValue->GetText().ToString(), FString::Printf(TEXT("HÜLLE 1/%d"), Damaged->MaxHull));
+    TestEqual(TEXT("The damage refresh writes the collapsed shield to the readout"),
+        OwnShieldValue->GetText().ToString(), FString::Printf(TEXT("SCHILD 0/%d"), Damaged->MaxShield));
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxPlanetLiveInspectorTest,"Pax.Campaign.UI.PlanetLiveInspector",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FPaxPlanetLiveInspectorTest::RunTest(const FString& Parameters)

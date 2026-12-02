@@ -663,19 +663,31 @@ float UPaxGameAudioSubsystem::Gain(EPaxAudioBus Bus) const
         *DbToLinear(Settings?Settings->GetAudioGainDb(Bus):-12.f)
         *DbToLinear(GetBusCalibration(Bus).TrimDb);
 }
-bool UPaxGameAudioSubsystem::PlayCue(EPaxAudioCue Cue,FName Action,int32 ActionId,float VolumeScale)
+bool UPaxGameAudioSubsystem::PlayCue(EPaxAudioCue Cue,FName Action,int32 ActionId,float VolumeScale,bool bAllowLoopForAudit)
 {
-    return PlayCueInternal(Cue,Action,ActionId,VolumeScale,false,CombatPriority(Cue),nullptr,nullptr,nullptr,nullptr);
+    return PlayCueInternal(Cue,Action,ActionId,VolumeScale,false,CombatPriority(Cue),nullptr,nullptr,nullptr,nullptr,bAllowLoopForAudit);
 }
 bool UPaxGameAudioSubsystem::PlayCueInternal(EPaxAudioCue Cue,FName Action,int32 ActionId,float VolumeScale,
     bool bGuaranteed,EPaxCombatAudioPriority RequestPriority,EPaxAudioCue* OutReplacedCue,
-    FString* OutReplacementReason,float* OutGain,float* OutPitch)
+    FString* OutReplacementReason,float* OutGain,float* OutPitch,bool bAllowLoopForAudit)
 {
     if(OutReplacedCue){*OutReplacedCue=EPaxAudioCue::Count;}
     if(OutReplacementReason){OutReplacementReason->Reset();}
     if(OutGain){*OutGain=0.f;}
     if(OutPitch){*OutPitch=1.f;}
-    if (!IsOneShot(Cue)) { return false; }
+    // The device audit owns the prepared voices and must observe one cue at a
+    // time. Normal gameplay cues are suppressed only while that explicit probe
+    // is active; otherwise a late UI cue could steal the SFX budget from a bed.
+    static const bool bDeviceAuditActive=[]
+    {
+        FString Output;
+        return FParse::Value(FCommandLine::Get(),TEXT("PaxAudioDeviceAudit="),Output)&&!Output.IsEmpty();
+    }();
+    if(bDeviceAuditActive&&!bAllowLoopForAudit){return false;}
+    // Loops normally belong to the atmosphere path. The device audit may start
+    // one explicitly on a prepared voice so it can observe sustained playback;
+    // normal callers retain the one-shot-only contract.
+    if (!bAllowLoopForAudit && !IsOneShot(Cue)) { return false; }
     // The recording sink is an explicit logical test boundary. Normal playback
     // must have a real device BEFORE any package or SoundWave is requested.
     if(!CueSink)
@@ -757,7 +769,11 @@ bool UPaxGameAudioSubsystem::PlayCueInternal(EPaxAudioCue Cue,FName Action,int32
         Component->SetLowPassFilterFrequency(Cal.LowPassHz);
         Component->SetPitchMultiplier(Pitch);
         Component->SetVolumeMultiplier(Volume);Component->Play();
-        Duration=FMath::Clamp(double(Wave->GetDuration()),.05,30.);
+        // GetDuration() returns the 10000 s looping sentinel for a bed. Use the
+        // authored duration from the SoundWave data for both one-shots and loops.
+        const TSharedRef<const FSoundWaveProxy> Proxy=Wave->GetSoundWaveProxy();
+        const float AuthoredDuration=Proxy->GetSoundWaveDataRef()->GetDuration();
+        Duration=FMath::Clamp(double(AuthoredDuration>0.f?AuthoredDuration:Def.Duration),.05,30.);
     }
     if(LastActionTimes.Num()>=128&&!LastActionTimes.Contains(Key))
     {
@@ -911,7 +927,7 @@ void UPaxGameAudioSubsystem::PumpCombatAudioQueue(double TimeSeconds)
         float Gain=0.f,Pitch=1.f;
         const bool bPlayed=PlayCueInternal(Scheduled.Request.Cue,Scheduled.Request.Action,
             Scheduled.Request.ActionId,Scheduled.Request.VolumeScale,Scheduled.Request.bGuaranteed,
-            Scheduled.Request.Priority,&Replaced,&Replacement,&Gain,&Pitch);
+            Scheduled.Request.Priority,&Replaced,&Replacement,&Gain,&Pitch,false);
         Decision.bPlayed=bPlayed;Decision.PlayedAt=TimeSeconds;Decision.LinearGain=Gain;Decision.Pitch=Pitch;
         if(!bPlayed)
         {
@@ -1342,8 +1358,13 @@ FPaxAudioRuntimeDiagnostics UPaxGameAudioSubsystem::GetRuntimeDiagnostics() cons
     for(const auto& Component:PreparedComponents){if(IsValid(Component.Get())){++Result.PreparedVoiceCapacity;}}
     for(const auto& Pair:Sounds)
     {
-        if(const USoundWave* Wave=Pair.Value.Get())
-        {Result.Sounds.Add({Wave->GetPathName(),Wave->GetDuration(),Wave->GetSampleRateForCurrentPlatform(),Wave->NumChannels});}
+        if(USoundWave* Wave=Pair.Value.Get())
+        {
+            const TSharedRef<const FSoundWaveProxy> Proxy=Wave->GetSoundWaveProxy();
+            const TSharedRef<const FSoundWaveData> Data=Proxy->GetSoundWaveDataRef();
+            Result.Sounds.Add({Wave->GetPathName(),Data->GetDuration(),
+                Wave->GetSampleRateForCurrentPlatform(),Wave->NumChannels,Data->IsLooping()});
+        }
     }
     Result.Sounds.Sort([](const FPaxAudioSoundDiagnostics& A,const FPaxAudioSoundDiagnostics& B){return A.Path<B.Path;});
     for(const auto& Voice:Voices)

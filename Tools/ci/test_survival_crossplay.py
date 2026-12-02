@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -31,6 +32,7 @@ RATE_FIELDS = ("observedNetworkSeconds", "averageInBytesPerSecond", "averageOutB
 UINT = re.compile(r"0|[1-9][0-9]{0,19}", re.ASCII)
 SHA = re.compile(r"[0-9a-f]{64}")
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
+POWERSHELL = shutil.which("pwsh.exe") or "powershell.exe"
 
 
 def require(condition, message):
@@ -176,7 +178,7 @@ def windows_preflight(out, port, *windows_executables):
     # Reuse the repository process gate and validate local binary/evidence paths.
     script = Path(__file__).with_name("Get-PaxUnrealProcesses.ps1").resolve()
     command = "$ErrorActionPreference='Stop'; . '" + str(script).replace("'", "''") + "'; Get-PaxUnrealProcesses"
-    processes = text(["pwsh.exe", "-NoProfile", "-Command", command])
+    processes = text([POWERSHELL, "-NoProfile", "-Command", command])
     require(not processes.strip(), "Another Unreal/Blender/build process is active.")
     drives = {path.anchor.upper() for path in (out, *windows_executables) if path is not None}
     require(all(re.fullmatch(r"[A-Z]:\\", drive) for drive in drives),
@@ -217,7 +219,7 @@ class AndroidClient:
         command = ("$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process "
                    "-Filter \"Name='emulator.exe' OR Name='qemu-system-x86_64-headless.exe'\" "
                    "| Select-Object -ExpandProperty CommandLine")
-        hosts = text(["pwsh.exe", "-NoProfile", "-Command", command]).splitlines()
+        hosts = text([POWERSHELL, "-NoProfile", "-Command", command]).splitlines()
         port = re.escape(self.serial.removeprefix("emulator-"))
         avd = re.escape(self.avd)
         require(any(re.search(rf'(?<!\S)(?:-avd\s+"?{avd}"?|@{avd})(?!\S)', line)

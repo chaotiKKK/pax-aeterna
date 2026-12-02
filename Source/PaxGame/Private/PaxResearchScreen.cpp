@@ -642,6 +642,9 @@ bool UPaxAppShellWidget::NavigateUnlock(EUnlockKind Kind,int32 DefinitionId)
     InspectedPartKind=Kind;InspectedPartId=DefinitionId;bShipyardBuildView=false;
     if (Kind==EUnlockKind::Module)
     {
+        // The research link must reveal its exact module. Reset any role filter
+        // first so the page index is computed against the list that will render.
+        PartsFilter=0;
         int32 Index=0;
         for (const auto& Module:FPaxCampaignCatalog::Modules())
         {
