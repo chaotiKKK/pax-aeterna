@@ -94,9 +94,16 @@ public:
         const float PlateScale=PaxUiMotion::StateScale(bHovered,bPressing,bEnabled,Blend,PressBlend);
         const float PlateLift=PaxUiMotion::StateLift(bHovered,bPressing,bEnabled,Blend,PressBlend);
         const bool bFocused=HasKeyboardFocus();
-        const int32 ContentLayer=PaxInterfacePaint::Hull(Out,Layer,Geometry,FillPulse,EdgePulse,bPressing,
-            bEnabled&&(Blend>.01f||bFocused||Pulse>.01f||Brush->OutlineSettings.Width>1.25f),bEnabled,false,&PaintCache,
-            PlateScale,PlateLift,FMath::Max(Blend,Pulse),bFocused);
+        FSlateBrush Plate;
+        const bool bMeshyPlate=FPaxUiTheme::MeshyArt(TEXT("T_MeshyButtonFace"),Plate);
+        const FLinearColor PlateTint=bEnabled?Tint:FillPulse;
+        const FLinearColor PlateEdge=bEnabled?EdgePulse:FillPulse;
+        const int32 ContentLayer=bMeshyPlate
+            ?PaxInterfacePaint::MeshyPlate(Out,Layer,Geometry,Plate,PlateTint,PlateEdge,bPressing,bFocused,
+                Blend,Pulse,false,PlateScale,PlateLift)
+            :PaxInterfacePaint::Hull(Out,Layer,Geometry,FillPulse,EdgePulse,bPressing,
+                bEnabled&&(Blend>.01f||bFocused||Pulse>.01f||Brush->OutlineSettings.Width>1.25f),bEnabled,false,&PaintCache,
+                PlateScale,PlateLift,FMath::Max(Blend,Pulse),bFocused);
         // Icons live in retained layout slots, never on top of labels.
         FWidgetStyle ContentStyle=PaintStyle;
         if(!bEnabled)ContentStyle.BlendColorAndOpacityTint(FLinearColor(1,1,1,.4f));

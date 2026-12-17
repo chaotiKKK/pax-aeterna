@@ -60,4 +60,8 @@ struct PAXGAME_API FPaxUiTheme
     static void ApplyChoice(UComboBoxString* Choice);
     static void ApplyProgress(UProgressBar* Progress, EPaxUiMetric Metric);
     static bool TryArt(const TCHAR* AssetName,FSlateBrush& Out,int32 Index=-1,int32 Grid=1);
+    /** Cached Meshy UI atlas brush from /Game/Pax/UI/Meshy. Empty result when absent. */
+    static bool MeshyArt(const TCHAR* AssetName,FSlateBrush& Out,int32 Index=-1,int32 Grid=1);
+    /** Optional Meshy menu background; returns false if the texture is not cooked. */
+    static bool MeshyMenuBackground(FSlateBrush& Out);
 };

@@ -1,4 +1,5 @@
 #include "PaxUiGlyph.h"
+#include "PaxUiTheme.h"
 
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
@@ -96,6 +97,39 @@ int32 FPaxUiGlyphCatalog::Paint(FSlateWindowElementList& Out,int32 Layer,const F
     return Layer+1;
 }
 
+namespace
+{
+struct FMeshyGlyphCell { const TCHAR* Asset; int32 Cell; };
+// Atlas cells follow the two Meshy sheets: row-major, four columns, four rows.
+// A missing cell keeps the original vector glyph so no symbol becomes blank.
+bool MeshyGlyphCell(EPaxUiGlyph Glyph,const TCHAR*& OutAsset,int32& OutCell)
+{
+    const TCHAR* Nav=TEXT("T_MeshyNavGlyphs");
+    const TCHAR* Cmd=TEXT("T_MeshyCommandGlyphs");
+    switch(Glyph)
+    {
+    case EPaxUiGlyph::Galaxy:{OutAsset=Nav;OutCell=1;return true;}
+    case EPaxUiGlyph::System:{OutAsset=Nav;OutCell=2;return true;}
+    case EPaxUiGlyph::Planet:{OutAsset=Nav;OutCell=3;return true;}
+    case EPaxUiGlyph::Research:{OutAsset=Nav;OutCell=4;return true;}
+    case EPaxUiGlyph::Shipyard:{OutAsset=Nav;OutCell=5;return true;}
+    case EPaxUiGlyph::Fleet:{OutAsset=Nav;OutCell=6;return true;}
+    case EPaxUiGlyph::Battle:{OutAsset=Nav;OutCell=7;return true;}
+    case EPaxUiGlyph::Empire:{OutAsset=Nav;OutCell=8;return true;}
+    case EPaxUiGlyph::Save:{OutAsset=Nav;OutCell=14;return true;}
+    case EPaxUiGlyph::Load:{OutAsset=Nav;OutCell=13;return true;}
+    case EPaxUiGlyph::Multiplayer:{OutAsset=Nav;OutCell=10;return true;}
+    case EPaxUiGlyph::Options:{OutAsset=Nav;OutCell=9;return true;}
+    case EPaxUiGlyph::Back:{OutAsset=Nav;OutCell=15;return true;}
+    case EPaxUiGlyph::Pause:{OutAsset=Cmd;OutCell=5;return true;}
+    case EPaxUiGlyph::Exit:{OutAsset=Cmd;OutCell=13;return true;}
+    case EPaxUiGlyph::Shield:
+    case EPaxUiGlyph::Defense:{OutAsset=Cmd;OutCell=3;return true;}
+    default:return false;
+    }
+}
+}
+
 class SPaxUiGlyph final : public SLeafWidget
 {
 public:
@@ -109,6 +143,14 @@ public:
     {
         FLinearColor Color=Tint*Style.GetColorAndOpacityTint();if(!bEnabled)Color.A*=.4f;
         const FVector2f Size(Geometry.GetLocalSize());const float Side=FMath::Min(Size.X,Size.Y);
+        const TCHAR* Asset=nullptr;int32 Cell=0;FSlateBrush Atlas;
+        if(MeshyGlyphCell(Glyph,Asset,Cell)&&FPaxUiTheme::MeshyArt(Asset,Atlas,Cell,4))
+        {
+            const FPaintGeometry IconGeometry=Geometry.ToPaintGeometry(FVector2D(Side,Side),
+                FSlateLayoutTransform((Size-FVector2f(Side))*.5f));
+            FSlateDrawElement::MakeBox(Out,Layer,IconGeometry,&Atlas,ESlateDrawEffect::None,Color);
+            return Layer+1;
+        }
         return FPaxUiGlyphCatalog::Paint(Out,Layer,Geometry,Glyph,Color,(Size-FVector2f(Side))*.5f,Side);
     }
 private:

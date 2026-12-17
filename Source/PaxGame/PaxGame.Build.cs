@@ -9,9 +9,11 @@ public class PaxGame : ModuleRules
 		{
 			PrivateDependencyModuleNames.Add("GameInputBase");
 		}
-		if (Target.Platform == UnrealTargetPlatform.Win64 && Target.Configuration != UnrealTargetConfiguration.Shipping)
+		PrivateDependencyModuleNames.AddRange(new string[] { "HTTP", "Json" });
+		if (Target.Platform == UnrealTargetPlatform.Win64 || Target.Platform == UnrealTargetPlatform.Android)
 		{
-			PrivateDependencyModuleNames.Add("Json");
+			PrivateDependencyModuleNames.Add("OpenSSL");
+			PrivateDependencyModuleNames.Add("zlib");
 		}
 		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI", "EnhancedInput", "EngineSettings", "Niagara" });
 	}

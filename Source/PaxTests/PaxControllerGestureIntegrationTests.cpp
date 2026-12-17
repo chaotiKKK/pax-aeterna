@@ -1526,6 +1526,80 @@ bool FPaxSystemPlanetCalloutOrdersTest::RunTest(const FString&)
         TestTrue(TEXT("The unselected ship keeps its independent orders"),Other&&Other->OrderKind==OtherBefore.OrderKind
             &&Other->NavigationPlanetId==OtherBefore.NavigationPlanetId&&Other->NavigationTargetX==OtherBefore.NavigationTargetX
             &&Other->NavigationTargetY==OtherBefore.NavigationTargetY);
+        if (!Touch && Ordered)
+        {
+            const int32 ShipId = Ordered->Id;
+            const auto* Design = Domain.FindDesign(Ordered->DesignId, Ordered->DesignRevision);
+            const FString Title = Design ? UTF8_TO_TCHAR(Design->Name.c_str()) : *FString::Printf(TEXT("Schiff #%d"), ShipId);
+            const FString Target = TargetTitle.LeftChop(1);
+            const auto HasOwnCourseLabel = [&](const TCHAR* Phase)
+            {
+                Fixture.PaintAt(PaintOrigin);
+                Holo->NativeTick(Holo->GetCachedGeometry(), .016f);
+                return Holo->GetVisibleCalloutTexts().Contains(Title + TEXT("\n") + Phase + Target);
+            };
+            Visuals->RefreshState();
+            const uint64 BeforeReadout = Domain.StateHash();
+            TestTrue(TEXT("The selected visible ship card names the destination after its real right click"),
+                HasOwnCourseLabel(TEXT("Anflug · ")));
+
+            UInstancedStaticMeshComponent* Course = nullptr;
+            TArray<UInstancedStaticMeshComponent*> Batches;
+            Visuals->GetComponents(Batches);
+            for (auto* Batch : Batches)
+            {
+                if (Batch->GetFName() == TEXT("ActualOrderMarkers")) { Course = Batch; break; }
+            }
+            FVector Source, Goal;
+            if (TestTrue(TEXT("The course filter exposes a live marker batch and flight endpoints"),
+                Course && Course->IsVisible() && Visuals->GetShipWorldPosition(ShipId, Source)
+                    && Visuals->GetShipDestinationWorldPosition(ShipId, Goal)))
+            {
+                Source.Z += 60.;
+                const FVector Direction = (Goal - Source).GetSafeNormal();
+                const FVector Side = FVector::CrossProduct(FVector::UpVector, Direction).GetSafeNormal();
+                const double Length = FVector::Dist(Source, Goal);
+                bool bLeftWing = false, bRightWing = false;
+                for (int32 Index = 0; Index < Course->GetInstanceCount(); ++Index)
+                {
+                    FTransform Instance;
+                    if (!Course->GetInstanceTransform(Index, Instance, true)) { continue; }
+                    const FVector Start = Instance.TransformPosition(FVector(-50., 0., 0.));
+                    const FVector End = Instance.TransformPosition(FVector(50., 0., 0.));
+                    const double Along = FVector::DotProduct(End - Source, Direction);
+                    const double Forward = FVector::DotProduct((End - Start).GetSafeNormal(), Direction);
+                    if (Along < Length * .45 || Along > Length * .9 || Forward < .55 || Forward > .98
+                        || FVector::DistSquared(End, Source + Direction * Along) > FMath::Square(Length * .001)) { continue; }
+                    const double SideOffset = FVector::DotProduct(Start - End, Side);
+                    bLeftWing |= SideOffset > 0.;
+                    bRightWing |= SideOffset < 0.;
+                }
+                TestTrue(TEXT("The visible course has wings on both sides pointing toward the planet"),
+                    bLeftWing && bRightWing);
+                Visuals->SetMovementVectorsVisible(false);
+                Visuals->RefreshState();
+                TestFalse(TEXT("The existing movement filter hides the entire arrow and course"), Course->IsVisible());
+                Visuals->SetMovementVectorsVisible(true);
+            }
+            TestEqual(TEXT("Painting a course and filtering it do not change the order"), Domain.StateHash(), BeforeReadout);
+
+            Fixture.Session->SetAuthorityPause(false);
+            Fixture.Session->SetUserPaused(false);
+            for (int32 Step = 0; Step < 400; ++Step)
+            {
+                const auto* Current = Domain.FindShip(ShipId);
+                if (!Current || Current->bNavigationArrived) { break; }
+                Fixture.Session->AdvanceForTesting(FPaxCampaign::TickSeconds);
+            }
+            Fixture.Session->SetAuthorityPause(true);
+            Visuals->RefreshState();
+            const auto* Arrived = Domain.FindShip(ShipId);
+            TestTrue(TEXT("The real navigation arrives at the named planet"),
+                Arrived && Arrived->NavigationPlanetId == TargetPlanetId && Arrived->bNavigationArrived);
+            TestEqual(TEXT("Arrival removes the old course and arrow"), Visuals->GetDestinationMarkerCount(), 0);
+            TestTrue(TEXT("The selected visible ship card changes from approach to orbit"),
+                HasOwnCourseLabel(TEXT("Orbit · ")));
+        }
         if(Touch)
         {
             TestEqual(TEXT("The visible planet label resolves to its live identity"),Holo->PickPlanetCallout(Pixel),TargetPlanetId);

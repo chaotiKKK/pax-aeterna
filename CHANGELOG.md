@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.0.5] – 2026-12-17
+
+### Meshy-Oberfläche
+
+- Schaltflächen, Paneelrahmen, Symbole und Menühintergrund nutzen die fünf am
+  16.12. erzeugten Meshy-Originale unter `/Game/Pax/UI/Meshy`. Beschriftungen,
+  Fokus, Hover, Druck und Wertimpuls bleiben live in Slate gezeichnet.
+- Fehlt eine Textur, fällt jede Rolle auf die bisherige Vektorzeichnung zurück.
+- Symbolbögen werden als 4×4-Raster angesprochen; nicht belegte Zellen bleiben
+  beim nativen Symbol.
+
+### Einstieg und Flugbefehle
+
+- Ausgewählte eigene Schiffe zeigen nach einem Navigationsbefehl einen
+  gerichteten Flugkurs mit Zielpfeil; die Schiffskarte nennt Ziel und Ankunft
+  im Orbit. Der Filter für Bewegungsvektoren bleibt wirksam.
+
+### Update im Spiel
+
+- Das Hauptmenü prüft automatisch die neueste GitHub-Veröffentlichung und zeigt
+  Status, Fortschritt und Fehler. Nur ein vollständiges Windows-/Android-Paar
+  mit gültiger Größe und SHA-256 wird angeboten.
+- Windows lädt in den geschützten Downloadordner, prüft das ZIP vor dem
+  Entpacken (Pfade, Größen, Kompression, CRC32) und installiert in einen neuen
+  Versionsordner. Die laufende Installation und die Nutzerdaten bleiben erhalten.
+- Android prüft Paketname, Buildnummer und Signatur vor der Übergabe an den
+  Systeminstaller. Der Systemdialog bestätigt die Installation sichtbar.
+- Neue Tests: `Pax.Update.VersionOrdering`, `Pax.Update.PublishedPair`,
+  `Pax.Update.Archive`, `Pax.Campaign.UI.MeshySkinPaint`.
+
+### Kompatibilität
+
+- Keine neue Save-Formatversion; bestehende Spielstände bleiben lesbar.
+
 ## [1.0.4] – 2026-12-02
 
 ### Frontier-Startpfad

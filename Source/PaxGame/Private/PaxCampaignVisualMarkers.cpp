@@ -114,7 +114,7 @@ void APaxCampaignVisualsActor::UpdateSelectionMarkers()
         BattleEscortWarnings->SetMaterial(0,UPaxMaterialLibrary::CreateStarInstance(this,FLinearColor(1.f,.56f,.12f),2.5f));
         bMarkerMaterialsReady=true;
     }
-    TArray<FTransform> Rings,Goals; Rings.Reserve(SelectedShipIds.Num()*24); Goals.Reserve(SelectedShipIds.Num()*20);
+    TArray<FTransform> Rings,Goals; Rings.Reserve(SelectedShipIds.Num()*24); Goals.Reserve(SelectedShipIds.Num()*22);
     TArray<FTransform> FocusBrackets;
     TArray<FTransform> EscortPaths,EscortWarnings;
     struct FEscortTargetDisplay
@@ -289,8 +289,10 @@ void APaxCampaignVisualsActor::UpdateSelectionMarkers()
             }
             continue;
         }
-        if(SelectedBattleId==0 && Ship->OrderKind==EPaxCampaignOrderKind::Navigate
-            && Ship->bNavigationArrived && Ship->NavigationPlanetId>0) {continue;}
+        const bool bLocalNavigation = SelectedBattleId == 0 && Map && Map->GetFocusedSystemId() == Ship->SystemId
+            && Ship->OrderKind == EPaxCampaignOrderKind::Navigate && !Ship->TransitTicks && !Ship->BattleId;
+        if (SelectedBattleId == 0 && Ship->OrderKind == EPaxCampaignOrderKind::Navigate && Ship->bNavigationArrived
+            && (Ship->NavigationPlanetId > 0 || bLocalNavigation)) { continue; }
         FVector Goal;
         if (GetShipDestinationWorldPosition(ShipId,Goal))
         {
@@ -307,6 +309,22 @@ void APaxCampaignVisualsActor::UpdateSelectionMarkers()
                 const FVector Wing(-Arrow.Y*.55, Arrow.X*.55, 0.);
                 Line(Goals,Goal-Arrow+Wing,Goal,14.f);
                 Line(Goals,Goal-Arrow-Wing,Goal,14.f);
+            }
+            else if (bLocalNavigation)
+            {
+                const FVector Direction = (Goal - From).GetSafeNormal();
+                if (!Direction.IsNearlyZero())
+                {
+                    const FVector Axis = FMath::Abs(Direction.Z) < .99 ? FVector::UpVector : FVector::RightVector;
+                    const FVector Side = FVector::CrossProduct(Axis, Direction).GetSafeNormal();
+                    const double Length = FMath::Min(FVector::Dist(From, Goal) * .18, 230. * MarkerUnit);
+                    // Set back from the target so a planet does not occlude the arrowhead.
+                    const FVector Tip = FMath::Lerp(From, Goal, .72);
+                    const FVector Tail = Tip - Direction * Length;
+                    const FVector Wing = Side * Length * .55;
+                    Line(Goals, Tail + Wing, Tip, 22.f);
+                    Line(Goals, Tail - Wing, Tip, 22.f);
+                }
             }
         }
     }

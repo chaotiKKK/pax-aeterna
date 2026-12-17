@@ -77,6 +77,17 @@ void UPaxAppShellWidget::BuildShell()
     if(Draft.Name.empty()){Draft.Name="Spitze I";Draft.ModuleIds={1};}
     auto* Overlay=WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass(),TEXT("AppShellRoot"));WidgetTree->RootWidget=Overlay;
     Overlay->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+    FSlateBrush MenuBackground;
+    if(FPaxUiTheme::MeshyMenuBackground(MenuBackground))
+    {
+        MenuBackdrop=WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(),TEXT("MeshyMenuBackdrop"));
+        MenuBackdrop->SetBrush(MenuBackground);
+        MenuBackdrop->SetColorAndOpacity(FLinearColor(1.f,1.f,1.f,.90f));
+        MenuBackdrop->SetVisibility(ESlateVisibility::HitTestInvisible);
+        auto* BackdropLayout=Overlay->AddChildToOverlay(MenuBackdrop);
+        BackdropLayout->SetHorizontalAlignment(HAlign_Fill);
+        BackdropLayout->SetVerticalAlignment(VAlign_Fill);
+    }
     auto* Margin=WidgetTree->ConstructWidget<UPaxHullPanel>();Margin->SetBrushColor(FLinearColor::Transparent);Margin->SetPadding(FMargin(8,6));Margin->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
     auto* Main=WidgetTree->ConstructWidget<UVerticalBox>();Main->SetVisibility(ESlateVisibility::SelfHitTestInvisible);Margin->SetContent(Main);
     auto* MainLayout=Overlay->AddChildToOverlay(Margin);MainLayout->SetHorizontalAlignment(HAlign_Fill);MainLayout->SetVerticalAlignment(VAlign_Fill);
@@ -312,6 +323,35 @@ void UPaxAppShellWidget::BuildTitle()
     for(UWidget* Child:Menu->GetAllChildren())
     {if(auto* SizeBox=Cast<USizeBox>(Child)){if(auto* Action=Cast<UButton>(SizeBox->GetContent())){SizeBox->SetMinDesiredHeight(PLATFORM_ANDROID ? 44.f : 40.f);StyleTitleAction(Action);}}}
     auto* Release=DirectText(WidgetTree,TEXT("Version ")+Version(),12,TEXT("TitleVersion"));auto* ReleaseLayout=Canvas->AddChildToCanvas(Release);ReleaseLayout->SetAnchors(FAnchors(0,1));ReleaseLayout->SetAlignment(FVector2D(0,1));ReleaseLayout->SetPosition(FVector2D(42,-18));ReleaseLayout->SetAutoSize(true);
+
+    // Update panel: always visible on the title screen so a newer GitHub release is one action away.
+    auto* UpdateFrame=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("TitleUpdatePanel"));
+    FPaxUiTheme::ApplyPanel(UpdateFrame);
+    UpdateFrame->SetBrushColor(FLinearColor(1.f,1.f,1.f,.86f));
+    UpdateFrame->SetPadding(FMargin(12,10));
+    auto* UpdateBox=WidgetTree->ConstructWidget<UVerticalBox>();
+    UpdateFrame->SetContent(UpdateBox);
+    UpdateStatus=DirectText(WidgetTree,TEXT("Nach Updates suchen"),12,TEXT("UpdateStatus"));
+    UpdateStatus->SetAutoWrapText(true);
+    UpdateBox->AddChildToVerticalBox(UpdateStatus)->SetPadding(FMargin(0,0,0,6));
+    // Created only while a download runs so other pages keep their own progress bars unambiguous.
+    UpdateProgressHost=WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(),TEXT("UpdateProgressHost"));
+    UpdateProgressHost->SetVisibility(ESlateVisibility::Collapsed);
+    UpdateBox->AddChildToVerticalBox(UpdateProgressHost);
+    UpdateCheckButton=Button(UpdateBox,TEXT("Nach Updates suchen"),TEXT("UpdateCheck"),0,0,TEXT("UpdateCheck"));
+    UpdatePrimaryButton=Button(UpdateBox,TEXT("Update herunterladen"),TEXT("UpdatePrimary"),0,0,TEXT("UpdatePrimary"),true);
+    StyleTitleAction(UpdateCheckButton);
+    StyleTitleAction(UpdatePrimaryButton);
+    UpdatePrimaryButton->SetVisibility(ESlateVisibility::Collapsed);
+    if(UWidget* PrimaryCell=UpdatePrimaryButton->GetParent()){PrimaryCell->SetVisibility(ESlateVisibility::Collapsed);}
+    auto* UpdateSize=WidgetTree->ConstructWidget<USizeBox>();
+    UpdateSize->SetWidthOverride(320);
+    UpdateSize->SetContent(UpdateFrame);
+    auto* UpdateLayout=Canvas->AddChildToCanvas(UpdateSize);
+    UpdateLayout->SetAnchors(FAnchors(1,1));
+    UpdateLayout->SetAlignment(FVector2D(1,1));
+    UpdateLayout->SetPosition(FVector2D(-40,-24));
+    UpdateLayout->SetAutoSize(true);
 }
 
 void UPaxAppShellWidget::UpdateCompactLayout(const FVector2D& Size)

@@ -49,6 +49,7 @@ class UProgressBar;
 enum class EPaxUiMetric : uint8;
 enum class EPaxUiGlyph : uint8;
 class UPaxUiGlyph;
+class UPaxUpdateSubsystem;
 
 UENUM(BlueprintType)
 enum class EPaxAppScreen : uint8
@@ -299,6 +300,17 @@ protected:
     UPROPERTY() TObjectPtr<UPaxShellActionButton> OrbitButton;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> TitleSave;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> TitleResume;
+    UPROPERTY() TObjectPtr<UTextBlock> UpdateStatus;
+    UPROPERTY() TObjectPtr<UVerticalBox> UpdateProgressHost;
+    UPROPERTY() TObjectPtr<UProgressBar> UpdateProgress;
+    UPROPERTY() TObjectPtr<UImage> MenuBackdrop;
+    UPROPERTY() TObjectPtr<UPaxShellActionButton> UpdateCheckButton;
+    UPROPERTY() TObjectPtr<UPaxShellActionButton> UpdatePrimaryButton;
+    bool bUpdateAutoCheckDone = false;
+    int32 UpdateUiSignature = -1;
+    void RefreshUpdateUi();
+    void EnsureUpdateCheck();
+    UPaxUpdateSubsystem* GetUpdateSubsystem() const;
     UPROPERTY() TMap<EPaxAppScreen, TObjectPtr<UVerticalBox>> Bodies;
     UPROPERTY() TMap<EPaxAppScreen, TObjectPtr<UScrollBox>> Scrolls;
     UPROPERTY() TObjectPtr<UEditableTextBox> SeedInput;

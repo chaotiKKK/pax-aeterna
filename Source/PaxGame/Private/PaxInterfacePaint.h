@@ -151,4 +151,60 @@ inline int32 Hull(FSlateWindowElementList& Out,int32 Layer,const FGeometry& Geom
     Submit(Out,Layer+1,Cache.Vertices,Cache.Indices);
     return Layer+2;
 }
+/** All live accents of one Meshy plate share one custom vertex batch. */
+inline void AppendOverlayBar(TArray<FSlateVertex>& Vertices,TArray<SlateIndex>& Indices,
+    const FGeometry& Painted,FVector2f Min,FVector2f Max,FLinearColor Color)
+{
+    if(Max.X<=Min.X||Max.Y<=Min.Y||Color.A<=0.f)return;
+    const int32 Base=Vertices.Num();
+    for(const FVector2f Point:{Min,FVector2f(Max.X,Min.Y),Max,FVector2f(Min.X,Max.Y)})
+        Vertices.Add(FSlateVertex::Make<ESlateVertexRounding::Enabled>(Painted.GetAccumulatedRenderTransform(),Point,FVector2f(.5f),Color.ToFColor(true)));
+    for(int32 Index:{0,1,2,0,2,3})Indices.Add(Base+Index);
+}
+/**
+ * Paints a Meshy plate and keeps focus, hover, press and value pulse as live
+ * vector accents. Labels stay ordinary Slate text in their existing layout slots.
+ */
+inline int32 MeshyPlate(FSlateWindowElementList& Out,int32 Layer,const FGeometry& Geometry,
+    const FSlateBrush& Brush,FLinearColor Tint,FLinearColor Edge,bool bPressed,bool bFocused,
+    float Glow,float Pulse,bool bPanel,float Scale=1.f,float Lift=0.f)
+{
+    const FVector2f Size(Geometry.GetLocalSize());
+    if(Size.X<4||Size.Y<4)return Layer;
+    const FGeometry Painted=(FMath::IsNearlyEqual(Scale,1.f,.0001f)&&FMath::IsNearlyZero(Lift,.0001f))
+        ?Geometry
+        :Geometry.MakeChild(FSlateRenderTransform(FScale2D(Scale),FVector2f(0.f,Lift)),FVector2f(.5f,.5f));
+    FLinearColor PlateTint=Tint;
+    if(bPressed){PlateTint.R*=.82f;PlateTint.G*=.82f;PlateTint.B*=.82f;}
+    FSlateDrawElement::MakeBox(Out,Layer,Painted.ToPaintGeometry(),&Brush,ESlateDrawEffect::None,PlateTint);
+    const float GlowAlpha=FMath::Clamp(FMath::Max(Glow,Pulse),0.f,1.f);
+    const float Alpha=FMath::Clamp(Tint.A,0.f,1.f);
+    TArray<FSlateVertex> Vertices;Vertices.Reserve(32);
+    TArray<SlateIndex> Indices;Indices.Reserve(48);
+    if(bPanel)
+    {
+        const FLinearColor Side=Edge.CopyWithNewOpacity(Edge.A*(.16f+.30f*GlowAlpha));
+        AppendOverlayBar(Vertices,Indices,Painted,FVector2f(3.f,10.f),FVector2f(5.f,Size.Y-10.f),Side);
+        AppendOverlayBar(Vertices,Indices,Painted,FVector2f(Size.X-5.f,10.f),FVector2f(Size.X-3.f,Size.Y-10.f),Side);
+        AppendOverlayBar(Vertices,Indices,Painted,FVector2f(10.f,3.f),FVector2f(Size.X-10.f,4.5f),Edge.CopyWithNewOpacity(Edge.A*(.20f+.35f*GlowAlpha)));
+    }
+    else
+    {
+        const FLinearColor BaseEdge=Edge.CopyWithNewOpacity(Edge.A*(.38f+.42f*GlowAlpha));
+        AppendOverlayBar(Vertices,Indices,Painted,FVector2f(4.f,Size.Y-4.f),FVector2f(Size.X-4.f,Size.Y-2.f),BaseEdge);
+        AppendOverlayBar(Vertices,Indices,Painted,FVector2f(4.f,6.f),FVector2f(Size.X-4.f,7.f),Edge.CopyWithNewOpacity(BaseEdge.A*.55f));
+        if(bFocused||GlowAlpha>.05f)
+        {
+            AppendOverlayBar(Vertices,Indices,Painted,FVector2f(4.f,8.f),FVector2f(7.f,Size.Y-8.f),
+                Edge.CopyWithNewOpacity(Edge.A*(.50f+.45f*GlowAlpha)));
+        }
+        if(Pulse>.01f)
+        {
+            AppendOverlayBar(Vertices,Indices,Painted,FVector2f(6.f,8.f),FVector2f(Size.X-6.f,Size.Y-8.f),
+                FLinearColor(.224f,.835f,1.f,.14f*Pulse*Alpha));
+        }
+    }
+    Submit(Out,Layer+1,Vertices,Indices);
+    return Layer+2;
+}
 }

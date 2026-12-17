@@ -2,6 +2,7 @@
 #include "PaxHullPanel.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxGalaxyMapActor.h"
+#include "PaxGalaxyPlayerController.h"
 #include "PaxOrbitCamera.h"
 #include "PaxCampaignVisualsActor.h"
 #include "PaxHoloTableActor.h"
@@ -518,19 +519,53 @@ void UPaxHoloSystemWidget::UpdateCallouts(const FGeometry& Geometry)
         TSet<int32> InFleet;
         for (const auto& Fleet:Domain->GetState().Fleets)
             for (int32 Id:Fleet.ShipIds) {InFleet.Add(Id);}
+
+        const auto* Controller = Cast<APaxGalaxyPlayerController>(PC);
+        const TArray<int32> NoSelection;
+        const TArray<int32>& Selected = Controller ? Controller->GetCampaignSelectedShips() : NoSelection;
         int32 ShipLabels=0;
-        for (const auto& Ship:Domain->GetState().Ships)
+        const auto AddShipCallout = [&](const FPaxCampaignShip& Ship, bool bSelected)
         {
             const bool Own=Ship.OwnerEmpireId==Player;
-            if ((!Own&&!Domain->IsHostile(Player,Ship.OwnerEmpireId))||Ship.Hull<=0||Ship.SystemId!=System->Id||Ship.TransitTicks||Ship.BattleId||InFleet.Contains(Ship.Id)) {continue;}
-            FVector World;FVector2D Local;if (!Visuals->GetShipWorldPosition(Ship.Id,World)||!ProjectLocal(World,Local)) {continue;}
+            if ((!Own&&!Domain->IsHostile(Player,Ship.OwnerEmpireId))||Ship.Hull<=0||Ship.SystemId!=System->Id||Ship.TransitTicks||Ship.BattleId||InFleet.Contains(Ship.Id)) {return;}
+            FVector World;FVector2D Local;if (!Visuals->GetShipWorldPosition(Ship.Id,World)||!ProjectLocal(World,Local)) {return;}
             const auto* Design=Domain->FindDesign(Ship.DesignId,Ship.DesignRevision);
             FString Detail=Own?TEXT("Eigenes Schiff"):TEXT("Feindkontakt");
             if (Own&&bLayers[2]) {Detail=FString::Printf(TEXT("Sensorreichweite %d"),Domain->GetShipSensorRange(Ship.Id));}
+            FLinearColor Mark=Own?FPaxUiTheme::Cyan():FPaxUiTheme::Coral();
+            if (Own && bSelected && Ship.OrderKind == EPaxCampaignOrderKind::Navigate)
+            {
+                const auto* Destination = Domain->FindPlanet(Ship.NavigationPlanetId);
+                const bool bArrived = Ship.bNavigationArrived;
+                if (Destination && !Destination->bDestroyed && Destination->SystemId == SystemId)
+                {
+                    Detail = FString::Printf(TEXT("%s · %s %d"), bArrived ? TEXT("Orbit") : TEXT("Anflug"),
+                        *SystemName, Destination->OrbitIndex + 1);
+                    Mark = bArrived ? FPaxUiTheme::Ready() : FPaxUiTheme::Amber();
+                }
+                else if (Ship.NavigationPlanetId == 0)
+                {
+                    Detail = bArrived ? TEXT("Wegpunkt erreicht") : TEXT("Anflug · Wegpunkt");
+                    Mark = bArrived ? FPaxUiTheme::Ready() : FPaxUiTheme::Amber();
+                }
+            }
             const int32 Before=Callouts.Num();
             Add(Local,Design?Ui(Design->Name):FString::Printf(TEXT("Schiff #%d"),Ship.Id),Detail,false,0,
-                Own?FPaxUiTheme::Cyan():FPaxUiTheme::Coral(),true,nullptr,(3ULL<<32)|static_cast<uint64>(Ship.Id),Ship.Id);
-            if (Callouts.Num()>Before && ++ShipLabels>=4) {break;}
+                Mark,true,nullptr,(3ULL<<32)|static_cast<uint64>(Ship.Id),Ship.Id);
+            if (Callouts.Num() > Before) { ++ShipLabels; }
+        };
+
+        // Fill the existing ship-card budget with selected contacts first, so
+        // a crowded system cannot hide the order behind idle contacts.
+        for (int32 ShipId : Selected)
+        {
+            if (ShipLabels >= 4) { break; }
+            if (const auto* Ship = Domain->FindShip(ShipId)) { AddShipCallout(*Ship, true); }
+        }
+        for (const auto& Ship : Domain->GetState().Ships)
+        {
+            if (ShipLabels >= 4) { break; }
+            if (!Selected.Contains(Ship.Id)) { AddShipCallout(Ship, false); }
         }
     }
 }

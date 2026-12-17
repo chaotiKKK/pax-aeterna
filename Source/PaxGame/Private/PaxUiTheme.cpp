@@ -289,6 +289,39 @@ bool FPaxUiTheme::TryArt(const TCHAR* AssetName,FSlateBrush& Out,int32 Index,int
 }
 
 
+bool FPaxUiTheme::MeshyArt(const TCHAR* AssetName,FSlateBrush& Out,int32 Index,int32 Grid)
+{
+    static TMap<FString,TStrongObjectPtr<UTexture2D>> Cache;
+    const FString Name(AssetName);
+    TStrongObjectPtr<UTexture2D>* Found=Cache.Find(Name);
+    if(!Found)
+    {
+        const FString Package=FString(TEXT("/Game/Pax/UI/Meshy/"))+Name;
+        UTexture2D* Texture=FPackageName::DoesPackageExist(Package)
+            ?LoadObject<UTexture2D>(nullptr,*(Package+TEXT(".")+Name)):nullptr;
+        Found=&Cache.Add(Name,TStrongObjectPtr<UTexture2D>(Texture));
+    }
+    UTexture2D* Texture=Found->Get();
+    if(!Texture)return false;
+    Out=FSlateBrush();Out.SetResourceObject(Texture);Out.DrawAs=ESlateBrushDrawType::Image;
+    Out.TintColor=FSlateColor(FLinearColor::White);
+    if(Name==TEXT("T_MeshyMenuBackground")){Out.ImageSize=FVector2D(1024,512);}
+    else if(Name==TEXT("T_MeshyNavGlyphs")||Name==TEXT("T_MeshyCommandGlyphs")){Out.ImageSize=FVector2D(128,128);}
+    else{Out.ImageSize=FVector2D(256,256);}
+    Out.Margin=FMargin(0);
+    if(Index>=0&&Grid>0)
+    {
+        const double Step=1.0/Grid;const int32 Column=Index%Grid,Row=Index/Grid;
+        Out.SetUVRegion(FBox2D(FVector2D(Column*Step,Row*Step),FVector2D((Column+1)*Step,(Row+1)*Step)));
+    }
+    return true;
+}
+
+bool FPaxUiTheme::MeshyMenuBackground(FSlateBrush& Out)
+{
+    return MeshyArt(TEXT("T_MeshyMenuBackground"),Out);
+}
+
 TSharedRef<SWidget> FPaxUiTheme::MakeToolTipContent(const TAttribute<FText>& Text)
 {
     return SNew(SBox)

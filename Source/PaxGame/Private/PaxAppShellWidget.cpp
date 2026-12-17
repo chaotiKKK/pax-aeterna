@@ -10,6 +10,7 @@
 #include "PaxUiStyle.h"
 #include "PaxUiTheme.h"
 #include "PaxUiGlyph.h"
+#include "PaxUpdateSubsystem.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/ScopeExit.h"
 #include "PaxTextBlock.h"
@@ -45,6 +46,7 @@
 #include "Components/WrapBox.h"
 #include "Components/WrapBoxSlot.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -522,6 +524,11 @@ void UPaxAppShellWidget::NativeTick(const FGeometry& Geometry, float DeltaTime)
     }
     if(Geometry.GetLocalSize().X>100&&!Geometry.GetLocalSize().Equals(LastLayoutSize,1.f)){UpdateCompactLayout(Geometry.GetLocalSize());}
     RefreshMenuCardBounds();
+    if (CurrentScreen == EPaxAppScreen::Title)
+    {
+        EnsureUpdateCheck();
+        RefreshUpdateUi();
+    }
     if (CurrentScreen == EPaxAppScreen::Galaxy)
     {
         RefreshRoutePanel();
@@ -1551,6 +1558,102 @@ void UPaxAppShellWidget::RefreshPlanetDirectory()
     { SetNavigationStyle(Pair.Value, CurrentScreen == EPaxAppScreen::Planet && Pair.Key == SelectedPlanetId); }
 }
 
+UPaxUpdateSubsystem* UPaxAppShellWidget::GetUpdateSubsystem() const
+{
+    UGameInstance* GameInstance = GetGameInstance();
+    return GameInstance ? GameInstance->GetSubsystem<UPaxUpdateSubsystem>() : nullptr;
+}
+
+void UPaxAppShellWidget::EnsureUpdateCheck()
+{
+    if (bUpdateAutoCheckDone) { return; }
+    bUpdateAutoCheckDone = true;
+    if (UPaxUpdateSubsystem* Update = GetUpdateSubsystem())
+    {
+        if (Update->GetState() == EPaxUpdateState::Idle) { Update->CheckNow(); }
+    }
+}
+
+void UPaxAppShellWidget::RefreshUpdateUi()
+{
+    UPaxUpdateSubsystem* Update = GetUpdateSubsystem();
+    if (!Update || !UpdateStatus || !UpdateCheckButton || !UpdatePrimaryButton || !UpdateProgressHost) { return; }
+    const EPaxUpdateState State = Update->GetState();
+    const bool bHasDownload = Update->HasVerifiedDownload();
+    SetTextIfChanged(UpdateStatus, Update->GetStatusText().ToString());
+    if (State == EPaxUpdateState::Downloading)
+    {
+        if (!UpdateProgress && UpdateProgressHost)
+        {
+            UpdateProgress = WidgetTree->ConstructWidget<UProgressBar>(UProgressBar::StaticClass(), TEXT("UpdateProgress"));
+            FPaxUiTheme::ApplyProgress(UpdateProgress, EPaxUiMetric::Research);
+            UpdateProgressHost->AddChildToVerticalBox(UpdateProgress);
+        }
+        SetVisibilityIfChanged(UpdateProgressHost, ESlateVisibility::Visible);
+        if (UpdateProgress)
+        {
+            UpdateProgress->SetPercent(Update->GetProgress());
+            const double ReceivedMb = static_cast<double>(Update->GetReceivedBytes()) / (1024.0 * 1024.0);
+            const double ExpectedMb = static_cast<double>(Update->GetExpectedBytes()) / (1024.0 * 1024.0);
+            FPaxUiTheme::SetToolTipText(UpdateProgress, FText::FromString(FString::Printf(TEXT("%.1f von %.1f MB geladen"), ReceivedMb, ExpectedMb)));
+        }
+    }
+    else
+    {
+        SetVisibilityIfChanged(UpdateProgressHost, ESlateVisibility::Collapsed);
+    }
+    const int32 Signature = static_cast<int32>(State) * 4 + (bHasDownload ? 2 : 0) + (Update->HasAvailableRelease() ? 1 : 0);
+    if (Signature == UpdateUiSignature) { return; }
+    UpdateUiSignature = Signature;
+
+    const bool bCheckEnabled = State == EPaxUpdateState::Idle || State == EPaxUpdateState::Current
+        || State == EPaxUpdateState::Available || State == EPaxUpdateState::Failed;
+    UpdateCheckButton->SetIsEnabled(bCheckEnabled);
+    if (auto* Caption = Cast<UTextBlock>(UpdateCheckButton->GetContent()))
+    {
+        SetTextIfChanged(Caption, State == EPaxUpdateState::Idle ? TEXT("NACH UPDATES SUCHEN") : TEXT("ERNEUT NACH UPDATES SUCHEN"));
+    }
+
+    FString PrimaryLabel;
+    bool bPrimaryEnabled = true;
+    bool bPrimaryVisible = true;
+    switch (State)
+    {
+    case EPaxUpdateState::Available:
+        PrimaryLabel = TEXT("Update herunterladen"); break;
+    case EPaxUpdateState::Downloading:
+        PrimaryLabel = TEXT("Download abbrechen"); break;
+    case EPaxUpdateState::Downloaded:
+        PrimaryLabel = TEXT("Update jetzt installieren"); break;
+    case EPaxUpdateState::Installing:
+        PrimaryLabel = TEXT("Update wird vorbereitet …"); bPrimaryEnabled = false; break;
+    case EPaxUpdateState::Installed:
+#if PLATFORM_ANDROID
+        PrimaryLabel = TEXT("Android-Installer erneut öffnen");
+#else
+        PrimaryLabel = TEXT("Neue Version startet …"); bPrimaryEnabled = false;
+#endif
+        break;
+    case EPaxUpdateState::Failed:
+        PrimaryLabel = bHasDownload ? TEXT("Installation erneut versuchen")
+            : Update->HasAvailableRelease() ? TEXT("Download erneut versuchen") : TEXT("Erneut suchen");
+        break;
+    default:
+        bPrimaryVisible = false; break;
+    }
+    if (UWidget* Parent = UpdatePrimaryButton->GetParent())
+    {
+        const ESlateVisibility NextVisibility = bPrimaryVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
+        if (Parent->GetVisibility() != NextVisibility) { Parent->SetVisibility(NextVisibility); }
+    }
+    UpdatePrimaryButton->SetIsEnabled(bPrimaryEnabled);
+    if (auto* Caption = Cast<UTextBlock>(UpdatePrimaryButton->GetContent())) { SetTextIfChanged(Caption, PrimaryLabel.ToUpper()); }
+    FPaxUiTheme::ApplyButton(UpdatePrimaryButton, State == EPaxUpdateState::Available || State == EPaxUpdateState::Downloaded
+        || (State == EPaxUpdateState::Failed && (bHasDownload || Update->HasAvailableRelease()))
+        ? EPaxUiTone::Action : EPaxUiTone::Navigation);
+
+}
+
 void UPaxAppShellWidget::RefreshHeader()
 {
     if (!Header) { return; }
@@ -1574,6 +1677,9 @@ void UPaxAppShellWidget::RefreshHeader()
     if (TitleResume && TitleResume->GetParent()) { TitleResume->GetParent()->SetVisibility(Active ? ESlateVisibility::Visible : ESlateVisibility::Collapsed); }
     RefreshFeedbackRail();
     RefreshCampaignOutcomeOverlay();
+    SetVisibilityIfChanged(MenuBackdrop, CurrentScreen < EPaxAppScreen::Galaxy
+        ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+    RefreshUpdateUi();
     if (CurrencyLabel) { SetTextIfChanged(CurrencyLabel, CampaignCurrencyCaption()); }
     if (!Active) { return; }
     RefreshFleetTray();
@@ -3503,6 +3609,32 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
     const int32 Id = Control->Id;
     const int32 Aux = Control->Aux;
     if(Action==TEXT("SurvivalMenu")){OpenSectorSurvivalMenu(Control);return;}
+    if (Action == TEXT("UpdateCheck"))
+    {
+        if (UPaxUpdateSubsystem* Update = GetUpdateSubsystem()) { Update->CheckNow(); RefreshUpdateUi(); }
+        return;
+    }
+    if (Action == TEXT("UpdatePrimary"))
+    {
+        if (UPaxUpdateSubsystem* Update = GetUpdateSubsystem())
+        {
+            switch (Update->GetState())
+            {
+            case EPaxUpdateState::Available: Update->StartDownload(); break;
+            case EPaxUpdateState::Downloading: Update->CancelDownload(); break;
+            case EPaxUpdateState::Downloaded: Update->InstallDownloaded(); break;
+            case EPaxUpdateState::Installed: Update->InstallDownloaded(); break;
+            case EPaxUpdateState::Failed:
+                if (Update->HasVerifiedDownload()) { Update->InstallDownloaded(); }
+                else if (Update->HasAvailableRelease()) { Update->StartDownload(); }
+                else { Update->CheckNow(); }
+                break;
+            default: break;
+            }
+            RefreshUpdateUi();
+        }
+        return;
+    }
     if (HandleFeedbackAction(Control)) {return;}
     if (Action == TEXT("AiBorderFocus"))
     {

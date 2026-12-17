@@ -45,8 +45,14 @@ public:
         const FLinearColor Tint=GetBorderBackgroundColor().GetColor(Style)*Style.GetColorAndOpacityTint();
         const FLinearColor Edge=Brush->OutlineSettings.Color.GetColor(Style)*Tint;
         const FLinearColor EdgePulse=FMath::Lerp(Edge,FPaxUiTheme::Cyan()*Tint,FMath::Clamp(Pulse*.8f,0.f,1.f));
-        const int32 ContentLayer=PaxInterfacePaint::Hull(Out,Layer,Geometry,Brush->TintColor.GetColor(Style)*Tint,
-            EdgePulse,false,false,ShouldBeEnabled(bParentEnabled),true,&PaintCache,1.f,0.f,Glow);
+        const FLinearColor Fill=Brush->TintColor.GetColor(Style)*Tint;
+        const bool bEnabled=ShouldBeEnabled(bParentEnabled);
+        FSlateBrush Frame;
+        const bool bMeshyFrame=FPaxUiTheme::MeshyArt(TEXT("T_MeshyPanelFrame"),Frame);
+        const int32 ContentLayer=bMeshyFrame
+            ?PaxInterfacePaint::MeshyPlate(Out,Layer,Geometry,Frame,bEnabled?Tint:FLinearColor(.55f,.60f,.66f,Tint.A*.55f),
+                EdgePulse,false,false,Glow,Pulse,true)
+            :PaxInterfacePaint::Hull(Out,Layer,Geometry,Fill,EdgePulse,false,false,bEnabled,true,&PaintCache,1.f,0.f,Glow);
         return SCompoundWidget::OnPaint(Args,Geometry,Culling,Out,ContentLayer,Style,bParentEnabled);
     }
 private:
