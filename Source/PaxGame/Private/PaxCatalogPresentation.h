@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FPaxCampaign.h"
+#include "FPaxResearchCatalog.h"
 
 // The simulation catalog retains stable names and metadata for historical saves.
 // These labels describe the current campaign in the player interface.
@@ -45,4 +47,48 @@ inline bool ShowCatalogStat(int32 StatId)
     default:
         return true;
     }
+}
+
+inline FString BuildingEffectText(const FPaxResearchBuildingDefinition& Building)
+{
+    FString Result;
+    for (const auto& Value : Building.Stats)
+    {
+        if (!ShowCatalogStat(Value.StatId)) { continue; }
+        const auto* Stat = FPaxResearchCatalog::Stat(Value.StatId);
+        if (!Stat) { continue; }
+        if (!Result.IsEmpty()) { Result += TEXT(" · "); }
+        const FString Amount = Stat->Kind == EPaxResearchStatKind::Flag
+            ? (Value.Value ? TEXT("Freigeschaltet") : TEXT("Aus"))
+            : FString::Printf(TEXT("%lld%s"), static_cast<long long>(Value.Value),
+                Stat->Kind == EPaxResearchStatKind::Percent ? TEXT(" %") : TEXT(""));
+        Result += FString(UTF8_TO_TCHAR(Stat->Name.c_str())) + TEXT(": ") + Amount;
+    }
+    if (Building.Upkeep > 0)
+    {
+        if (!Result.IsEmpty()) { Result += TEXT(" · "); }
+        Result += FString::Printf(TEXT("Unterhalt %d"), Building.Upkeep);
+    }
+    return Result;
+}
+
+inline FString BuildingEffectText(const FPaxCampaignBuildingDefinition& Building)
+{
+    FString Result;
+    auto Add = [&Result](const TCHAR* Label, int32 Value)
+    {
+        if (Value <= 0) { return; }
+        if (!Result.IsEmpty()) { Result += TEXT(" · "); }
+        Result += FString::Printf(TEXT("%s +%d"), Label, Value);
+    };
+    Add(TEXT("Energie"), Building.Income.Energy);
+    Add(TEXT("Legierungen"), Building.Income.Alloys);
+    Add(TEXT("Credits"), Building.Income.Influence);
+    Add(TEXT("Forschungspunkte"), Building.Income.Research);
+    if (Building.Upkeep > 0)
+    {
+        if (!Result.IsEmpty()) { Result += TEXT(" · "); }
+        Result += FString::Printf(TEXT("Unterhalt %d"), Building.Upkeep);
+    }
+    return Result;
 }

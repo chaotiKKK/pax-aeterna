@@ -99,15 +99,15 @@
   },
   "perBus": {
     "UI": {
-      "lufs": -31.305,
-      "peakDbfs": -9.517,
+      "lufs": -32.688,
+      "peakDbfs": -12.144,
       "peakCeilingDb": -6.0,
       "loudnessMinDb": -46.0,
       "loudnessMaxDb": -23.0,
       "peakUnderCeiling": true
     },
     "SFX": {
-      "lufs": -22.418,
+      "lufs": -22.419,
       "peakDbfs": -4.201,
       "peakCeilingDb": -3.0,
       "loudnessMinDb": -35.0,

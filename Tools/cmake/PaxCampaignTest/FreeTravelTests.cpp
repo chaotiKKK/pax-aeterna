@@ -11,6 +11,7 @@ namespace
 FPaxCampaign NewCampaign(int32_t Format)
 {
     FPaxCampaignSetup Setup;
+    Setup.GalaxyFogOfWarVersion = 0;
     if (Format >= 6)
     {
         Setup.bExpandedCatalog = true;
@@ -41,7 +42,11 @@ FPaxCampaignShip& Ship(FPaxCampaign& Game, int32_t Id)
 FPaxCampaign Restore(const FPaxCampaign& Game, int32_t Format)
 {
     const auto Bytes = Game.Serialize();
-    CHECK(Bytes.at(8) == Format);
+    const auto& Setup = Game.GetState().Setup;
+    const int32_t Expected = Setup.GalaxyFogOfWarVersion == 1 || Setup.CombatFeedbackVersion == 1
+        ? FPaxCampaign::CombatTelemetryFormatVersion
+        : Setup.FreeTravelVersion == 1 ? FPaxCampaign::FreeTravelFormatVersion : Format;
+    CHECK(Bytes.at(8) == Expected);
     FPaxCampaign Loaded;
     CHECK(FPaxCampaign::Deserialize(Bytes, Loaded));
     CHECK(Loaded.Serialize() == Bytes);

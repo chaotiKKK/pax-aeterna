@@ -40,7 +40,7 @@ namespace
 {
 constexpr int32 Seed = 42;
 constexpr double PreparationTimeoutSeconds = 240.0;
-constexpr double PreparationStepSeconds = 5.0; // Twenty real, paid simulation ticks.
+constexpr double PreparationStepSeconds = 2.0; // Twenty real, paid simulation ticks at 10 Hz.
 constexpr int32 PreparationStepsPerFrame = 4;
 constexpr float CameraDistance = 12500.0f;
 constexpr float CameraFov = 90.0f;
@@ -75,10 +75,12 @@ struct FProbe
     bool bCombatFeedback = false;
     bool bPlanetClose = false;
     bool bPhysicalPreferenceOverridden = false,bSavedPhysicalPreference = false;
+    bool bEdgeScrollPreferenceOverridden = false,bSavedEdgeScrollPreference = true;
     double InitialCameraDistance = CameraDistance;
     float Warmup = 10.0f;
     float Seconds = 60.0f;
     double Started = 0.0, PreparationStarted = 0.0, ReadyAt = 0.0, Previous = 0.0, MeasurementStartedAt = 0.0;
+    double MeasurementStartUsedMiB = 0.0, PeakUsedMiB = 0.0, NextSoakLog = 0.0;
     double LastProgress = 0.0;
     int32 LastLoggedAlive = -1;
     EPhase LastLoggedPhase = EPhase::Ready;
@@ -111,6 +113,8 @@ const TCHAR* PhaseName(EPhase Phase)
 }
 void RestoreTransientSettings(FProbe& B)
 {
+    if(B.bEdgeScrollPreferenceOverridden)
+    {if(auto* Settings=UPaxGameUserSettings::GetPaxSettings())Settings->SetEdgeScrollEnabled(B.bSavedEdgeScrollPreference);B.bEdgeScrollPreferenceOverridden=false;}
     if(B.bPhysicalPreferenceOverridden)
     {if(auto* Settings=UPaxGameUserSettings::GetPaxSettings())Settings->SetPhysicalScaleView(B.bSavedPhysicalPreference);B.bPhysicalPreferenceOverridden=false;}
     if(B.bHasSavedMask && B.Session.IsValid())
@@ -350,22 +354,28 @@ bool InstallPresentation(FProbe& B)
     auto* Rig=Cast<APaxGalaxyCameraRig>(PC->GetViewTarget());if(!Rig || !Rig->GetOrbitComponent() || !Rig->GetCameraComponent()) return Fail(B,TEXT("normal galaxy orbit rig was not installed"));
     B.Rig=Rig; auto* Orbit=Rig->GetOrbitComponent();
     Orbit->Orbit(-Orbit->GetYaw(),(B.bExpandedHome ? -35.0f : -55.0f)-Orbit->GetPitch());
-    if(!B.bPhysicalHome)Orbit->Zoom(FMath::Loge(CameraDistance/Orbit->GetDistance())/FMath::Loge(.9f));
-    Rig->GetCameraComponent()->SetFieldOfView(CameraFov);Orbit->Apply();
     int32 Maps=0,VisualActors=0;
     for(TActorIterator<APaxGalaxyMapActor> It(B.World.Get());It;++It){B.Map=*It;++Maps;}
     for(TActorIterator<APaxCampaignVisualsActor> It(B.World.Get());It;++It){B.Visuals=*It;++VisualActors;}
     if(Maps!=1 || VisualActors!=1 || !B.Map.IsValid() || !B.Visuals.IsValid()) return Fail(B,TEXT("requires one real map and one live campaign visual actor"));
+    const FVector StarPosition=B.Map->FindStarPositionById(1);
     if(B.bPhysicalHome)
     {
         B.Map->EnterSystemView(1);
         B.Map->SetSystemViewMode(B.bPlanetClose?EPaxSystemViewMode::TacticalOverview:EPaxSystemViewMode::PhysicalScale);
         Orbit->SetDistanceBounds(50.0,FMath::Max(150000.0,8.0*B.Map->GetSystemViewRadius()));
-        Orbit->Focus(B.Map->FindStarPositionById(1),static_cast<float>(B.Map->GetSystemCameraDistance()));
-        Orbit->Apply();
+        Orbit->Focus(StarPosition,static_cast<float>(B.Map->GetSystemCameraDistance()));
         for(TActorIterator<APaxHoloTableActor> It(B.World.Get());It;++It){It->SetLayers(true,true,false,true);It->RefreshPresentation();}
     }
-    if(!Orbit->GetTarget().Equals(B.Map->FindStarPositionById(1),1.0) || !PC->GetSelection() || PC->GetSelection()->GetSelectedSystemId()!=1)
+    else
+    {
+        Orbit->Focus(StarPosition,CameraDistance);
+    }
+    Rig->GetCameraComponent()->SetFieldOfView(CameraFov);Orbit->Apply();
+    auto* Selection=PC->GetSelection();
+    if(Selection && Selection->GetSelectedSystemId()!=1) Selection->SelectAtWorldPosition(StarPosition);
+    if(PC->GetAppShell()->GetSelectedSystemId()!=1) PC->GetAppShell()->SelectSystem(1);
+    if(!Orbit->GetTarget().Equals(StarPosition,1.0) || !Selection || Selection->GetSelectedSystemId()!=1)
         return Fail(B,TEXT("system 1 focus/selection did not match the actual domain star"));
     TArray<int32> Selected;
     for(const auto& Ship:B.Session->GetCampaign()->GetState().Ships) if(Ship.OwnerEmpireId==0 && Ship.Hull>0) Selected.Add(Ship.Id);
@@ -381,6 +391,17 @@ bool InstallPresentation(FProbe& B)
 }
 bool PinPresentationCamera(FProbe& B)
 {
+    // Offscreen benchmark windows can sit under a real desktop cursor at the
+    // viewport edge, which would otherwise pan the pinned camera via edge scroll.
+    if (!B.bEdgeScrollPreferenceOverridden)
+    {
+        if (auto* Settings=UPaxGameUserSettings::GetPaxSettings())
+        {
+            B.bSavedEdgeScrollPreference=Settings->GetEdgeScrollEnabled();
+            Settings->SetEdgeScrollEnabled(false);
+            B.bEdgeScrollPreferenceOverridden=true;
+        }
+    }
     auto* Rig = B.Rig.Get();
     auto* Orbit = Rig ? Rig->GetOrbitComponent() : nullptr;
     if (!Orbit || !Rig->GetCameraComponent()) return Fail(B,TEXT("benchmark orbit rig disappeared"));
@@ -432,20 +453,37 @@ bool PlanetPresentationIntact(FProbe& B)
 }
 bool PresentationIntact(FProbe& B)
 {
-    if(!B.Rig.IsValid() || !B.Map.IsValid() || !B.Visuals.IsValid() || !B.Controller.IsValid() || !B.Session.IsValid()) return false;
+    if(!B.Rig.IsValid() || !B.Map.IsValid() || !B.Visuals.IsValid() || !B.Controller.IsValid() || !B.Session.IsValid())
+    { UE_LOG(LogTemp,Warning,TEXT("PaxCampaignBenchmark presentation mismatch: actor/session reference became invalid")); return false; }
     const auto* Camera=B.Rig->GetCameraComponent();const auto* Shell=B.Controller->GetAppShell();
-    return Camera && Shell && Shell->GetScreen()==(B.bPlanetClose?EPaxAppScreen::Planet:EPaxAppScreen::Galaxy) && Shell->IsInViewport() && Shell->IsVisible()
+    const bool bIntact = Camera && Shell && Shell->GetScreen()==(B.bPlanetClose?EPaxAppScreen::Planet:EPaxAppScreen::Galaxy) && Shell->IsInViewport() && Shell->IsVisible()
         && B.Controller->GetViewTarget()==B.Rig.Get() && (B.bPlanetClose || Camera->GetComponentLocation().Equals(B.InitialCameraLocation,.1))
         && Camera->GetComponentRotation().Equals(B.InitialCameraRotation,.01) && FMath::IsNearlyEqual(Camera->FieldOfView,CameraFov,.01f)
         && Shell->GetSelectedSystemId()==1 && B.Controller->GetSelection() && B.Controller->GetSelection()->GetSelectedSystemId()==1
         && B.Controller->GetCampaignSelectedShips().Num()==(B.bExpandedHome ? 2:32) && B.Session->GetSpeed()==1 && !B.Session->IsPaused()
         && (B.bPlanetClose?PlanetPresentationIntact(B):PhysicalPresentationIntact(B));
+    if (!bIntact)
+    {
+        const FString PauseReason = B.Session->GetPauseReason();
+        UE_LOG(LogTemp,Warning,TEXT("PaxCampaignBenchmark presentation mismatch: camera=%d shell=%d screen=%d inViewport=%d visible=%d viewTarget=%d camLocationDelta=%.3f camRotationEquals=%d fov=%.3f shellSystem=%d pcSelectionSystem=%d selectedShips=%d speed=%d paused=%d pauseReason=%s physical=%d"),
+            Camera != nullptr, Shell != nullptr, Shell ? static_cast<int32>(Shell->GetScreen()) : -1, Shell ? Shell->IsInViewport() : false, Shell ? Shell->IsVisible() : false,
+            B.Controller->GetViewTarget() == B.Rig.Get(), Camera ? FVector::Distance(Camera->GetComponentLocation(), B.InitialCameraLocation) : -1.0,
+            Camera ? Camera->GetComponentRotation().Equals(B.InitialCameraRotation,.01) : false, Camera ? Camera->FieldOfView : -1.f,
+            Shell ? Shell->GetSelectedSystemId() : -1, B.Controller->GetSelection() ? B.Controller->GetSelection()->GetSelectedSystemId() : -1,
+            B.Controller->GetCampaignSelectedShips().Num(), B.Session->GetSpeed(), B.Session->IsPaused(), *PauseReason,
+            B.bPlanetClose ? PlanetPresentationIntact(B) : PhysicalPresentationIntact(B));
+    }
+    return bIntact;
 }
 double Percentile(TArray<double> Values,double P)
 {if(Values.IsEmpty()) return 0.0;Values.Sort();return Values[FMath::Clamp(FMath::CeilToInt((Values.Num()-1)*P),0,Values.Num()-1)];}
 bool Complete(FProbe& B)
 {
     if(!ValidateFixture(B) || !PresentationIntact(B)) return B.bFinished ? false:Fail(B,TEXT("final presentation drifted"));
+    const double EndUsedMiB=FPlatformMemory::GetStats().UsedPhysical/(1024.0*1024.0);
+    const double StartUsedMiB=B.MeasurementStartUsedMiB>0.0 ? B.MeasurementStartUsedMiB:EndUsedMiB;
+    const double MemoryDeltaMiB=EndUsedMiB-StartUsedMiB;
+    const double MemoryDeltaPercent=StartUsedMiB>0.0 ? MemoryDeltaMiB*100.0/StartUsedMiB:0.0;
     if(B.Visuals->GetLiveVisualCount()!=(B.bExpandedHome ? 4:64) || B.Map->GetFocusedSystemId()!=1) return Fail(B,TEXT("final visual assemblies or focused system drifted"));
     auto* Buildings=B.Map->GetBuildingVisuals();
     const int32 Surface=Buildings ? Buildings->GetRenderedCount(EPaxResearchBuildingScope::Planet):0;
@@ -477,12 +515,12 @@ bool Complete(FProbe& B)
     if(GPUs.IsEmpty()) return Fail(B,TEXT("GPU timer produced no positive samples; a real rendered RHI is required"));
     int32 Actors=0;for(TActorIterator<AActor> It(B.World.Get());It;++It) ++Actors;
     const auto& State=B.Session->GetCampaign()->GetState();
-    FString JSON=FString::Printf(TEXT("{\n\"valid\":true,\n\"scenario\":\"%s\",\n\"comparisonScope\":\"standalone campaign candidate stress probe; no legacy baseline equivalence\",\n\"profile\":%s,\n\"seed\":%d,\n\"systems\":32,\n\"liveShips\":64,\n\"perEmpireShips\":[32,32],\n\"perEmpireHulls\":{\"ark\":1,\"corvette\":16,\"cruiser\":8,\"lineShip\":4,\"flagship\":3},\n\"focusedSystemId\":1,\n\"focusedSystemShips\":32,\n\"selectedShips\":32,\n\"shipVisualAssemblies\":%d,\n\"aiEnabled\":[false,false],\n\"autopauseSuppressedInMemory\":true,\n\"speed\":1,\n\"preparationWallSeconds\":%.6f,\n\"fixtureTick\":%llu,\n\"fixtureStateHash\":\"%llu\",\n\"measurementStartTick\":%llu,\n\"finalTick\":%llu,\n\"finalStateHash\":\"%llu\",\n\"domainFormatVersion\":%d,\n\"domainRulesVersion\":%d,\n\"cameraLocation\":[%.6f,%.6f,%.6f],\n\"cameraFocus\":[%.6f,%.6f,%.6f],\n\"cameraYaw\":0,\n\"cameraPitch\":%d,\n\"cameraDistanceCm\":12500,\n\"cameraFovDegrees\":90,\n\"samples\":%d,\n\"warmupSeconds\":%.3f,\n\"requestedMeasureSeconds\":%.3f,\n\"measuredSeconds\":%.6f,\n\"frameP50Ms\":%.6f,\n\"frameP95Ms\":%.6f,\n\"frameP99Ms\":%.6f,\n\"meanFps\":%.6f,\n\"gameP95Ms\":%.6f,\n\"renderP95Ms\":%.6f,\n\"gpuP95Ms\":%.6f,\n\"gpuValidSamples\":%d,\n\"actors\":%d,\n\"processUsedMiB\":%.3f,\n\"timingBoundary\":\"engine frame intervals; asynchronous CPU/GPU samples; offscreen is not display presentation timing\"\n}\n"),
+    FString JSON=FString::Printf(TEXT("{\n\"valid\":true,\n\"scenario\":\"%s\",\n\"comparisonScope\":\"standalone campaign candidate stress probe; no legacy baseline equivalence\",\n\"profile\":%s,\n\"seed\":%d,\n\"systems\":32,\n\"liveShips\":64,\n\"perEmpireShips\":[32,32],\n\"perEmpireHulls\":{\"ark\":1,\"corvette\":16,\"cruiser\":8,\"lineShip\":4,\"flagship\":3},\n\"focusedSystemId\":1,\n\"focusedSystemShips\":32,\n\"selectedShips\":32,\n\"shipVisualAssemblies\":%d,\n\"aiEnabled\":[false,false],\n\"autopauseSuppressedInMemory\":true,\n\"speed\":1,\n\"preparationWallSeconds\":%.6f,\n\"fixtureTick\":%llu,\n\"fixtureStateHash\":\"%llu\",\n\"measurementStartTick\":%llu,\n\"finalTick\":%llu,\n\"finalStateHash\":\"%llu\",\n\"domainFormatVersion\":%d,\n\"domainRulesVersion\":%d,\n\"cameraLocation\":[%.6f,%.6f,%.6f],\n\"cameraFocus\":[%.6f,%.6f,%.6f],\n\"cameraYaw\":0,\n\"cameraPitch\":%d,\n\"cameraDistanceCm\":12500,\n\"cameraFovDegrees\":90,\n\"samples\":%d,\n\"warmupSeconds\":%.3f,\n\"requestedMeasureSeconds\":%.3f,\n\"measuredSeconds\":%.6f,\n\"frameP50Ms\":%.6f,\n\"frameP95Ms\":%.6f,\n\"frameP99Ms\":%.6f,\n\"meanFps\":%.6f,\n\"gameP95Ms\":%.6f,\n\"renderP95Ms\":%.6f,\n\"gpuP95Ms\":%.6f,\n\"gpuValidSamples\":%d,\n\"actors\":%d,\n\"processUsedMiB\":%.3f,\n\"measurementStartUsedMiB\":%.3f,\n\"peakProcessUsedMiB\":%.3f,\n\"processUsedDeltaMiB\":%.3f,\n\"processUsedDeltaPercent\":%.6f,\n\"timingBoundary\":\"engine frame intervals; asynchronous CPU/GPU samples; offscreen is not display presentation timing\"\n}\n"),
         Scenario,*B.InitialProfile,Seed,B.Visuals->GetLiveVisualCount(),B.ReadyAt-B.PreparationStarted,B.FixtureTick,B.FixtureHash,B.MeasurementTick,State.Tick,
         B.Session->GetCampaign()->StateHash(),FPaxCampaign::FormatVersion,FPaxCampaign::RulesVersion,
         B.InitialCameraLocation.X,B.InitialCameraLocation.Y,B.InitialCameraLocation.Z,B.InitialCameraFocus.X,B.InitialCameraFocus.Y,B.InitialCameraFocus.Z,FMath::RoundToInt(B.Rig->GetOrbitComponent()->GetPitch()),
         B.Samples.Num(),B.Warmup,B.Seconds,Total/1000.0,Percentile(Frames,.5),Percentile(Frames,.95),Percentile(Frames,.99),B.Samples.Num()*1000.0/Total,
-        Percentile(Games,.95),Percentile(Renders,.95),Percentile(GPUs,.95),GPUs.Num(),Actors,FPlatformMemory::GetStats().UsedPhysical/(1024.0*1024.0));
+        Percentile(Games,.95),Percentile(Renders,.95),Percentile(GPUs,.95),GPUs.Num(),Actors,EndUsedMiB,StartUsedMiB,B.PeakUsedMiB,MemoryDeltaMiB,MemoryDeltaPercent);
     if(B.bExpandedHome)
     {
         JSON.ReplaceInline(TEXT("\"liveShips\":64"),TEXT("\"liveShips\":4"));
@@ -644,13 +682,24 @@ bool Tick(float)
         if(FScreenshotRequest::IsScreenshotRequested() || IFileManager::Get().FileSize(*(B.Output+TEXT(".png")))<=0)
             return Fail(B,TEXT("screenshot readback was not complete before the measurement boundary"));
         B.MeasurementStartedAt=B.Previous=Now;B.MeasurementTick=B.Session->GetCampaign()->GetState().Tick;
-        UE_LOG(LogTemp,Display,TEXT("PaxCampaignBenchmark MEASURING warmupActual=%.3fs startTick=%llu"),Elapsed,B.MeasurementTick);
+        B.Samples.Reserve(FMath::Max(1024,FMath::CeilToInt(B.Seconds*180.0f)));
+        B.MeasurementStartUsedMiB=FPlatformMemory::GetStats().UsedPhysical/(1024.0*1024.0);
+        B.PeakUsedMiB=B.MeasurementStartUsedMiB;
+        B.NextSoakLog=Now+300.0;
+        UE_LOG(LogTemp,Display,TEXT("PaxCampaignBenchmark MEASURING warmupActual=%.3fs startTick=%llu startUsedMiB=%.3f"),Elapsed,B.MeasurementTick,B.MeasurementStartUsedMiB);
         return true; // No interval spanning screenshot work or the warmup boundary.
     }
     const double MeasuredElapsed=B.MeasurementStartedAt>0.0 ? Now-B.MeasurementStartedAt:0.0;
     if(B.MeasurementStartedAt>0.0 && MeasuredElapsed<B.Seconds)
     {
         B.Samples.Add({(Now-B.Previous)*1000.0,FPlatformTime::ToMilliseconds(GGameThreadTime),FPlatformTime::ToMilliseconds(GRenderThreadTime),FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())});
+        const double CurrentUsedMiB=FPlatformMemory::GetStats().UsedPhysical/(1024.0*1024.0);
+        B.PeakUsedMiB=FMath::Max(B.PeakUsedMiB,CurrentUsedMiB);
+        if(B.Seconds>=3600.0f && Now>=B.NextSoakLog)
+        {
+            UE_LOG(LogTemp,Display,TEXT("PaxCampaignBenchmark SOAK elapsed=%.1fs samples=%d usedMiB=%.3f peakUsedMiB=%.3f"),MeasuredElapsed,B.Samples.Num(),CurrentUsedMiB,B.PeakUsedMiB);
+            B.NextSoakLog+=300.0;
+        }
     }
     B.Previous=Now;
     return B.MeasurementStartedAt==0.0 || MeasuredElapsed<B.Seconds ? true:Complete(B);
@@ -681,8 +730,8 @@ void StartPaxCampaignBenchmark()
     if(B.bCombatFeedback&&!B.bPhysicalHome){Fail(B,TEXT("CombatFeedback and PlanetClose require the physical-home probe"));return;}
     if(B.bPhysicalHome&&(FParse::Param(FCommandLine::Get(),TEXT("PaxCampaignBenchmark"))||FParse::Param(FCommandLine::Get(),TEXT("PaxCampaignResearchHome"))))
     {Fail(B,TEXT("physical-home and legacy campaign benchmark flags are mutually exclusive"));return;}
-    if(!FMath::IsFinite(B.Warmup) || B.Warmup<2.0f || B.Warmup>60.0f || (B.Seconds!=30.0f && B.Seconds!=60.0f))
-    {Fail(B,TEXT("warmup must be finite in [2,60], measurement must be 30 or 60 seconds"));return;}
+    if(!FMath::IsFinite(B.Warmup) || B.Warmup<2.0f || B.Warmup>60.0f || (B.Seconds!=30.0f && B.Seconds!=60.0f && B.Seconds!=3600.0f))
+    {Fail(B,TEXT("warmup must be finite in [2,60], measurement must be 30, 60 or 3600 seconds"));return;}
     if(!IFileManager::Get().MakeDirectory(*FPaths::GetPath(B.Output),true)) {Fail(B,TEXT("cannot create output directory"));return;}
     UE_LOG(LogTemp,Display,TEXT("PaxCampaignBenchmark waiting scenario=%s output=%s"),Scenario,*B.Output);
     Handle=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));

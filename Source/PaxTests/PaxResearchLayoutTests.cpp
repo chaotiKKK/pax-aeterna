@@ -190,5 +190,16 @@ bool FPaxResearchVisibleLayoutTest::RunTest(const FString& Parameters)
             TitleRect.Min.X >= InspectorRect.Min.X - 1. && TitleRect.Max.X <= InspectorRect.Max.X + 1.
             && TitleRect.Min.Y >= InspectorRect.Min.Y - 1. && TitleRect.Max.Y <= InspectorRect.Max.Y + 1.);
     }
+    auto* CurrentResearch=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchTitle")));
+    if (TestNotNull(TEXT("The persistent current-research headline exists"),CurrentResearch))
+    {
+        TestTrue(TEXT("The current-research headline is rendered large"),CurrentResearch->GetFont().Size>=20.f);
+        FBox2D BannerRect;
+        if (TestTrue(TEXT("The current-research headline is arranged in the shell"),ActualBounds(SlateRoot,CurrentResearch,BannerRect,FVector2D(1920,1080))))
+        {
+            TestTrue(TEXT("The current-research headline is centered at the top"),
+                FMath::Abs(BannerRect.GetCenter().X-960.)<=140. && BannerRect.Min.Y<140.);
+        }
+    }
     return true;
 }

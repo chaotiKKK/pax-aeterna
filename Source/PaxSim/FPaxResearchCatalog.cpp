@@ -826,7 +826,7 @@ const FPaxResearchBudgetDefinition& FPaxResearchCatalog::CombatBudget()
     static const FPaxResearchBudgetDefinition Value = {0,6,500,75,1000,390,5,2,4,99,{40,46,55,67,81,99,121,148,182,221}};
     return Value;
 }
-const char* FPaxResearchCatalog::CatalogHash() { return "f34010c2abaccc671df14a2ba2998649b770d0fe40f2e77e0f9e3a6248a145e8"; }
+const char* FPaxResearchCatalog::CatalogHash() { return "5ce9262cbeddffe074b3d72cae310e7483f76760c27dbfdf343a8a47fb33aa8a"; }
 
 const FPaxResearchModulePolicyDefinition& FPaxResearchCatalog::ModulePolicy()
 {

@@ -40,16 +40,16 @@
       "sha256": "d2563ebcace2791ee6ea60e6d9811eb1fb5e131587f27f0713d0c7908f6a9f94"
     },
     "data/races.json": {
-      "bytes": 2329,
-      "sha256": "680305de3b7a6d31634388f1c4fbb18c27ee908c6cc4378a386bf846b0291504"
+      "bytes": 2410,
+      "sha256": "4d65cbfc19cfcb90f1dbe6a1dbaddc621187aec6360435b3f1918287c73bbcf7"
     },
     "data/research.json": {
-      "bytes": 69592,
-      "sha256": "e85234cd2f116754f1b4771d755589478fe2174aa5b73b56cd9ae4a865504508"
+      "bytes": 69591,
+      "sha256": "16ba6e528b4d5dc61208511aaddb9722dff4f67686026f0714675ac36843cfc2"
     },
     "data/ships.json": {
       "bytes": 15595,
-      "sha256": "9146c4df9895097003e3ebff68f758d658f2a964c1d209c98653aa79ae7209dd"
+      "sha256": "b0a89d7d830a5dc3163a3b44f1e5cc98eba2db370c65c949be751136d0779264"
     },
     "data/stats.json": {
       "bytes": 21167,

@@ -2,7 +2,7 @@
 
 `Data/ResearchCatalog` preserves the captured current 20 original catalogue files: ten JSON documents, eight design documents, README and the original documentation tool. `manifest.json` records every original byte count and SHA-256. Application-control files under the external `.freebuff` directory are excluded. Do not run the copied documentation tool as part of generation: it can rewrite the source documents. The Python generator only reads captured originals and verifies their receipts.
 
-The approved latest snapshot is `f34010c2abaccc671df14a2ba2998649b770d0fe40f2e77e0f9e3a6248a145e8`: 270 technologies, 147 buildings, 57 hulls, 198 stats, 16 original module definitions and three original races. It has ten categories, 43 lines, 284 effective prerequisite edges, 35 roots and a total base research cost of 478900 FP. The preceding complete `175f...` snapshot and the original 238/138/26 snapshot `5d2e8...` remain under `versions/<catalog-hash>`, including their receipts, ID registries and generated C++.
+The approved latest snapshot is `5ce9262cbeddffe074b3d72cae310e7483f76760c27dbfdf343a8a47fb33aa8a`: 270 technologies, 147 buildings, 57 hulls, 198 stats, 16 original module definitions and three original races. It has ten categories, 43 lines, 284 effective prerequisite edges, 35 roots and a total base research cost of 478900 FP. The preceding complete `175f...` snapshot and the original 238/138/26 snapshot `5d2e8...` remain under `versions/<catalog-hash>`, including their receipts, ID registries and generated C++.
 
 Run from the project root:
 

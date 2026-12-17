@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Output,
     [ValidateRange(1,3)][int]$Runs = 3,
     [ValidateRange(1,3)][int]$StartRun = 1,
-    [ValidateSet(30,60)][int]$Seconds = 30,
+    [ValidateSet(30,60,3600)][int]$Seconds = 30,
     [switch]$ExpandedHome,
     [switch]$PhysicalHome,
     [switch]$CombatFeedback,

@@ -179,24 +179,38 @@ inline int32 MeshyPlate(FSlateWindowElementList& Out,int32 Layer,const FGeometry
     FSlateDrawElement::MakeBox(Out,Layer,Painted.ToPaintGeometry(),&Brush,ESlateDrawEffect::None,PlateTint);
     const float GlowAlpha=FMath::Clamp(FMath::Max(Glow,Pulse),0.f,1.f);
     const float Alpha=FMath::Clamp(Tint.A,0.f,1.f);
-    TArray<FSlateVertex> Vertices;Vertices.Reserve(32);
-    TArray<SlateIndex> Indices;Indices.Reserve(48);
+    // Press darkens the live vector accents too, not only the box tint.
+    const FLinearColor AccentEdge=bPressed?Edge.CopyWithNewOpacity(Edge.A*.82f):Edge;
+    TArray<FSlateVertex> Vertices;Vertices.Reserve(56);
+    TArray<SlateIndex> Indices;Indices.Reserve(84);
     if(bPanel)
     {
-        const FLinearColor Side=Edge.CopyWithNewOpacity(Edge.A*(.16f+.30f*GlowAlpha));
+        const FLinearColor Side=AccentEdge.CopyWithNewOpacity(AccentEdge.A*(.16f+.30f*GlowAlpha));
         AppendOverlayBar(Vertices,Indices,Painted,FVector2f(3.f,10.f),FVector2f(5.f,Size.Y-10.f),Side);
         AppendOverlayBar(Vertices,Indices,Painted,FVector2f(Size.X-5.f,10.f),FVector2f(Size.X-3.f,Size.Y-10.f),Side);
-        AppendOverlayBar(Vertices,Indices,Painted,FVector2f(10.f,3.f),FVector2f(Size.X-10.f,4.5f),Edge.CopyWithNewOpacity(Edge.A*(.20f+.35f*GlowAlpha)));
+        AppendOverlayBar(Vertices,Indices,Painted,FVector2f(10.f,3.f),FVector2f(Size.X-10.f,4.5f),AccentEdge.CopyWithNewOpacity(AccentEdge.A*(.20f+.35f*GlowAlpha)));
     }
     else
     {
-        const FLinearColor BaseEdge=Edge.CopyWithNewOpacity(Edge.A*(.38f+.42f*GlowAlpha));
+        const FLinearColor BaseEdge=AccentEdge.CopyWithNewOpacity(AccentEdge.A*(.38f+.42f*GlowAlpha));
         AppendOverlayBar(Vertices,Indices,Painted,FVector2f(4.f,Size.Y-4.f),FVector2f(Size.X-4.f,Size.Y-2.f),BaseEdge);
-        AppendOverlayBar(Vertices,Indices,Painted,FVector2f(4.f,6.f),FVector2f(Size.X-4.f,7.f),Edge.CopyWithNewOpacity(BaseEdge.A*.55f));
-        if(bFocused||GlowAlpha>.05f)
+        AppendOverlayBar(Vertices,Indices,Painted,FVector2f(4.f,6.f),FVector2f(Size.X-4.f,7.f),AccentEdge.CopyWithNewOpacity(BaseEdge.A*.55f));
+        if(bFocused)
+        {
+            // Two active-state brackets (8 vertices) and the four-edge focus ring
+            // (16 vertices) mirror the procedural hull exactly.
+            AppendOverlayBar(Vertices,Indices,Painted,FVector2f(4.f,9.f),FVector2f(7.f,Size.Y-9.f),AccentEdge);
+            AppendOverlayBar(Vertices,Indices,Painted,FVector2f(Size.X-12.f,Size.Y-9.f),FVector2f(Size.X-8.f,Size.Y-5.f),AccentEdge);
+            const FLinearColor Focus=AccentEdge.CopyWithNewOpacity(AccentEdge.A*(.55f+.35f*GlowAlpha));
+            AppendOverlayBar(Vertices,Indices,Painted,FVector2f(4.f,4.f),FVector2f(Size.X-4.f,5.f),Focus);
+            AppendOverlayBar(Vertices,Indices,Painted,FVector2f(4.f,Size.Y-5.f),FVector2f(Size.X-4.f,Size.Y-4.f),Focus);
+            AppendOverlayBar(Vertices,Indices,Painted,FVector2f(4.f,5.f),FVector2f(5.f,Size.Y-5.f),Focus);
+            AppendOverlayBar(Vertices,Indices,Painted,FVector2f(Size.X-5.f,5.f),FVector2f(Size.X-4.f,Size.Y-5.f),Focus);
+        }
+        else if(GlowAlpha>.05f)
         {
             AppendOverlayBar(Vertices,Indices,Painted,FVector2f(4.f,8.f),FVector2f(7.f,Size.Y-8.f),
-                Edge.CopyWithNewOpacity(Edge.A*(.50f+.45f*GlowAlpha)));
+                AccentEdge.CopyWithNewOpacity(AccentEdge.A*(.50f+.45f*GlowAlpha)));
         }
         if(Pulse>.01f)
         {

@@ -32,6 +32,17 @@ struct FPaxCampaignStock
 {
     int32_t Energy = 0, Alloys = 0, Influence = 0, Research = 0;
 };
+struct FPaxCampaignEconomyBreakdown
+{
+    int64_t EnergyPerMinute = 0;
+    int64_t AlloysPerMinute = 0;
+    int64_t CreditsIncomePerMinute = 0;
+    int64_t CreditsMaintenancePerMinute = 0;
+    int64_t CreditsShipUpkeepPerMinute = 0;
+    int64_t CreditsResearchPerMinute = 0;
+    int64_t CreditsNetPerMinute = 0;
+    int64_t ResearchFPPerMinute = 0;
+};
 
 enum class EPaxCampaignModuleKind : int32_t { Weapon, Shield, Armour, Command, Sensor, Engine };
 enum class EPaxCampaignJobKind : int32_t { Building, Ship, Refit };
@@ -137,6 +148,7 @@ struct FPaxCampaignSetup
     int32_t FrontierSectorVersion = 0; // Opt-in short frontier crisis; old saves keep their rules.
     int32_t FreePortVersion = 0; // Opt-in neutral harbor / trade corridor campaign; formats 1-13 keep their rules.
     int32_t GalaxyFogOfWarVersion = 1; // New games persist exploration and reveal contacts only inside ship sensor range.
+    int32_t ResearchGoalVersion = 0; // Set when a research goal is chosen; format 17 persists the goal path.
 };
 
 enum class EPaxCampaignCommandKind : int32_t
@@ -244,7 +256,7 @@ struct FPaxCampaignEmpire
     FPaxCampaignRace Race;
     FPaxCampaignStock Stock;
     std::vector<int32_t> CompletedTechIds;
-    int32_t ResearchTechId = 0, ResearchProgress = 0;
+    int32_t ResearchTechId = 0, ResearchProgress = 0, ResearchGoalTechId = 0;
     bool bResearchPaused = false;
     struct FProject { int32_t TechId = 0; int64_t Work = 0; };
     std::vector<FProject> ResearchProjects;
@@ -532,6 +544,7 @@ public:
     static constexpr int32_t FreePortFormatVersion = 14;
     static constexpr int32_t IntelligenceFormatVersion = 15;
     static constexpr int32_t CombatTelemetryFormatVersion = 16; // Report telemetry fields, with or without Fog of War.
+    static constexpr int32_t ResearchGoalFormatVersion = 17; // Persistent research goal; old saves keep goal 0.
     static constexpr uint32_t MaxFreePorts = 1;
     static constexpr uint64_t FreePortContactTick = 800; // 80 simulated seconds at 10 Hz.
     static constexpr uint64_t FreePortOfferDurationTicks = 4000;
@@ -680,6 +693,7 @@ public:
     int32_t GetDesignSpeedPermille(const FPaxCampaignDesign& Design) const;
     int64_t GetDesignUpkeepPerMinute(const FPaxCampaignDesign& Design) const; // hundredths of credits
     int32_t GetStockCapacity(int32_t EmpireId) const;
+    FPaxCampaignEconomyBreakdown GetEconomyBreakdown(int32_t EmpireId) const;
     int32_t GetFleetCapacity(int32_t EmpireId) const;
     int32_t GetCargoCapacity(int32_t ShipId) const;
     int32_t GetShipyardCapacity(int32_t EmpireId, int32_t PlanetId) const;
@@ -693,6 +707,10 @@ public:
 
     FPaxCampaignResult CanResearch(int32_t EmpireId, int32_t TechId) const;
     FPaxCampaignResult DoResearch(int32_t EmpireId, int32_t TechId);
+    // Ordered missing projects that lead to TechId, prerequisites first and goal last.
+    std::vector<int32_t> GetResearchGoalPath(int32_t EmpireId, int32_t TechId) const;
+    FPaxCampaignResult CanResearchGoal(int32_t EmpireId, int32_t TechId) const;
+    FPaxCampaignResult DoResearchGoal(int32_t EmpireId, int32_t TechId);
     FPaxCampaignResult CanBuilding(int32_t EmpireId, int32_t PlanetId, int32_t BuildingId) const;
     FPaxCampaignResult DoBuilding(int32_t EmpireId, int32_t PlanetId, int32_t BuildingId);
     FPaxCampaignResult CanDesign(int32_t EmpireId, const std::string& Name, int32_t HullId, int32_t CoreId,
@@ -703,8 +721,8 @@ public:
     FPaxCampaignResult DoShip(int32_t EmpireId, int32_t PlanetId, int32_t DesignId, int32_t Revision = 0);
     FPaxCampaignResult CanRefit(int32_t EmpireId, int32_t PlanetId, int32_t ShipId, int32_t DesignId, int32_t Revision = 0) const;
     FPaxCampaignResult DoRefit(int32_t EmpireId, int32_t PlanetId, int32_t ShipId, int32_t DesignId, int32_t Revision = 0);
-    FPaxCampaignResult CanMove(int32_t EmpireId, int32_t ShipId, int32_t DestinationSystemId) const;
-    FPaxCampaignResult DoMove(int32_t EmpireId, int32_t ShipId, int32_t DestinationSystemId);
+    FPaxCampaignResult CanMove(int32_t EmpireId, int32_t ShipId, int32_t DestinationSystemId, bool bRequireReachableRoute = true) const;
+    FPaxCampaignResult DoMove(int32_t EmpireId, int32_t ShipId, int32_t DestinationSystemId, bool bRequireReachableRoute = true);
     FPaxCampaignResult CanNavigate(int32_t EmpireId, int32_t ShipId, int32_t X, int32_t Y, int32_t PlanetId = 0, int32_t DestinationSystemId = 0) const;
     FPaxCampaignResult DoNavigate(int32_t EmpireId, int32_t ShipId, int32_t X, int32_t Y, int32_t PlanetId = 0, int32_t DestinationSystemId = 0);
     FPaxCampaignResult CanAttack(int32_t EmpireId, int32_t ShipId, int32_t TargetShipId) const;
@@ -739,11 +757,13 @@ private:
     bool IsSystemSupplied(int32_t EmpireId, int32_t SystemId) const;
     void AdvanceOneTick();
     void UpdateSystemDiscovery();
+    void RevealSystemAndNeighbors(int32_t EmpireId, int32_t SystemId);
     void AdvanceBattles();
     void DetectBattles();
     void EndBattleByTimeout(FPaxCampaignBattle& Battle);
     void AdvanceNavigation();
     void AdvanceExpandedResearch();
+    void StartNextResearchGoalProject(int32_t EmpireId, bool bInterruptUnrelated);
     int64_t GetBaseResearchRateFPPerMinute(int32_t EmpireId) const;
     uint32_t GetSalvageResearchTicksRemainingAt(int32_t EmpireId,uint64_t Tick) const;
     std::vector<FPaxCampaignSalvageSite> GetInitialSalvageSites() const;

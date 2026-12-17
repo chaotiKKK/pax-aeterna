@@ -463,7 +463,7 @@ void FPaxCampaign::AdvanceExpandedBattles()
             else if(MovementTarget)
             {
                 int32_t Range=0;for(int32_t ModuleId:Design->ModuleIds)if(const auto* Module=GetModuleDefinition(ModuleId))if(Module->Family!="bombardement")Range=std::max(Range,Module->Range);
-                const int32_t Desired=Range*8/10;
+                const int32_t Desired=S->Tactic==EPaxCampaignTactic::Breakthrough ? Range/2 : Range*8/10;
                 if(MovementTarget!=Target || (Range>0 && DistanceSq(*S,*MovementTarget)>static_cast<int64_t>(Desired)*Desired))Move(*S,MovementTarget->BattleX,MovementTarget->BattleY,Speed);
             }
             S->bCloaked=Installed(*this,*Design,"tarnung")>0 && (Value(S->OwnerEmpireId,"angriffAusTarnung") || !S->CooldownTicks);
@@ -613,12 +613,12 @@ void FPaxCampaign::AdvanceExpandedBattles()
         }
         std::set<int32_t> Sides;
         for(int32_t Id:Battle.ShipIds)if(auto* S=Find(State.Ships,Id))if(S->Hull>0 && S->BattleId==Battle.Id
-            && !S->bRetreating
-            && (S->Crew>0 || Value(S->OwnerEmpireId,"autonomeSchiffe")))
+            && (S->bRetreating || S->Crew>0 || Value(S->OwnerEmpireId,"autonomeSchiffe")))
         {
-            // A hulk with no crew cannot keep a battle active. Counting only
-            // combat-capable ships prevents an unkillable disabled survivor from
-            // turning the last two hulls into a permanent stalemate.
+            // A retreating ship remains part of the battle until its departure
+            // completes. A hulk with no crew cannot keep a battle active; counting
+            // only combat-capable ships prevents an unkillable disabled survivor
+            // from turning the last two hulls into a permanent stalemate.
             Sides.insert(S->OwnerEmpireId);S->LocalX=S->BattleX;S->LocalY=S->BattleY;
         }
         bool HostilePair=false;for(int32_t A:Sides)for(int32_t B:Sides)if(IsHostile(A,B))HostilePair=true;

@@ -29,6 +29,17 @@ void UPaxAppShellWidget::BuildEmpire()
     if (AbilityAmountInput) {AbilityAmount=AbilityAmountInput->GetText().ToString();}
     bUpdatingAbilityControls=true;
     Heading(Body,TEXT("Reich"),TEXT("Diplomatie, Aufklärung und strategische Fähigkeiten. Forschung, Ziel und Ressourcen bestimmen die verfügbaren Befehle."));
+    Heading(Body,TEXT("Wirtschaft"),TEXT("Geschätzte Einnahmen und Ausgaben pro Spielminute."));
+    const auto Economy=Domain->GetEconomyBreakdown(Player);
+    const auto Signed=[](int64 Value){return Value>=0?FString::Printf(TEXT("+%lld"),static_cast<long long>(Value)):FString::Printf(TEXT("%lld"),static_cast<long long>(Value));};
+    Text(Body,FString::Printf(TEXT("Energie: %s / Min"),*Signed(Economy.EnergyPerMinute)),16);
+    Text(Body,FString::Printf(TEXT("Legierungen: %s / Min"),*Signed(Economy.AlloysPerMinute)),16);
+    Text(Body,FString::Printf(TEXT("Credits Einnahmen: +%lld / Min"),static_cast<long long>(Economy.CreditsIncomePerMinute)),16);
+    Text(Body,FString::Printf(TEXT("Credits Instandhaltung: -%lld / Min"),static_cast<long long>(Economy.CreditsMaintenancePerMinute)),16);
+    Text(Body,FString::Printf(TEXT("Credits Schiffunterhalt: -%lld / Min"),static_cast<long long>(Economy.CreditsShipUpkeepPerMinute)),16);
+    Text(Body,FString::Printf(TEXT("Credits Forschungsbudget: -%lld / Min"),static_cast<long long>(Economy.CreditsResearchPerMinute)),16);
+    Text(Body,FString::Printf(TEXT("Credits Netto: %s / Min"),*Signed(Economy.CreditsNetPerMinute)),16);
+    Text(Body,FString::Printf(TEXT("Forschungspunkte: %s / Min"),*Signed(Economy.ResearchFPPerMinute)),16);
     auto* Row=Columns(Body);auto* Targets=Column(Row,350);auto* Actions=Column(Row);
     BuildFrontierPanel(Actions);
     BuildFreePortPanel(Actions);

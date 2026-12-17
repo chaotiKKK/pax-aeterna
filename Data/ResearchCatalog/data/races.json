@@ -4,7 +4,11 @@
     "name": "Terranisch",
     "kurz": "TER",
     "beschreibung": "Die Basis: Stahl, Industrie, Standardisierung. Jede andere Rasse ist gegen diese Linie zu lesen.",
-    "stats": {},
+    "stats": {
+      "huelleBonus": 10,
+      "panzerungBonus": 20,
+      "schildBonus": 20
+    },
     "profil": "Reichweite durch Torpedos, Wucht durch Kinetik, Schlagkraft durch Bomber. Terranisch gewinnt das Gefecht, das es vorher geplant hat.",
     "zweig": "serie",
     "balance": {
@@ -39,7 +43,7 @@
       "huelleBonus": 10,
       "schildBonus": 20,
       "panzerungBonus": 30,
-      "schildRegeneration": 10,
+      "schildRegeneration": 3,
       "geschwindigkeit": -1
     },
     "profil": "Laser und Maser mit Reichweite, Graviton gegen alles Gepanzerte. Kristallin gewinnt das Gefecht, in dem es stehen bleibt.",

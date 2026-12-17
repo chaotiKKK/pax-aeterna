@@ -226,6 +226,7 @@ FPaxCampaignResult FPaxCampaign::ExecuteAbility(const FPaxCampaignCommand& C,boo
     {
         const int32_t Tech=ChooseStolenTech(*this,C.EmpireId,C.X);
         Empire->CompletedTechIds.push_back(Tech);
+        if(Empire->ResearchGoalTechId==Tech)Empire->ResearchGoalTechId=0;
         if(Empire->ResearchTechId==Tech) {Empire->ResearchTechId=Empire->ResearchProgress=0; Empire->bResearchPaused=false;}
         Empire->ResearchProjects.erase(std::remove_if(Empire->ResearchProjects.begin(),Empire->ResearchProjects.end(),[&](const auto& P){return P.TechId==Tech;}),Empire->ResearchProjects.end());
         Emit(EPaxCampaignEventKind::ResearchCompleted,C.EmpireId,Tech); break;
@@ -289,6 +290,7 @@ FPaxCampaignResult FPaxCampaign::ExecuteAbility(const FPaxCampaignCommand& C,boo
     case EPaxCampaignAbility::ShareTechnology:
     {
         auto* Other=Find(State.Empires,C.X); Other->CompletedTechIds.push_back(C.Y);
+        if(Other->ResearchGoalTechId==C.Y)Other->ResearchGoalTechId=0;
         if(Other->ResearchTechId==C.Y) {Other->ResearchTechId=Other->ResearchProgress=0;Other->bResearchPaused=false;}
         Other->ResearchProjects.erase(std::remove_if(Other->ResearchProjects.begin(),Other->ResearchProjects.end(),[&](const auto& P){return P.TechId==C.Y;}),Other->ResearchProjects.end());
         Emit(EPaxCampaignEventKind::ResearchCompleted,C.X,C.Y); break;

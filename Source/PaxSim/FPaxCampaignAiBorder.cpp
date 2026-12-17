@@ -305,11 +305,16 @@ void FPaxCampaign::AiEscortColonyMove(int32_t EmpireId, int32_t OriginSystemId, 
     const int32_t Warships = WarshipCount(*this, EmpireId);
     if (Warships < 1) { return; }
     if (Warships < 2 && HostileNear(*this, EmpireId, OriginSystemId, 1)) { return; }
+    // A hostile fleet next to the home system pins one home defender; the colony
+    // escort must never pull that reserved ship out of its defensive station.
+    const int32_t HomeSystemId = HomeSystemOf(*this, EmpireId);
+    const int32_t ReserveShipId = HomeSystemId && HostileNear(*this, EmpireId, HomeSystemId, 1)
+        ? StrongestAtHome(*this, EmpireId, HomeSystemId) : 0;
     int32_t BestId = 0, BestValue = -1;
     for (const auto& Ship : State.Ships)
     {
         if (Ship.OwnerEmpireId != EmpireId || Ship.Hull <= 0 || Ship.TransitTicks || Ship.BattleId
-            || !IsWarship(*this, Ship)) { continue; }
+            || Ship.Id == ReserveShipId || !IsWarship(*this, Ship)) { continue; }
         // Prefer a ship already at the colony's origin; a frontier escort may
         // still rendezvous from another friendly system.
         const int32_t Score = (Ship.SystemId == OriginSystemId ? 1000000 : 0) + Ship.Hull + Ship.Shield;

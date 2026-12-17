@@ -24,7 +24,9 @@ void RaceProfilesAndMass()
   FPaxCampaign L;CHECK(FPaxCampaign::Deserialize(G.Serialize(),L));CHECK(G.StateHash()==L.StateHash());
  }
  auto G=New();const auto* D=G.FindDesign(1);CHECK(D);const int Kinetic=20000+Tech("waf_kinetik_1");
- CHECK(!G.CanDesign(0,"Overloaded",D->HullId,D->CoreId,{Kinetic,Kinetic}));
+ CHECK(G.CanDesign(0,"Two-slot fighter",D->HullId,D->CoreId,{Kinetic,Kinetic}));
+ const auto Overloaded=G.CanDesign(0,"Overloaded",D->HullId,D->CoreId,{Kinetic,Kinetic,Kinetic});
+ CHECK(!Overloaded && Overloaded.Error==EPaxCampaignError::SlotLimit);
  CHECK(!G.CanResearch(0,Tech("waf_laser_1")));CHECK(!G.CanResearch(0,Tech("ras_brut_1")));
  Grant(G,Tech("waf_torpedo_1"));const int Torpedo=20000+Tech("waf_torpedo_1");
  CHECK(FPaxCampaignCatalog::Module(Torpedo)->Slots==2);CHECK(G.CanDesign(0,"Two-slot launcher",D->HullId,D->CoreId,{Torpedo}));
@@ -41,9 +43,9 @@ void WarehouseStopsOverflow()
 }
 void FiniteAndInfiniteMining()
 {
- auto G=New();Edit(G).Planets[0].OreReserve=3;G.AdvanceTicks(240);CHECK(G.FindPlanet(11)->OreReserve==0);
- const int Before=G.FindEmpire(0)->Stock.Alloys;G.AdvanceTicks(480);CHECK(G.FindEmpire(0)->Stock.Alloys==Before);
- Grant(G,Tech("ind_bergbau_6"));Edit(G).Planets[0].OreReserve=3;const int Prior=G.FindEmpire(0)->Stock.Alloys;G.AdvanceTicks(240);
+ auto G=New();Edit(G).Planets[0].OreReserve=3;G.AdvanceTicks(600);CHECK(G.FindPlanet(11)->OreReserve==0);
+ const int Before=G.FindEmpire(0)->Stock.Alloys;G.AdvanceTicks(600);CHECK(G.FindEmpire(0)->Stock.Alloys==Before);
+ Grant(G,Tech("ind_bergbau_6"));Edit(G).Planets[0].OreReserve=3;const int Prior=G.FindEmpire(0)->Stock.Alloys;G.AdvanceTicks(600);
  CHECK(G.FindPlanet(11)->OreReserve==3);CHECK(G.FindEmpire(0)->Stock.Alloys>Prior);CHECK(G.ValidateState());
 }
 void SupplyRegeneratesFuel()
@@ -108,15 +110,15 @@ void InstalledEngineChangesSpeedAndFieldYardsWork()
 
 void AutomationReducesLaborAndHealingUsesMagnitude()
 {
- auto G=New();Grant(G,Tech("ind_bergbau_4"));Edit(G).Planets[0].Population=1;G.AdvanceTicks(240);CHECK(G.FindPlanet(11)->Unrest==0);
- auto O=New(1);Grant(O,Tech("ras_brut_5"));Edit(O).Ships[0].Crew=50;const int Healing=static_cast<int>(O.GetEffectiveStat(0,"heilung",-1));CHECK(Healing>1);O.AdvanceTicks(20);CHECK(O.FindShip(1)->Crew==50+Healing);
+ auto G=New();Grant(G,Tech("ind_bergbau_4"));Edit(G).Planets[0].Population=1;G.AdvanceTicks(600);CHECK(G.FindPlanet(11)->Unrest==0);
+ auto O=New(1);Grant(O,Tech("ras_brut_5"));Edit(O).Ships[0].Crew=50;const int Healing=static_cast<int>(O.GetEffectiveStat(0,"heilung",-1));CHECK(Healing>1);O.AdvanceTicks(50);CHECK(O.FindShip(1)->Crew==50+Healing);
 }
 
 void AllCanonicalHullSlotsIncludingZero()
 {
  int Compared=0,Zero=0,Mismatches=0;
  for(const auto& Canon:FPaxResearchCatalog::Hulls()){
-  const auto* Runtime=FPaxCampaignCatalog::Hull(Canon.Id);CHECK(Runtime);++Compared;if(Canon.ModuleSlots==0)++Zero;
+  const auto* Runtime=FPaxCampaignCatalog::Hull(Canon.Id,0);CHECK(Runtime);++Compared;if(Canon.ModuleSlots==0)++Zero;
   if(Runtime->ModuleSlots!=Canon.ModuleSlots){++Mismatches;std::cerr<<"SLOT MISMATCH "<<Canon.Key<<" canonical="<<Canon.ModuleSlots<<" runtime="<<Runtime->ModuleSlots<<'\n';}
  }
  CHECK(Compared==57);CHECK(Zero==3);CHECK(Mismatches==0);

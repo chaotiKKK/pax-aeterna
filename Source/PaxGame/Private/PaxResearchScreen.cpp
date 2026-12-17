@@ -49,7 +49,7 @@ namespace
         Add(static_cast<uint64>(EmpireId)); Add(Domain.GetState().Setup.bExpandedCatalog);
         if (const auto* Empire=Domain.FindEmpire(EmpireId))
         {
-            Add(Empire->ResearchTechId);Add(Domain.IsResearchPaused(EmpireId));
+            Add(Empire->ResearchTechId);Add(Empire->ResearchGoalTechId);Add(Domain.IsResearchPaused(EmpireId));
             for (int32 Id:Empire->CompletedTechIds) {Add(Id);}
         }
         return Result;
@@ -64,7 +64,7 @@ void UPaxAppShellWidget::BuildResearch()
     Body->ClearChildren();
     ResearchList=nullptr;ResearchDetails=nullptr;ResearchProgress=nullptr;ResearchRate=nullptr;ResearchEta=nullptr;
     ResearchViews=nullptr;ResearchGraph=nullptr;ResearchGraphTab=nullptr;ResearchListTab=nullptr;ResearchProgressBar=nullptr;
-    ResearchStart=nullptr;ResearchControl=nullptr;ResearchSearch=nullptr;
+    ResearchStart=nullptr;ResearchControl=nullptr;ResearchGoal=nullptr;ResearchSearch=nullptr;
     ResearchCategoryChoice=nullptr;ResearchLineChoice=nullptr;ResearchStatusChoice=nullptr;
     ResearchCategoryButtons.Reset();
     ResearchProjectButtons.Reset();ResearchCostText=nullptr;
@@ -289,7 +289,7 @@ void UPaxAppShellWidget::SelectResearchProject(int32 TechId)
 void UPaxAppShellWidget::RefreshResearchDetails()
 {
     if (!ResearchDetails) {return;}
-    ResearchDetails->ClearChildren();ResearchRate=nullptr;ResearchCostText=nullptr;ResearchProgress=nullptr;ResearchProgressBar=nullptr;ResearchEta=nullptr;ResearchStart=nullptr;ResearchControl=nullptr;
+    ResearchDetails->ClearChildren();ResearchRate=nullptr;ResearchCostText=nullptr;ResearchProgress=nullptr;ResearchProgressBar=nullptr;ResearchEta=nullptr;ResearchStart=nullptr;ResearchControl=nullptr;ResearchGoal=nullptr;
     const auto* Domain=Campaign?Campaign->GetCampaign():nullptr;
     const auto* Tech=FPaxResearchCatalog::Tech(SelectedResearchId);
     if (!Domain||!Tech) {Text(ResearchDetails,TEXT("Wähle ein Projekt im Tech-Tree oder ändere die Filter."),18,true);return;}
@@ -343,6 +343,16 @@ void UPaxAppShellWidget::RefreshResearchDetails()
     ResearchEta=Text(ResearchDetails,TEXT(""),14,true);
     ResearchStart=Button(ResearchDetails,TEXT("Forschung beginnen"),TEXT("Research"),Tech->Id,0,TEXT("ResearchStart"));
     ResearchControl=Button(ResearchDetails,TEXT("Forschung pausieren"),TEXT("ResearchControl"),Tech->Id,0,TEXT("ResearchControl"));
+    const auto* Empire=Domain->FindEmpire(Campaign->GetPlayerEmpireId());
+    const bool bIsGoal=Empire&&Empire->ResearchGoalTechId==Tech->Id;
+    if(Empire&&Empire->ResearchGoalTechId)
+    {
+        const auto* GoalTech=FPaxResearchCatalog::Tech(Empire->ResearchGoalTechId);
+        const auto GoalPath=Domain->GetResearchGoalPath(Campaign->GetPlayerEmpireId(),Empire->ResearchGoalTechId);
+        if(GoalTech)Text(ResearchDetails,FString::Printf(TEXT("Forschungsziel: %s · %d Schritte offen"),*Ui(GoalTech->Name),static_cast<int32>(GoalPath.size())),14,true)->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Cyan()));
+    }
+    ResearchGoal=Button(ResearchDetails,bIsGoal?TEXT("Forschungsziel entfernen"):TEXT("Als Forschungsziel setzen"),TEXT("ResearchGoal"),Tech->Id,0,TEXT("ResearchGoal"));
+    ResearchGoal->SetIsEnabled(Domain->CanResearchGoal(Campaign->GetPlayerEmpireId(),bIsGoal?0:Tech->Id).Ok()&&!Campaign->IsCommandPending());
     bool bHasShownEffect = false;
     for (const auto& Value:Tech->Stats)
     {
@@ -382,6 +392,8 @@ void UPaxAppShellWidget::RefreshResearchDetails()
         if (Building.RequiredTechId!=Tech->Id) {continue;}++Unlocks;
         const TCHAR* Scope=Building.Scope==EPaxResearchBuildingScope::Planet?TEXT("Planet"):Building.Scope==EPaxResearchBuildingScope::Orbital?TEXT("Orbit"):TEXT("System");
         Button(ResearchDetails,FString(Scope)+TEXT(" · ")+CatalogDisplayName(Building),TEXT("ResearchBuilding"),Building.Id);
+        const FString BuildingEffects=BuildingEffectText(Building);
+        if(!BuildingEffects.IsEmpty()){Text(ResearchDetails,BuildingEffects,12,true)->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Secondary()));}
     }
     for (const auto& Hull:FPaxResearchCatalog::Hulls())
     {
@@ -483,6 +495,15 @@ void UPaxAppShellWidget::RefreshResearchProgress()
         {Label->SetText(FText::FromString(Complete?TEXT("Erforscht"):Empire->ResearchTechId==Tech->Id?TEXT("Aktives Projekt"):Empire->ResearchTechId?TEXT("Zu diesem Projekt wechseln"):Work>0?TEXT("Forschung wiederaufnehmen"):TEXT("Forschung beginnen")));}
         FPaxUiTheme::SetToolTipText(ResearchStart, FText::FromString(Availability(Result)));
     }
+    if (ResearchGoal)
+    {
+        const bool bIsGoal=Empire->ResearchGoalTechId==Tech->Id;
+        const auto Result=Domain->CanResearchGoal(Player,bIsGoal?0:Tech->Id);
+        ResearchGoal->SetIsEnabled(Result.Ok()&&!Campaign->IsCommandPending());
+        if (auto* Label=Cast<UTextBlock>(ResearchGoal->GetContent()))
+        {Label->SetText(FText::FromString(bIsGoal?TEXT("Forschungsziel entfernen"):TEXT("Als Forschungsziel setzen")));}
+        FPaxUiTheme::SetToolTipText(ResearchGoal, FText::FromString(bIsGoal?TEXT("Die automatische Reihenfolge für das Forschungsziel beenden."):Availability(Result)));
+    }
     if (ResearchControl)
     {
         const bool Active=IsActiveProject&&!Complete;
@@ -570,6 +591,14 @@ bool UPaxAppShellWidget::HandleResearchAction(UPaxShellActionButton* Control)
     }
     if (Control->Action==TEXT("ResearchPrerequisite")) {SelectResearch(Control->Id);return true;}
     if (Control->Action==TEXT("ResearchControl")) {auto Cmd=Command(EPaxCampaignCommandKind::ResearchControl);Cmd.DefinitionId=Control->Id;Cmd.X=Control->Aux;Submit(Cmd);return true;}
+    if (Control->Action==TEXT("ResearchGoal"))
+    {
+        const auto* Domain=Campaign?Campaign->GetCampaign():nullptr;
+        const auto* Empire=Domain?Domain->FindEmpire(Campaign->GetPlayerEmpireId()):nullptr;
+        if(!Domain||!Empire)return true;
+        auto Cmd=Command(EPaxCampaignCommandKind::ResearchControl);Cmd.DefinitionId=Control->Id;
+        Cmd.X=Empire->ResearchGoalTechId==Control->Id?4:3;Submit(Cmd);return true;
+    }
     if (Control->Action==TEXT("ResearchBuilding")) {NavigateUnlock(EUnlockKind::Building,Control->Id);return true;}
     if (Control->Action==TEXT("ResearchHull")) {NavigateUnlock(EUnlockKind::Hull,Control->Id);return true;}
     if (Control->Action==TEXT("ResearchEquipment"))

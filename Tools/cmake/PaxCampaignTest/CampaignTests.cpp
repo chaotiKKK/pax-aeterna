@@ -185,9 +185,10 @@ void Codec()
 void FlagshipAndTactics()
 {
     auto Game=NewCampaign(); Research(Game,8); Yard(Game);
+    const_cast<FPaxCampaignState&>(Game.GetState()).Empires[0].Stock={100000,100000,100000,100000};
     auto Design=Game.DoDesign(0,"Command",5,11,{7,1,4}); CHECK(Design.Ok());
-    CHECK(Game.DoShip(0,Home(Game),Design.EntityId).Ok()); Game.AdvanceTicks(70);
-    CHECK(Game.DoShip(0,Home(Game),Design.EntityId).Ok()); Game.AdvanceTicks(70);
+    const auto FirstShip=Game.DoShip(0,Home(Game),Design.EntityId);if(!FirstShip)throw std::runtime_error("first flagship order: "+FirstShip.Message);Game.AdvanceTicks(70);
+    const auto SecondShip=Game.DoShip(0,Home(Game),Design.EntityId);if(!SecondShip)throw std::runtime_error("second flagship order: "+SecondShip.Message);Game.AdvanceTicks(70);
     std::vector<int> Flags;
     for(const auto& Ship:Game.GetState().Ships) if(Ship.DesignId==Design.EntityId) Flags.push_back(Ship.Id);
     CHECK(Flags.size()==2);
@@ -381,7 +382,7 @@ void CrossSystemNavigation()
 void InitialAIAttackGrace()
 {
     FPaxCampaign Game; FPaxCampaignSetup Setup; CHECK(Game.NewGame(Setup).Ok());
-    Game.AdvanceTicks(479);
+    Game.AdvanceTicks(1199);
     CHECK(Game.FindShip(1)->Hull==Game.FindShip(1)->MaxHull);
     CHECK(!Game.FindEmpire(1)->CompletedTechIds.empty()); CHECK(Game.GetState().Ships.size()>4);
     for(const auto& S:Game.GetState().Ships) if(S.OwnerEmpireId==1) CHECK(!S.TransitTicks && S.SystemId==8 && !S.BattleId);
@@ -389,7 +390,7 @@ void InitialAIAttackGrace()
     CHECK(std::any_of(Game.GetState().Ships.begin(),Game.GetState().Ships.end(),[](const FPaxCampaignShip& S){return S.OwnerEmpireId==1 && S.TransitTicks>0 && S.DestinationSystemId==1;}));
     auto Player=NewCampaign(); CHECK(Player.DoAttack(0,Corvette(Player,0),Corvette(Player,1)).Ok());
     while(Player.GetState().Battles.empty()) Player.AdvanceTicks(1);
-    CHECK(Player.GetState().Tick<480); // The grace blocks AI offensives, not player initiative or defense.
+    CHECK(Player.GetState().Tick<1200); // The grace blocks AI offensives, not player initiative or defense.
 }
 void AtomicStrategicGroups()
 {

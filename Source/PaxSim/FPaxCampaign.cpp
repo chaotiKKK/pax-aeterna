@@ -192,6 +192,8 @@ FPaxCampaignResult FPaxCampaign::NewGame(const FPaxCampaignSetup& Setup)
         return Fail(EPaxCampaignError::InvalidSetup,"Ungueltiges physisches Weltmodell oder astronomischer Zeitfaktor.");
     if(Setup.GalaxyFogOfWarVersion<0||Setup.GalaxyFogOfWarVersion>1)
         return Fail(EPaxCampaignError::InvalidSetup,"Ungueltiges Aufklaerungsprofil.");
+    if(Setup.ResearchGoalVersion<0||Setup.ResearchGoalVersion>1||(Setup.ResearchGoalVersion==1&&!Setup.bExpandedCatalog))
+        return Fail(EPaxCampaignError::InvalidSetup,"Ungueltiges Forschungszielprofil.");
     const bool NewPreset=Setup.PlayerRace.PresetId>=2&&Setup.PlayerRace.PresetId<=4;
     if(NewPreset&&!Setup.bExpandedCatalog)return Fail(EPaxCampaignError::InvalidSetup,"Diese Spezies benoetigt das erweiterte Regelprofil.");
     if(NewPreset)Normalized.VisualStyle=Setup.PlayerRace.PresetId-2;
@@ -450,7 +452,7 @@ FPaxCampaignResult FPaxCampaign::DoRefit(int32_t EmpireId,int32_t PlanetId,int32
     Job.Kind=EPaxCampaignJobKind::Refit; Job.DesignId=Design->Id; Job.DesignRevision=Design->Revision;
     Job.RemainingTicks=Job.TotalTicks=20; State.Jobs.push_back(Job); return {EPaxCampaignError::None,{},Job.Id};
 }
-FPaxCampaignResult FPaxCampaign::CanMove(int32_t EmpireId,int32_t ShipId,int32_t DestinationSystemId) const
+FPaxCampaignResult FPaxCampaign::CanMove(int32_t EmpireId,int32_t ShipId,int32_t DestinationSystemId,bool bRequireReachableRoute) const
 {
     auto Result=ActiveEmpire(*this,EmpireId); if (!Result) return Result;
     const auto* Ship=FindShip(ShipId);
@@ -458,6 +460,8 @@ FPaxCampaignResult FPaxCampaign::CanMove(int32_t EmpireId,int32_t ShipId,int32_t
     if (!Find(State.Systems,DestinationSystemId) || DestinationSystemId==Ship->SystemId || Ship->Hull<=0) return Fail(EPaxCampaignError::InvalidTarget,"Ungueltiges Reiseziel.");
     if (Ship->BattleId) return Fail(EPaxCampaignError::InCombat,"Im Gefecht: Rueckzug oder taktische Bewegung verwenden.");
     if (Ship->TransitTicks || ShipJob(State,ShipId)) return Fail(EPaxCampaignError::Busy,"Das Schiff ist unterwegs oder im Umbau.");
+    if(bRequireReachableRoute && State.Setup.bExpandedCatalog && State.Setup.FreeTravelVersion != 1 && State.Setup.FleetRoutingVersion != 1 && !Contains(GetReachableSystemIds(EmpireId,Ship->SystemId),DestinationSystemId))
+        return Fail(EPaxCampaignError::NoRoute,"Ziel liegt ausserhalb der erforschten Sprungweite.");
     if (State.NextBattleId>=MaxId)
     {
         const bool Existing=std::any_of(State.Battles.begin(),State.Battles.end(),[&](const FPaxCampaignBattle& B){return B.bActive && B.SystemId==DestinationSystemId;});
@@ -466,9 +470,9 @@ FPaxCampaignResult FPaxCampaign::CanMove(int32_t EmpireId,int32_t ShipId,int32_t
     }
     return {};
 }
-FPaxCampaignResult FPaxCampaign::DoMove(int32_t EmpireId,int32_t ShipId,int32_t DestinationSystemId)
+FPaxCampaignResult FPaxCampaign::DoMove(int32_t EmpireId,int32_t ShipId,int32_t DestinationSystemId,bool bRequireReachableRoute)
 {
-    auto Result=CanMove(EmpireId,ShipId,DestinationSystemId); if (!Result) return Result;
+    auto Result=CanMove(EmpireId,ShipId,DestinationSystemId,bRequireReachableRoute); if (!Result) return Result;
     auto* Ship=Find(State.Ships,ShipId);
     if(Ship->DefensePlanetId){Ship->DefensePlanetId=0;for(auto& F:State.Fleets)if(F.OwnerEmpireId==EmpireId&&Contains(F.ShipIds,ShipId))F.DefensePlanetId=0;}
     const auto* Design=FindDesign(Ship->DesignId,Ship->DesignRevision);
@@ -549,7 +553,8 @@ FPaxCampaignResult FPaxCampaign::CanNavigate(int32_t EmpireId,int32_t ShipId,int
         return Fail(EPaxCampaignError::InvalidTarget,"Der Punkt liegt ausserhalb des Systems.");
     if(!DestinationSystemId) DestinationSystemId=Ship->SystemId;
     if(!Find(State.Systems,DestinationSystemId)) return Fail(EPaxCampaignError::InvalidTarget,"Zielsystem nicht gefunden.");
-    return DestinationSystemId!=Ship->SystemId ? CanMove(EmpireId,ShipId,DestinationSystemId):FPaxCampaignResult{};
+    // Direct flight navigation intentionally ignores jump routes and fuel planning.
+    return DestinationSystemId!=Ship->SystemId ? CanMove(EmpireId,ShipId,DestinationSystemId,false):FPaxCampaignResult{};
 }
 FPaxCampaignResult FPaxCampaign::DoNavigate(int32_t EmpireId,int32_t ShipId,int32_t X,int32_t Y,int32_t PlanetId,int32_t DestinationSystemId)
 {
@@ -557,7 +562,7 @@ FPaxCampaignResult FPaxCampaign::DoNavigate(int32_t EmpireId,int32_t ShipId,int3
     auto* Ship=Find(State.Ships,ShipId);
     if(Ship->DefensePlanetId&&PlanetId!=Ship->DefensePlanetId){Ship->DefensePlanetId=0;for(auto& F:State.Fleets)if(F.OwnerEmpireId==EmpireId&&Contains(F.ShipIds,ShipId))F.DefensePlanetId=0;}
     if(PlanetId) DestinationSystemId=FindPlanet(PlanetId)->SystemId;
-    if(DestinationSystemId && DestinationSystemId!=Ship->SystemId) DoMove(EmpireId,ShipId,DestinationSystemId);
+    if(DestinationSystemId && DestinationSystemId!=Ship->SystemId) DoMove(EmpireId,ShipId,DestinationSystemId,false);
     ClearNavigation(*Ship); Ship->OrderKind=EPaxCampaignOrderKind::Navigate;Ship->NavigationPlanetId=PlanetId;
     const auto Point=PlanetId ? PlanetApproach(*this,*Ship,0.0):FPaxCampaignPoint{static_cast<double>(X),static_cast<double>(Y)};
     Ship->NavigationTargetX=static_cast<int32_t>(std::llround(Point.X));Ship->NavigationTargetY=static_cast<int32_t>(std::llround(Point.Y));
@@ -636,6 +641,7 @@ FPaxCampaignResult FPaxCampaign::CanColonize(int32_t EmpireId,int32_t PlanetId,i
     auto Result=ActiveEmpire(*this,EmpireId); if (!Result) return Result;
     const auto* Planet=FindPlanet(PlanetId); const auto* Ship=FindShip(ColonyShipId);
     if (!Planet || Planet->OwnerEmpireId!=-1) return Fail(EPaxCampaignError::InvalidTarget,"Planet ist bereits besiedelt.");
+    if(State.Setup.GalaxyFogOfWarVersion==1 && !IsSystemDiscovered(EmpireId,Planet->SystemId)) return Fail(EPaxCampaignError::Locked,"Das System muss zuerst aufgeklaert werden.");
     if (!Ship || Ship->OwnerEmpireId!=EmpireId) return Fail(EPaxCampaignError::NotOwner,"Kein eigenes Kolonieschiff.");
     if (ShipJob(State,ColonyShipId)) return Fail(EPaxCampaignError::Busy,"Die Arche wird bereits in der Werft umgebaut.");
     const auto* Design=FindDesign(Ship->DesignId,Ship->DesignRevision);
@@ -832,6 +838,17 @@ void FPaxCampaign::UpdateSystemDiscovery()
     for(const auto& Ship:State.Ships)
         if(Ship.Hull>0&&!Ship.TransitTicks)Reveal(Ship.OwnerEmpireId,Ship.SystemId);
 }
+void FPaxCampaign::RevealSystemAndNeighbors(int32_t EmpireId,int32_t SystemId)
+{
+    if(!State.bActive||State.Setup.GalaxyFogOfWarVersion!=1)return;
+    if(EmpireId<0||EmpireId>=8||!FindEmpire(EmpireId)||!Find(State.Systems,SystemId))return;
+    const auto Reveal=[this,EmpireId](int32_t Id)
+    {
+        if(auto* System=Find(State.Systems,Id))System->DiscoveredEmpiresMask|=static_cast<uint8_t>(1u<<EmpireId);
+    };
+    Reveal(SystemId);
+    for(int32_t Neighbor:GetNeighborSystemIds(SystemId))Reveal(Neighbor);
+}
 void FPaxCampaign::AdvanceOneTick()
 {
     ++State.Tick;
@@ -901,6 +918,7 @@ void FPaxCampaign::AdvanceOneTick()
                 Ship.LocalY=std::clamp(Ship.LocalY+static_cast<int32_t>(Y*Error/100),-12000,12000);
             }
             if(State.Setup.SalvageVersion==1)ObserveSalvageSite(Ship.OwnerEmpireId,Ship.SystemId);
+            RevealSystemAndNeighbors(Ship.OwnerEmpireId,Ship.SystemId);
             Emit(EPaxCampaignEventKind::Arrived,Ship.OwnerEmpireId,Ship.Id,Ship.SystemId);
         }
     }

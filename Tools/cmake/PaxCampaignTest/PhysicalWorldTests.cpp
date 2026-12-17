@@ -15,7 +15,7 @@
 namespace
 {
 FPaxCampaign New(int Seed=42,int Count=8,int Race=2)
-{FPaxCampaignSetup S;S.Seed=Seed;S.SystemCount=Count;S.bExpandedCatalog=true;S.PlayerRace.PresetId=Race;S.PhysicalWorldVersion=1;
+{FPaxCampaignSetup S;S.Seed=Seed;S.SystemCount=Count;S.bExpandedCatalog=true;S.PlayerRace.PresetId=Race;S.PhysicalWorldVersion=1;S.GalaxyFogOfWarVersion=0;
  FPaxCampaign G;CHECK(G.NewGame(S));CHECK(G.SetEmpireAI(1,false));return G;}
 int Header(const std::vector<uint8_t>& B,int I)
 {return B[I]|(int(B[I+1])<<8)|(int(B[I+2])<<16)|(int(B[I+3])<<24);}
@@ -88,7 +88,7 @@ void RoundtripContinuationAndClock()
  FPaxCampaignSetup Setup;Setup.bExpandedCatalog=true;Setup.PlayerRace.PresetId=2;Setup.PhysicalWorldVersion=1;Setup.AstronomicalDaysPerSimSecondMillionths=1000000;
  FPaxCampaign A;CHECK(A.NewGame(Setup));CHECK(A.SetEmpireAI(1,false));A.AdvanceTicks(71);auto Bytes=A.Serialize();FPaxCampaign B;CHECK(FPaxCampaign::Deserialize(Bytes,B));CHECK(A.StateHash()==B.StateHash());
  const int P=A.GetState().Planets.front().Id;const auto Before=A.GetPlanetPhysicalPositionAU(P);const double Spin=A.GetPlanetSpinRadians(P);
- CHECK(std::abs(A.GetAstronomicalDays()-17.75)<1e-10);A.AdvanceTicks(29);B.AdvanceTicks(9);B.AdvanceTicks(20);CHECK(A.StateHash()==B.StateHash());
+ CHECK(std::abs(A.GetAstronomicalDays()-71*FPaxCampaign::TickSeconds)<1e-10);A.AdvanceTicks(29);B.AdvanceTicks(9);B.AdvanceTicks(20);CHECK(A.StateHash()==B.StateHash());
  const auto After=A.GetPlanetPhysicalPositionAU(P);CHECK(std::hypot(After.X-Before.X,After.Y-Before.Y)>1e-5);CHECK(A.GetPlanetSpinRadians(P)!=Spin);
  const auto Frozen=A.GetPlanetPhysicalPositionAU(P);const auto FrozenHash=A.StateHash();CHECK(Frozen.X==A.GetPlanetPhysicalPositionAU(P).X);CHECK(A.StateHash()==FrozenHash);
  CHECK(std::hypot(A.GetPlanetPhysicalPositionAU(P,1).X-After.X,A.GetPlanetPhysicalPositionAU(P,1).Y-After.Y)>0);
@@ -100,7 +100,7 @@ void ActualLegacyFixturesRemainLegacy()
   CHECK(G.GetState().Planets.size()==24);CHECK(!G.HasPhysicalSystem(1));CHECK(Header(G.Serialize(),8)==3&&Header(G.Serialize(),12)==1);CHECK(G.GetPlanetApproachRadiusNavigation(11)==900.);
   FPaxCampaign Copy;CHECK(FPaxCampaign::Deserialize(G.Serialize(),Copy));G.AdvanceTicks(30);Copy.AdvanceTicks(10);Copy.AdvanceTicks(20);CHECK(G.StateHash()==Copy.StateHash());}
  for(const auto& Entry:std::filesystem::directory_iterator(PAX_PHYSICAL_FIXTURE_DIR))if(Entry.path().extension()==".paxcam")
- {std::ifstream F(Entry.path(),std::ios::binary);std::vector<uint8_t> B((std::istreambuf_iterator<char>(F)),{});FPaxCampaign G;CHECK(FPaxCampaign::Deserialize(B,G));CHECK(G.Serialize()==B);CHECK(!G.HasPhysicalSystem(1));}
+ {std::ifstream F(Entry.path(),std::ios::binary);std::vector<uint8_t> B((std::istreambuf_iterator<char>(F)),{});FPaxCampaign G;const auto Loaded=FPaxCampaign::Deserialize(B,G);if(!Loaded)throw std::runtime_error("physical legacy fixture "+Entry.path().string()+": "+Loaded.Message);CHECK(Loaded);CHECK(G.Serialize()==B);CHECK(!G.HasPhysicalSystem(1));}
 }
 void InvalidPhysicalStateIsAtomic()
 {
@@ -127,7 +127,7 @@ void ClockMigrationPreservesPhaseAndSpeedsUpEveryOrbit()
  auto Legacy=New();
  CHECK(Legacy.EnableFreeTravel() && Legacy.EnableRangeTactics());
  Legacy.AdvanceTicks(1173);
- constexpr double Remainder=.137;
+ constexpr double Remainder=.037;
  const double Fraction=Remainder/FPaxCampaign::TickSeconds;
  const double Days=Legacy.GetAstronomicalDays(Fraction);
  const auto Bytes=Legacy.Serialize();
@@ -154,7 +154,7 @@ void ClockMigrationPreservesPhaseAndSpeedsUpEveryOrbit()
  CHECK(Promoted.at(8)==FPaxCampaign::EscortFormatVersion);
  CHECK(FPaxCampaign::Deserialize(Promoted,Resume) && Resume.StateHash()==Current.StateHash());
  CHECK(Resume.EnableEscort(Remainder) && Resume.Serialize()==Promoted);
- Current.AdvanceTicks(40);Resume.AdvanceTicks(12);Resume.AdvanceTicks(28);
+ Current.AdvanceTicks(100);Resume.AdvanceTicks(12);Resume.AdvanceTicks(88);
  CHECK(Current.StateHash()==Resume.StateHash());
  CHECK(std::abs(Current.GetAstronomicalDays(Fraction)-Days-1.0)<.000001);
 

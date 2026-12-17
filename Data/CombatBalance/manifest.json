@@ -8,11 +8,11 @@
   },
   "inputs": {
     "Data/CombatBalance/budget.json": "6aac9594c49c528bf65570288b3d313cfa3414b8a70bf951d05cd48655ba7355",
-    "Data/CombatBalance/families.json": "67c0ff7b3937a61d6312ec9903c882ec8bd7c745c4af558973d437d1015a1896",
-    "Data/CombatBalance/hulls.json": "1ee192fce2f188741ac83f7421834c6bf104b29bc42eeb859ee06fe3e8d479aa",
-    "Data/CombatBalance/modules.json": "f8cb42aefe3d1765187fcb9109f5a9e0911b1064e6d242cfe00d6fe6c4693831",
-    "Data/ResearchCatalog/data/research.json": "e85234cd2f116754f1b4771d755589478fe2174aa5b73b56cd9ae4a865504508",
-    "Data/ResearchCatalog/data/ships.json": "9146c4df9895097003e3ebff68f758d658f2a964c1d209c98653aa79ae7209dd",
+    "Data/CombatBalance/families.json": "9ecaf97fc331e9663b728e777d8639c139f258154b74f6261b235308c1fe2674",
+    "Data/CombatBalance/hulls.json": "8df28c0f8dfc060cbd5ba9192093b96aedffea9900e8be2014b068764f4894fc",
+    "Data/CombatBalance/modules.json": "0801fa4575f0397ff7d4f014bbf3e37870073dc42d7d90e0d22b96e9bc0bb605",
+    "Data/ResearchCatalog/data/research.json": "16ba6e528b4d5dc61208511aaddb9722dff4f67686026f0714675ac36843cfc2",
+    "Data/ResearchCatalog/data/ships.json": "b0a89d7d830a5dc3163a3b44f1e5cc98eba2db370c65c949be751136d0779264",
     "Data/ResearchCatalog/data/stats.json": "7ee2e8519905b2b6f70a17087d608e7a64886aa087d5e65c4dc06579bc3ef7a9"
   },
   "outputs": {

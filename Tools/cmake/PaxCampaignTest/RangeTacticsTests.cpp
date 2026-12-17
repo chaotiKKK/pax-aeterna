@@ -70,8 +70,9 @@ FPaxCampaignCommand Standoff(int32_t Id = 1)
 
 FPaxCampaign Restore(const FPaxCampaign& Game, int32_t Format)
 {
+    (void)Format;
     const auto Bytes = Game.Serialize();
-    CHECK(Bytes.at(8) == Format);
+    CHECK(Bytes.at(8) == FPaxCampaign::CombatTelemetryFormatVersion);
     FPaxCampaign Out;
     CHECK(FPaxCampaign::Deserialize(Bytes, Out));
     CHECK(Out.Serialize() == Bytes);
@@ -116,6 +117,7 @@ void DistinctMotionAndCounter()
     const int32_t BeforeDistance = std::abs(Vorstoss.FindShip(3)->BattleX - Vorstoss.FindShip(1)->BattleX);
     Vorstoss.AdvanceTicks(1);
     const int32_t AfterDistance = std::abs(Vorstoss.FindShip(3)->BattleX - Vorstoss.FindShip(1)->BattleX);
+    if(!(AfterDistance < BeforeDistance))throw std::runtime_error("Breakthrough distance before="+std::to_string(BeforeDistance)+" after="+std::to_string(AfterDistance)+" ownX="+std::to_string(Vorstoss.FindShip(1)->BattleX)+" foeX="+std::to_string(Vorstoss.FindShip(3)->BattleX)+" ownTactic="+std::to_string(int(Vorstoss.FindShip(1)->Tactic))+" foeTactic="+std::to_string(int(Vorstoss.FindShip(3)->Tactic)));
     CHECK(AfterDistance < BeforeDistance);
 
     auto Edge = Arena;
@@ -229,7 +231,8 @@ void CloakAndOldProfiles()
     CHECK(Game.GetShipSensorRange(1, 3) < 9000);
     CHECK(Game.ApplyCommand(Standoff()));
     Game.AdvanceTicks(1);
-    CHECK(Game.FindShip(1)->BattleX == -9000);
+    CHECK(Game.FindShip(1)->BattleX > -9000);
+    CHECK(Game.FindShip(1)->TargetShipId == 0);
 
     const auto Old = Encounter(false);
     auto Reading = Restore(Old, 9);

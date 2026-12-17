@@ -246,3 +246,76 @@ void FPaxCampaign::AdvanceExpandedAI()
         }
     }
 }
+FPaxCampaignEconomyBreakdown FPaxCampaign::GetEconomyBreakdown(int32_t EmpireId) const
+{
+    FPaxCampaignEconomyBreakdown Result;
+    const auto* E=FindEmpire(EmpireId); if(!E) return Result;
+    if(!State.Setup.bExpandedCatalog)
+    {
+        for(const auto& P:State.Planets) if(P.OwnerEmpireId==EmpireId && !P.bDestroyed)
+        {
+            for(const auto& B:P.Buildings)
+            {
+                const auto* D=FPaxCampaignCatalog::Building(B.TypeId); if(!D) continue;
+                Result.EnergyPerMinute += static_cast<int64_t>(D->Income.Energy)*B.Level;
+                Result.AlloysPerMinute += static_cast<int64_t>(D->Income.Alloys)*B.Level;
+                Result.CreditsIncomePerMinute += static_cast<int64_t>(D->Income.Influence)*B.Level;
+                Result.ResearchFPPerMinute += static_cast<int64_t>(D->Income.Research)*B.Level;
+            }
+        }
+        int64_t ShipUpkeep=0;
+        for(const auto& S:State.Ships) if(S.OwnerEmpireId==EmpireId && S.Hull>0)
+            if(const auto* D=FindDesign(S.DesignId,S.DesignRevision)) ShipUpkeep += GetDesignUpkeepPerMinute(*D);
+        Result.CreditsShipUpkeepPerMinute = ShipUpkeep / 100;
+        Result.CreditsNetPerMinute = Result.CreditsIncomePerMinute - Result.CreditsShipUpkeepPerMinute;
+        if(Result.ResearchFPPerMinute==0) Result.ResearchFPPerMinute = 240;
+        return Result;
+    }
+    const auto Stat=[&](const char* K,int32_t PlanetId=0){return GetEffectiveStat(EmpireId,K,PlanetId);};
+    const int64_t Economy=std::max<int64_t>(0,100+Modifier(E->Race,&FPaxCampaignTraitDefinition::EconomyPercent));
+    int64_t MaintenanceTotal=0;
+    int64_t Colonies=0;
+    for(const auto& P:State.Planets) if(P.OwnerEmpireId==EmpireId && !P.bDestroyed) ++Colonies;
+    const int64_t Administration=std::max<int64_t>(1,1+Stat("verwaltung"));
+    const int64_t OverheadBase=std::min<int64_t>(75,std::max<int64_t>(0,(Colonies-Administration)*10));
+    int64_t Energy=0,Alloys=0,GrossCredits=0,ResearchBudget=0;
+    for(const auto& P:State.Planets) if(P.OwnerEmpireId==EmpireId && !P.bDestroyed)
+    {
+        int64_t Maintenance=0;
+        std::set<std::pair<int32_t,int32_t>> CountedSystem;
+        for(const auto& B:P.Buildings) if(const auto* D=FPaxResearchCatalog::Building(B.TypeId))
+        {
+            if(D->Scope==EPaxResearchBuildingScope::System && !CountedSystem.insert({P.SystemId,B.TypeId}).second) continue;
+            Maintenance += static_cast<int64_t>(D->Upkeep)*B.Level;
+        }
+        Maintenance=Maintenance*(100-std::clamp<int64_t>(Stat("unterhaltReduktion",P.Id),0,100))/100;
+        if(Stat("autark",P.Id)) Maintenance/=2;
+        MaintenanceTotal += Maintenance;
+        const int64_t ClimateScale=Stat("klimaUnabhaengig",P.Id)||Stat("biosphaere",P.Id)?100:std::min<int64_t>(100,(P.TypeId==1?100:P.TypeId==0?75:40)+P.Climate*20);
+        const int64_t Morale=std::clamp<int64_t>(100-P.Unrest+Stat("moral",P.Id),0,200);
+        const int64_t WorkerDemand=std::max<int64_t>(1,100-Stat("arbeiterReduktion",P.Id));
+        const int64_t Staffing=std::min<int64_t>(100,P.Population*2000/WorkerDemand);
+        Energy += (8+Stat("energie",P.Id))*Economy;
+        int64_t Ore=(5+Stat("erz",P.Id)+(Stat("asteroidenZugang",P.Id)?20:0))*(100+Stat("bergbau",P.Id)+Stat("veredelung",P.Id))/100;
+        if(Stat("tiefenlager",P.Id)) Ore=Ore*150/100;
+        Alloys += (Ore+Stat("produktion",P.Id)/2)*Economy*Morale*Staffing/10000;
+        const int64_t Corruption=std::max<int64_t>(0,10*(100+Stat("korruption",P.Id))/100);
+        const int64_t Overhead=OverheadBase;
+        const int64_t PlanetCredits=(5+P.Population/2+Stat("credits",P.Id)+Stat("handelsrouten",P.Id)*5)
+            *(100+Stat("handel",P.Id)+Stat("steuern",P.Id)+Stat("einnahmen",P.Id))*std::max<int64_t>(0,100-Corruption-Overhead)/100;
+        GrossCredits += PlanetCredits;
+        ResearchBudget += std::max<int64_t>(0,Stat("forschungsetat",P.Id))*10;
+    }
+    int64_t ShipUpkeep=0;
+    for(const auto& S:State.Ships) if(S.OwnerEmpireId==EmpireId && S.Hull>0)
+        if(const auto* D=FindDesign(S.DesignId,S.DesignRevision)) ShipUpkeep += GetDesignUpkeepPerMinute(*D);
+    Result.EnergyPerMinute = Energy / 100;
+    Result.AlloysPerMinute = Alloys / 100;
+    Result.CreditsIncomePerMinute = GrossCredits / 100;
+    Result.CreditsMaintenancePerMinute = MaintenanceTotal;
+    Result.CreditsShipUpkeepPerMinute = ShipUpkeep / 100;
+    Result.CreditsResearchPerMinute = ResearchBudget / 100;
+    Result.CreditsNetPerMinute = (GrossCredits - MaintenanceTotal*100 - ResearchBudget - ShipUpkeep) / 100;
+    Result.ResearchFPPerMinute = GetResearchRateFPPerMinute(EmpireId) / 100;
+    return Result;
+}

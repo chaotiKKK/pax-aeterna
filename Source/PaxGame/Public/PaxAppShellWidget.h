@@ -151,6 +151,9 @@ public:
     void RefreshOptionsForTesting() { RefreshOptionsControls(); }
     /** One pad sting; the shell owns the shared throttle and the test seam. */
     void PlayHaptic(PaxHaptics::EKind Kind, float Scale = 1.f);
+    /** Android selection/order accent, gated by platform, comfort switch and gain. */
+    void PlayAndroidSelectionOrderHaptic(PaxHaptics::EKind Kind, float Scale = 1.f);
+    void SetAndroidHapticPlatformForTesting(bool bAndroid) { AndroidHapticPlatformOverride = bAndroid ? 1 : 0; }
     void SetHapticSinkForTesting(TFunction<void(PaxHaptics::EKind, float)> InSink) { HapticSink = MoveTemp(InSink); }
     int32 GetHapticCountForTesting() const { return HapticCount; }
     void ResetHapticsForTesting() { HapticCount = 0; for (auto& Throttle : HapticThrottles) { Throttle.Last = -1.e9; } }
@@ -163,6 +166,10 @@ public:
     void SetOrderFeedback(const FString& Feedback);
     /** Visual twin of the order cue: flashes the feedback region for the cue length. */
     void FlashOrderResult(bool bAccepted);
+    /** Resource flyout contract: one signed delta for 1.2 s per real booking. */
+    static constexpr float ResourceFlyoutSeconds = 1.2f;
+    bool IsResourceFlyoutVisibleForTesting() const;
+    FString GetResourceFlyoutTextForTesting() const;
     /** True when this shell is actually painted in a window, not merely constructed. */
     bool IsRenderedOnScreen() const;
     /** May surfaces spend their table duration here (on screen, owned, motion on)? */
@@ -365,6 +372,7 @@ protected:
     UPROPERTY() TArray<TObjectPtr<UTextBlock>> MenuHeadingTitles;
     UPROPERTY() TArray<TObjectPtr<UTextBlock>> MenuHeadingDescriptions;
     UPROPERTY() TArray<TObjectPtr<UTextBlock>> CompactHiddenTexts;
+    UPROPERTY() TArray<TObjectPtr<UWidget>> CompactRowSpacing;
     void ResetMenuDensityTracking();
     void ApplyCompactMenuDensity();
     void ResolveHostLayout();
@@ -387,6 +395,10 @@ protected:
     UPROPERTY() TObjectPtr<UTextBlock> ResearchEta;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> ResearchStart;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> ResearchControl;
+    UPROPERTY() TObjectPtr<UPaxShellActionButton> ResearchGoal;
+    UPROPERTY() TObjectPtr<UWidget> CurrentResearchBanner;
+    UPROPERTY() TObjectPtr<UTextBlock> CurrentResearchTitle;
+    UPROPERTY() TObjectPtr<UTextBlock> CurrentResearchMeta;
     UPROPERTY() TMap<int32,TObjectPtr<UPaxShellActionButton>> ResearchCategoryButtons;
     UPROPERTY() TMap<int32,TObjectPtr<UPaxShellActionButton>> ResearchProjectButtons;
     UPROPERTY() TObjectPtr<UComboBoxString> AbilityPlanetChoice;
@@ -600,6 +612,7 @@ private:
     void TickMenuStagger(float DeltaTime);
     void EndMenuStagger();
     void TickOrderFlash(float DeltaTime);
+    void HideResourceFlyout();
     /** Paints one frame of the running order-result reaction onto the status line. */
     void PaintOrderFlash(UTextBlock& Text, float AgeSeconds);
     /** Drops the reaction and puts the line back on its authored colour and origin. */
@@ -656,6 +669,7 @@ private:
     int32 ValuePulseCount = 0;
     int32 NativeValuePulseCount = 0;
     TFunction<void(PaxHaptics::EKind, float)> HapticSink;
+    int32 AndroidHapticPlatformOverride = -1;
     int32 HapticCount = 0;
     PaxUiMotion::FPaxCueThrottle HapticThrottles[static_cast<int32>(PaxHaptics::EKind::Count)];
     bool CanAcceptUserPress(double Now, const UPaxShellActionButton* Button) const;
@@ -698,6 +712,11 @@ private:
     bool bOrderFlashAccepted = true;
     FLinearColor OrderFlashBaseColor = FLinearColor::White;
     TWeakObjectPtr<UTextBlock> OrderFlashTarget;
+    UPROPERTY() TObjectPtr<UTextBlock> ResourceFlyout;
+    float ResourceFlyoutAge = -1.f;
+    int64 PreviousResourceStock[4] = {0, 0, 0, 0};
+    int32 PreviousResourceEmpire = -1;
+    bool bHasPreviousResourceStock = false;
     /** The one surface currently easing out; opening it again cancels the tween. */
     PaxUiMotion::FPaxSurfaceTween ClosingSurface;
     int32 CloseCollapseCount = 0;

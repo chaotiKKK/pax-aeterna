@@ -558,7 +558,7 @@ bool FPaxReadinessSummaryTest::RunTest(const FString&)
     State.Ships[0].ShieldAdaptationPercent=12;State.Ships[0].ShieldOfflineUntilTick=116;
     TestEqual(TEXT("Critical morale, crew, ammo, barrier and adaptation are all visible")
         ,UPaxTacticalHudWidget::ReadinessSummary(State,{7}),
-        FString(TEXT("#7 KRITISCH\nMORAL 10 RÜCKZUG · CREW 20 KRITISCH · AMMO 0 LEER · ADAPT 12% LERNEND · SCHILD OFFLINE 4.0 s")));
+        FString(TEXT("#7 KRITISCH\nMORAL 10 RÜCKZUG · CREW 20 KRITISCH · AMMO 0 LEER · ADAPT 12% LERNEND · SCHILD OFFLINE 1.6 s")));
     State.Ships[0].Morale=80;State.Ships[0].Crew=80;State.Ships[0].Ammo=80;
     State.Ships[0].ShieldAdaptationPercent=50;State.Ships[0].ShieldOfflineUntilTick=0;
     TestTrue(TEXT("The highest adaptation threshold is named, not treated as a warning"),
@@ -582,7 +582,7 @@ bool FPaxShieldBreakHintTest::RunTest(const FString&)
     State.Ships.push_back(Owned);
     TestEqual(TEXT("A failed player barrier produces a live HUD hint"),
         UPaxTacticalHudWidget::ShieldBreakHint(State,3,0),
-        FString(TEXT("SCHILDBRUCH · Schiff #7 · 4.0 s")));
+        FString(TEXT("SCHILDBRUCH · Schiff #7 · 1.6 s")));
 
     // The hint is about the player's own defence, not every offline shield.
     TestTrue(TEXT("An enemy shield failure is not the player's HUD hint"),
@@ -595,7 +595,7 @@ bool FPaxShieldBreakHintTest::RunTest(const FString&)
     State.Ships.push_back(Second);
     TestEqual(TEXT("Two failed barriers count and report the last recovery"),
         UPaxTacticalHudWidget::ShieldBreakHint(State,3,0),
-        FString(TEXT("SCHILDBRUCH · 2 Schiffe · 6.0 s")));
+        FString(TEXT("SCHILDBRUCH · 2 Schiffe · 2.4 s")));
 
     State.Tick=124;
     TestTrue(TEXT("A recovered barrier removes the hint"),
@@ -605,6 +605,6 @@ bool FPaxShieldBreakHintTest::RunTest(const FString&)
     State.Ships[1].ShieldOfflineUntilTick=116;
     TestEqual(TEXT("A destroyed hull no longer reports a shield failure"),
         UPaxTacticalHudWidget::ShieldBreakHint(State,3,0),
-        FString(TEXT("SCHILDBRUCH · Schiff #8 · 4.0 s")));
+        FString(TEXT("SCHILDBRUCH · Schiff #8 · 1.6 s")));
     return true;
 }

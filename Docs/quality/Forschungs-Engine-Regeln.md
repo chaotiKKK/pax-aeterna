@@ -1,6 +1,6 @@
 # Forschungsregeln und Einbindung in die Kampagne
 
-Diese Seite trennt die Originaldaten von den Spielregeln, die der Katalog offenlässt. Maßgeblich ist der im Projekt eingefrorene Katalog unter `Data/ResearchCatalog`, nicht ein während der Umsetzung weiter verändertes externes Verzeichnis. Der aktuelle Integrationsstand verwendet 270 Forschungsprojekte, 147 Gebäude, 57 Rümpfe, 198 Statistiken, 16 Modulgrundtypen und drei Bauweisen. Die vollständige Kennung ist `f34010c2abaccc671df14a2ba2998649b770d0fe40f2e77e0f9e3a6248a145e8`.
+Diese Seite trennt die Originaldaten von den Spielregeln, die der Katalog offenlässt. Maßgeblich ist der im Projekt eingefrorene Katalog unter `Data/ResearchCatalog`, nicht ein während der Umsetzung weiter verändertes externes Verzeichnis. Der aktuelle Integrationsstand verwendet 270 Forschungsprojekte, 147 Gebäude, 57 Rümpfe, 198 Statistiken, 16 Modulgrundtypen und drei Bauweisen. Die vollständige Kennung ist `5ce9262cbeddffe074b3d72cae310e7483f76760c27dbfdf343a8a47fb33aa8a`.
 
 ## Autorität, Profile und Speicherstände
 

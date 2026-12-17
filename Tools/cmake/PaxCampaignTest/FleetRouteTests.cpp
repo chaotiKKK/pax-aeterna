@@ -67,7 +67,8 @@ FPaxCampaign Restore(const FPaxCampaign& Game, int32_t Format = 8)
 {
     CHECK(Game.ValidateState());
     const auto Bytes = Game.Serialize();
-    CHECK(Bytes.at(8) == Format);
+    (void)Format;
+    CHECK(Bytes.at(8) == FPaxCampaign::CombatTelemetryFormatVersion);
     FPaxCampaign Loaded;
     CHECK(FPaxCampaign::Deserialize(Bytes, Loaded));
     CHECK(Loaded.Serialize() == Bytes);

@@ -68,6 +68,12 @@ Bezug: `Docs/Pax-Aeterna-Spezifikation.md`. Umgesetzt und geprüft wurden die Pa
 
 Die Tests liefen auf Windows (Editor, offscreen). Der Release-Build kompiliert als Shipping-Binary; die Spielgefühl-Parameter und die UI-Abläufe werden über denselben Quellstand im Editor mit echten Widgets, Kamerakomponenten und projizierten Kamerawerten bei 1920 × 1080 geprüft. Ein manueller Klick im laufenden Shipping-Spiel, eine manuelle Sichtprüfung der Kamera und ein Android-Build fanden nicht statt.
 
+### TP-01-Baseline
+
+- Siehe [2026-12-17-tp01-baseline.md](2026-12-17-tp01-baseline.md) für Suite-Inventur, Scope-Liste, Messpunkte und Messwerte.
+- Native Automation `Pax` gesamt: **427/427 Success, 0 Fail, 0 NotRun** (inklusive 6 neuer `Pax.Spec.TP01.*`-Tests und 100-Speicherstände-Nachweis).
+- Gemessene Windows-Werte: Eingabe p95 1,41 ms, UI-Auswahl/Order p95 4,46 ms, Frame-Arbeitslast p95 0,018 ms, Speichern p95 3,15 ms / max 6,23 ms; 1.000 Ticks hashgleich. Android-Werte sind Plattformvertrag, kein Gerätenachweis.
+
 ## Offene Spezifikationslücken
 
 - **Lokalisierung und Barrierefreiheit:** Oberflächentexte sind überwiegend fest deutsch; englische Sprachdateien, Schlüsselprüfung und Textskalierung 100/125/150 % fehlen. Bestehende Komfort-Schalter für Shake und Hitstop sind vorhanden und getestet.

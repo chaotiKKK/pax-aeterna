@@ -106,7 +106,7 @@ void EmptyAmmoDoesNotCreateFire()
 }
 void TelemetryFromActualCombat()
 {
-    auto Game=Fixture({"waf_plasma_1","waf_ion_6","waf_jaeger_1"},{"sch_deflektor_8"},true,"sh_kri_urkristall",false,3,"sh_org_weltkoerper");
+    auto Game=Fixture({"waf_jaeger_1","waf_ion_6","waf_plasma_1"},{"sch_deflektor_8"},true,"sh_kri_urkristall",false,3,"sh_org_weltkoerper");
     auto& State=FixtureState(Game);
     // Witness target only: keep it alive so all three real effects can occur.
     State.Ships[1].Hull=State.Ships[1].MaxHull=100000;
@@ -126,6 +126,7 @@ void TelemetryFromActualCombat()
     Require(It->AmmoAtEnd<It->AmmoAtStart,"a real fighter sortie is visible as ammunition use");
     Require(Target->ShieldAdaptationAtEnd>0,"a real shield hit records learned adaptation");
     Require(Target->ShieldOfflineEvents>0,"a real ion outage records one shield-offline event");
+    if(!(Target->DotDamageTaken>0))throw std::runtime_error("DoT missing: target dot="+std::to_string(Target->DotDamageTaken)+" shots="+std::to_string(Game.GetLastCombatShotSequence()));
     Require(Target->DotDamageTaken>0,"real plasma follow-up damage records DoT");
     const auto AttackerTelemetry=Game.GetCombatTelemetry(Report,0);
     const auto DefenderTelemetry=Game.GetCombatTelemetry(Report,1);
@@ -153,11 +154,11 @@ void NominalWeaponProfile()
     auto Current=Fixture({"waf_torpedo_1","waf_torpedo_1","waf_kinetik_1"},{},true,"sh_org_weltkoerper",true);
     const auto* CurrentDesign=Current.FindDesign(Current.FindShip(1)->DesignId);
     const auto CurrentProfile=Current.GetDesignWeaponProfile(*CurrentDesign);
-    Require(Current.Serialize()[8]==14 && CurrentProfile.NominalSharedCooldownTicks==10,"format14 uses its generated slower torpedo cadence");
+    Require(Current.Serialize()[8]==FPaxCampaign::CombatTelemetryFormatVersion && CurrentProfile.NominalSharedCooldownTicks==10,"current format16 uses its generated slower torpedo cadence");
     Require(Game.FindShip(2)->MaxShield==0 && Current.FindShip(2)->MaxShield>0,"only current balance grants integral hull shields");
     FPaxCampaign Restored;
     Require(FPaxCampaign::Deserialize(Current.Serialize(),Restored).Ok(),"the current generated design maxima roundtrip");
-    Require(Restored.StateHash()==Current.StateHash(),"format14 retains its exact balance state");
+    Require(Restored.StateHash()==Current.StateHash(),"current format16 retains its exact balance state");
 }
 void FeedbackDoesNotChangeGameplay()
 {
@@ -179,8 +180,8 @@ void OptedInFormatAndRealBuildingContext()
     const auto Job=Game.DoBuilding(0,Planet,Building);Require(Job.Ok(),"real owned yard job accepted");Game.AdvanceTicks(201);
     const auto It=std::find_if(Game.GetState().Events.begin(),Game.GetState().Events.end(),[](const auto& E){return E.Kind==EPaxCampaignEventKind::BuildingCompleted&&E.EmpireId==0;});
     Require(It!=Game.GetState().Events.end()&&It->PlanetId==Planet&&It->JobId==Job.EntityId&&It->EntityId==Building,"completion preserves definition semantics and actual planet/job context");
-    const auto Bytes=Game.Serialize();Require(Bytes.size()>28&&Bytes[8]==5,"opted-in state uses format5");
-    FPaxCampaign Loaded;Require(FPaxCampaign::Deserialize(Bytes,Loaded).Ok(),"format5 roundtrips");
+    const auto Bytes=Game.Serialize();Require(Bytes.size()>28&&Bytes[8]==FPaxCampaign::CombatTelemetryFormatVersion,"opted-in state uses current format16");
+    FPaxCampaign Loaded;Require(FPaxCampaign::Deserialize(Bytes,Loaded).Ok(),"format16 roundtrips");
     Require(Loaded.GetState().Setup.CombatFeedbackVersion==1&&Loaded.StateHash()==Game.StateHash(),"feedback flag and state hash survive actual codec");
 }
 std::string ReportSnapshot(const FPaxCampaignBattleReport& R)
@@ -208,7 +209,7 @@ void RingAndContinuation()
     const auto& S=G.GetState().ActiveBattleReports.front().Sides.front();Require(S.Shots==Last,"complete side total outlives the ring prefix");
     auto Loaded=RoundtripFeedback(G);G.AdvanceTicks(40);for(int N=0;N<10;++N)Loaded.AdvanceTicks(4);
     Require(G.StateHash()==Loaded.StateHash(),"split ticks and load continuation preserve sequence, ring and actual combat");
-    auto Without=G;auto& Old=FixtureState(Without);Old.Setup.CombatFeedbackVersion=0;Old.NextCombatShotSequence=1;Old.CombatShotWriteIndex=0;Old.CombatShotJournal.clear();Old.BattleReports.clear();Old.ActiveBattleReports.clear();for(auto& E:Old.Events){E.PlanetId=E.JobId=0;}
+    auto Without=G;auto& Old=FixtureState(Without);Old.Setup.CombatFeedbackVersion=0;Old.Setup.GalaxyFogOfWarVersion=0;Old.NextCombatShotSequence=1;Old.CombatShotWriteIndex=0;Old.CombatShotJournal.clear();Old.BattleReports.clear();Old.ActiveBattleReports.clear();for(auto& E:Old.Events){E.PlanetId=E.JobId=0;}
     Require(Without.Serialize()[8]==4,"feedback0 still writes original physical format4");
 }
 void RetreatAndDiplomaticEnd()

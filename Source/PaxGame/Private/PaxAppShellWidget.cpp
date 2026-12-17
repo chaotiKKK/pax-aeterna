@@ -624,6 +624,7 @@ void UPaxAppShellWidget::HandleCampaignReplaced()
     Draft.ModuleIds = {1};
     DesignNameInput = nullptr;
     bResearchBuilt = false; ResearchSignature = 0; SelectedResearchId = 0; ResearchFilter = {};
+    bHasPreviousResourceStock = false; PreviousResourceEmpire = -1; HideResourceFlyout();
     FleetSelection.Reset(); SelectedFleetNumber = 0;
     bFleetGroupAssignmentArmed = false;
     bShipyardBuildView = false;
@@ -1112,6 +1113,7 @@ UPaxShellActionButton* UPaxAppShellWidget::Button(UVerticalBox* Parent, const FS
         auto* ButtonLayout = Parent->AddChildToVerticalBox(Size);
         ButtonLayout->SetPadding(FMargin(0, 0, 0, 2));
         ButtonLayout->SetHorizontalAlignment(HAlign_Fill);
+        if (CurrentScreen < EPaxAppScreen::Galaxy) { CompactRowSpacing.Add(Size); }
     }
     return Control;
 }
@@ -1157,6 +1159,7 @@ void UPaxAppShellWidget::ResetMenuDensityTracking()
     MenuHeadingTitles.Reset();
     MenuHeadingDescriptions.Reset();
     CompactHiddenTexts.Reset();
+    CompactRowSpacing.Reset();
 }
 
 void UPaxAppShellWidget::ApplyCompactMenuDensity()
@@ -1176,6 +1179,14 @@ void UPaxAppShellWidget::ApplyCompactMenuDensity()
         if (UTextBlock* Hidden = Entry.Get())
         { Hidden->SetVisibility(bCompactViewport ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible); }
     }
+    for (const TObjectPtr<UWidget>& Row : CompactRowSpacing)
+    {
+        if (UWidget* Widget = Row.Get())
+        {
+            if (auto* RowSlot = Cast<UVerticalBoxSlot>(Widget->Slot))
+            { RowSlot->SetPadding(FMargin(0, 0, 0, bCompactViewport ? 0.f : 2.f)); }
+        }
+    }
 }
 
 void UPaxAppShellWidget::RefreshMenuCardBounds()
@@ -1185,9 +1196,9 @@ void UPaxAppShellWidget::RefreshMenuCardBounds()
     if (!Deck) { return; }
     const float DeckHeight = static_cast<float>(Deck->GetCachedGeometry().GetLocalSize().Y);
     if (DeckHeight <= 0.f) { return; }
-    // The owner card's frame ends a full fold buffer above the deck clip, so its inner
-    // viewport - not the page - is the only thing that can scroll.
-    const float Cap = FMath::Max(160.f, DeckHeight - 24.f);
+    // The inner owner viewport ends a full 24px fold buffer above the deck clip;
+    // its card frame adds the remaining inset, so the cap also accounts for it.
+    const float Cap = FMath::Max(160.f, DeckHeight - 32.f);
     if (!FMath::IsNearlyEqual(MenuScrollCardCap, Cap, .5f))
     {
         MenuScrollCard->SetMaxDesiredHeight(Cap);
@@ -1215,7 +1226,12 @@ void UPaxAppShellWidget::RefreshMenuCardBounds()
                 if (RowBottom <= OwnerBottom + .5f) { LastFullRow = FMath::Max(LastFullRow, RowBottom); }
             }
         }
-        if (LastFullRow > 0.f) { MaskHeight = FMath::Clamp(OwnerBottom - LastFullRow, 0.f, 40.f); }
+        if (LastFullRow > 0.f)
+        {
+            // Keep the band active for any compact overflow, even when the last row
+            // happens to end exactly on the viewport edge.
+            MaskHeight = FMath::Max(1.f, FMath::Clamp(OwnerBottom - LastFullRow, 0.f, 40.f));
+        }
     }
     if (MenuScrollMask) { MenuScrollMask->SetHeightOverride(MaskHeight); }
     SetVisibilityIfChanged(MenuScrollFade, bOverflow ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
@@ -1654,6 +1670,16 @@ void UPaxAppShellWidget::RefreshUpdateUi()
 
 }
 
+bool UPaxAppShellWidget::IsResourceFlyoutVisibleForTesting() const
+{
+    return ResourceFlyout != nullptr && ResourceFlyout->GetVisibility() != ESlateVisibility::Collapsed;
+}
+
+FString UPaxAppShellWidget::GetResourceFlyoutTextForTesting() const
+{
+    return ResourceFlyout ? ResourceFlyout->GetText().ToString() : FString();
+}
+
 void UPaxAppShellWidget::RefreshHeader()
 {
     if (!Header) { return; }
@@ -1662,6 +1688,7 @@ void UPaxAppShellWidget::RefreshHeader()
     const bool bShowWorkspace = Active && CurrentScreen >= EPaxAppScreen::Galaxy;
     const auto WorkspaceVisibility = bShowWorkspace ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
     SetVisibilityIfChanged(Header->GetParent(), WorkspaceVisibility);
+    SetVisibilityIfChanged(CurrentResearchBanner, WorkspaceVisibility);
     SetVisibilityIfChanged(NavigationSize, WorkspaceVisibility);
     if (FleetTray) { SetVisibilityIfChanged(FleetTray->GetParent(), WorkspaceVisibility); }
     SetVisibilityIfChanged(FooterFrame, bShowWorkspace ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
@@ -1681,10 +1708,37 @@ void UPaxAppShellWidget::RefreshHeader()
         ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
     RefreshUpdateUi();
     if (CurrencyLabel) { SetTextIfChanged(CurrencyLabel, CampaignCurrencyCaption()); }
-    if (!Active) { return; }
+    if (!Active)
+    {
+        bHasPreviousResourceStock = false;
+        PreviousResourceEmpire = -1;
+        HideResourceFlyout();
+        return;
+    }
     RefreshFleetTray();
     const auto* Domain = Campaign->GetCampaign();
     const auto* Empire = Domain ? Domain->FindEmpire(Campaign->GetPlayerEmpireId()) : nullptr;
+    if (Empire)
+    {
+        const int64 CurrentStock[4] = {Empire->Stock.Energy, Empire->Stock.Alloys, Empire->Stock.Influence, Empire->Stock.Research};
+        const int32 PlayerEmpire = Campaign->GetPlayerEmpireId();
+        if (bHasPreviousResourceStock && PreviousResourceEmpire == PlayerEmpire && ResourceFlyout)
+        {
+            for (int32 Index = 0; Index < 4; ++Index)
+            {
+                const int64 Delta = CurrentStock[Index] - PreviousResourceStock[Index];
+                if (Delta == 0) { continue; }
+                SetTextIfChanged(ResourceFlyout, FString::Printf(TEXT("%+lld"), static_cast<long long>(Delta)));
+                ResourceFlyout->SetColorAndOpacity(FSlateColor(Delta > 0 ? FPaxUiTheme::Ready() : FPaxUiTheme::Coral()));
+                ResourceFlyout->SetVisibility(ESlateVisibility::HitTestInvisible);
+                ResourceFlyoutAge = 0.f;
+                break;
+            }
+        }
+        for (int32 Index = 0; Index < 4; ++Index) { PreviousResourceStock[Index] = CurrentStock[Index]; }
+        PreviousResourceEmpire = PlayerEmpire;
+        bHasPreviousResourceStock = true;
+    }
     if (ShipInspectorStatus)
     {
         if (const auto* Ship = Domain->FindShip(SelectedShipId))
@@ -1708,6 +1762,23 @@ void UPaxAppShellWidget::RefreshHeader()
         const TCHAR* ResearchHint = bExpanded ? TEXT("Forschung pro Simulationsminute") : TEXT("Forschungsvorrat");
         const FText ResourceHint=FText::FromString(Ui(Empire->Race.Name)+TEXT(" · Energie / Legierungen / ")+CampaignCurrencyCaption()+TEXT(" / ")+ResearchHint);
         if(!ResourceBand->GetToolTipText().EqualTo(ResourceHint))FPaxUiTheme::SetToolTipText(ResourceBand, ResourceHint);
+        const auto* ActiveCanon=FPaxResearchCatalog::Tech(Empire->ResearchTechId);
+        const auto* ActiveLegacy=FPaxCampaignCatalog::Tech(Empire->ResearchTechId);
+        const FString ActiveName=ActiveCanon?Ui(ActiveCanon->Name):ActiveLegacy?Ui(ActiveLegacy->Name):FString();
+        const auto* GoalTech=FPaxResearchCatalog::Tech(Empire->ResearchGoalTechId);
+        const FString BannerTitle=ActiveName.IsEmpty()?FString(TEXT("Keine Forschung aktiv")):TEXT("Forschung: ")+ActiveName;
+        FString BannerMeta;
+        if(!ActiveName.IsEmpty())
+        {
+            const int32 Cost=bExpanded&&ActiveCanon?Domain->GetResearchCostFP(Empire->Id,ActiveCanon->Id):ActiveLegacy?ActiveLegacy->ResearchCost:0;
+            const int64 Work=Domain->GetResearchWork(Empire->Id,Empire->ResearchTechId);
+            const int32 Percent=Cost>0?FMath::Clamp(static_cast<int32>((Work/24000.0)/Cost*100.0),0,100):0;
+            BannerMeta=(Domain->IsResearchPaused(Empire->Id)?TEXT("Pausiert"):TEXT("Forschung"))+FString::Printf(TEXT(" · %d %%"),Percent);
+        }
+        if(GoalTech) {BannerMeta+=(BannerMeta.IsEmpty()?FString():TEXT(" · "))+TEXT("Ziel: ")+Ui(GoalTech->Name);}
+        SetTextIfChanged(CurrentResearchTitle,BannerTitle);
+        SetTextIfChanged(CurrentResearchMeta,BannerMeta);
+        if(CurrentResearchTitle) {CurrentResearchTitle->SetColorAndOpacity(FSlateColor(ActiveName.IsEmpty()?FPaxUiTheme::Secondary():FPaxUiTheme::MetricColor(EPaxUiMetric::Research)));}
     }
     else
     {
@@ -2974,6 +3045,10 @@ void UPaxAppShellWidget::BuildPlanet()
     {
         const auto* Definition = FPaxCampaignCatalog::Building(Building.TypeId);
         Text(Detail, FString::Printf(TEXT("%s · Stufe %d"), Definition ? *CatalogDisplayName(*Definition) : TEXT("Unbekannt"), Building.Level));
+        FString BuildingEffects;
+        if (const auto* ExpandedBuilding = FPaxResearchCatalog::Building(Building.TypeId)) { BuildingEffects = BuildingEffectText(*ExpandedBuilding); }
+        else if (Definition) { BuildingEffects = BuildingEffectText(*Definition); }
+        if (!BuildingEffects.IsEmpty()) { Text(Detail, BuildingEffects, 12, true)->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Secondary())); }
     }
     Heading(Detail, TEXT("Ausbau"), TEXT(""));
     if (State.Setup.bExpandedCatalog)
@@ -3008,6 +3083,13 @@ void UPaxAppShellWidget::BuildPlanet()
         if (InspectedBuildingId==Building.Id) {FPaxUiTheme::ApplyButton(Offer,EPaxUiTone::Navigation,true);}
         AddCostReadout(Detail, Domain->GetBuildingCost(Campaign->GetPlayerEmpireId(), Planet->Id, Building.Id));
         Text(Detail, TEXT("Basisbauzeit ") + Seconds(Building.BuildTicks), 12, true);
+        FString BuildingEffects;
+        if (State.Setup.bExpandedCatalog)
+        {
+            if (const auto* ExpandedBuilding = FPaxResearchCatalog::Building(Building.Id)) { BuildingEffects = BuildingEffectText(*ExpandedBuilding); }
+        }
+        else if (const auto* LegacyBuilding = FPaxCampaignCatalog::Building(Building.Id)) { BuildingEffects = BuildingEffectText(*LegacyBuilding); }
+        if (!BuildingEffects.IsEmpty()) { Text(Detail, BuildingEffects, 12, true)->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Secondary())); }
     }
     if (Offers.empty()) {Text(Detail,TEXT("Keine erforschten Bauangebote in diesem Bereich. Forschung öffnen oder gesperrte Angebote einblenden."),14,true);}
     if (Offers.size()>PageSize)

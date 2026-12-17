@@ -234,8 +234,9 @@ void TestOpening(const FPaxCampaignRace& Race, int32_t SalvageVersion)
         Require(InterceptContact.SystemId == Patrol.DestinationSystemId && InterceptContact.Tick < DefenceContact.Tick,
                 "the patrol meets the attacking fleet in the approach system before it reaches home");
     else
-        Require(InterceptContact.SystemId == Home->SystemId && InterceptContact.Tick == DefenceContact.Tick,
-                "the v6 replay keeps the legacy same-tick AI departure");
+        Require(InterceptContact.SystemId == Patrol.DestinationSystemId &&
+                InterceptContact.Tick == Timeline.Arrival.Tick && InterceptContact.Tick < DefenceContact.Tick,
+                "the v6 replay intercepts the legacy sortie on its arrival tick at the patrol system");
 }
 }
 

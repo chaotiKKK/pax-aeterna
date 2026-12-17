@@ -109,7 +109,7 @@ void CheckMaterialClaim()
 
     FPaxCampaign Restored;
     const auto Bytes=Game.Serialize();
-    CHECK(Bytes.at(8)==7);
+    CHECK(Bytes.at(8)==FPaxCampaign::CombatTelemetryFormatVersion);
     CHECK(FPaxCampaign::Deserialize(Bytes,Restored));
     CHECK(Restored.Serialize()==Bytes);
     const auto ClaimedHash=Restored.StateHash();
@@ -144,7 +144,7 @@ void CheckResearchClaim()
     const auto* Project=FPaxResearchCatalog::TechByKey("ind_bergbau_1");
     CHECK(Project && Game.DoResearch(0,Project->Id));
     Game.AdvanceTicks(5);
-    CHECK(Game.GetResearchWork(0,Project->Id)==5*(Rate+FPaxCampaign::SalvageResearchRateBonus));
+    CHECK(Game.GetResearchWork(0,Project->Id)==5*((Rate+FPaxCampaign::SalvageResearchRateBonus)*2/5));
 
     FPaxCampaign Restored;
     CHECK(FPaxCampaign::Deserialize(Game.Serialize(),Restored));
@@ -156,15 +156,17 @@ void CheckResearchClaim()
     CHECK(Game.StateHash()==Restored.StateHash());
     const auto* Followup=FPaxResearchCatalog::TechByKey("ind_fertigung_1");
     CHECK(Followup && Game.DoResearch(0,Followup->Id));
-    const int64_t BoostedRate=Rate+FPaxCampaign::SalvageResearchRateBonus;
+    const int64_t EnhancedMinute=Rate+FPaxCampaign::SalvageResearchRateBonus;
+    const int64_t BaseTick=Rate*2/5;
+    const int64_t BoostedTick=EnhancedMinute*2/5;
     const int64_t Cost=Game.GetResearchCostFP(0,Followup->Id)*24000LL;
-    CHECK(Game.GetResearchEtaTicks(0)==1+(Cost-BoostedRate+Rate-1)/Rate);
+    CHECK(Game.GetResearchEtaTicks(0)==1+(Cost-BoostedTick+BaseTick-1)/BaseTick);
     Game.AdvanceTicks(1);
-    CHECK(Game.GetResearchWork(0,Followup->Id)==BoostedRate);
+    CHECK(Game.GetResearchWork(0,Followup->Id)==BoostedTick);
     CHECK(Game.GetSalvageResearchTicksRemaining(0)==0);
     CHECK(Game.GetResearchRateFPPerMinute(0)==Rate);
     Game.AdvanceTicks(1);
-    CHECK(Game.GetResearchWork(0,Followup->Id)==BoostedRate+Rate);
+    CHECK(Game.GetResearchWork(0,Followup->Id)==BoostedTick+BaseTick);
     CHECK(!Game.ApplyCommand(Command));
 }
 

@@ -6,6 +6,7 @@
 #include "Components/EditableTextBox.h"
 #include "Components/VerticalBox.h"
 #include "Components/WidgetSwitcher.h"
+#include "Components/TextBlock.h"
 #include "PaxAppShellWidget.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxResearchGraphWidget.h"
@@ -229,3 +230,66 @@ bool FPaxExpandedResearchFlowTest::RunTest(const FString& Parameters)
 
     return true;
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxResearchGoalBannerTest,"Pax.Campaign.UI.ResearchGoalAndBanner",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+
+bool FPaxResearchGoalBannerTest::RunTest(const FString& Parameters)
+{
+    UGameInstance* Instance=NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session=NewObject<UPaxCampaignSubsystem>(Instance);
+    FPaxCampaignSetup Setup;Setup.bExpandedCatalog=true;Setup.VisualStyle=0;
+    if(!TestTrue(TEXT("Research goal fixture starts"),Session->NewCampaign(Setup))){return false;}
+    Session->SetAutoPauseMaskForTesting(0);Session->SetEmpireAIForTesting(1,false);
+    auto* Shell=CreateWidget<UPaxAppShellWidget>(Instance,UPaxAppShellWidget::StaticClass());
+    if(!TestNotNull(TEXT("Research goal shell"),Shell)){return false;}
+    Shell->BindCampaign(Session);Shell->ShowScreen(EPaxAppScreen::Research);
+    const TSharedRef<SWidget> SlateRoot=Shell->TakeWidget();SlateRoot->SlatePrepass(1.f);
+    auto Find=[Shell](FName Action,int32 Id=0)->UPaxShellActionButton*
+    {
+        TArray<UWidget*> Widgets;Shell->WidgetTree->GetAllWidgets(Widgets);
+        for(UWidget* Widget:Widgets){auto* Button=Cast<UPaxShellActionButton>(Widget);if(Button&&Button->Action==Action&&Button->Id==Id){return Button;}}
+        return nullptr;
+    };
+    const auto* Goal=FPaxResearchCatalog::TechByKey("ind_bergbau_3");
+    if(!TestNotNull(TEXT("Locked multi-step goal exists"),Goal)){return false;}
+    const auto Path=Session->GetCampaign()->GetResearchGoalPath(0,Goal->Id);
+    if(!TestTrue(TEXT("Goal path contains several prerequisites before the target"),Path.size()>=3&&Path.back()==Goal->Id)){return false;}
+    auto* Graph=Cast<UPaxResearchGraphWidget>(Shell->WidgetTree->FindWidget(TEXT("ResearchTechTree")));
+    if(!TestNotNull(TEXT("Research graph selects the locked goal"),Graph)){return false;}
+    Graph->OnProjectSelected.Execute(Goal->Id);
+    auto* SetGoal=Find(TEXT("ResearchGoal"),Goal->Id);
+    if(!TestNotNull(TEXT("Locked project has an enabled goal action"),SetGoal)||!TestTrue(TEXT("Locked project can be chosen as goal"),SetGoal->GetIsEnabled())){return false;}
+    SetGoal->OnClicked.Broadcast();
+    TestEqual(TEXT("Goal is stored in the authoritative campaign"),Session->GetCampaign()->FindEmpire(0)->ResearchGoalTechId,Goal->Id);
+    TestEqual(TEXT("First prerequisite starts without an extra click"),Session->GetCampaign()->FindEmpire(0)->ResearchTechId,Path.front());
+    Shell->Refresh();
+    auto* Title=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchTitle")));
+    auto* Meta=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchMeta")));
+    if(!TestNotNull(TEXT("Top-center research title exists"),Title)||!TestNotNull(TEXT("Top-center research meta exists"),Meta)){return false;}
+    const auto* First=FPaxResearchCatalog::Tech(Path.front());
+    TestTrue(TEXT("Top-center title shows the current research"),Title->GetText().ToString().Contains(UTF8_TO_TCHAR(First->Name.c_str())));
+    TestTrue(TEXT("Top-center research is rendered large"),Title->GetFont().Size>=20.f);
+    TestTrue(TEXT("Top-center meta names the active goal"),Meta->GetText().ToString().Contains(TEXT("Ziel:"))&&Meta->GetText().ToString().Contains(UTF8_TO_TCHAR(Goal->Name.c_str())));
+    Shell->ShowScreen(EPaxAppScreen::Galaxy);Shell->Refresh();
+    auto* GalaxyTitle=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchTitle")));
+    if(!TestNotNull(TEXT("Current research remains visible on other screens"),GalaxyTitle)){return false;}
+    TestTrue(TEXT("Galaxy header keeps the active project name"),GalaxyTitle->GetText().ToString().Contains(UTF8_TO_TCHAR(First->Name.c_str())));
+    for(int32 Tick=0;Tick<8192&&!Session->GetCampaign()->HasTech(0,Path.front());++Tick)
+    { Session->AdvanceForTesting(FPaxCampaign::TickSeconds); }
+    Shell->Refresh();
+    TestTrue(TEXT("First path project completes through the real research clock"),Session->GetCampaign()->HasTech(0,Path.front()));
+    TestEqual(TEXT("Next path project starts automatically"),Session->GetCampaign()->FindEmpire(0)->ResearchTechId,Path[1]);
+    const auto* Next=FPaxResearchCatalog::Tech(Path[1]);
+    auto* NextTitle=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchTitle")));
+    TestTrue(TEXT("Top-center title advances to the next prerequisite"),NextTitle&&Next&&NextTitle->GetText().ToString().Contains(UTF8_TO_TCHAR(Next->Name.c_str())));
+    TestEqual(TEXT("Goal stays selected until the target completes"),Session->GetCampaign()->FindEmpire(0)->ResearchGoalTechId,Goal->Id);
+    return true;
+}
+#include "Misc/AutomationTest.h"
+#include "UObject/Package.h"
+#include "Engine/GameInstance.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/TextBlock.h"
+#include "PaxAppShellWidget.h"
+#include "PaxCampaignSubsystem.h"

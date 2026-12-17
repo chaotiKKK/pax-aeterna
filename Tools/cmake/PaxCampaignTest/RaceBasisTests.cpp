@@ -15,7 +15,7 @@ std::string FixtureName(int Preset,int Style)
 {return "preset"+std::to_string(Preset)+"-basis"+std::to_string(Style)+".paxcam";}
 FPaxCampaignSetup LegacySetup(int Preset,int Style)
 {
-    FPaxCampaignSetup S;S.bExpandedCatalog=true;S.Seed=12345;S.SystemCount=8;S.VisualStyle=Style;
+    FPaxCampaignSetup S;S.bExpandedCatalog=true;S.Seed=12345;S.SystemCount=8;S.VisualStyle=Style;S.GalaxyFogOfWarVersion=0;
     S.PlayerRace.PresetId=Preset;
     if(Preset==-1){S.PlayerRace.Name="Old custom";S.PlayerRace.TraitIds={7,2};}
     return S;
@@ -29,7 +29,7 @@ void LegacyFixtures()
         std::ifstream Stream(Path,std::ios::binary);CHECK(Stream.good());
         const std::vector<uint8_t> Bytes{std::istreambuf_iterator<char>(Stream),std::istreambuf_iterator<char>()};
         CHECK(Bytes.size()>28&&Bytes[8]==3);
-        FPaxCampaign Loaded;CHECK(FPaxCampaign::Deserialize(Bytes,Loaded));CHECK(Loaded.ValidateState());
+        FPaxCampaign Loaded;const auto Result=FPaxCampaign::Deserialize(Bytes,Loaded);if(!Result)throw std::runtime_error("legacy fixture "+Path.string()+": "+Result.Message);CHECK(Result);CHECK(Loaded.ValidateState());
         CHECK(Loaded.Serialize()==Bytes); // Actual pre-fix format3 bytes, unchanged canonical encoding.
         CHECK(Loaded.GetState().Setup.PlayerRace.PresetId==Preset);
         CHECK(Loaded.FindEmpire(0)->Race.PresetId==Preset);

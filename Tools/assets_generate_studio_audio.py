@@ -35,11 +35,11 @@ class Cue:
 
 
 CUES = (
-    Cue("Hover", "ui", 0.064, -19),
-    Cue("Click", "ui", 0.108, -15),
-    Cue("Selection", "ui", 0.166, -14),
-    Cue("OrderAccepted", "ui", 0.224, -13),
-    Cue("OrderRejected", "ui", 0.246, -13),
+    Cue("Hover", "ui", 0.055167, -19),
+    Cue("Click", "ui", 0.097125, -15),
+    Cue("Selection", "ui", 0.379875, -14),
+    Cue("OrderAccepted", "ui", 0.289854, -13),
+    Cue("OrderRejected", "ui", 0.1045, -13),
     Cue("Research", "notification", 0.850, -11),
     Cue("Building", "notification", 0.680, -11),
     Cue("Ship", "notification", 0.920, -10.5),
@@ -58,7 +58,7 @@ CUES = (
     Cue("JumpTransit", "travel", 1.400, -9),
     Cue("QuietSpace", "ambience", 20.0, -20, True),
     Cue("CombatSpace", "ambience", 20.0, -19, True),
-    Cue("TitleSpace", "ambience", 20.0, -20, True),
+    Cue("TitleSpace", "ambience", 12.215, -20, True),
     # Appended instead of inserted: the per-cue render seed is the tuple index, so
     # inserting would silently change every later clip. Delivery order lives in
     # the manifest, which follows the runtime enum.
@@ -68,6 +68,8 @@ CUES = (
     Cue("IncomingShield", "combat", 0.34, -9.5),
     Cue("IncomingHull", "combat", 0.62, -7.5),
     Cue("IncomingCritical", "combat", 0.95, -5.5),
+    Cue("Focus", "ui", 0.045, -20),
+    Cue("Close", "ui", 0.089979, -14),
 )
 
 
@@ -166,6 +168,12 @@ def controls(p: Patch, name: str) -> None:
         p.strike(0, 0.146, 244, 0.037, 0.27)
         p.gliss(0.006, 0.144, 290, 294, 0.008, 0.052, 0.27)
         p.gliss(0.069, 0.155, 379, 392, 0.012, 0.050, 0.30)
+    elif name == "Focus":
+        p.air(0, 0.030, 520, 3600, 0.0015, 0.008, 0.20)
+        p.strike(0, 0.036, 860, 0.010, 0.20)
+    elif name == "Close":
+        p.air(0, 0.060, 300, 1700, 0.002, 0.017, 0.20)
+        p.strike(0.010, 0.074, 210, 0.024, 0.36, ratios=(1, 1.4, 2.2))
     else:
         p.air(0, 0.092, 230, 1250, 0.005, 0.027, 0.17)
         p.gliss(0.008, 0.151, 198, 158, 0.008, 0.057, 0.40)
@@ -379,7 +387,7 @@ def inspect_cue(cue: Cue, path: Path) -> dict:
         "assetPath": f"{ASSET_ROOT}/{name}.{name}",
         "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "sampleRate": RATE, "channels": channels, "frames": frames,
-        "durationSeconds": frames / RATE, "peakDbfs": round(peak, 5),
+        "durationSeconds": round(frames / RATE, 6), "peakDbfs": round(peak, 5),
         "rmsDbfs": round(rms, 5), "loop": cue.loop,
     }
     if cue.loop:

@@ -65,6 +65,8 @@ void MatchRejectedCommand(FPaxCampaign& Game, const FPaxCampaignCommand& Command
     const auto Preview = Game.PreviewTravel(Command);
     const auto Can = Game.CanCommand(Command);
     const auto Applied = Game.ApplyCommand(Command);
+    if(!(Can.Error == Expected && Applied.Error == Expected && Preview.Result.Error == Expected))
+        throw std::runtime_error("rejection mismatch expected="+std::to_string((int)Expected)+" can="+std::to_string((int)Can.Error)+"("+Can.Message+") applied="+std::to_string((int)Applied.Error)+"("+Applied.Message+") preview="+std::to_string((int)Preview.Result.Error)+"("+Preview.Result.Message+")");
     Require(Can.Error == Expected && Applied.Error == Expected && Preview.Result.Error == Expected,
             "admission, preview and execution report the same rejection");
     Require(Can.Message == Applied.Message && Applied.Message == Preview.Result.Message,
@@ -86,7 +88,9 @@ void TestExpandedFleet()
     Command.DestinationSystemId = Reachable.front();
     const auto Single = Game.PreviewTravel(Command);
     MatchAcceptedCommand(Game, Command, Single);
-    Require(Single.TotalFuelCost > 0 && Single.SlowestTransitTicks > 0, "expanded jump costs fuel and transit time");
+    Require(Single.TotalFuelCost == 0 && Single.SlowestTransitTicks > 0, "expanded jump costs transit time but no fuel");
+    Require(Single.Ships.front().FuelBefore > 0 && Single.Ships.front().FuelAfter == Single.Ships.front().FuelBefore,
+            "expanded jump leaves the fuel stock unchanged");
     Require(Single.Ships.front().bSuppliedAtOrigin, "the inhabited home system supplies the ships");
     Require(!Single.Ships.front().bDestinationHasSupply, "the selected frontier system has no supply");
 
@@ -142,10 +146,14 @@ void TestExpandedFleet()
 
     auto& Ships = const_cast<FPaxCampaignState&>(Game.GetState()).Ships;
     auto Depleted = std::find_if(Ships.begin(), Ships.end(), [](const auto& Ship) { return Ship.Id == 2; });
-    Require(Depleted != Ships.end(), "ship for insufficient fuel fixture exists");
+    Require(Depleted != Ships.end(), "ship for empty fuel fixture exists");
     Depleted->Fuel = 0;
+    Command.ShipIds = {2};
+    const auto EmptyFuel = Game.PreviewTravel(Command);
+    MatchAcceptedCommand(Game, Command, EmptyFuel);
+    Require(EmptyFuel.TotalFuelCost == 0 && EmptyFuel.Ships.front().FuelBefore == 0 &&
+            EmptyFuel.Ships.front().FuelAfter == 0, "empty fuel does not block current free travel");
     Command.ShipIds = {1, 2};
-    MatchRejectedCommand(Game, Command, EPaxCampaignError::InsufficientResources);
 
     const auto& Systems = Game.GetState().Systems;
     const auto OutOfRange = std::find_if(Systems.begin(), Systems.end(), [&](const auto& System) {

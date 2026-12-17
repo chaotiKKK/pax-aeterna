@@ -1,6 +1,6 @@
 # Bindung der 198 Forschungsstatistiken
 
-Katalog: `f34010c2abaccc671df14a2ba2998649b770d0fe40f2e77e0f9e3a6248a145e8`. Quellenbindungen, Definitionstemplates und dynamische Familienzuordnungen sind gekennzeichnet. Die Tabelle ersetzt keine isolierten Verhaltenstests aller Zahlenkombinationen. Regeln und Testumfang stehen in [Forschungs-Engine-Regeln.md](Forschungs-Engine-Regeln.md).
+Katalog: `5ce9262cbeddffe074b3d72cae310e7483f76760c27dbfdf343a8a47fb33aa8a`. Quellenbindungen, Definitionstemplates und dynamische Familienzuordnungen sind gekennzeichnet. Die Tabelle ersetzt keine isolierten Verhaltenstests aller Zahlenkombinationen. Regeln und Testumfang stehen in [Forschungs-Engine-Regeln.md](Forschungs-Engine-Regeln.md).
 
 | Schluessel | Quelle/Funktion | Regel |
 |---|---|---|

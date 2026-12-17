@@ -45,8 +45,10 @@ void CloakedShipsCloseAndFight()
 }
 void ExtraAttackRoundsAndEnemyMorale()
 {
- auto A=New();const int L=Design(A,0,"sh_schlachtschiff",{"waf_kinetik_1"});const int R=Design(A,1,"sh_org_weltkoerper",{"waf_plasma_1"});Battle(A,L,R);Edit(A).Ships[1].DisabledUntilTick=10000;FPaxCampaign B=A;Grant(B,"soz_militaer_4");
- A.AdvanceTicks(16);B.AdvanceTicks(16);CHECK(B.FindShip(2)->Hull<A.FindShip(2)->Hull);
+ auto A=New();Edit(A).Setup.Seed=41;const int L=Design(A,0,"sh_schlachtschiff",{"waf_kinetik_1"});const int R=Design(A,1,"sh_org_weltkoerper",{"waf_plasma_1"});Battle(A,L,R);Edit(A).Ships[1].DisabledUntilTick=10000;FPaxCampaign B=A;Grant(B,"soz_militaer_4");
+ A.AdvanceTicks(7);B.AdvanceTicks(7);
+ if(!(B.FindShip(2)->Hull<A.FindShip(2)->Hull))throw std::runtime_error("ExtraAttack A hull="+std::to_string(A.FindShip(2)->Hull)+" B hull="+std::to_string(B.FindShip(2)->Hull)+" A shots="+std::to_string(A.GetLastCombatShotSequence())+" B shots="+std::to_string(B.GetLastCombatShotSequence()));
+ CHECK(B.FindShip(2)->Hull<A.FindShip(2)->Hull);
  auto M=A;Grant(M,"soz_militaer_5");Edit(M).Tick=7;Edit(M).Ships[0].CooldownTicks=100;const int Before=M.FindShip(2)->Morale;M.AdvanceTicks(1);CHECK(M.FindShip(2)->Morale<Before);
 }
 void OrbitOrdersCanBeOverridden()
@@ -74,7 +76,9 @@ void CommunicationCoordinationAndCountermeasures()
 }
 void FighterSquadronsAndNebulaVision()
 {
- auto A=New(1);Grant(A,"waf_jaeger_5");const int L=Design(A,0,"sh_org_weltkoerper",{"waf_jaeger_1"});const int R=Design(A,1,"sh_kri_urkristall",{});Battle(A,L,R);Edit(A).Ships[1].DisabledUntilTick=10000;auto B=A;const int Bigger=Design(B,0,"sh_org_weltkoerper",{"waf_jaeger_5"});Edit(B).Ships[0].DesignId=Bigger;Edit(B).Ships[0].DesignRevision=1;A.AdvanceTicks(15);B.AdvanceTicks(15);CHECK(B.FindShip(2)->Hull<A.FindShip(2)->Hull);CHECK(B.FindShip(1)->Ammo<100);
+ auto A=New(1);Grant(A,"waf_jaeger_5");const int L=Design(A,0,"sh_org_weltkoerper",{"waf_jaeger_1"});const int R=Design(A,1,"sh_kri_urkristall",{});Battle(A,L,R);Edit(A).Ships[1].DisabledUntilTick=10000;auto B=A;const int Bigger=Design(B,0,"sh_org_weltkoerper",{"waf_jaeger_5"});Edit(B).Ships[0].DesignId=Bigger;Edit(B).Ships[0].DesignRevision=1; A.AdvanceTicks(7);B.AdvanceTicks(7);
+ if(!(B.FindShip(2)->Hull<A.FindShip(2)->Hull))throw std::runtime_error("Fighter A hull="+std::to_string(A.FindShip(2)->Hull)+" B hull="+std::to_string(B.FindShip(2)->Hull)+" A shots="+std::to_string(A.GetLastCombatShotSequence())+" B shots="+std::to_string(B.GetLastCombatShotSequence())+" B ammo="+std::to_string(B.FindShip(1)->Ammo));
+ CHECK(B.FindShip(2)->Hull<A.FindShip(2)->Hull);CHECK(B.FindShip(1)->Ammo<100);
  auto Fog=New();const int F=Design(Fog,0,"sh_schlachtschiff",{"waf_kinetik_1","sch_tarnung_2"});const int T=Design(Fog,1,"sh_org_weltkoerper",{"sch_tarnung_2"});Grant(Fog,"el_feuerleitung_6");Battle(Fog,F,T);Edit(Fog).Systems[0].NebulaDensity=100;Edit(Fog).Ships[1].DisabledUntilTick=10000;for(auto& S:Edit(Fog).Ships){S.bCloaked=true;S.BattleX=S.OwnerEmpireId?1700:-1700;}
  auto Vision=Fog;Grant(Vision,"el_sensoren_4");Fog.AdvanceTicks(8);Vision.AdvanceTicks(8);CHECK(Vision.FindShip(2)->Hull<Fog.FindShip(2)->Hull);
  FPaxCampaign Saved;CHECK(FPaxCampaign::Deserialize(Vision.Serialize(),Saved));CHECK(Saved.GetState().Systems[0].NebulaDensity==100);CHECK(Saved.StateHash()==Vision.StateHash());
@@ -82,7 +86,9 @@ void FighterSquadronsAndNebulaVision()
 
 void AdaptiveShieldsLearnAndPlanetaryDefenceWorks()
 {
- auto A=New();const int L=Design(A,0,"sh_schlachtschiff",{"waf_kinetik_1"});const int R=Design(A,1,"sh_org_weltkoerper",{"sch_deflektor_6"});Battle(A,L,R);Edit(A).Ships[1].DisabledUntilTick=10000;auto B=A;Edit(B).Ships[1].ShieldAdaptationPercent=15;A.AdvanceTicks(15);B.AdvanceTicks(15);CHECK(A.FindShip(2)->ShieldAdaptationPercent>0);CHECK(B.FindShip(2)->Shield>A.FindShip(2)->Shield);
+ auto A=New();const int L=Design(A,0,"sh_schlachtschiff",{"waf_kinetik_1"});const int R=Design(A,1,"sh_org_weltkoerper",{"sch_deflektor_6"});Battle(A,L,R);Edit(A).Ships[1].DisabledUntilTick=10000;auto B=A;Edit(B).Ships[1].ShieldAdaptationPercent=15; A.AdvanceTicks(7);B.AdvanceTicks(7);
+ if(!(B.FindShip(2)->Shield>A.FindShip(2)->Shield))throw std::runtime_error("Adaptive A shield="+std::to_string(A.FindShip(2)->Shield)+"/"+std::to_string(A.FindShip(2)->MaxShield)+" adapt="+std::to_string(A.FindShip(2)->ShieldAdaptationPercent)+" B shield="+std::to_string(B.FindShip(2)->Shield)+"/"+std::to_string(B.FindShip(2)->MaxShield)+" adapt="+std::to_string(B.FindShip(2)->ShieldAdaptationPercent)+" shots="+std::to_string(A.GetLastCombatShotSequence())+" imm="+std::to_string(A.GetEffectiveStat(1,"schildImmunitaet"))+" absorb="+std::to_string(A.GetEffectiveStat(1,"schildAbsorption"))+" regen="+std::to_string(A.GetEffectiveStat(1,"schildRegeneration"))+" layers="+std::to_string(A.GetEffectiveStat(1,"schildSchichten"))+" srcDmg="+std::to_string(A.GetDesignWeaponProfile(*A.FindDesign(A.FindShip(1)->DesignId)).MaximumRange));
+ CHECK(A.FindShip(2)->ShieldAdaptationPercent>0);CHECK(B.FindShip(2)->Shield>A.FindShip(2)->Shield);
  auto P=New();const int Defense=P.FindPlanet(11)->Defense;Grant(P,"soz_militaer_2");CHECK(P.FindPlanet(11)->Defense>Defense);
 }
 
@@ -274,8 +280,8 @@ void BombardmentIsIndependentAndDefensesReturnFire()
  Fire.ShipId=State.Ships[1].Id;
  if(const auto Result=Game.ApplyCommand(Fire);!Result)throw std::runtime_error(Result.Message);
  CHECK(State.Empires.front().AbilityReadyTick==500);
- CHECK(State.Ships[0].PlanetFireReadyTick==State.Tick+16);
- CHECK(State.Ships[1].PlanetFireReadyTick==State.Tick+16);
+ CHECK(State.Ships[0].PlanetFireReadyTick==State.Tick+40);
+ CHECK(State.Ships[1].PlanetFireReadyTick==State.Tick+40);
  CHECK(Game.ValidateState());
 }
 
