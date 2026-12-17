@@ -1,0 +1,2 @@
+# Keep the JNI entry point for the in-game Android update installer.
+-keep class com.chaotikkk.paxaeterna.PaxUpdateInstaller { *; }

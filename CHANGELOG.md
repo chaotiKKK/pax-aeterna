@@ -26,7 +26,8 @@
   Entpacken (Pfade, Größen, Kompression, CRC32) und installiert in einen neuen
   Versionsordner. Die laufende Installation und die Nutzerdaten bleiben erhalten.
 - Android prüft Paketname, Buildnummer und Signatur vor der Übergabe an den
-  Systeminstaller. Der Systemdialog bestätigt die Installation sichtbar.
+  Systeminstaller. Der Systemdialog bestätigt die Installation sichtbar. Die
+  JNI-Klasse bleibt trotz R8-Verkleinerung erhalten (`ProguardAdditions.txt`).
 - Neue Tests: `Pax.Update.VersionOrdering`, `Pax.Update.PublishedPair`,
   `Pax.Update.Archive`, `Pax.Campaign.UI.MeshySkinPaint`.
 
