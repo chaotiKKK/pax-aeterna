@@ -1,0 +1,2 @@
+d348a77a851b29d3e8cb378af6d2eeaedc6191dbd5e7a543f9c5e3ea06348ff0  PaxAeterna-1.0.6-Windows.zip
+f34521227960a655df511d7bbf3f64c18fca49c080ea14c62e312d54ae762415  PaxAeterna-1.0.6-Android.apk
