@@ -17,8 +17,8 @@ void StartAndClock()
 {
  auto G=New();CHECK(G.ValidateState());CHECK(G.GetResearchRateFPPerMinute(0)==1200);
  const int T=Tech("ind_bergbau_1");CHECK(G.DoResearch(0,T));const int64_t Goal=G.GetResearchCostFP(0,T)*24000ll;
- G.AdvanceTicks(239);CHECK(G.GetResearchWork(0,T)==239*1200ll);CHECK(!G.HasTech(0,T));
- CHECK(G.GetResearchEtaTicks(0)==(Goal-239*1200+1199)/1200);
+ G.AdvanceTicks(599);CHECK(G.GetResearchWork(0,T)==599*480ll);CHECK(!G.HasTech(0,T));
+ CHECK(G.GetResearchEtaTicks(0)==(Goal-599*480+479)/480);
  G.AdvanceTicks(1);CHECK(G.GetResearchWork(0,T)==12*24000ll);CHECK(G.ValidateState());
 }
 void SwitchAndPause()
@@ -26,8 +26,8 @@ void SwitchAndPause()
  auto G=New();const int A=Tech("ind_bergbau_1"),B=Tech("ind_fertigung_1");CHECK(G.DoResearch(0,A));G.AdvanceTicks(3);const auto Work=G.GetResearchWork(0,A);
  CHECK(G.DoResearch(0,B));G.AdvanceTicks(7);CHECK(G.GetResearchWork(0,A)==Work);CHECK(G.DoResearch(0,A));CHECK(G.GetResearchWork(0,A)==Work);
  FPaxCampaignCommand C;C.Kind=EPaxCampaignCommandKind::ResearchControl;C.X=0;CHECK(G.ApplyCommand(C));const auto H=G.StateHash();CHECK(!G.ApplyCommand(C));CHECK(G.StateHash()==H);
- G.AdvanceTicks(250);CHECK(G.GetResearchWork(0,A)==Work);CHECK(G.GetResearchEtaTicks(0)==-1);C.X=1;CHECK(G.ApplyCommand(C));G.AdvanceTicks(1);CHECK(G.GetResearchWork(0,A)==Work+1200);
- C.X=2;CHECK(G.ApplyCommand(C));CHECK(G.FindEmpire(0)->ResearchTechId==0);CHECK(G.DoResearch(0,A));CHECK(G.GetResearchWork(0,A)==Work+1200);CHECK(G.ValidateState());
+ G.AdvanceTicks(250);CHECK(G.GetResearchWork(0,A)==Work);CHECK(G.GetResearchEtaTicks(0)==-1);C.X=1;CHECK(G.ApplyCommand(C));G.AdvanceTicks(1);CHECK(G.GetResearchWork(0,A)==Work+480);
+ C.X=2;CHECK(G.ApplyCommand(C));CHECK(G.FindEmpire(0)->ResearchTechId==0);CHECK(G.DoResearch(0,A));CHECK(G.GetResearchWork(0,A)==Work+480);CHECK(G.ValidateState());
 }
 void OpeningResearchPaceAndSave()
 {
@@ -41,7 +41,7 @@ void OpeningResearchPaceAndSave()
   FPaxCampaign Legacy;
   CHECK(Legacy.NewGame(Setup));
   const auto LegacyBytes=Legacy.Serialize();
-  CHECK(LegacyBytes.at(8)==5);
+  CHECK(LegacyBytes.at(8)==FPaxCampaign::CombatTelemetryFormatVersion);
 
   Setup.ResearchPacingVersion=1;
   FPaxCampaign Game;
@@ -52,12 +52,12 @@ void OpeningResearchPaceAndSave()
   const int Project=Tech("ind_bergbau_1");
   CHECK(Game.DoResearch(0,Project));
   const auto Eta=Game.GetResearchEtaTicks(0);
-  CHECK(Eta>0 && Eta<=480);
+  CHECK(Eta>0 && Eta<=1200);
   Game.AdvanceTicks(static_cast<uint32_t>(Eta-1));
   CHECK(!Game.HasTech(0,Project));
   CHECK(Game.GetResearchEtaTicks(0)==1);
   const auto Bytes=Game.Serialize();
-  CHECK(Bytes.at(8)==6);
+  CHECK(Bytes.at(8)==FPaxCampaign::CombatTelemetryFormatVersion);
   FPaxCampaign Loaded;
   CHECK(FPaxCampaign::Deserialize(Bytes,Loaded));
   CHECK(Loaded.GetState().Setup.ResearchPacingVersion==1);
@@ -152,7 +152,7 @@ void GatesAndAggregation()
 void FractionalSave()
 {
  auto G=New();const int T=Tech("ind_bergbau_1");CHECK(G.DoResearch(0,T));G.AdvanceTicks(7);const auto Bytes=G.Serialize();FPaxCampaign L;CHECK(FPaxCampaign::Deserialize(Bytes,L));CHECK(L.StateHash()==G.StateHash());
- CHECK(L.GetState().Setup.VisualStyle==2);CHECK(L.GetResearchWork(0,T)==8400);G.AdvanceTicks(173);for(int I=0;I<173;++I)L.AdvanceTicks(1);CHECK(L.StateHash()==G.StateHash());
+ CHECK(L.GetState().Setup.VisualStyle==2);CHECK(L.GetResearchWork(0,T)==7*480ll);G.AdvanceTicks(173);for(int I=0;I<173;++I)L.AdvanceTicks(1);CHECK(L.StateHash()==G.StateHash());
  auto Bad=Bytes;Bad[8]=99;const auto Before=L.StateHash();CHECK(!FPaxCampaign::Deserialize(Bad,L));CHECK(Before==L.StateHash());
 }
 void CatalogUnlocksAndEconomy()
@@ -215,10 +215,126 @@ void LegacyV2AndProfileBoundary()
  auto G=New();CHECK(!G.CanResearch(0,1));CHECK(!G.CanDesign(0,"Legacy bypass",2,6,{1}));CHECK(!G.CanBuilding(0,11,1));
  Mutable(G).CatalogHash[0]='x';CHECK(!G.ValidateState());
 }
+void ResearchGoalAutomation()
+{
+ auto G=New();
+ const int Goal=Tech("ind_bergbau_3");
+ const auto Path=G.GetResearchGoalPath(0,Goal);
+ CHECK(Path.size()>=3 && Path.back()==Goal);
+ FPaxCampaignCommand C;C.Kind=EPaxCampaignCommandKind::ResearchControl;C.EmpireId=0;C.X=3;C.DefinitionId=Goal;
+ CHECK(G.ApplyCommand(C));
+ CHECK(G.FindEmpire(0)->ResearchGoalTechId==Goal);
+ CHECK(G.GetState().Setup.ResearchGoalVersion==1);
+ CHECK(G.FindEmpire(0)->ResearchTechId==Path.front());
+ CHECK(G.Serialize().at(8)==FPaxCampaign::ResearchGoalFormatVersion);
+ CHECK(G.ValidateState());
+ G.AdvanceTicks(5);
+ FPaxCampaign L;CHECK(FPaxCampaign::Deserialize(G.Serialize(),L));CHECK(L.StateHash()==G.StateHash());
+ CHECK(L.FindEmpire(0)->ResearchGoalTechId==Goal);CHECK(L.GetState().Setup.ResearchGoalVersion==1);
+ G.AdvanceTicks(17);L.AdvanceTicks(17);CHECK(L.StateHash()==G.StateHash());
+ std::vector<int32_t> Order;int32_t Guard=0;
+ while(!G.HasTech(0,Goal)&&Guard++<1000)
+ {
+  const auto* E=G.FindEmpire(0);
+  if(E->ResearchTechId&&(Order.empty()||Order.back()!=E->ResearchTechId))Order.push_back(E->ResearchTechId);
+  const int64_t Eta=G.GetResearchEtaTicks(0);CHECK(Eta>0);
+  G.AdvanceTicks(static_cast<uint32_t>(std::min<int64_t>(Eta,100000)));
+ }
+ CHECK(Guard<1000);CHECK(G.HasTech(0,Goal));CHECK(G.FindEmpire(0)->ResearchGoalTechId==0);CHECK(Order==Path);
+ CHECK(G.GetResearchGoalPath(0,Goal).empty());CHECK(G.ValidateState());
+
+ // Cancelling the active project cancels goal automation as well.
+ const int NextGoal=Tech("ind_bergbau_4");
+ C.DefinitionId=NextGoal;CHECK(G.ApplyCommand(C));CHECK(G.FindEmpire(0)->ResearchGoalTechId==NextGoal);
+ C.X=2;CHECK(G.ApplyCommand(C));CHECK(G.FindEmpire(0)->ResearchGoalTechId==0);CHECK(G.FindEmpire(0)->ResearchTechId==0);
+ G.AdvanceTicks(10);CHECK(G.FindEmpire(0)->ResearchTechId==0);
+
+ // Choosing a completed or unknown goal is rejected without changing state.
+ const auto Before=G.StateHash();C.X=3;C.DefinitionId=Goal;CHECK(!G.ApplyCommand(C));CHECK(G.StateHash()==Before);
+ C.DefinitionId=999999;CHECK(!G.ApplyCommand(C));CHECK(G.StateHash()==Before);
+
+ // Clearing a goal keeps the currently active research running.
+ const int FreeGoal=Tech("ind_bergbau_4");C.DefinitionId=FreeGoal;CHECK(G.ApplyCommand(C));
+ const int Active=G.FindEmpire(0)->ResearchTechId;CHECK(Active!=0);
+ C.X=4;CHECK(G.ApplyCommand(C));CHECK(G.FindEmpire(0)->ResearchGoalTechId==0);CHECK(G.FindEmpire(0)->ResearchTechId==Active);
+ CHECK(G.ValidateState());
+}
+}
+void TP03CoreLoop()
+{
+ // Exploration: one-hop arrival reveal, deterministic visibility, reach gate and reload.
+ auto A=New();auto B=New();
+ const int ShipId=A.GetState().Ships.front().Id;
+ CHECK(A.GetState().Setup.GalaxyFogOfWarVersion==1);
+ CHECK(!A.IsSystemDiscovered(0,2));CHECK(!A.IsSystemDiscovered(0,6));
+ // A 32-system galaxy always contains a target outside the current jump range.
+ FPaxCampaign Reach;FPaxCampaignSetup ReachSetup;ReachSetup.Seed=8217;ReachSetup.SystemCount=32;ReachSetup.bExpandedCatalog=true;ReachSetup.VisualStyle=2;
+ CHECK(Reach.NewGame(ReachSetup));CHECK(Reach.SetEmpireAI(1,false));
+ const int ReachShip=Reach.GetState().Ships.front().Id;
+ const auto Reachable=Reach.GetReachableSystemIds(0,1);int BlockedSystem=0;
+ for(int Id=2;Id<=32;++Id)if(std::find(Reachable.begin(),Reachable.end(),Id)==Reachable.end()){BlockedSystem=Id;break;}
+ CHECK(BlockedSystem>0);
+ const auto OutOfReach=Reach.CanMove(0,ReachShip,BlockedSystem);CHECK(!OutOfReach.Ok());CHECK(!OutOfReach.Message.empty());
+ CHECK(!Reach.IsSystemDiscovered(0,BlockedSystem));
+ CHECK(!A.IsSystemDiscovered(0,5));
+ CHECK(A.DoMove(0,ShipId,2));CHECK(B.DoMove(0,ShipId,2));
+ const uint32_t Travel=static_cast<uint32_t>(A.FindShip(ShipId)->TransitTicks);CHECK(Travel>0);
+ A.AdvanceTicks(Travel-1);B.AdvanceTicks(Travel-1);
+ CHECK(!A.IsSystemDiscovered(0,2));CHECK(!A.IsSystemDiscovered(0,6));
+ A.AdvanceTicks(1);B.AdvanceTicks(1);
+ CHECK(A.IsSystemDiscovered(0,2));CHECK(A.IsSystemDiscovered(0,6));
+ CHECK(!A.IsSystemDiscovered(0,5));CHECK(!A.IsSystemDiscovered(0,8));
+ A.AdvanceTicks(60);B.AdvanceTicks(60);
+ for(int System=1;System<=8;++System)CHECK(A.IsSystemDiscovered(0,System)==B.IsSystemDiscovered(0,System));
+ CHECK(A.StateHash()==B.StateHash());
+ FPaxCampaign Viewed;CHECK(FPaxCampaign::Deserialize(A.Serialize(),Viewed));
+ for(int System=1;System<=8;++System)CHECK(Viewed.IsSystemDiscovered(0,System)==A.IsSystemDiscovered(0,System));
+ A.AdvanceTicks(30);Viewed.AdvanceTicks(30);CHECK(A.StateHash()==Viewed.StateHash());
+
+ // Colonisation: hidden systems stay locked, the ark is consumed once, repeat is rejected.
+ FPaxCampaign Legacy;FPaxCampaignSetup LegacySetup;LegacySetup.Seed=42;LegacySetup.SystemCount=8;
+ CHECK(Legacy.NewGame(LegacySetup));CHECK(Legacy.SetEmpireAI(1,false));
+ const auto Hidden=Legacy.CanColonize(0,51,2);CHECK(!Hidden.Ok());CHECK(Hidden.Message.find("aufgeklaert")!=std::string::npos);
+ int PlanetId=0;for(const auto& P:Legacy.GetState().Planets)if(Legacy.CanColonize(0,P.Id,2)){PlanetId=P.Id;break;}
+ CHECK(PlanetId>0);
+ const auto StockBefore=Legacy.FindEmpire(0)->Stock;
+ CHECK(Legacy.DoColonize(0,PlanetId,2));
+ CHECK(Legacy.FindPlanet(PlanetId)->OwnerEmpireId==0);CHECK(Legacy.FindShip(2)->Hull==0);
+ CHECK(Legacy.FindEmpire(0)->Stock.Energy==StockBefore.Energy);CHECK(Legacy.FindEmpire(0)->Stock.Alloys==StockBefore.Alloys);
+ const uint64_t FoundedHash=Legacy.StateHash();
+ const auto Repeat=Legacy.DoColonize(0,PlanetId,2);CHECK(!Repeat.Ok());CHECK(!Repeat.Message.empty());CHECK(Legacy.StateHash()==FoundedHash);
+ FPaxCampaign ColonyCopy;CHECK(FPaxCampaign::Deserialize(Legacy.Serialize(),ColonyCopy));CHECK(ColonyCopy.StateHash()==FoundedHash);
+ CHECK(ColonyCopy.FindPlanet(PlanetId)->OwnerEmpireId==0);CHECK(ColonyCopy.FindShip(2)->Hull==0);
+
+ // Economy: 1000 ticks, non-negative stocks and bit-identical continuation after load.
+ FPaxCampaignSetup EconomySetup;EconomySetup.Seed=20261217;EconomySetup.SystemCount=8;EconomySetup.bExpandedCatalog=true;EconomySetup.VisualStyle=2;
+ FPaxCampaign EA,EB;CHECK(EA.NewGame(EconomySetup));CHECK(EB.NewGame(EconomySetup));
+ CHECK(EA.SetEmpireAI(1,false));CHECK(EB.SetEmpireAI(1,false));
+ EA.AdvanceTicks(500);EB.AdvanceTicks(500);
+ FPaxCampaign EL;CHECK(FPaxCampaign::Deserialize(EA.Serialize(),EL));CHECK(EL.StateHash()==EA.StateHash());
+ EA.AdvanceTicks(500);for(int Tick=0;Tick<500;++Tick)EB.AdvanceTicks(1);EL.AdvanceTicks(500);
+ for(const auto& Empire:EA.GetState().Empires)
+ {
+  CHECK(Empire.Stock.Energy>=0&&Empire.Stock.Alloys>=0&&Empire.Stock.Influence>=0&&Empire.Stock.Research>=0);
+  CHECK(EA.FindEmpire(Empire.Id)->Stock.Energy==EB.FindEmpire(Empire.Id)->Stock.Energy);
+  CHECK(EA.FindEmpire(Empire.Id)->Stock.Alloys==EB.FindEmpire(Empire.Id)->Stock.Alloys);
+  CHECK(EA.FindEmpire(Empire.Id)->Stock.Influence==EB.FindEmpire(Empire.Id)->Stock.Influence);
+ }
+ CHECK(EA.StateHash()==EB.StateHash());CHECK(EA.StateHash()==EL.StateHash());CHECK(EA.ValidateState());
+
+ // Research: exact estimated tick and same progress after reload.
+ auto RG=New();const int Project=Tech("ind_bergbau_1");CHECK(!RG.HasTech(0,Project));
+ CHECK(!RG.CanResearch(0,Tech("waf_laser_4")).Ok());CHECK(RG.DoResearch(0,Project));
+ const int64_t Eta=RG.EstimateResearchTicks(0,Project);CHECK(Eta>0);
+ RG.AdvanceTicks(static_cast<uint32_t>(Eta-1));CHECK(!RG.HasTech(0,Project));CHECK(RG.GetResearchEtaTicks(0)==1);
+ FPaxCampaign RL;CHECK(FPaxCampaign::Deserialize(RG.Serialize(),RL));
+ CHECK(RL.FindEmpire(0)->ResearchTechId==Project);CHECK(RL.GetResearchWork(0,Project)==RG.GetResearchWork(0,Project));
+ RG.AdvanceTicks(1);RL.AdvanceTicks(1);
+ CHECK(RG.HasTech(0,Project));CHECK(RL.HasTech(0,Project));CHECK(RG.StateHash()==RL.StateHash());
 }
 int main()
 {
- int Failed=0;for(const auto& T:std::vector<std::pair<const char*,std::function<void()>>>{{"minute clock and start",StartAndClock},{"switch pause resume",SwitchAndPause},{"racial270 catalog effects and gates",GatesAndAggregation},{"fractional save continuation",FractionalSave},{"147buildings57hulls economics",CatalogUnlocksAndEconomy},{"fleets and orbit defence",FleetsAndDefence},{"module inherited effects and specialist unlocks",ModuleInheritance},{"scope uniqueness and replacement",BuildingScopesAndReplacement},{"actual format2 migration and profile isolation",LegacyV2AndProfileBoundary}})
+ int Failed=0;for(const auto& T:std::vector<std::pair<const char*,std::function<void()>>>{{"minute clock and start",StartAndClock},{"switch pause resume",SwitchAndPause},{"racial270 catalog effects and gates",GatesAndAggregation},{"fractional save continuation",FractionalSave},{"147buildings57hulls economics",CatalogUnlocksAndEconomy},{"fleets and orbit defence",FleetsAndDefence},{"module inherited effects and specialist unlocks",ModuleInheritance},{"scope uniqueness and replacement",BuildingScopesAndReplacement},{"actual format2 migration and profile isolation",LegacyV2AndProfileBoundary},{"research goal path and persistence",ResearchGoalAutomation},{"tp03 core loop contracts",TP03CoreLoop}})
  {try{T.second();std::cout<<"PASS "<<T.first<<'\n';}catch(const std::exception& E){++Failed;std::cerr<<"FAIL "<<T.first<<": "<<E.what()<<'\n';}}
  try {OpeningResearchPaceAndSave();std::cout<<"PASS opening research pace and save\n";}
  catch(const std::exception& E){++Failed;std::cerr<<"FAIL opening research pace and save: "<<E.what()<<'\n';}

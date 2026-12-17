@@ -1916,6 +1916,60 @@ bool FPaxCombatImpactComfortTogglesTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxTp03ReducedMotionCombatTest,
+    "Pax.Spec.TP03.ReducedMotion",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxTp03ReducedMotionCombatTest::RunTest(const FString&)
+{
+    FScopedCombatImpactSettings Environment;
+    FCombatFeedbackVisualFixture Fixture;
+    if (!Fixture.Initialize(*this,1,false,"sh_org_kokon")) { return false; }
+    APaxCampaignVisualsActor* Visuals = Fixture.Visuals.Get();
+    const int32 EffectsBefore = Visuals->GetEffectCount();
+
+    Environment.Settings->SetReducedMenuMotion(true);
+    if (!AddRecordedImpact(*this,Fixture,20,20,false)) { return false; }
+    AdvanceRecordedImpact(Visuals);
+    TestEqual(TEXT("Reduced motion removes the screen shake trigger"),
+        Visuals->GetImpactShakeTriggerCountForTesting(),0);
+    TestEqual(TEXT("Reduced motion removes the hitstop trigger"),
+        Visuals->GetImpactHitStopTriggerCountForTesting(),0);
+    TestEqual(TEXT("Reduced motion keeps every flash layer off"),
+        Visuals->GetEffectCount(),EffectsBefore);
+    TestEqual(TEXT("Reduced motion leaves no running shake"),
+        Visuals->GetBattleShakeRemainingForTesting(),0.f);
+    TestEqual(TEXT("Reduced motion leaves no running hitstop"),
+        Visuals->GetPresentationHitStopRemainingForTesting(),0.f);
+    TestEqual(TEXT("Reduced motion keeps the impact audio cue"),
+        Visuals->GetImpactAudioTriggerCountForTesting(),1);
+    TestTrue(TEXT("Reduced motion keeps the pooled damage number"),
+        Visuals->GetActiveCombatReadoutCountForTesting() >= 1);
+
+    Environment.Settings->SetReducedMenuMotion(false);
+    if (!AddRecordedImpact(*this,Fixture,20,20,false)) { return false; }
+    Visuals->AdvancePresentationForTesting(0.f);
+    Visuals->AdvancePresentationForTesting(.10f);
+    if (Visuals->GetImpactHitStopTriggerCountForTesting() == 0)
+    {
+        Visuals->AdvancePresentationForTesting(.05f);
+    }
+    TestTrue(TEXT("Motion on restores shake and hitstop"),
+        Visuals->GetImpactShakeTriggerCountForTesting() >= 1
+        && Visuals->GetImpactHitStopTriggerCountForTesting() >= 1
+        && Visuals->GetBattleShakeRemainingForTesting() > 0.f
+        && Visuals->GetPresentationHitStopRemainingForTesting() > 0.f);
+    TestTrue(TEXT("Motion on restores the impact flash layers"),
+        Visuals->GetEffectCount() > EffectsBefore);
+
+    Environment.Settings->SetReducedMenuMotion(true);
+    Visuals->AdvancePresentationForTesting(0.f);
+    TestEqual(TEXT("Switching reduced motion on clears a running shake immediately"),
+        Visuals->GetBattleShakeRemainingForTesting(),0.f);
+    TestEqual(TEXT("Switching reduced motion on clears a running hitstop immediately"),
+        Visuals->GetPresentationHitStopRemainingForTesting(),0.f);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatImpactPoolBoundTest,
     "Pax.Campaign.Feedback.Impact.PoolBound",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
