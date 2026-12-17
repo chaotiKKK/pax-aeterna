@@ -17,6 +17,10 @@ PaxHaptics::FProfile PaxHaptics::Profile(EKind Kind)
     case EKind::IncomingShield:   return {.080f, .42f, 112.f};
     case EKind::IncomingHull:     return {.180f, .84f, 52.f};
     case EKind::IncomingCritical: return {.300f, 1.f, 34.f};
+    // The card calls for a 20 ms Android pulse on selection and order, not a
+    // second combat sting. Keep both events equally short and visibly distinct.
+    case EKind::Selection: return {.020f, .32f, 115.f};
+    case EKind::Order:     return {.020f, .48f, 85.f};
     default:             return {};
     }
 }
@@ -34,8 +38,15 @@ double PaxHaptics::ThrottleSeconds(EKind Kind)
     case EKind::IncomingShield: return .090;
     case EKind::IncomingHull: return .150;
     case EKind::IncomingCritical: return .220;
+    case EKind::Selection: return .050;
+    case EKind::Order:     return .080;
     default:             return .120;
     }
+}
+
+bool PaxHaptics::SelectionOrderEnabled(const bool bIsAndroid, const bool bSwitchOn, const float Gain)
+{
+    return bIsAndroid && bSwitchOn && FMath::IsFinite(Gain) && Gain > 0.f;
 }
 
 PaxHaptics::FChannelMix PaxHaptics::MixChannels(const float Pan, const float Scale,

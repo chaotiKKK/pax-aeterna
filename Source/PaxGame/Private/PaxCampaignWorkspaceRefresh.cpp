@@ -408,14 +408,26 @@ void UPaxAppShellWidget::ShowProgress(UProgressBar* Bar, float Target)
     else { ProgressMotions.Remove(Bar); }
 }
 
+void UPaxAppShellWidget::HideResourceFlyout()
+{
+    ResourceFlyoutAge = -1.f;
+    if (ResourceFlyout) { ResourceFlyout->SetVisibility(ESlateVisibility::Collapsed); }
+}
+
 void UPaxAppShellWidget::TickMenuMotion(float DeltaTime)
 {
     if ((!FadingWorkspace.IsValid() && ProgressMotions.IsEmpty() && OrderFlashAge < 0.f
-        && !ClosingSurface.IsActive() && StaggerAge < 0.f) || !FMath::IsFinite(DeltaTime)) { return; }
+        && ResourceFlyoutAge < 0.f && !ClosingSurface.IsActive() && StaggerAge < 0.f)
+        || !FMath::IsFinite(DeltaTime)) { return; }
     const bool bMove = PaxUiMotion::MotionEnabled();
     const float Step = FMath::Max(0.f, DeltaTime);
     TickMenuStagger(Step);
     TickOrderFlash(Step);
+    if (ResourceFlyoutAge >= 0.f)
+    {
+        ResourceFlyoutAge += Step;
+        if (ResourceFlyoutAge >= ResourceFlyoutSeconds) { HideResourceFlyout(); }
+    }
     ClosingSurface.Advance(Step);
     if (auto* Surface = FadingWorkspace.Get())
     {

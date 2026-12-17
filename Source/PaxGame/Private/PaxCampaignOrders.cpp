@@ -116,7 +116,11 @@ void APaxGalaxyPlayerController::SelectCampaignShips(const TArray<int32>& ShipId
     UpdateCampaignSelectionDisplay();
     if (AppShell && !SelectedCampaignShipIds.IsEmpty()) { AppShell->SetSelectedShipContext(SelectedCampaignShipIds[0]); }
     if (TraceInput()) { UE_LOG(LogTemp, Display, TEXT("[PaxInputTrace] Selection result candidates=%d additive=%d count=%d"), ShipIds.Num(), bAdditive, SelectedCampaignShipIds.Num()); }
-    if(!SelectedCampaignShipIds.IsEmpty()){if(auto* Audio=UPaxGameAudioSubsystem::Get(this)){Audio->NotifySelection();}}
+    if(!SelectedCampaignShipIds.IsEmpty())
+    {
+        if(auto* Audio=UPaxGameAudioSubsystem::Get(this)){Audio->NotifySelection();}
+        if(AppShell){AppShell->PlayAndroidSelectionOrderHaptic(PaxHaptics::EKind::Selection);}
+    }
     RefreshCampaignJumpPreview();
 }
 
@@ -396,7 +400,11 @@ void APaxGalaxyPlayerController::UpdateCampaignSelectionDisplay()
 void APaxGalaxyPlayerController::PublishOrderResult(bool bAccepted)
 {
     if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyOrderResult(bAccepted); }
-    if (auto* Shell = GetAppShell()) { Shell->FlashOrderResult(bAccepted); }
+    if (auto* Shell = GetAppShell())
+    {
+        Shell->FlashOrderResult(bAccepted);
+        Shell->PlayAndroidSelectionOrderHaptic(PaxHaptics::EKind::Order, bAccepted ? 1.f : .65f);
+    }
 }
 
 void APaxGalaxyPlayerController::IssueCampaignContextOrder(const FVector2D* TouchPosition)

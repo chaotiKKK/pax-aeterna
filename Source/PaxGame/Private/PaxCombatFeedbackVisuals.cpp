@@ -22,6 +22,12 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogPaxCombatFeedback, Log, All);
 
+static bool PaxFeedbackReducedMotion()
+{
+    const UPaxGameUserSettings* Preferences=UPaxGameUserSettings::GetPaxSettings();
+    return Preferences!=nullptr && Preferences->GetReducedMenuMotion();
+}
+
 namespace
 {
 const TCHAR* CampaignExplosionPath=TEXT("/Game/Pax/VFX/NS_Campaign_Explosion.NS_Campaign_Explosion");
@@ -711,7 +717,7 @@ void APaxCampaignVisualsActor::ResetCombatImpactMotion()
 void APaxCampaignVisualsActor::ApplyCombatImpactPreferences()
 {
     const UPaxGameUserSettings* Preferences=UPaxGameUserSettings::GetPaxSettings();
-    const bool bEnabled=Preferences==nullptr||Preferences->GetCombatImpactEnabled();
+    const bool bEnabled=(Preferences==nullptr||Preferences->GetCombatImpactEnabled())&&!PaxFeedbackReducedMotion();
     const bool bShake=bEnabled&&(Preferences==nullptr||Preferences->GetCombatShakeEnabled());
     const bool bHitStop=bEnabled&&(Preferences==nullptr||Preferences->GetCombatHitstopEnabled());
     if (!bShake)
@@ -731,6 +737,7 @@ void APaxCampaignVisualsActor::TriggerCombatImpact(const int32 TotalDamage,const
     if (!bLastImpactHeavy) { return; }
     const UPaxGameUserSettings* Preferences=UPaxGameUserSettings::GetPaxSettings();
     if (Preferences!=nullptr&&!Preferences->GetCombatImpactEnabled()) { return; }
+    const bool bReduced=PaxFeedbackReducedMotion();
     const float Severity=FMath::Clamp(float(TotalDamage)/90.f,.30f,1.f)*(bCritical?1.12f:1.f);
     // The pad request is independent of the visual shake switch. A missing pad or
     // controller is handled by PlayHaptic and must never make presentation fail.
@@ -746,7 +753,7 @@ void APaxCampaignVisualsActor::TriggerCombatImpact(const int32 TotalDamage,const
             }
         }
     }
-    if (Preferences==nullptr||Preferences->GetCombatShakeEnabled())
+    if (!bReduced&&(Preferences==nullptr||Preferences->GetCombatShakeEnabled()))
     {
         BattleShakeDuration=.14f+.14f*Severity;
         BattleShakeRemaining=BattleShakeDuration;
@@ -755,7 +762,7 @@ void APaxCampaignVisualsActor::TriggerCombatImpact(const int32 TotalDamage,const
         BattleShakePhase=0.f;
         ++ImpactShakeTriggerCount;
     }
-    if (Preferences==nullptr||Preferences->GetCombatHitstopEnabled())
+    if (!bReduced&&(Preferences==nullptr||Preferences->GetCombatHitstopEnabled()))
     {
         // Presentation-only hold. No global time dilation is involved: the campaign
         // subsystem keeps advancing while Tick holds the rendered frame.
@@ -846,6 +853,9 @@ void APaxCampaignVisualsActor::SpawnShieldHitForTesting(const FVector& Position,
 
 void APaxCampaignVisualsActor::AddFeedbackImpact(const FPaxImpactFeedback& Impact)
 {
+    // Reduced motion switches the whole flash sequence off: no core flash, blast,
+    // shockwave, shield flare or debris streak. Numbers, audio and map feedback stay.
+    if (PaxFeedbackReducedMotion()) { return; }
     // One clamp, one framing and one axis test per impact: every layer below measures
     // the same shot instead of three copies drifting apart.
     const double Radius=FMath::Clamp(Impact.Radius,MinImpactRadiusCm,MaxImpactRadiusCm);

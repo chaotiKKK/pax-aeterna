@@ -22,6 +22,9 @@ namespace PaxHaptics
         IncomingShield,
         IncomingHull,
         IncomingCritical,
+        /** Android selection and order confirmation: one 20 ms accent. */
+        Selection,
+        Order,
         Count
     };
 
@@ -49,4 +52,7 @@ namespace PaxHaptics
 
     /** Minimum spacing between two stings of the same kind. */
     PAXGAME_API double ThrottleSeconds(EKind Kind);
+
+    /** Android-only selection/order pulse: platform, active switch and non-zero gain. */
+    PAXGAME_API bool SelectionOrderEnabled(bool bIsAndroid, bool bSwitchOn, float Gain);
 }

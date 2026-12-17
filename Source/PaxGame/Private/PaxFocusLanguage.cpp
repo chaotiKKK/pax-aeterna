@@ -10,6 +10,7 @@
 #include "PaxFocusOverlay.h"
 #include "PaxGamepadSubsystem.h"
 #include "PaxGameAudioSubsystem.h"
+#include "PaxGameUserSettings.h"
 #include "PaxHullPanel.h"
 #include "PaxNativeCueBinder.h"
 
@@ -55,6 +56,17 @@ void UPaxAppShellWidget::PlayHaptic(PaxHaptics::EKind Kind, float Scale)
     {
         if (auto* Pads = Instance->GetSubsystem<UPaxGamepadSubsystem>()) { Pads->PlayHaptic(Kind, Scale); }
     }
+}
+
+void UPaxAppShellWidget::PlayAndroidSelectionOrderHaptic(PaxHaptics::EKind Kind, float Scale)
+{
+    const bool bAndroid = AndroidHapticPlatformOverride >= 0
+        ? AndroidHapticPlatformOverride != 0 : PLATFORM_ANDROID != 0;
+    const UPaxGameUserSettings* Preferences = UPaxGameUserSettings::GetPaxSettings();
+    const bool bSwitchOn = Preferences == nullptr || Preferences->GetCombatImpactEnabled();
+    const float Gain = Preferences ? Preferences->GetHapticGain() : 1.f;
+    if (!PaxHaptics::SelectionOrderEnabled(bAndroid, bSwitchOn, Gain)) { return; }
+    PlayHaptic(Kind, Scale);
 }
 
 /**
