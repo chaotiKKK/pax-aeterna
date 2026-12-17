@@ -19,6 +19,8 @@ public:
     void SetInterfaceTheme(int32 Value);
     bool GetReducedMenuMotion() const { return bReducedMenuMotion; }
     void SetReducedMenuMotion(bool Value) { bReducedMenuMotion=Value; }
+    bool GetEdgeScrollEnabled() const { return bEdgeScrollEnabled; }
+    void SetEdgeScrollEnabled(bool Value) { bEdgeScrollEnabled=Value; }
     bool GetPhysicalScaleView() const { return bPhysicalScaleView; }
     void SetPhysicalScaleView(bool Value) { bPhysicalScaleView=Value; }
     /** Master comfort switch for combat shake, hitstop and pad pulses. */
@@ -40,6 +42,7 @@ public:
 private:
     UPROPERTY(Config) int32 InterfaceTheme=0;
     UPROPERTY(Config) bool bReducedMenuMotion=false;
+    UPROPERTY(Config) bool bEdgeScrollEnabled=true;
     UPROPERTY(Config) bool bPhysicalScaleView=false;
     UPROPERTY(Config) bool bCombatImpactEnabled=true;
     UPROPERTY(Config) bool bCombatShakeEnabled=true;

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.6] – 2026-12-17
+
+### Spielgefühl und Bedienung
+
+- Die Kampagnensimulation läuft mit 10 Hz; Timer, Wirtschaft und Forschung behalten ihre Dauer, Gefechte laufen dadurch sichtbar flüssiger und enden spätestens nach 300 s.
+- Kamera und Eingabe folgen festen Normwerten: Zoom 0,5×–4×, Pinch 1:1, Fokus 0,25 s Ease-Out, Drag ab 12 px mit 1:1-Pan, 600 px/s Tastatur-Pan und 500 px/s Kanten-Scrollen. Das Kanten-Scrollen lässt sich in den Optionen abschalten.
+- Gefechte lassen sich jetzt im laufenden Gefechtsbildschirm und vorab in der Flottenansicht über „Auto-Auflösung“ mit Bestätigung beenden. Die Auflösung nutzt dieselben Kampfformeln, schließt innerhalb eines Ticks ab, erzeugt einen echten Gefechtsbericht und kehrt zur Galaxiekarte zurück.
+
 ## [1.0.5] – 2026-12-17
 
 ### Meshy-Oberfläche

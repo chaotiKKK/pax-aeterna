@@ -66,15 +66,15 @@ bool FPaxCampaignClockTest::RunTest(const FString& Parameters)
 	A->AdvanceForTesting(1.7);
 	B->AdvanceForTesting(0.2); B->AdvanceForTesting(0.5); B->AdvanceForTesting(1.0);
 	TestEqual(TEXT("Different frame splits produce the same complete state"), A->GetCampaign()->StateHash(), B->GetCampaign()->StateHash());
-	TestEqual(TEXT("Only complete fixed steps run"), A->GetCampaign()->GetState().Tick, uint64(6));
+	TestEqual(TEXT("Only complete fixed steps run"), A->GetCampaign()->GetState().Tick, uint64(17));
 	const double Remainder = A->GetClockRemainder();
 	A->SetUserPaused(true); A->SetMenuPaused(true); A->SetMenuPaused(false);
 	TestTrue(TEXT("Closing a menu preserves manual pause"), A->IsPaused());
 	A->AdvanceForTesting(20.0);
-	TestEqual(TEXT("Paused simulation does not advance"), A->GetCampaign()->GetState().Tick, uint64(6));
+	TestEqual(TEXT("Paused simulation does not advance"), A->GetCampaign()->GetState().Tick, uint64(17));
 	TestTrue(TEXT("Paused wall time is not accumulated"), FMath::IsNearlyEqual(A->GetClockRemainder(), Remainder, 1.e-8));
 	A->SetUserPaused(false); A->AdvanceForTesting(0.3);
-	TestEqual(TEXT("Resume adds only new time and the pre-pause fraction"), A->GetCampaign()->GetState().Tick, uint64(8));
+	TestEqual(TEXT("Resume adds only new time and the pre-pause fraction"), A->GetCampaign()->GetState().Tick, uint64(20));
 	return true;
 }
 
@@ -275,10 +275,10 @@ bool FPaxCampaignAutoPauseTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("The completion event pauses at its actual simulation step"), Session->IsPaused());
 	TestTrue(TEXT("The event provides a readable pause reason"), !Session->GetPauseReason().IsEmpty());
 	const uint64 PausedTick = Session->GetCampaign()->GetState().Tick;
-	TestTrue(TEXT("Autopause stops the rest of a long frame"), PausedTick < 120);
+	TestTrue(TEXT("Autopause stops the rest of a long frame"), PausedTick < 300);
 	Session->SetMenuPaused(true); Session->AcknowledgeEventPause();
 	TestTrue(TEXT("Acknowledging an event preserves an open menu pause"), Session->IsPaused());
-	Session->SetMenuPaused(false); Session->AdvanceForTesting(0.25);
+	Session->SetMenuPaused(false); Session->AdvanceForTesting(FPaxCampaign::TickSeconds);
 	TestEqual(TEXT("Autopause discarded the unconsumed long-frame backlog"), Session->GetCampaign()->GetState().Tick, PausedTick + 1);
 	return true;
 }

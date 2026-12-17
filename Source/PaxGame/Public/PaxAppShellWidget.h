@@ -759,6 +759,7 @@ private:
     FPaxCampaignCommand Command(EPaxCampaignCommandKind Kind) const;
     FPaxCampaignCommand MakeOrbitDefenseCommand(int32 PlanetId) const;
     FPaxCampaignCommand MakeEscortCommand(int32 TargetShipId) const;
+    FPaxCampaignCommand MakeAutoResolveCommand(int32 BattleId) const;
     void NotifyResult(bool bSuccess, const FString& SuccessText);
     void Confirm(const FString& Message, FName Action, int32 Id, UPaxShellActionButton* PreviousAction);
     void OpenModal(UPaxShellActionButton* PreviousAction, UWidget* InitialFocus);

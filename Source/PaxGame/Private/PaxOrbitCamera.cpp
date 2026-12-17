@@ -49,6 +49,7 @@ void UPaxOrbitCameraComponent::SetMinimumDistance(float InMinimum)
 	ActiveMinimumDistance = FMath::Clamp(InMinimum, MinDistance, ActiveMaximumDistance);
 	Distance = FMath::Clamp(Distance, ActiveMinimumDistance, ActiveMaximumDistance);
 	ToDistance = FMath::Clamp(ToDistance, ActiveMinimumDistance, ActiveMaximumDistance);
+	ZoomBaseDistance = FMath::Clamp(ZoomBaseDistance, ActiveMinimumDistance, ActiveMaximumDistance);
 	Apply();
 }
 
@@ -58,7 +59,29 @@ void UPaxOrbitCameraComponent::SetDistanceBounds(double InMinimum,double InMaxim
     ActiveMinimumDistance=float(FMath::Clamp(InMinimum,.01,1.e9));
     ActiveMaximumDistance=float(FMath::Clamp(InMaximum,double(ActiveMinimumDistance),1.e9));
     Distance=FMath::Clamp(Distance,ActiveMinimumDistance,ActiveMaximumDistance);
-    ToDistance=FMath::Clamp(ToDistance,ActiveMinimumDistance,ActiveMaximumDistance);Apply();
+    ToDistance=FMath::Clamp(ToDistance,ActiveMinimumDistance,ActiveMaximumDistance);
+    ZoomBaseDistance=FMath::Clamp(ZoomBaseDistance,ActiveMinimumDistance,ActiveMaximumDistance);Apply();
+}
+
+void UPaxOrbitCameraComponent::SetZoomBaseDistance(float BaseDistance)
+{
+	if (!FMath::IsFinite(BaseDistance) || BaseDistance <= 0.f) { return; }
+	ZoomBaseDistance = FMath::Clamp(BaseDistance, ActiveMinimumDistance, ActiveMaximumDistance);
+}
+
+float UPaxOrbitCameraComponent::GetZoomScale() const
+{
+	return FMath::Clamp(ZoomBaseDistance / FMath::Max(Distance, 1.f), MinZoomScale, MaxZoomScale);
+}
+
+void UPaxOrbitCameraComponent::ZoomByRatio(float Ratio)
+{
+	if (!FMath::IsFinite(Ratio) || Ratio <= 0.f) { return; }
+	CancelTransition();
+	const float CurrentScale = FMath::Clamp(ZoomBaseDistance / FMath::Max(Distance, 1.f), MinZoomScale, MaxZoomScale);
+	const float NextScale = FMath::Clamp(CurrentScale * Ratio, MinZoomScale, MaxZoomScale);
+	Distance = FMath::Clamp(ZoomBaseDistance / NextScale, ActiveMinimumDistance, ActiveMaximumDistance);
+	Apply();
 }
 
 void UPaxOrbitCameraComponent::Focus(const FVector& InTarget, float InDistance)
@@ -67,6 +90,7 @@ void UPaxOrbitCameraComponent::Focus(const FVector& InTarget, float InDistance)
 	CancelTransition();
 	Target = InTarget;
 	Distance = FMath::Clamp(InDistance, ActiveMinimumDistance, ActiveMaximumDistance);
+	ZoomBaseDistance = Distance;
 	Apply();
 }
 
@@ -87,10 +111,17 @@ void UPaxOrbitCameraComponent::CancelTransition()
 
 void UPaxOrbitCameraComponent::TransitionTo(const FVector& InTarget, float InDistance, float InPitch, float InYaw, float Duration)
 {
+	StartTransition(InTarget, InDistance, InPitch, InYaw, Duration, true);
+}
+
+void UPaxOrbitCameraComponent::StartTransition(const FVector& InTarget, float InDistance, float InPitch, float InYaw,
+	float Duration, bool bSetZoomBase)
+{
 	if (InTarget.ContainsNaN() || !FMath::IsFinite(InDistance) || !FMath::IsFinite(InPitch)
 		|| !FMath::IsFinite(InYaw) || !FMath::IsFinite(Duration)) { return; }
 	FromTarget = Target; ToTarget = InTarget;
 	FromDistance = Distance; ToDistance = FMath::Clamp(InDistance,ActiveMinimumDistance,ActiveMaximumDistance);
+	if (bSetZoomBase) { ZoomBaseDistance = ToDistance; }
 	FromPitch = OrbitPitch; ToPitch = FMath::Clamp(InPitch,MinPitch,MaxPitch);
 	FromYaw = OrbitYaw; ToYaw = FromYaw + FMath::FindDeltaAngleDegrees(FromYaw,InYaw);
 	TransitionElapsed = 0.f; TransitionDuration = FMath::Clamp(Duration,.01f,5.f);
@@ -102,7 +133,9 @@ void UPaxOrbitCameraComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 	Super::TickComponent(DeltaTime, TickType, TickFunction);
 	if (!bTransition || !FMath::IsFinite(DeltaTime) || DeltaTime <= 0.f) { return; }
 	TransitionElapsed = FMath::Min(TransitionElapsed+DeltaTime,TransitionDuration);
-	const float T = TransitionElapsed/TransitionDuration, A = T*T*(3.f-2.f*T);
+	const float T = TransitionElapsed/TransitionDuration;
+	// Ease-Out (quadratisch): schnell anlaufend, sanft ausrollend, ohne Ueberschwingen.
+	const float A = 1.f - (1.f - T) * (1.f - T);
 	Target = FMath::Lerp(FromTarget,ToTarget,double(A));
 	Distance = FMath::Clamp(FMath::Lerp(FromDistance,ToDistance,A),ActiveMinimumDistance,ActiveMaximumDistance);
 	OrbitPitch = FMath::Clamp(FMath::Lerp(FromPitch,ToPitch,A),MinPitch,MaxPitch);
@@ -114,9 +147,12 @@ void UPaxOrbitCameraComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 void UPaxOrbitCameraComponent::SmoothZoom(float Steps)
 {
 	if (!FMath::IsFinite(Steps)) { return; }
-	const float NextDistance = (bTransition ? ToDistance : Distance)*FMath::Pow(.9f,Steps);
-	TransitionTo(bTransition ? ToTarget : Target,NextDistance,bTransition ? ToPitch : OrbitPitch,
-		bTransition ? ToYaw : OrbitYaw,.18f);
+	const float PendingDistance = bTransition ? ToDistance : Distance;
+	const float PendingScale = FMath::Clamp(ZoomBaseDistance / FMath::Max(PendingDistance, 1.f), MinZoomScale, MaxZoomScale);
+	const float NextScale = FMath::Clamp(PendingScale * FMath::Pow(.9f, -Steps), MinZoomScale, MaxZoomScale);
+	const float NextDistance = FMath::Clamp(ZoomBaseDistance / NextScale, ActiveMinimumDistance, ActiveMaximumDistance);
+	StartTransition(bTransition ? ToTarget : Target, NextDistance, bTransition ? ToPitch : OrbitPitch,
+		bTransition ? ToYaw : OrbitYaw, .18f, false);
 }
 
 void UPaxOrbitCameraComponent::Apply()

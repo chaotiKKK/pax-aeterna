@@ -35,7 +35,7 @@ FPaxCampaignNetCommand FPaxCampaignNetCommand::FromDomain(const FPaxCampaignComm
 	N.DesignId = C.DesignId; N.Revision = C.Revision; N.ShipId = C.ShipId;
 	N.DestinationSystemId = C.DestinationSystemId; N.TargetShipId = C.TargetShipId;
 	N.X = C.X; N.Y = C.Y; N.Name = UTF8_TO_TCHAR(C.Name.c_str()); N.HullId = C.HullId; N.CoreId = C.CoreId;
-	N.Tactic = static_cast<int32>(C.Tactic);
+	N.Tactic = static_cast<int32>(C.Tactic); N.BattleId = C.BattleId;
 	for (int32 Id : C.ModuleIds) { N.ModuleIds.Add(Id); }
 	for (int32 Id : C.ShipIds) { N.ShipIds.Add(Id); }
 	for (int32 Id : C.WaypointSystemIds) { N.WaypointSystemIds.Add(Id); }
@@ -50,7 +50,7 @@ FPaxCampaignCommand FPaxCampaignNetCommand::ToDomain(int32 AssignedEmpireId) con
 	C.PlanetId = PlanetId; C.DefinitionId = DefinitionId; C.DesignId = DesignId; C.Revision = Revision;
 	C.ShipId = ShipId; C.DestinationSystemId = DestinationSystemId; C.TargetShipId = TargetShipId;
 	C.X = X; C.Y = Y; C.Name = TCHAR_TO_UTF8(*Name); C.HullId = HullId; C.CoreId = CoreId;
-	C.Tactic = static_cast<EPaxCampaignTactic>(Tactic);
+	C.Tactic = static_cast<EPaxCampaignTactic>(Tactic); C.BattleId = BattleId;
 	for (int32 Id : ModuleIds) { C.ModuleIds.push_back(Id); }
 	for (int32 Id : ShipIds) { C.ShipIds.push_back(Id); }
 	for (int32 Id : WaypointSystemIds) { C.WaypointSystemIds.push_back(Id); }
@@ -71,13 +71,14 @@ bool FPaxCampaignNetCommand::IsForCampaignGeneration(uint64 AuthorityGeneration)
 
 bool FPaxCampaignNetCommand::IsWellFormed() const
 {
-	if (Kind < 0 || Kind > static_cast<int32>(EPaxCampaignCommandKind::EscortShip)
+	if (Kind < 0 || (Kind > static_cast<int32>(EPaxCampaignCommandKind::EscortShip)
+		&& Kind != static_cast<int32>(EPaxCampaignCommandKind::AutoResolve))
 		|| Tactic < 0 || (Tactic > static_cast<int32>(EPaxCampaignTactic::Shield) && !IsRangeTactic(*this))
 		|| Name.Len() > 64 || ModuleIds.Num() > 64
 		|| ShipIds.Num() > FPaxCampaign::MaxCommandShips
 		|| WaypointSystemIds.Num() > FPaxCampaign::MaxFleetRouteWaypoints
 		|| FMath::Abs(int64(X)) > 100000 || FMath::Abs(int64(Y)) > 100000) { return false; }
-	for (int32 Id : {PlanetId, DefinitionId, DesignId, Revision, ShipId, DestinationSystemId, TargetShipId, HullId, CoreId})
+	for (int32 Id : {PlanetId, DefinitionId, DesignId, Revision, ShipId, DestinationSystemId, TargetShipId, HullId, CoreId, BattleId})
 	{
 		if (Id < 0 || Id > 1000000000) { return false; }
 	}
@@ -116,6 +117,11 @@ bool FPaxCampaignNetCommand::IsWellFormed() const
 		if (bAssaultCease && (PlanetId == 0 || DefinitionId || DesignId || Revision || DestinationSystemId
 			|| TargetShipId || X || Y || !Name.IsEmpty() || !ModuleIds.IsEmpty()
 			|| HullId != 2 || CoreId != 6 || Tactic != 0)) { return false; }
+		if (Kind == static_cast<int32>(EPaxCampaignCommandKind::AutoResolve)
+			&& (BattleId <= 0 || PlanetId || DefinitionId || DesignId || Revision || ShipId
+				|| DestinationSystemId || TargetShipId || X || Y || !Name.IsEmpty()
+				|| !ModuleIds.IsEmpty() || !ShipIds.IsEmpty()
+				|| HullId != 2 || CoreId != 6 || Tactic != 0)) { return false; }
 	}
 	for (int32 Id : ModuleIds) { if (Id <= 0 || Id >= 1000000000) { return false; } }
 	TSet<int32> UniqueShips;

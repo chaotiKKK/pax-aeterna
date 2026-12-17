@@ -477,6 +477,7 @@ void APaxCampaignVisualsActor::SetBattleView(int32 BattleId)
 		}
 		BattleDistance=FMath::Clamp(10500.f+.78f*Extent,12000.f,21000.f);
 	}
+	BattleZoomBaseDistance=BattleDistance;
 	ClearEffects();
 	PrimeShotCursor();
 	BattleCamera->SetActive(SelectedBattleId > 0);
@@ -625,6 +626,7 @@ void APaxCampaignVisualsActor::SetBattleDistanceForTesting(float DistanceCm)
 	bBattleCameraPinned=true;bAutomaticBattleFraming=false;bAdaptiveBattleFraming=false;
 	bNeedsAdaptiveBattleFraming=false;
 	BattleDistance=FMath::Clamp(DistanceCm,700.f,45000.f);
+	BattleZoomBaseDistance=BattleDistance;
 	BurstDistanceScale=float(DistanceScaleFor(BattleDistance));
 	UpdateBattleCamera();
 	// A new zoom starts a new shot: fronts from the previous framing are dropped.

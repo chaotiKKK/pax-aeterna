@@ -337,6 +337,7 @@ bool FPaxInteractionFocusSelectedTest::RunTest(const FString& Parameters)
 	const FVector Star = Map->GetStarPositions()[2];
 	Selection->SelectAtWorldPosition(Star);
 	PC->FocusSelectedSystem();
+	Orbit->TickComponent(UPaxOrbitCameraComponent::FocusTransitionSeconds, LEVELTICK_All, nullptr);
 	TestTrue(TEXT("Focus recenters on the selected system after rotated navigation"), Orbit->GetTarget().Equals(Star, 0.5f));
 	TestTrue(TEXT("Focus moves the real camera into the system-detail range"),
 		FMath::IsNearlyEqual(FVector::Dist(Rig->GetCameraComponent()->GetComponentLocation(), Star), 12500.0f, 1.0f));
@@ -397,6 +398,7 @@ bool FPaxInteractionSystemFramingTest::RunTest(const FString& Parameters)
 		{
 			Selection->SelectAtWorldPosition(Map->FindStarPositionById(SystemId));
 			PC->FocusSelectedSystem();
+			Orbit->TickComponent(UPaxOrbitCameraComponent::FocusTransitionSeconds, LEVELTICK_All, nullptr);
 			Map->TickActor(0.016f, LEVELTICK_All, Map->PrimaryActorTick);
 			APaxSystemDetailActor* Detail = Map->GetSystemDetail();
 			if (!Detail) { AddError(TEXT("Focused system detail missing")); continue; }
@@ -522,6 +524,7 @@ bool FPaxInteractionLabelFacingTest::RunTest(const FString& Parameters)
 	PC->SetMapActor(Map); PC->SetOrbitCamera(Rig->GetOrbitComponent()); PC->SetSelection(Selection);
 	Selection->SelectAtWorldPosition(Map->GetStarPositions()[0]);
 	PC->FocusSelectedSystem();
+	Rig->GetOrbitComponent()->TickComponent(UPaxOrbitCameraComponent::FocusTransitionSeconds, LEVELTICK_All, nullptr);
 	CheckFacing();
 	CheckReadableSize();
 	return true;

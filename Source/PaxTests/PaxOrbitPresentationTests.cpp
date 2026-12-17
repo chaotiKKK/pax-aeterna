@@ -63,7 +63,7 @@ bool FPaxOrbitVisibleRevolutionTest::RunTest(const FString& Parameters)
             FMath::IsNearlyEqual(Physical.X, Authority.X, 1.e-9) && FMath::IsNearlyEqual(Physical.Y, Authority.Y, 1.e-9)
             && FMath::IsNearlyEqual(Physical.Z, Authority.Z, 1.e-9));
         const auto Before = Game.GetPlanetPresentationPositionAU(Planet.Id);
-        Game.AdvanceTicks(8); // Two simulated seconds at TickSeconds.
+        Game.AdvanceTicks(20); // Two simulated seconds at 10 Hz.
         const auto After = Game.GetPlanetPresentationPositionAU(Planet.Id);
         const double Degrees = FMath::RadiansToDegrees(BearingDelta(OrbitBearing(Before), OrbitBearing(After)));
         TestTrue(*FString::Printf(TEXT("Planet %d visibly revolves around its star (%.3f deg in 2 s)"), Planet.Id, Degrees), Degrees >= 1.0);

@@ -74,7 +74,7 @@ bool FPaxVisualCollisionStabilityTest::RunTest(const FString& Parameters)
     if(!TestNotNull(TEXT("Home Ark is available before battle filtering"),HomeArk)) return false;
     C={};C.Kind=EPaxCampaignCommandKind::Move;C.ShipId=1;C.DestinationSystemId=Setup.SystemCount;
     if(!Session->SubmitCommand(C)) return false;
-    for(int32 Tick=0;Tick<500 && Session->GetCampaign()->GetState().Battles.empty();++Tick) Session->AdvanceForTesting(.25);
+    for(int32 Tick=0;Tick<2000 && Session->GetCampaign()->GetState().Battles.empty();++Tick) Session->AdvanceForTesting(FPaxCampaign::TickSeconds);
     if(!TestFalse(TEXT("A real battle is present for visibility filtering"),Session->GetCampaign()->GetState().Battles.empty())) return false;
     Visuals->SetBattleView(Session->GetCampaign()->GetState().Battles.back().Id);
     const uint64 CameraHash=Session->GetCampaign()->StateHash();
@@ -82,7 +82,10 @@ bool FPaxVisualCollisionStabilityTest::RunTest(const FString& Parameters)
     Visuals->ZoomBattle(1.f);
     TestTrue(TEXT("The actual live battle camera responds to wheel zoom"),Visuals->GetBattleCamera()->GetRelativeLocation().Size()<CameraDistance);
     Visuals->ZoomBattle(100.f);
-    TestTrue(TEXT("Close battle inspection respects the safe distance"),FMath::IsNearlyEqual(Visuals->GetBattleCamera()->GetRelativeLocation().Size(),700.,.01));
+    TestTrue(TEXT("Battle zoom clamps exactly at the specified 4x limit"),
+        FMath::IsNearlyEqual(Visuals->GetBattleZoomScale(), APaxCampaignVisualsActor::MaxBattleZoomScale, .001f)
+        && FMath::IsNearlyEqual(Visuals->GetBattleCamera()->GetRelativeLocation().Size(),
+            Visuals->GetBattleDistance(), .01));
     const FRotator CameraRotation=Visuals->GetBattleCamera()->GetComponentRotation();Visuals->OrbitBattle(25.f,10.f);
     TestFalse(TEXT("Alt-drag rotates the actual battle camera"),Visuals->GetBattleCamera()->GetComponentRotation().Equals(CameraRotation,.01));
     const FVector CameraPosition=Visuals->GetBattleCamera()->GetComponentLocation();Visuals->PanBattle(100.f,0);

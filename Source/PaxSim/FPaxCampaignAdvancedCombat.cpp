@@ -629,6 +629,9 @@ void FPaxCampaign::AdvanceExpandedBattles()
             for(int32_t Id:Battle.ShipIds)if(auto* S=Find(State.Ships,Id))if(S->BattleId==Battle.Id){S->BattleId=S->TargetShipId=0;S->bManualBattleMove=false;S->bRetreating=false;S->RetreatTicks=0;}
             Emit(EPaxCampaignEventKind::BattleEnded,Battle.WinnerEmpireId,Battle.Id,Battle.SystemId);
         }
+        if(Battle.bActive && State.Tick>=Battle.StartedTick
+            && State.Tick-Battle.StartedTick>=MaxBattleDurationTicks)
+        { EndBattleByTimeout(Battle); }
     }
     PruneEscortOrders();
 }

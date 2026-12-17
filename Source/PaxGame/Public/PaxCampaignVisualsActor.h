@@ -56,9 +56,20 @@ public:
 	float GetBattleCameraTravelSafeDistanceForTesting() const { return BattleCameraTravelSafeDistance; }
 	FVector GetBattleCameraTravelStartFocusWorldPositionForTesting() const { return BattleCameraTravelStartFocusWorld; }
 	FVector GetBattleCameraTravelTargetFocusWorldPositionForTesting() const { return BattleCameraTravelEndFocusWorld; }
+	static constexpr float MinBattleZoomScale = 0.5f;
+	static constexpr float MaxBattleZoomScale = 4.0f;
 	void ZoomBattle(float Steps);
+	/** Pinch 1:1: multipliziert den Zoomfaktor um Ratio und klemmt auf 0,5x..4x. */
+	void ZoomBattleByRatio(float Ratio);
+	float GetBattleZoomScale() const;
+	float GetBattleZoomBaseDistance() const { return BattleZoomBaseDistance; }
 	void OrbitBattle(float YawDelta,float PitchDelta);
 	void PanBattle(float RightDelta,float ForwardDelta);
+	/** Converts a screen-pixel pan into the right/forward world delta used by PanBattle. */
+	static FVector2D BattlePanWorldFromPixels(const FVector2D& PixelDelta, const FVector2D& ViewportSize,
+		float FieldOfViewDegrees, float DistanceCm, float PitchDegrees);
+	/** Edge-scrolling step already expressed in screen pixels (positive right/up). */
+	void PanBattlePixels(const FVector2D& PixelDelta, const FVector2D& ViewportSize);
 	UCameraComponent* GetBattleCamera() const { return BattleCamera; }
 	/** Fractions of the viewport covered by the two full-height battle rails. */
 	void SetBattleViewportInsets(float LeftFraction, float RightFraction);
@@ -620,6 +631,7 @@ private:
 	uint64 LastMapProjectionRevision = 0;
 	int32 SelectedBattleId = 0;
 	float BattleDistance = 20000.f;
+	float BattleZoomBaseDistance = 20000.f;
 	float BattleViewportLeftInset = 0.f;
 	float BattleViewportRightInset = 0.f;
 	bool bBattleCameraPinned = false;

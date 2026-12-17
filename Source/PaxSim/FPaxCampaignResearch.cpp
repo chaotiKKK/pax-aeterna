@@ -110,12 +110,15 @@ int64_t FPaxCampaign::GetResearchEtaTicks(int32_t EmpireId) const
 int64_t FPaxCampaign::EstimateResearchTicks(int32_t EmpireId,int32_t TechId) const
 {
     if(!FPaxCampaignCatalog::Tech(TechId))return -1;
-    const int64_t Base=GetBaseResearchRateFPPerMinute(EmpireId);
+    // 10 Hz: a per-minute rate is converted to 1/600 of a minute per tick
+    // (2/5 of the legacy 4 Hz work amount), preserving simulated-time pace.
+    const auto WorkPerTick=[](int64_t PerMinute){return PerMinute*2/5;};
+    const int64_t Base=WorkPerTick(GetBaseResearchRateFPPerMinute(EmpireId));
     const int64_t BoostTicks=GetSalvageResearchTicksRemaining(EmpireId);
-    const int64_t BoostedRate=Base+SalvageResearchRateBonus;
+    const int64_t BoostedRate=WorkPerTick(GetBaseResearchRateFPPerMinute(EmpireId)+SalvageResearchRateBonus);
     const int64_t Remaining=static_cast<int64_t>(GetResearchCostFP(EmpireId,TechId))*24000-GetResearchWork(EmpireId,TechId);
     if(BoostTicks>0 && Remaining<=BoostTicks*BoostedRate)
-        return std::max<int64_t>(0,(Remaining+BoostedRate-1)/BoostedRate);
+        return std::max<int64_t>(0,(Remaining+BoostedRate-1)/std::max<int64_t>(1,BoostedRate));
     if(Base<=0)return -1;
     return BoostTicks+std::max<int64_t>(0,(Remaining-BoostTicks*BoostedRate+Base-1)/Base);
 }
@@ -142,8 +145,8 @@ void FPaxCampaign::AdvanceExpandedResearch()
         if(It==E.ResearchProjects.end()){E.ResearchProjects.push_back({T->Id,0});It=E.ResearchProjects.end()-1;}
         const int64_t Cost=static_cast<int64_t>(GetResearchCostFP(E.Id,T->Id))*24000;
         // The rate before this tick advances covers the entire tick, including the last boosted interval.
-        const int64_t Rate=GetBaseResearchRateFPPerMinute(E.Id)
-            + (GetSalvageResearchTicksRemainingAt(E.Id,State.Tick-1)>0 ? SalvageResearchRateBonus:0);
+        const int64_t Rate=(GetBaseResearchRateFPPerMinute(E.Id)
+            + (GetSalvageResearchTicksRemainingAt(E.Id,State.Tick-1)>0 ? SalvageResearchRateBonus:0))*2/5;
         It->Work=std::min(Cost,It->Work+Rate);E.ResearchProgress=static_cast<int32_t>(It->Work/24000);
         if(It->Work>=Cost)
         {

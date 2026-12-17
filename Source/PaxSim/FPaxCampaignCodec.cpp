@@ -316,7 +316,7 @@ FPaxCampaignResult FPaxCampaign::ValidateState() const
             for(int Id:T->Prerequisites)if(!HasTech(E.Id,Id))return Corrupt("Gespeichertes Forschungsprojekt ist gesperrt.");
         }
         if(State.Setup.bExpandedCatalog && E.ResearchTechId && E.ResearchProgress!=GetResearchWork(E.Id,E.ResearchTechId)/24000)return Corrupt("Forschungsanzeige und Bruchteile unterscheiden sich.");
-        if((E.bResearchPaused&&!E.ResearchTechId)||E.AbilityReadyTick>State.Tick+10000000ull||E.EnergyWork<=-24000||E.EnergyWork>=24000||E.AlloyWork<=-24000||E.AlloyWork>=24000||E.InfluenceWork<=-24000||E.InfluenceWork>=24000)return Corrupt("Ungueltige Forschungs-/Wirtschaftsreste.");
+        if((E.bResearchPaused&&!E.ResearchTechId)||E.AbilityReadyTick>State.Tick+10000000ull||E.EnergyWork<=-60000||E.EnergyWork>=60000||E.AlloyWork<=-60000||E.AlloyWork>=60000||E.InfluenceWork<=-60000||E.InfluenceWork>=60000)return Corrupt("Ungueltige Forschungs-/Wirtschaftsreste.");
 
     }
     const auto& Player=FindEmpire(0)->Race;
@@ -326,7 +326,7 @@ FPaxCampaignResult FPaxCampaign::ValidateState() const
     {
         if(!SystemIds.count(P.SystemId) || P.OrbitIndex<0 || P.OrbitIndex>(Physical?7:2) || P.Id!=P.SystemId*10+P.OrbitIndex+1 || !PlanetIds.insert(P.Id).second
             || P.TypeId<0 || P.TypeId>2 || P.OwnerEmpireId<-1 || P.OwnerEmpireId>1 || P.Population<0 || P.Population>1000000 || P.Buildings.size()>(State.Setup.bExpandedCatalog?FPaxResearchCatalog::Buildings().size():6u)) return Corrupt("Ungueltiger Planet.");
-        if(P.Climate<0||P.Climate>10||P.Defense<0||P.Defense>100000000||P.MaxDefense<0||P.MaxDefense>100000000||P.Occupation<0||P.Occupation>100||P.GrowthWork<0||P.GrowthWork>=240000||P.FoodStore<0||P.FoodStore>1000000||P.WaterStore<0||P.WaterStore>1000000||P.Ecology<0||P.Ecology>100||P.Unrest<0||P.Unrest>100||P.AnalysisMask>3||P.OreReserve<0||P.OreReserve>100000000||(P.bDestroyed&&(P.OwnerEmpireId!=-1||P.Population||!P.Buildings.empty())))return Corrupt("Ungueltiger Planetenzustand.");
+        if(P.Climate<0||P.Climate>10||P.Defense<0||P.Defense>100000000||P.MaxDefense<0||P.MaxDefense>100000000||P.Occupation<0||P.Occupation>100||P.GrowthWork<0||P.GrowthWork>=600000||P.FoodStore<0||P.FoodStore>1000000||P.WaterStore<0||P.WaterStore>1000000||P.Ecology<0||P.Ecology>100||P.Unrest<0||P.Unrest>100||P.AnalysisMask>3||P.OreReserve<0||P.OreReserve>100000000||(P.bDestroyed&&(P.OwnerEmpireId!=-1||P.Population||!P.Buildings.empty())))return Corrupt("Ungueltiger Planetenzustand.");
         if((P.OwnerEmpireId==-1 && (P.Population || !P.Buildings.empty())) || (P.OwnerEmpireId>=0 && P.Population==0)) return Corrupt("Ungueltige Kolonie.");
         std::set<int32_t> Buildings;
         for(const auto& B:P.Buildings)

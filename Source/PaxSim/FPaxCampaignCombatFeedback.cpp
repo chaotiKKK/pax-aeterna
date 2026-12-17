@@ -211,7 +211,8 @@ void FPaxCampaign::FinishCombatFeedback(const FPaxCampaignBattle& Battle,EPaxCam
     It->WinnerEmpireId=Battle.WinnerEmpireId;It->EndedTick=State.Tick;
     if(Reason!=EPaxCampaignBattleEndReason::Unrecorded)It->EndReason=Reason;
     if(It->EndReason==EPaxCampaignBattleEndReason::Unrecorded)It->EndReason=EPaxCampaignBattleEndReason::Destruction;
-    if(It->WinnerEmpireId<0&&It->EndReason!=EPaxCampaignBattleEndReason::Diplomacy)
+    if(It->WinnerEmpireId<0&&It->EndReason!=EPaxCampaignBattleEndReason::Diplomacy
+        &&It->EndReason!=EPaxCampaignBattleEndReason::Timeout)
     {
         bool Alive=false;for(const auto& S:It->Sides)Alive|=S.SurvivingShips>0;
         It->EndReason=Alive?EPaxCampaignBattleEndReason::Retreat:EPaxCampaignBattleEndReason::MutualDestruction;
@@ -239,7 +240,7 @@ FPaxCampaignResult FPaxCampaign::ValidateCombatFeedback() const
     const auto CheckReport=[&](const FPaxCampaignBattleReport& R,bool Active)->bool
     {
         if(R.BattleId<=0||R.BattleId>=State.NextBattleId||!FindSystem(R.SystemId)||R.StartedTick>State.Tick||R.WinnerEmpireId<-1||R.WinnerEmpireId>1
-            ||R.EndReason<EPaxCampaignBattleEndReason::Unrecorded||R.EndReason>EPaxCampaignBattleEndReason::Capture||R.Sides.empty()||R.Sides.size()>2||!ReportIds.insert(R.BattleId).second)return false;
+            ||R.EndReason<EPaxCampaignBattleEndReason::Unrecorded||R.EndReason>EPaxCampaignBattleEndReason::Timeout||R.Sides.empty()||R.Sides.size()>2||!ReportIds.insert(R.BattleId).second)return false;
         const auto* Battle=FindBattle(R.BattleId);
         if(Active){if(!Battle||!Battle->bActive||R.EndedTick||R.WinnerEmpireId!=-1)return false;ActiveIds.insert(R.BattleId);}
         else if(R.EndedTick<R.StartedTick||R.EndedTick>State.Tick||R.EndReason==EPaxCampaignBattleEndReason::Unrecorded||(Battle&&Battle->bActive))return false;
@@ -324,4 +325,158 @@ FPaxCampaignResult FPaxCampaign::ValidateCombatFeedback() const
         if((E.Kind==EPaxCampaignEventKind::BuildingCompleted||E.Kind==EPaxCampaignEventKind::ShipCompleted||E.Kind==EPaxCampaignEventKind::RefitCompleted)&&(!E.PlanetId||!E.JobId))return Bad("Fertigstellungsereignis ohne echten Ort oder Auftrag.");
     }
     return {};
+}
+
+FPaxCampaignResult FPaxCampaign::CanAutoResolveBattle(int32_t EmpireId,int32_t BattleId) const
+{
+    if(!State.bActive) return Fail(EPaxCampaignError::Inactive,"Keine aktive Partie.");
+    if(const auto Active=ActiveEmpire(*this,EmpireId);!Active) return Active;
+    const auto* Battle=FindBattle(BattleId);
+    if(!Battle || !Battle->bActive) return Fail(EPaxCampaignError::InvalidTarget,"Kein laufendes Gefecht.");
+    bool Participates=false;
+    for(int32_t Id:Battle->ShipIds) if(const auto* S=FindShip(Id)) if(S->OwnerEmpireId==EmpireId && S->Hull>0) { Participates=true; break; }
+    if(!Participates) return Fail(EPaxCampaignError::NotOwner,"Kein eigenes Schiff in diesem Gefecht.");
+    return {};
+}
+
+FPaxCampaignResult FPaxCampaign::AutoResolveFromCommand(const FPaxCampaignCommand& Command)
+{
+    return AutoResolveBattle(Command.EmpireId,Command.BattleId);
+}
+
+void FPaxCampaign::EndBattleByTimeout(FPaxCampaignBattle& Battle)
+{
+    if(!Battle.bActive) return;
+    // Timeout is a decisive result, never a draw without result: the side with
+    // the larger remaining combat strength wins; ties break deterministically.
+    std::map<int32_t,int64_t> Strength;
+    std::map<int32_t,int32_t> Count;
+    for(int32_t Id:Battle.ShipIds)
+    {
+        auto* S=Find(State.Ships,Id);
+        if(!S || S->Hull<=0 || S->BattleId!=Battle.Id) continue;
+        const int64_t Value=static_cast<int64_t>(S->Hull)*2+std::max(0,S->Shield);
+        Strength[S->OwnerEmpireId]+=Value; ++Count[S->OwnerEmpireId];
+    }
+    int32_t Winner=-1;int64_t BestStrength=-1;int32_t BestCount=-1;
+    for(const auto& Pair:Strength)
+    {
+        const int32_t Ships=Count[Pair.first];
+        if(Pair.second>BestStrength || (Pair.second==BestStrength&&Ships>BestCount)
+            || (Pair.second==BestStrength&&Ships==BestCount&&(Winner<0||Pair.first<Winner)))
+        { Winner=Pair.first;BestStrength=Pair.second;BestCount=Ships; }
+    }
+    Battle.bActive=false;
+    Battle.WinnerEmpireId=Winner;
+    FinishCombatFeedback(Battle,EPaxCampaignBattleEndReason::Timeout);
+    for(int32_t Id:Battle.ShipIds) if(auto* S=Find(State.Ships,Id)) if(S->BattleId==Battle.Id)
+    { S->BattleId=0;S->TargetShipId=0;S->bManualBattleMove=false;S->bRetreating=false;S->RetreatTicks=0; }
+    Emit(EPaxCampaignEventKind::BattleEnded,Battle.WinnerEmpireId,Battle.Id,Battle.SystemId);
+}
+
+FPaxCampaignResult FPaxCampaign::AutoResolveBattle(int32_t EmpireId,int32_t BattleId)
+{
+    auto Result=CanAutoResolveBattle(EmpireId,BattleId); if(!Result) return Result;
+    FPaxCampaign Sim=*this;
+    auto* RealBattle=Find(State.Battles,BattleId);
+    if(!RealBattle) return Fail(EPaxCampaignError::CorruptData,"Gefecht fehlt.");
+    const uint64_t StartedTick=RealBattle->StartedTick;
+    for(uint32_t Step=0;Step<MaxBattleDurationTicks;++Step)
+    {
+        const auto* Battle=Sim.FindBattle(BattleId);
+        if(!Battle || !Battle->bActive) break;
+        if(Sim.State.Tick>=StartedTick && Sim.State.Tick-StartedTick>=MaxBattleDurationTicks) break;
+        Sim.AdvanceOneTick();
+    }
+    if(auto* Battle=Find(Sim.State.Battles,BattleId))
+    {
+        if(Battle->bActive) Sim.EndBattleByTimeout(*Battle);
+    }
+    const auto* SimBattle=Sim.FindBattle(BattleId);
+    if(!SimBattle) return Fail(EPaxCampaignError::CorruptData,"Gefecht der Auto-Aufloesung fehlt.");
+    const auto* SimReport=Sim.GetBattleReport(BattleId);
+    std::set<int32_t> Participants(RealBattle->ShipIds.begin(),RealBattle->ShipIds.end());
+    const int32_t Winner=SimBattle->WinnerEmpireId;
+    const EPaxCampaignBattleEndReason EndReason=SimReport ? SimReport->EndReason
+        : EPaxCampaignBattleEndReason::Unrecorded;
+    const bool bWasTimeout=EndReason==EPaxCampaignBattleEndReason::Timeout;
+    // Transfer only the battle participants and the battle outcome. The rest of
+    // the campaign advances its normal single tick, so auto-resolve is one tick.
+    for(int32_t Id:RealBattle->ShipIds)
+    {
+        auto* RealShip=Find(State.Ships,Id);
+        const auto* SimShip=Sim.FindShip(Id);
+        if(RealShip && SimShip) { *RealShip=*SimShip; }
+    }
+    RealBattle->bActive=false;
+    RealBattle->WinnerEmpireId=Winner;
+    auto* RealReport=MutableCombatFeedback(BattleId);
+    if(State.Setup.CombatFeedbackVersion==1 && RealReport && SimReport)
+    {
+        FPaxCampaignBattleReport Copy=*SimReport;
+        Copy.EndedTick=0;
+        *RealReport=std::move(Copy);
+    }
+    for(int32_t Id:RealBattle->ShipIds)
+    {
+        auto* S=Find(State.Ships,Id);
+        if(!S) continue;
+        bool bBattleAlive=S->Hull>0;
+        if(State.Setup.CombatFeedbackVersion==1 && RealReport)
+        {
+            const auto& Pars=RealReport->Participants;
+            const auto It=std::find_if(Pars.begin(),Pars.end(),[&](const auto& P){return P.ShipId==Id;});
+            if(It!=Pars.end()) bBattleAlive=bBattleAlive && !It->bDestroyed && !It->bRetreated && !It->bCaptured;
+        }
+        else if(bBattleAlive && S->bRetreating) bBattleAlive=false;
+        if(bBattleAlive) { S->BattleId=RealBattle->Id; }
+        else { S->BattleId=0;S->TargetShipId=0;S->bManualBattleMove=false;S->bRetreating=false;S->RetreatTicks=0; }
+    }
+    if(State.Setup.CombatFeedbackVersion==1 && RealReport)
+    {
+        FinishCombatFeedback(*RealBattle,EndReason);
+    }
+    else
+    {
+        // Legacy profile has no combat report; the battle struct is the result.
+        // Fall back to the standard deterministic timeout reason if no winner.
+        if(Winner<0 && !bWasTimeout) { RealBattle->bActive=false; }
+    }
+    for(int32_t Id:RealBattle->ShipIds)
+    {
+        auto* S=Find(State.Ships,Id);
+        if(!S) continue;
+        if(S->BattleId==RealBattle->Id)
+        { S->BattleId=0;S->TargetShipId=0;S->bManualBattleMove=false;S->bRetreating=false;S->RetreatTicks=0; }
+    }
+    // Emit the visible outcome for destroyed hulls and the battle result at the
+    // real current tick. The copy's future timestamps are never copied into time.
+    std::set<int32_t> ReportedFlagships;
+    for(const auto& E:Sim.State.Events)
+    {
+        if(E.Kind==EPaxCampaignEventKind::FlagshipLost && Participants.count(E.EntityId))
+        {
+            if(ReportedFlagships.insert(E.EntityId).second)
+                Emit(EPaxCampaignEventKind::FlagshipLost,E.EmpireId,E.EntityId,RealBattle->SystemId);
+        }
+    }
+    std::set<int32_t> ReportedDestroyed;
+    if(State.Setup.CombatFeedbackVersion==1 && GetBattleReport(BattleId))
+    {
+        const auto* Report=GetBattleReport(BattleId);
+        for(const auto& P:Report->Participants)
+            if(P.bDestroyed && ReportedDestroyed.insert(P.ShipId).second)
+                Emit(EPaxCampaignEventKind::ShipDestroyed,P.OwnerEmpireId,P.ShipId,RealBattle->SystemId);
+    }
+    else
+    {
+        for(int32_t Id:RealBattle->ShipIds)
+        {
+            const auto* S=FindShip(Id);
+            if(S && S->Hull<=0 && ReportedDestroyed.insert(Id).second)
+                Emit(EPaxCampaignEventKind::ShipDestroyed,S->OwnerEmpireId,Id,RealBattle->SystemId);
+        }
+    }
+    Emit(EPaxCampaignEventKind::BattleEnded,Winner,BattleId,RealBattle->SystemId);
+    return {EPaxCampaignError::None,{},BattleId};
 }

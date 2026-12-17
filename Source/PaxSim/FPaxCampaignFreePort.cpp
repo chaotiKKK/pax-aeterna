@@ -355,8 +355,8 @@ FPaxCampaignResult FPaxCampaign::ValidateFreePorts() const
         || Port.TradeVolume < 0 || Port.TradeVolume > FreePortMaxTradeVolume
         || Port.Reputation < -FreePortMaxReputation || Port.Reputation > FreePortMaxReputation
         || Port.Deliveries < 0 || Port.RaidsRepelled < 0
-        || Port.ContractEndsTick > State.Tick + FreePortContractDurationTicks + 1800
-        || Port.OfferExpiresTick > State.Tick + FreePortOfferDurationTicks + 1800)
+        || Port.ContractEndsTick > State.Tick + FreePortContractDurationTicks + 4500
+        || Port.OfferExpiresTick > State.Tick + FreePortOfferDurationTicks + 4500)
         return Fail(EPaxCampaignError::CorruptData, "Ungueltiger Freihafen.");
 
     if (Port.EscortShipId)

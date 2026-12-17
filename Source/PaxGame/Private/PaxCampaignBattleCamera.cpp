@@ -17,13 +17,37 @@ namespace
     }
 }
 
+float APaxCampaignVisualsActor::GetBattleZoomScale() const
+{
+    return FMath::Clamp(BattleZoomBaseDistance / FMath::Max(BattleDistance, 1.f),
+        MinBattleZoomScale, MaxBattleZoomScale);
+}
+
 void APaxCampaignVisualsActor::ZoomBattle(float Steps)
 {
     if(SelectedBattleId<=0 || !FMath::IsFinite(Steps))return;
     CancelBattleCameraTravel();
     bBattleCameraPinned=true;bAutomaticBattleFraming=false;bAdaptiveBattleFraming=false;
     bNeedsAdaptiveBattleFraming=false;
-    BattleDistance=FMath::Clamp(BattleDistance*FMath::Pow(.85f,Steps),700.f,45000.f);UpdateBattleCamera();
+    const float CurrentScale = FMath::Clamp(BattleZoomBaseDistance / FMath::Max(BattleDistance, 1.f),
+        MinBattleZoomScale, MaxBattleZoomScale);
+    const float NextScale = FMath::Clamp(CurrentScale * FMath::Pow(.85f, -Steps),
+        MinBattleZoomScale, MaxBattleZoomScale);
+    BattleDistance = FMath::Clamp(BattleZoomBaseDistance / NextScale, 700.f, 90000.f);
+    UpdateBattleCamera();
+}
+
+void APaxCampaignVisualsActor::ZoomBattleByRatio(float Ratio)
+{
+    if(SelectedBattleId<=0 || !FMath::IsFinite(Ratio) || Ratio<=0.f)return;
+    CancelBattleCameraTravel();
+    bBattleCameraPinned=true;bAutomaticBattleFraming=false;bAdaptiveBattleFraming=false;
+    bNeedsAdaptiveBattleFraming=false;
+    const float CurrentScale = FMath::Clamp(BattleZoomBaseDistance / FMath::Max(BattleDistance, 1.f),
+        MinBattleZoomScale, MaxBattleZoomScale);
+    const float NextScale = FMath::Clamp(CurrentScale * Ratio, MinBattleZoomScale, MaxBattleZoomScale);
+    BattleDistance = FMath::Clamp(BattleZoomBaseDistance / NextScale, 700.f, 90000.f);
+    UpdateBattleCamera();
 }
 void APaxCampaignVisualsActor::OrbitBattle(float YawDelta,float PitchDelta)
 {
@@ -33,6 +57,31 @@ void APaxCampaignVisualsActor::OrbitBattle(float YawDelta,float PitchDelta)
     bNeedsAdaptiveBattleFraming=false;
     BattleYaw=FMath::Fmod(BattleYaw+YawDelta,360.f);BattlePitch=FMath::Clamp(BattlePitch+PitchDelta,10.f,80.f);UpdateBattleCamera();
 }
+FVector2D APaxCampaignVisualsActor::BattlePanWorldFromPixels(const FVector2D& PixelDelta,
+    const FVector2D& ViewportSize, float FieldOfViewDegrees, float DistanceCm, float PitchDegrees)
+{
+    if (!FMath::IsFinite(PixelDelta.X) || !FMath::IsFinite(PixelDelta.Y) || !FMath::IsFinite(ViewportSize.X)
+        || ViewportSize.X <= 0.0 || !FMath::IsFinite(FieldOfViewDegrees) || !FMath::IsFinite(DistanceCm)
+        || DistanceCm <= 0.0f || !FMath::IsFinite(PitchDegrees)) { return FVector2D::ZeroVector; }
+    const double FocalPixels = double(ViewportSize.X) / (2.0 * FMath::Tan(FMath::DegreesToRadians(double(FieldOfViewDegrees) * 0.5)));
+    if (FocalPixels <= 0.0) { return FVector2D::ZeroVector; }
+    const double Distance = double(DistanceCm);
+    const double PitchRadians = FMath::DegreesToRadians(FMath::Abs(double(PitchDegrees)));
+    const double RightWorld = double(PixelDelta.X) * Distance / FocalPixels;
+    const double ForwardWorld = double(PixelDelta.Y) * Distance
+        / (FocalPixels * FMath::Max(FMath::Sin(PitchRadians), 0.15));
+    return FVector2D(RightWorld, ForwardWorld);
+}
+
+void APaxCampaignVisualsActor::PanBattlePixels(const FVector2D& PixelDelta, const FVector2D& ViewportSize)
+{
+    if (SelectedBattleId <= 0 || !BattleCamera) { return; }
+    const FVector2D World = BattlePanWorldFromPixels(PixelDelta, ViewportSize,
+        BattleCamera->FieldOfView, BattleDistance, BattlePitch);
+    if (World.IsNearlyZero()) { return; }
+    PanBattle(float(World.X), float(World.Y));
+}
+
 void APaxCampaignVisualsActor::PanBattle(float RightDelta,float ForwardDelta)
 {
     if(SelectedBattleId<=0 || !FMath::IsFinite(RightDelta) || !FMath::IsFinite(ForwardDelta))return;
@@ -329,6 +378,7 @@ bool APaxCampaignVisualsActor::FrameAdaptiveBattleForCombat(bool bAnimate)
         CancelBattleCameraTravel();
         BattlePan = TargetPan;
         BattleDistance = EndDistance;
+        BattleZoomBaseDistance = BattleDistance;
         BurstDistanceScale = static_cast<float>(DistanceScaleFor(BattleDistance));
         UpdateBattleCamera();
         return true;
@@ -337,6 +387,7 @@ bool APaxCampaignVisualsActor::FrameAdaptiveBattleForCombat(bool bAnimate)
     {
         BattlePan = TargetPan;
         BattleDistance = EndDistance;
+        BattleZoomBaseDistance = BattleDistance;
         BurstDistanceScale = static_cast<float>(DistanceScaleFor(BattleDistance));
         UpdateBattleCamera();
         return true;
@@ -382,6 +433,7 @@ void APaxCampaignVisualsActor::AdvanceBattleCameraTravel(float DeltaSeconds)
         // deliberately has no separate correction tween that could rebound.
         BattlePan = BattleCameraTravelEndPan;
         BattleDistance = BattleCameraTravelEndDistance;
+        BattleZoomBaseDistance = BattleDistance;
         bBattleCameraTravelActive = false;
     }
     UpdateBattleCamera();
@@ -542,6 +594,7 @@ bool APaxCampaignVisualsActor::FrameBattleForObservation()
             FMath::Abs(Relative | Up) / (TanVertical * SafeVertical) + Along);
     }
     BattleDistance = FMath::Clamp(static_cast<float>(NeededDistance), 12000.f, 45000.f);
+    BattleZoomBaseDistance = BattleDistance;
     BurstDistanceScale = static_cast<float>(DistanceScaleFor(BattleDistance));
     bAutomaticBattleFraming = true;
     bAdaptiveBattleFraming = false;

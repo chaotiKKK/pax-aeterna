@@ -1,5 +1,6 @@
 #include "PaxGalaxyPlayerController.h"
 
+#include "Camera/CameraComponent.h"
 #include "Components/InputComponent.h"
 #include "InputCoreTypes.h"
 #include "Logging/LogMacros.h"
@@ -10,6 +11,7 @@
 #include "PaxAppShellWidget.h"
 #include "PaxCampaignVisualsActor.h"
 #include "PaxCampaignSubsystem.h"
+#include "PaxGameUserSettings.h"
 #include "Engine/World.h"
 #include "Framework/Commands/InputChord.h"
 #include "HAL/PlatformTime.h"
@@ -24,11 +26,102 @@ namespace
 	{
 		Orbit->Focus(Target,Distance);
 	}
+	void FrameOrbitTargetSmooth(UPaxOrbitCameraComponent* Orbit, const FVector& Target, float Distance)
+	{
+		Orbit->TransitionTo(Target, Distance, Orbit->GetPitch(), Orbit->GetYaw(),
+			UPaxOrbitCameraComponent::FocusTransitionSeconds);
+	}
 	double GetPickTraceDistance(const APaxGalaxyMapActor* Map)
 	{
 		return Map&&Map->IsPhysicalSystemModel()&&Map->GetFocusedSystemId()>0
 			?FMath::Max(500000.,Map->GetSystemViewRadius()*12.):500000.;
 	}
+}
+
+bool APaxGalaxyPlayerController::ResolveEdgeScrollEnabled(bool bAndroid, bool bPreferenceEnabled)
+{
+	return !bAndroid && bPreferenceEnabled;
+}
+
+bool APaxGalaxyPlayerController::IsEdgeScrollEnabledOnThisPlatform()
+{
+#if PLATFORM_ANDROID
+	return ResolveEdgeScrollEnabled(true, true);
+#else
+	const UPaxGameUserSettings* Settings = UPaxGameUserSettings::GetPaxSettings();
+	return ResolveEdgeScrollEnabled(false, Settings ? Settings->GetEdgeScrollEnabled() : true);
+#endif
+}
+
+FVector2D APaxGalaxyPlayerController::ComputeEdgeScrollDirection(const FVector2D& Pointer,
+	const FVector2D& ViewportSize, bool bEnabled)
+{
+	if (!bEnabled || !FMath::IsFinite(Pointer.X) || !FMath::IsFinite(Pointer.Y)
+		|| !FMath::IsFinite(ViewportSize.X) || !FMath::IsFinite(ViewportSize.Y)) { return FVector2D::ZeroVector; }
+	if (ViewportSize.X <= EdgeScrollZonePixels * 2.f || ViewportSize.Y <= EdgeScrollZonePixels * 2.f) { return FVector2D::ZeroVector; }
+	if (Pointer.X < 0.0 || Pointer.Y < 0.0 || Pointer.X > ViewportSize.X || Pointer.Y > ViewportSize.Y) { return FVector2D::ZeroVector; }
+	double PanRight = 0.0, PanUp = 0.0;
+	if (Pointer.X <= EdgeScrollZonePixels) { PanRight = -1.0; }
+	else if (Pointer.X >= ViewportSize.X - EdgeScrollZonePixels) { PanRight = 1.0; }
+	// Viewport Y grows downward; camera pan grows toward the top edge.
+	if (Pointer.Y <= EdgeScrollZonePixels) { PanUp = 1.0; }
+	else if (Pointer.Y >= ViewportSize.Y - EdgeScrollZonePixels) { PanUp = -1.0; }
+	FVector2D Direction(PanRight, PanUp);
+	if (!Direction.IsNearlyZero()) { Direction.Normalize(); }
+	return Direction;
+}
+
+bool APaxGalaxyPlayerController::ApplyPanPixels(const FVector2D& PixelDelta, const FVector2D& ViewportSize)
+{
+	if (!FMath::IsFinite(PixelDelta.X) || !FMath::IsFinite(PixelDelta.Y)
+		|| !FMath::IsFinite(ViewportSize.X) || !FMath::IsFinite(ViewportSize.Y)
+		|| ViewportSize.X <= 0.0 || ViewportSize.Y <= 0.0 || PixelDelta.IsNearlyZero()) { return false; }
+	if (ActiveBattleViewId > 0 && CampaignVisuals)
+	{
+		CampaignVisuals->PanBattlePixels(PixelDelta, ViewportSize);
+		return true;
+	}
+	if (!IsValid(OrbitCamera) || OrbitCamera->GetOwner() == nullptr) { return false; }
+	const UCameraComponent* Camera = OrbitCamera->GetOwner()->FindComponentByClass<UCameraComponent>();
+	if (Camera == nullptr) { return false; }
+	const double FovDegrees = FMath::Clamp(double(Camera->FieldOfView), 5.0, 170.0);
+	const double FocalPixels = ViewportSize.X / (2.0 * FMath::Tan(FMath::DegreesToRadians(FovDegrees * 0.5)));
+	if (FocalPixels <= 0.0) { return false; }
+	const double Distance = double(OrbitCamera->GetDistance());
+	const FVector CameraRightHorizontal = Camera->GetRightVector().GetSafeNormal2D();
+	const FVector CameraForwardHorizontal = Camera->GetForwardVector().GetSafeNormal2D();
+	if (CameraRightHorizontal.IsNearlyZero() || CameraForwardHorizontal.IsNearlyZero()) { return false; }
+	// Constant world velocity at the target plane: one frame-rate independent
+	// screen-pixel speed for both axes. The ground-plane vertical component is
+	// foreshortened by sin(pitch).
+	const double RightWorld = PixelDelta.X * Distance / FocalPixels;
+	const double PitchAbs = FMath::DegreesToRadians(FMath::Abs(double(OrbitCamera->GetPitch())));
+	const double ForwardWorld = PixelDelta.Y * Distance
+		/ (FocalPixels * FMath::Max(FMath::Sin(PitchAbs), 0.15));
+	const FVector WorldDelta = CameraRightHorizontal * RightWorld + CameraForwardHorizontal * ForwardWorld;
+	const double YawRadians = FMath::DegreesToRadians(double(OrbitCamera->GetYaw()));
+	const FVector2D PanRightBasis(FMath::Sin(YawRadians), FMath::Cos(YawRadians));
+	const FVector2D PanForwardBasis(-PanRightBasis.Y, PanRightBasis.X);
+	const FVector2D Desired(WorldDelta.X, WorldDelta.Y);
+	OrbitCamera->Pan(FVector2D::DotProduct(Desired, PanRightBasis), FVector2D::DotProduct(Desired, PanForwardBasis));
+	return true;
+}
+
+bool APaxGalaxyPlayerController::ApplyDragPanPixels(const FVector2D& CursorDeltaPixels, const FVector2D& ViewportSize)
+{
+	if (!FMath::IsFinite(CursorDeltaPixels.X) || !FMath::IsFinite(CursorDeltaPixels.Y)) { return false; }
+	// Grab-Gefuehl: Die Karte folgt dem Zeiger 1:1, das Kameraziel wandert entgegen.
+	return ApplyPanPixels(FVector2D(-CursorDeltaPixels.X, CursorDeltaPixels.Y), ViewportSize);
+}
+
+bool APaxGalaxyPlayerController::ApplyEdgeScroll(float DeltaSeconds, const FVector2D& Pointer,
+	const FVector2D& ViewportSize)
+{
+	if (!FMath::IsFinite(DeltaSeconds) || DeltaSeconds <= 0.f || !IsEdgeScrollEnabledOnThisPlatform()) { return false; }
+	const FVector2D Direction = ComputeEdgeScrollDirection(Pointer, ViewportSize, true);
+	if (Direction.IsNearlyZero()) { return false; }
+	const double Pixels = double(EdgeScrollPixelsPerSecond) * double(DeltaSeconds);
+	return ApplyPanPixels(FVector2D(Direction.X * Pixels, Direction.Y * Pixels), ViewportSize);
 }
 
 APaxGalaxyPlayerController::APaxGalaxyPlayerController()
@@ -116,18 +209,18 @@ void APaxGalaxyPlayerController::FocusSelectedSystem()
 		MapActor->LeaveSystemView();
 		OrbitCamera->SetDistanceBounds(500.f,150000.f);
 		OrbitCamera->Orbit(0.f,-55.f-OrbitCamera->GetPitch());
-		FrameOrbitTarget(OrbitCamera,MapActor->FindStarPositionById(SystemId),55000.f);
+		FrameOrbitTargetSmooth(OrbitCamera,MapActor->FindStarPositionById(SystemId),55000.f);
 		return;
 	}
 	if(MapActor->IsPhysicalSystemModel())
     {
         MapActor->EnterSystemView(SystemId);OrbitCamera->SetDistanceBounds(50.,FMath::Max(150000.,MapActor->GetSystemViewRadius()*8.));
         OrbitCamera->Orbit(0.f,-35.f-OrbitCamera->GetPitch());
-        FrameOrbitTarget(OrbitCamera,MapActor->FindStarPositionById(SystemId),float(MapActor->GetSystemCameraDistance()));return;
+        FrameOrbitTargetSmooth(OrbitCamera,MapActor->FindStarPositionById(SystemId),float(MapActor->GetSystemCameraDistance()));return;
     }
 	OrbitCamera->SetMinimumDistance(Expanded ? 1500.f : 500.f);
 	if (Expanded) { OrbitCamera->Orbit(0.f,-35.f-OrbitCamera->GetPitch()); }
-	FrameOrbitTarget(OrbitCamera, MapActor->FindStarPositionById(SystemId), SystemFocusDistance);
+	FrameOrbitTargetSmooth(OrbitCamera, MapActor->FindStarPositionById(SystemId), SystemFocusDistance);
 }
 
 void APaxGalaxyPlayerController::FocusCampaignPlanet(int32 PlanetId)
@@ -313,7 +406,16 @@ void APaxGalaxyPlayerController::OnMouseX(float Value)
 {
 	if (ProcessCampaignOrbitCursor()) {return;}
 	if(ActiveBattleViewId>0 && CampaignVisuals && AllowsCampaignOrderInput())
-	{if(bOrbitHeld)CampaignVisuals->OrbitBattle(Value*OrbitSensitivity,0);else if(bPanHeld)CampaignVisuals->PanBattle(-Value*PanSensitivity,0);return;}
+	{
+		if(bOrbitHeld){CampaignVisuals->OrbitBattle(Value*OrbitSensitivity,0);}
+		else if(bPanHeld)
+		{
+			int32 X=0,Y=0;GetViewportSize(X,Y);
+			const FVector2D Size(X>0&&Y>0?double(X):1920.,Y>0&&Y>0?double(Y):1080.);
+			ApplyDragPanPixels(FVector2D(GetMouseAxisPixels(Value,EKeys::MouseX),0.),Size);
+		}
+		return;
+	}
 	if (!AllowsStrategicInput()) { return; }
 	if (OrbitCamera == nullptr)
 	{
@@ -326,9 +428,14 @@ void APaxGalaxyPlayerController::OnMouseX(float Value)
 	}
 	else if (bPanHeld)
 	{
-		// MMB gehalten: Pan in der Panebene (Grab-Gefuehl: Ziel bewegt sich
-		// der Mausbewegung entgegen).
-		OrbitCamera->Pan(-Value * PanSensitivity, 0.0f);
+		// MMB gehalten: Karte folgt dem Zeiger 1:1 (Grab-Gefuehl).
+		if (IsCampaignMode())
+		{
+			int32 X=0,Y=0;GetViewportSize(X,Y);
+			const FVector2D Size(X>0&&Y>0?double(X):1920.,Y>0&&Y>0?double(Y):1080.);
+			ApplyDragPanPixels(FVector2D(GetMouseAxisPixels(Value,EKeys::MouseX),0.),Size);
+		}
+		else { OrbitCamera->Pan(-Value * PanSensitivity, 0.0f); }
 	}
 }
 
@@ -336,7 +443,16 @@ void APaxGalaxyPlayerController::OnMouseY(float Value)
 {
 	if (ProcessCampaignOrbitCursor()) {return;}
 	if(ActiveBattleViewId>0 && CampaignVisuals && AllowsCampaignOrderInput())
-	{if(bOrbitHeld)CampaignVisuals->OrbitBattle(0,Value*OrbitSensitivity);else if(bPanHeld)CampaignVisuals->PanBattle(0,-Value*PanSensitivity);return;}
+	{
+		if(bOrbitHeld){CampaignVisuals->OrbitBattle(0,Value*OrbitSensitivity);}
+		else if(bPanHeld)
+		{
+			int32 X=0,Y=0;GetViewportSize(X,Y);
+			const FVector2D Size(X>0&&Y>0?double(X):1920.,Y>0&&Y>0?double(Y):1080.);
+			ApplyDragPanPixels(FVector2D(0.,GetMouseAxisPixels(Value,EKeys::MouseY)),Size);
+		}
+		return;
+	}
 	if (!AllowsStrategicInput()) { return; }
 	if (OrbitCamera == nullptr)
 	{
@@ -349,8 +465,29 @@ void APaxGalaxyPlayerController::OnMouseY(float Value)
 	}
 	else if (bPanHeld)
 	{
-		OrbitCamera->Pan(0.0f, -Value * PanSensitivity);
+		if (IsCampaignMode())
+		{
+			int32 X=0,Y=0;GetViewportSize(X,Y);
+			const FVector2D Size(X>0&&Y>0?double(X):1920.,Y>0&&Y>0?double(Y):1080.);
+			ApplyDragPanPixels(FVector2D(0.,GetMouseAxisPixels(Value,EKeys::MouseY)),Size);
+		}
+		else { OrbitCamera->Pan(0.0f, -Value * PanSensitivity); }
 	}
+}
+
+float APaxGalaxyPlayerController::GetMouseAxisPixels(float AxisValue, FKey AxisKey) const
+{
+	if (!FMath::IsFinite(AxisValue)) { return 0.f; }
+	float Sensitivity = .07f;
+	if (PlayerInput)
+	{
+		FInputAxisProperties Properties;
+		if (PlayerInput->GetAxisProperties(AxisKey, Properties) && FMath::Abs(Properties.Sensitivity) > .0001f)
+		{ Sensitivity = Properties.Sensitivity; }
+	}
+	// UPlayerInput skaliert Mausachsen bereits mit der Sensitivitaet (Standard 0,07).
+	// Fuer die Normierung auf Bildschirmpixel wird dieser Faktor exakt herausgerechnet.
+	return AxisValue / FMath::Max(FMath::Abs(Sensitivity), .0001f);
 }
 
 void APaxGalaxyPlayerController::OnTouchPressed(ETouchIndex::Type FingerIndex, FVector Location)
@@ -394,11 +531,12 @@ void APaxGalaxyPlayerController::OnTouchMoved(ETouchIndex::Type FingerIndex, FVe
 		auto Second = First;
 		++Second;
 		const float Distance = FVector2D::Distance(First.Value(), Second.Value());
-		if (LastTwoFingerDistance > 0.f)
+		if (LastTwoFingerDistance > 1.f && Distance > 1.f)
 		{
-			const float Zoom = (Distance - LastTwoFingerDistance) * TouchZoomSensitivity;
-			if (ActiveBattleViewId > 0 && CampaignVisuals) { CampaignVisuals->ZoomBattle(Zoom); }
-			else if (OrbitCamera) { OrbitCamera->Zoom(Zoom); }
+			// Pinch 1:1: Fingerabstand verdoppeln verdoppelt den Zoomfaktor.
+			const float Ratio = Distance / LastTwoFingerDistance;
+			if (ActiveBattleViewId > 0 && CampaignVisuals) { CampaignVisuals->ZoomBattleByRatio(Ratio); }
+			else if (OrbitCamera) { OrbitCamera->ZoomByRatio(Ratio); }
 		}
 		LastTwoFingerDistance = Distance;
 	}

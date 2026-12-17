@@ -143,7 +143,8 @@ enum class EPaxCampaignCommandKind : int32_t
 {
     Research, Building, Design, Ship, Refit, Move, Colonize, Tactic, Target, BattleMove, Retreat, Navigate, Attack,
     ResearchControl, FleetAssign, FleetTactic, DefendOrbit, Ability, SiegePlanet, Salvage,
-    FleetRouteSet, FleetRouteResume, FleetRouteCancel, CeasePlanetAssault, EscortShip, FrontierSector, FreePort
+    FleetRouteSet, FleetRouteResume, FleetRouteCancel, CeasePlanetAssault, EscortShip, FrontierSector, FreePort,
+    AutoResolve
 };
 enum class EPaxCampaignOrderKind : int32_t { None, Navigate, Attack };
 struct FPaxCampaignPoint { double X = 0.0, Y = 0.0; };
@@ -153,6 +154,7 @@ struct FPaxCampaignCommand
     int32_t EmpireId = 0;
     int32_t PlanetId = 0, DefinitionId = 0, DesignId = 0, Revision = 0, ShipId = 0;
     int32_t DestinationSystemId = 0, TargetShipId = 0, X = 0, Y = 0;
+    int32_t BattleId = 0;
     std::string Name;
     int32_t HullId = 2, CoreId = 6;
     std::vector<int32_t> ModuleIds;
@@ -357,7 +359,7 @@ struct FPaxCampaignBattle
 };
 enum class EPaxCampaignBattleEndReason : int32_t
 {
-    Unrecorded = 0, Destruction, MutualDestruction, Retreat, Diplomacy, Capture
+    Unrecorded = 0, Destruction, MutualDestruction, Retreat, Diplomacy, Capture, Timeout
 };
 struct FPaxCampaignShotRecord
 {
@@ -506,9 +508,13 @@ struct FPaxCampaignState
 class PAXSIM_API FPaxCampaign
 {
 public:
-    static constexpr double TickSeconds = 0.25;
-    static constexpr uint64_t PlanetLandingDurationTicks = 20;
-    static constexpr int32_t EconomyPeriodTicks = 20;
+    static constexpr int32_t TickRateHz = 10;
+    static constexpr double TickSeconds = 1.0 / TickRateHz;
+    static constexpr uint64_t MaxBattleDurationTicks = 300ull * TickRateHz; // 300 simulated seconds.
+    static_assert(TickRateHz == 10, "Spec: strategy simulation runs at 10 Hz.");
+    static_assert(MaxBattleDurationTicks == 3000ull, "Spec: combat ends within 300 simulated seconds.");
+    static constexpr uint64_t PlanetLandingDurationTicks = 50; // 5 simulated seconds at 10 Hz.
+    static constexpr int32_t EconomyPeriodTicks = 50; // 5 simulated seconds at 10 Hz.
     static constexpr int32_t MaxCommandShips = 64;
     static constexpr int32_t FormatVersion = 3;
     static constexpr int32_t RulesVersion = 1;
@@ -527,13 +533,13 @@ public:
     static constexpr int32_t IntelligenceFormatVersion = 15;
     static constexpr int32_t CombatTelemetryFormatVersion = 16; // Report telemetry fields, with or without Fog of War.
     static constexpr uint32_t MaxFreePorts = 1;
-    static constexpr uint64_t FreePortContactTick = 320;
-    static constexpr uint64_t FreePortOfferDurationTicks = 1600;
-    static constexpr uint64_t FreePortContractDurationTicks = 2400;
-    static constexpr uint64_t FreePortDeliveryPeriodTicks = 240;
-    static constexpr uint64_t FreePortVolumePeriodTicks = 80;
-    static constexpr uint64_t FreePortRaidDelayTicks = 480;
-    static constexpr uint64_t FreePortRaidDeadlineTicks = 180;
+    static constexpr uint64_t FreePortContactTick = 800; // 80 simulated seconds at 10 Hz.
+    static constexpr uint64_t FreePortOfferDurationTicks = 4000;
+    static constexpr uint64_t FreePortContractDurationTicks = 6000;
+    static constexpr uint64_t FreePortDeliveryPeriodTicks = 600;
+    static constexpr uint64_t FreePortVolumePeriodTicks = 200;
+    static constexpr uint64_t FreePortRaidDelayTicks = 1200;
+    static constexpr uint64_t FreePortRaidDeadlineTicks = 450;
     static constexpr int32_t FreePortContractInfluenceCost = 20;
     static constexpr int32_t FreePortBlockadeInfluenceGain = 25;
     static constexpr int32_t FreePortContractReputationGain = 5;
@@ -542,8 +548,8 @@ public:
     static constexpr int32_t FreePortMaxTradeVolume = 100;
     static constexpr int32_t FreePortMaxReputation = 100;
     static constexpr uint32_t MaxFrontierSectors = 1;
-    static constexpr uint64_t FrontierSectorOpeningTick = 600;
-    static constexpr uint64_t FrontierSectorDurationTicks = 1800;
+    static constexpr uint64_t FrontierSectorOpeningTick = 1500; // 150 simulated seconds at 10 Hz.
+    static constexpr uint64_t FrontierSectorDurationTicks = 4500;
     static constexpr FPaxCampaignStock FrontierEvacuationReward{0, 0, 30, 0};
     static constexpr FPaxCampaignStock FrontierTradeReward{120, 80, 20, 0};
     static constexpr FPaxCampaignStock FrontierDefenseReward{80, 60, 40, 0};
@@ -552,7 +558,7 @@ public:
     static constexpr int32_t EscortCoverageDistance = 1200;
     static constexpr int32_t MaxFleetRouteWaypoints = 8;
     static constexpr uint32_t MaxSalvageSites = 2;
-    static constexpr uint32_t SalvageResearchDurationTicks = 720; // Three simulated minutes.
+    static constexpr uint32_t SalvageResearchDurationTicks = 1800; // Three simulated minutes at 10 Hz.
     static constexpr int64_t SalvageResearchRateBonus = 2000; // Hundredths of FP per simulated minute.
     static constexpr FPaxCampaignStock SalvageMaterialsReward{100,70,20,0};
     static constexpr uint32_t MaxCombatShotRecords = 512;
@@ -703,6 +709,10 @@ public:
     FPaxCampaignResult DoNavigate(int32_t EmpireId, int32_t ShipId, int32_t X, int32_t Y, int32_t PlanetId = 0, int32_t DestinationSystemId = 0);
     FPaxCampaignResult CanAttack(int32_t EmpireId, int32_t ShipId, int32_t TargetShipId) const;
     FPaxCampaignResult DoAttack(int32_t EmpireId, int32_t ShipId, int32_t TargetShipId);
+    /** Auto-resolve gate: active battle and a living participant of the requesting empire. */
+    FPaxCampaignResult CanAutoResolveBattle(int32_t EmpireId, int32_t BattleId) const;
+    /** Resolves the battle with the same rules and seed within one tick (<=300 s). */
+    FPaxCampaignResult AutoResolveBattle(int32_t EmpireId, int32_t BattleId);
     FPaxCampaignResult CanColonize(int32_t EmpireId, int32_t PlanetId, int32_t ColonyShipId) const;
     FPaxCampaignResult DoColonize(int32_t EmpireId, int32_t PlanetId, int32_t ColonyShipId);
     FPaxCampaignResult CanSiegePlanet(int32_t EmpireId,int32_t ShipId,int32_t PlanetId) const;
@@ -725,11 +735,13 @@ private:
     double PresentationOrbitScale = 1.0;
     FPaxCampaignResult ApplyCommandCore(const FPaxCampaignCommand& Command);
     FPaxCampaignResult ApplyShipGroup(const FPaxCampaignCommand& Command, FPaxCampaign* Output) const;
+    FPaxCampaignResult AutoResolveFromCommand(const FPaxCampaignCommand& Command);
     bool IsSystemSupplied(int32_t EmpireId, int32_t SystemId) const;
     void AdvanceOneTick();
     void UpdateSystemDiscovery();
     void AdvanceBattles();
     void DetectBattles();
+    void EndBattleByTimeout(FPaxCampaignBattle& Battle);
     void AdvanceNavigation();
     void AdvanceExpandedResearch();
     int64_t GetBaseResearchRateFPPerMinute(int32_t EmpireId) const;

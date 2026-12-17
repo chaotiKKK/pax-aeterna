@@ -35,8 +35,19 @@ public:
 	 */
 	void Pan(float RightDelta, float ForwardDelta);
 
+	/** Absolute Zoom-Klemme der Spielerkamera: Zoomfaktor 0,5x bis 4x um den Basisabstand. */
+	static constexpr float MinZoomScale = 0.5f;
+	static constexpr float MaxZoomScale = 4.0f;
+	static constexpr float FocusTransitionSeconds = 0.25f;
+
 	/** Veraendert die Distanz exponentiell: Distance *= 0.9^Delta (Delta < 0 = raus), geklemmt. */
 	void Zoom(float Delta);
+	/** Skaliert den Zoomfaktor 1:1 um Ratio (z.B. Pinch) und klemmt auf 0,5x..4x. */
+	void ZoomByRatio(float Ratio);
+	void SetZoomBaseDistance(float BaseDistance);
+	float GetZoomBaseDistance() const { return ZoomBaseDistance; }
+	/** Aktueller Zoomfaktor = Basisabstand / Distanz, geklemmt auf 0,5..4. */
+	float GetZoomScale() const;
 
 	/** Positioniert die Kamera des Owners auf der Orbit-Sphaere und richtet sie aufs Ziel aus. */
 	void Apply();
@@ -44,7 +55,7 @@ public:
     void SetDistanceBounds(double InMinimum,double InMaximum);
 	void Focus(const FVector& InTarget, float InDistance);
 	void FollowTarget(const FVector& InTarget);
-	void TransitionTo(const FVector& InTarget, float InDistance, float InPitch, float InYaw, float Duration = .65f);
+	void TransitionTo(const FVector& InTarget, float InDistance, float InPitch, float InYaw, float Duration = FocusTransitionSeconds);
 	void SmoothZoom(float Steps);
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* TickFunction) override;
 
@@ -78,7 +89,9 @@ protected:
 	float Distance = 60000.0f;
 	float ActiveMinimumDistance = MinDistance;
     float ActiveMaximumDistance = MaxDistance;
+    float ZoomBaseDistance = 60000.0f;
 private:
+	void StartTransition(const FVector& InTarget, float InDistance, float InPitch, float InYaw, float Duration, bool bSetZoomBase);
 	void CancelTransition();
 	bool bTransition = false;
 	FVector FromTarget = FVector::ZeroVector, ToTarget = FVector::ZeroVector;

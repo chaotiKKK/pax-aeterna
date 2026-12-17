@@ -10,8 +10,8 @@ constexpr int32_t MaxStock = 100000000;
 constexpr int32_t MaxId = 1000000000;
 constexpr size_t MaxHistoricalParticipants = 65536;
 constexpr uint64_t PlanetLandingTicks = FPaxCampaign::PlanetLandingDurationTicks;
-constexpr uint64_t OrbitalCounterfireInterval = 12;
-constexpr uint64_t PlanetBombardmentCooldown = 16;
+constexpr uint64_t OrbitalCounterfireInterval = 30; // 3 simulated seconds at 10 Hz.
+constexpr uint64_t PlanetBombardmentCooldown = 40; // 4 simulated seconds at 10 Hz.
 inline bool IsShipPresent(const FPaxCampaignShip& Ship)
 { return Ship.Hull > 0 && Ship.TransitTicks == 0; }
 inline bool IsFleetRouteCommand(EPaxCampaignCommandKind Kind)

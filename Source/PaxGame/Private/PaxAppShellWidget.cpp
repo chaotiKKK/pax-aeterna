@@ -2047,6 +2047,15 @@ FPaxCampaignCommand UPaxAppShellWidget::MakeEscortCommand(int32 TargetShipId) co
     return Result;
 }
 
+FPaxCampaignCommand UPaxAppShellWidget::MakeAutoResolveCommand(int32 BattleId) const
+{
+    FPaxCampaignCommand Result;
+    Result.Kind = EPaxCampaignCommandKind::AutoResolve;
+    Result.EmpireId = Campaign ? Campaign->GetPlayerEmpireId() : 0;
+    Result.BattleId = BattleId;
+    return Result;
+}
+
 FPaxCampaignCommand UPaxAppShellWidget::MakeOrbitDefenseCommand(int32 PlanetId) const
 {
     auto Result = Command(EPaxCampaignCommandKind::DefendOrbit);
@@ -2128,6 +2137,7 @@ void UPaxAppShellWidget::Confirm(const FString& Message, FName Action, int32 Id,
     ModalHost->AddChildToVerticalBox(Row)->SetPadding(FMargin(0, 12, 0, 0));
     const TCHAR* Label = TEXT("Kampagne beginnen");
     if (Action == TEXT("Quit")) { Label = TEXT("Spiel beenden"); }
+    else if (Action == TEXT("AutoResolveBattle")) { Label = TEXT("Gefecht auflösen"); }
     else if (Action == TEXT("SaveNow")) { Label = TEXT("Überschreiben"); }
     else if (Action == TEXT("LoadNow")) { Label = TEXT("Spielstand laden"); }
     else if (Action == TEXT("HostNow")) { Label = TEXT("LAN-Partie hosten"); }
@@ -2379,6 +2389,9 @@ void UPaxAppShellWidget::BuildOptions()
         OptionThemes.Add(Choice);
     }
     OptionValues.Add(TEXT("ReducedMotion"), Button(Interface, TEXT("Menüanimation reduzieren"), TEXT("ReducedMotion")));
+#if !PLATFORM_ANDROID
+    OptionValues.Add(TEXT("EdgeScroll"), Button(Interface, TEXT("Kanten-Scrollen"), TEXT("EdgeScroll")));
+#endif
     Heading(Interface, TEXT("Audio"), FString());
     for (int32 Bus = 0; Bus < static_cast<int32>(EPaxAudioBus::Count); ++Bus)
     {
@@ -2439,6 +2452,11 @@ void UPaxAppShellWidget::RefreshOptionsControls()
     const int32 Theme = Preferences ? Preferences->GetInterfaceTheme() : 0;
     const bool ReducedMotion = Preferences && Preferences->GetReducedMenuMotion();
     SetNavigationStyle(OptionValues.FindRef(TEXT("ReducedMotion")), ReducedMotion);
+#if !PLATFORM_ANDROID
+    const bool EdgeScroll = Preferences == nullptr || Preferences->GetEdgeScrollEnabled();
+    SetValue(TEXT("EdgeScroll"), FString(TEXT("Kanten-Scrollen · ")) + (EdgeScroll ? TEXT("an") : TEXT("aus")));
+    SetNavigationStyle(OptionValues.FindRef(TEXT("EdgeScroll")), EdgeScroll);
+#endif
     const bool Impact = Preferences == nullptr || Preferences->GetCombatImpactEnabled();
     const bool ImpactShake = Preferences == nullptr || Preferences->GetCombatShakeEnabled();
     const bool ImpactHitstop = Preferences == nullptr || Preferences->GetCombatHitstopEnabled();
@@ -3112,6 +3130,13 @@ void UPaxAppShellWidget::BuildFleet()
     if (Ship->BattleId)
     {
         Button(Detail, TEXT("Gefecht öffnen"), TEXT("SelectBattle"), Ship->BattleId);
+        const auto ResolveOrder = MakeAutoResolveCommand(Ship->BattleId);
+        const auto ResolveResult = Domain->CanCommand(ResolveOrder);
+        auto* Resolve = Button(Detail, TEXT("Gefecht automatisch auflösen"), TEXT("AskAutoResolveBattle"),
+            Ship->BattleId, 0, NAME_None, ResolveResult.Ok(), Availability(ResolveResult));
+        FPaxUiTheme::ApplyButton(Resolve, EPaxUiTone::Action);
+        BindWorkspaceGate(Resolve, ResolveOrder, nullptr,
+            TEXT("Löst dieses Gefecht sofort mit denselben Kampfformeln auf. Bestätigung erforderlich."), true);
     }
     FleetHeading(TEXT("Orbit verteidigen"));
     for (const auto& Planet:State.Planets)
@@ -3364,7 +3389,24 @@ void UPaxAppShellWidget::BuildBattle()
         FPaxUiTheme::ApplyButton(Withdraw, EPaxUiTone::Danger);
         BindWorkspaceGate(Withdraw, Command(EPaxCampaignCommandKind::Retreat));
     }
-    Button(Orders, TEXT("Zur Galaxie"), TEXT("Route"), static_cast<int32>(EPaxAppScreen::Galaxy));
+    {
+        auto* Actions = WidgetTree->ConstructWidget<UHorizontalBox>();
+        Orders->AddChildToVerticalBox(Actions);
+        const auto ResolveOrder = MakeAutoResolveCommand(Battle->Id);
+        const auto ResolveResult = Domain->CanCommand(ResolveOrder);
+        auto* Resolve = Button(nullptr, TEXT("Auto-Auflösung"), TEXT("AskAutoResolveBattle"), Battle->Id,
+            0, NAME_None, ResolveResult.Ok(), Availability(ResolveResult));
+        FPaxUiTheme::ApplyButton(Resolve, EPaxUiTone::Action);
+        BindWorkspaceGate(Resolve, ResolveOrder, nullptr,
+            TEXT("Löst dieses Gefecht sofort mit denselben Kampfformeln auf. Bestätigung erforderlich."), true);
+        auto* ResolveCell = Actions->AddChildToHorizontalBox(Resolve->GetParent());
+        ResolveCell->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        ResolveCell->SetPadding(FMargin(0, 0, 2, 0));
+        auto* Galaxy = Button(nullptr, TEXT("Zur Galaxie"), TEXT("Route"), static_cast<int32>(EPaxAppScreen::Galaxy));
+        auto* GalaxyCell = Actions->AddChildToHorizontalBox(Galaxy->GetParent());
+        GalaxyCell->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        GalaxyCell->SetPadding(FMargin(2, 0, 0, 0));
+    }
     Text(List, TEXT("Eigene Schiffe"), 21);
     for (int32 Id : Battle->ShipIds)
     {
@@ -3725,6 +3767,17 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         }
         return;
     }
+    if (Action == TEXT("EdgeScroll"))
+    {
+        if (auto* Preferences = UPaxGameUserSettings::GetPaxSettings())
+        {
+            Preferences->SetEdgeScrollEnabled(!Preferences->GetEdgeScrollEnabled());
+            Preferences->SaveSettings();
+        }
+        PulseOptionValue(Control);
+        RefreshOptionsControls();
+        return;
+    }
     if(Action==TEXT("CombatImpact")||Action==TEXT("CombatShake")||Action==TEXT("CombatHitstop"))
     {
         if(auto* Preferences=UPaxGameUserSettings::GetPaxSettings())
@@ -4067,6 +4120,47 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         return;
     }
     if (Action == TEXT("SelectBattle")) { SelectedBattleId = Id; ShowScreen(EPaxAppScreen::Battle); return; }
+    if (Action == TEXT("AskAutoResolveBattle"))
+    {
+        const auto* Domain = Campaign ? Campaign->GetCampaign() : nullptr;
+        if (!Domain) { return; }
+        const auto Order = MakeAutoResolveCommand(Id);
+        const auto Result = Domain->CanCommand(Order);
+        if (!Result.Ok())
+        {
+            NotifyResult(false, Availability(Result));
+            return;
+        }
+        const auto* Battle = Domain->FindBattle(Id);
+        const FString Where = Battle ? SystemName(Domain->GetState(), Battle->SystemId) : FString::Printf(TEXT("#%d"), Id);
+        Confirm(FString::Printf(TEXT("Gefecht in %s automatisch auflösen? Die Schlacht wird sofort mit denselben Kampfformeln berechnet; die Ansicht wechselt nicht in den taktischen Modus."), *Where),
+            TEXT("AutoResolveBattle"), Id, Control);
+        return;
+    }
+    if (Action == TEXT("AutoResolveBattle"))
+    {
+        const auto Order = MakeAutoResolveCommand(Id);
+        const bool bClient = Campaign && Campaign->IsNetworkClient();
+        CloseModal(false);
+        const bool Ok = Submit(Order);
+        if (Ok)
+        {
+            if (!bClient)
+            {
+                const auto* Domain = Campaign->GetCampaign();
+                const auto* Report = Domain ? Domain->GetBattleReport(Id) : nullptr;
+                const int32 Player = Campaign->GetPlayerEmpireId();
+                const TCHAR* Outcome = !Report ? TEXT("abgeschlossen.") :
+                    Report->WinnerEmpireId == Player ? TEXT("Sieg.") :
+                    Report->WinnerEmpireId >= 0 ? TEXT("Niederlage.") : TEXT("Unentschieden.");
+                NotifyResult(true, FString::Printf(TEXT("Gefecht #%d automatisch aufgelöst: %s Bericht im Ereignisstreifen."), Id, Outcome));
+                if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("AutoResolveBattle")); }
+            }
+            ReturnScreen = EPaxAppScreen::Galaxy;
+            ShowScreen(EPaxAppScreen::Galaxy);
+        }
+        return;
+    }
     if (Action == TEXT("PreviewRotate")) { OnPreviewInteraction.Broadcast(static_cast<float>(Id), 0.f); return; }
     if (Action == TEXT("PreviewZoom")) { OnPreviewInteraction.Broadcast(0.f, static_cast<float>(Id)); return; }
     if (DesignNameInput && CurrentScreen == EPaxAppScreen::Shipyard) { Draft.Name = Sim(DesignNameInput->GetText().ToString()); }

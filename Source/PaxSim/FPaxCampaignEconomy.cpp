@@ -13,7 +13,8 @@ void GrantClosure(FPaxCampaignEmpire& E,int32_t TechId)
 void Deposit(int32_t& Stock,int64_t& Remainder,int64_t HundredthsPerMinute,int32_t Capacity=MaxStock)
 {
     Remainder+=HundredthsPerMinute;
-    const int64_t Whole=Remainder/24000;Remainder%=24000;
+    // 10 Hz: 600 ticks per simulated minute, so 60000 = 1/100 credit per tick.
+    const int64_t Whole=Remainder/60000;Remainder%=60000;
     const int64_t Next=static_cast<int64_t>(Stock)+Whole;
     const int32_t Limit=std::max(Stock,Capacity); // Destroyed warehouses stop new storage without deleting existing stock.
     Stock=static_cast<int32_t>(std::clamp<int64_t>(Next,0,Limit));
@@ -109,7 +110,7 @@ void FPaxCampaign::AdvanceExpandedEconomy()
             const int64_t ClimateScale=Stat("klimaUnabhaengig")||Stat("biosphaere")?100:std::min(100,(P.TypeId==1?100:P.TypeId==0?75:40)+P.Climate*20);
             const int64_t Food=std::max<int64_t>(0,(5+Stat("nahrung"))*(100+Stat("nahrungBonus"))*ClimateScale/10000);
             const int64_t Water=std::max<int64_t>(0,5+Stat("wasser"));
-            if(State.Tick%240==0)
+            if(State.Tick%600==0)
             {
                 const int64_t Need=Stat("grundgueterFrei")||Stat("biosphaere")?0:std::max(1,P.Population);
                 P.FoodStore=static_cast<int32_t>(std::clamp<int64_t>(P.FoodStore+Food-Need,0,1000000));
@@ -128,7 +129,7 @@ void FPaxCampaign::AdvanceExpandedEconomy()
             if(Stat("tiefenlager"))Ore=Ore*150/100;
             if(!Stat("unerschoepflich")) {
                 Ore=std::min<int64_t>(Ore,P.OreReserve);
-                if(State.Tick%240==0)P.OreReserve=std::max(0,P.OreReserve-static_cast<int32_t>(Ore));
+                if(State.Tick%600==0)P.OreReserve=std::max(0,P.OreReserve-static_cast<int32_t>(Ore));
             }
             const int64_t WorkerDemand=std::max<int64_t>(1,100-Stat("arbeiterReduktion"));
             const int64_t Staffing=std::min<int64_t>(100,P.Population*2000/WorkerDemand);
@@ -142,22 +143,22 @@ void FPaxCampaign::AdvanceExpandedEconomy()
             if(P.Population<Capacity && P.FoodStore>0 && P.WaterStore>0)
             {
                 P.GrowthWork+=std::max<int64_t>(0,100+Stat("wachstum"));
-                if(P.GrowthWork>=240000){const int64_t Grown=P.GrowthWork/240000;P.GrowthWork%=240000;P.Population=static_cast<int32_t>(std::min<int64_t>(Capacity,P.Population+Grown));}
+                if(P.GrowthWork>=600000){const int64_t Grown=P.GrowthWork/600000;P.GrowthWork%=600000;P.Population=static_cast<int32_t>(std::min<int64_t>(Capacity,P.Population+Grown));}
             }
             // Losses are deterministic and bounded; medicine and biospheres remove them.
             const int64_t DiseaseRisk=std::clamp<int64_t>(100+Stat("seuchenrisikoReduktion"),0,100);
             const int64_t Vulnerability=100-std::clamp<int64_t>(Stat("bevoelkerungsverlusteReduktion"),0,100);
-            const uint64_t LossPeriod=DiseaseRisk&&Vulnerability?static_cast<uint64_t>(2400*10000/(DiseaseRisk*Vulnerability)):1000000000000ull;
+            const uint64_t LossPeriod=DiseaseRisk&&Vulnerability?static_cast<uint64_t>(6000*10000/(DiseaseRisk*Vulnerability)):1000000000000ull;
             if(State.Tick%LossPeriod==0 && P.Population>1 && (P.FoodStore==0 || P.WaterStore==0)
                 && !Stat("seuchenfrei") && DiseaseRisk>0)--P.Population;
             // Aging is deliberately much slower than short-term starvation; immortality removes only this loss.
-            if(State.Tick%144000==0 && P.Population>1 && !Stat("unsterblich"))--P.Population;
+            if(State.Tick%360000==0 && P.Population>1 && !Stat("unsterblich"))--P.Population;
         }
         for(const auto& S:State.Ships)if(S.OwnerEmpireId==E.Id&&S.Hull>0)if(const auto* D=FindDesign(S.DesignId,S.DesignRevision))Credits-=GetDesignUpkeepPerMinute(*D);
         const int Capacity=GetStockCapacity(E.Id);
         Deposit(E.Stock.Energy,E.EnergyWork,Energy,Capacity);Deposit(E.Stock.Alloys,E.AlloyWork,Alloys,Capacity);Deposit(E.Stock.Influence,E.InfluenceWork,Credits);
     }
-    if(State.Tick%4==0)for(auto& S:State.Ships)if(S.Hull>0&&!S.TransitTicks&&!S.BattleId&&IsShipSupplied(S.Id))
+    if(State.Tick%10==0)for(auto& S:State.Ships)if(S.Hull>0&&!S.TransitTicks&&!S.BattleId&&IsShipSupplied(S.Id))
     {
         if(State.Setup.FreeTravelVersion==0)
         {
@@ -198,7 +199,7 @@ void FPaxCampaign::AdvanceExpandedAI()
                 && P.SystemId!=Ship.SystemId && CanMove(E.Id,Ship.Id,P.SystemId)){DoNavigate(E.Id,Ship.Id,0,0,P.Id,P.SystemId);if(UseBorderStrategy) { AiEscortColonyMove(E.Id,Ship.SystemId,P.SystemId); }break;}
         }
         if(!HasShipyard(E.Id,Home)){const int Id=KeyBuilding("pb_werft_1");if(CanBuilding(E.Id,Home,Id))DoBuilding(E.Id,Home,Id);continue;}
-        if(State.Tick%240==0)
+        if(State.Tick%600==0)
         {
             for(const auto& B:FPaxResearchCatalog::Buildings())if((B.Key.find("labor")!=std::string::npos||B.Key.find("mine")!=std::string::npos||B.Key.find("kraft")!=std::string::npos)
                 &&CanBuilding(E.Id,Home,B.Id)){DoBuilding(E.Id,Home,B.Id);break;}

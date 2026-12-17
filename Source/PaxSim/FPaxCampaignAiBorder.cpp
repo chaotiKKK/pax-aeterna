@@ -10,8 +10,8 @@ using namespace PaxCampaignInternal;
 
 namespace
 {
-constexpr uint64_t AiScoutStartTick = 600;
-constexpr uint64_t LegacyAiAttackStartTick = 4800;
+constexpr uint64_t AiScoutStartTick = 1500; // 150 simulated seconds at 10 Hz.
+constexpr uint64_t LegacyAiAttackStartTick = 12000;
 
 bool IsColonyDesign(const FPaxCampaignDesign& Design)
 {

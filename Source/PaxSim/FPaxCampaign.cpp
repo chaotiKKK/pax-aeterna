@@ -143,8 +143,10 @@ FPaxCampaignResult FPaxCampaign::EnableEscort(double SimulatedRemainderSeconds)
             return Fail(EPaxCampaignError::InvalidSetup,"Ungueltiger Rest der Simulationszeit.");
         constexpr auto NewRate=FPaxCampaignSetup::CurrentAstronomicalDaysPerSimSecondMillionths;
         constexpr auto RateDifference=NewRate-FPaxCampaignSetup::LegacyAstronomicalDaysPerSimSecondMillionths;
-        constexpr int64_t DifferencePerTick=RateDifference/4;
-        static_assert(DifferencePerTick==RateDifference*TickSeconds);
+        constexpr int64_t TicksPerSecond=10;
+        static_assert(100 % TicksPerSecond==0);
+        constexpr int64_t DifferencePerTick=RateDifference/TicksPerSecond;
+        static_assert(DifferencePerTick*TicksPerSecond==RateDifference);
         Setup.AstronomicalEpochOffsetMillionths=-static_cast<int64_t>(State.Tick)*DifferencePerTick
             -static_cast<int64_t>(std::llround(SimulatedRemainderSeconds*RateDifference));
         Setup.AstronomicalDaysPerSimSecondMillionths=NewRate;
@@ -678,6 +680,7 @@ FPaxCampaignResult FPaxCampaign::CanCommand(const FPaxCampaignCommand& C) const
     case EPaxCampaignCommandKind::Salvage: return CanSalvage(C);
     case EPaxCampaignCommandKind::FrontierSector: return CanFrontierSector(C);
     case EPaxCampaignCommandKind::FreePort: return CanFreePort(C);
+    case EPaxCampaignCommandKind::AutoResolve: return CanAutoResolveBattle(C.EmpireId,C.BattleId);
     default: { FPaxCampaign Copy=*this; return Copy.ApplyCommand(C); }
     }
 }
@@ -806,6 +809,7 @@ FPaxCampaignResult FPaxCampaign::ApplyCommandCore(const FPaxCampaignCommand& C)
     case EPaxCampaignCommandKind::Salvage: return DoSalvage(C);
     case EPaxCampaignCommandKind::FrontierSector: return DoFrontierSector(C);
     case EPaxCampaignCommandKind::FreePort: return DoFreePort(C);
+    case EPaxCampaignCommandKind::AutoResolve: return AutoResolveFromCommand(C);
     case EPaxCampaignCommandKind::Tactic: return DoTactic(C.EmpireId,C.ShipId,C.Tactic);
     case EPaxCampaignCommandKind::Target: return DoTarget(C.EmpireId,C.ShipId,C.TargetShipId);
     case EPaxCampaignCommandKind::BattleMove: return DoBattleMove(C.EmpireId,C.ShipId,C.X,C.Y);
@@ -930,7 +934,7 @@ void FPaxCampaign::AdvanceOneTick()
             std::vector<int32_t> CombatShips;
             for (const auto& Ship : State.Ships) if (Ship.OwnerEmpireId==Empire.Id && Ship.Hull>0 && FindDesign(Ship.DesignId,Ship.DesignRevision)->HullId!=1)
                 CombatShips.push_back(Ship.Id);
-            if (State.Tick>=480 && CombatShips.size()>=2 && EnemySystem) for (int32_t ShipId : CombatShips) if (CanMove(Empire.Id,ShipId,EnemySystem)) DoMove(Empire.Id,ShipId,EnemySystem);
+            if (State.Tick>=1200 && CombatShips.size()>=2 && EnemySystem) for (int32_t ShipId : CombatShips) if (CanMove(Empire.Id,ShipId,EnemySystem)) DoMove(Empire.Id,ShipId,EnemySystem);
         }
     }
     AdvanceFleets();AdvanceNavigation(); DetectBattles();

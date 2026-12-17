@@ -27,6 +27,7 @@ struct PAXGAME_API FPaxCampaignNetCommand
 	UPROPERTY() int32 CoreId = 6;
 	UPROPERTY() TArray<int32> ModuleIds;
 	UPROPERTY() int32 Tactic = 0;
+	UPROPERTY() int32 BattleId = 0;
 
 	static FPaxCampaignNetCommand FromDomain(const FPaxCampaignCommand& Command, uint64 Generation = 0);
 	FPaxCampaignCommand ToDomain(int32 AssignedEmpireId) const;

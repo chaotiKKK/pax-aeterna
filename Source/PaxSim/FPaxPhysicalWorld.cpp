@@ -73,10 +73,11 @@ double FPaxCampaign::GetAstronomicalDays(double TickFraction) const
     if(!Setup.AstronomicalEpochOffsetMillionths)
         return (static_cast<double>(State.Tick)+Fraction(TickFraction))*TickSeconds*FromFixed(Setup.AstronomicalDaysPerSimSecondMillionths);
     // Sum the large integral components first so late-game epochs retain sub-tick precision.
-    const int64_t WholeDaysMillionths=static_cast<int64_t>(State.Tick/4)*Setup.AstronomicalDaysPerSimSecondMillionths
+    constexpr uint64_t TicksPerSecond=static_cast<uint64_t>(TickRateHz);
+    const int64_t WholeDaysMillionths=static_cast<int64_t>(State.Tick/TicksPerSecond)*Setup.AstronomicalDaysPerSimSecondMillionths
         +Setup.AstronomicalEpochOffsetMillionths;
     return FromFixed(WholeDaysMillionths)
-        +(static_cast<double>(State.Tick%4)+Fraction(TickFraction))*TickSeconds*FromFixed(Setup.AstronomicalDaysPerSimSecondMillionths);
+        +(static_cast<double>(State.Tick%TicksPerSecond)+Fraction(TickFraction))*TickSeconds*FromFixed(Setup.AstronomicalDaysPerSimSecondMillionths);
 }
 void FPaxCampaign::SetPresentationOrbitScale(double Scale)
 {

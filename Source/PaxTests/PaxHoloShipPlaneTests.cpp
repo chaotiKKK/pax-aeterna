@@ -38,9 +38,9 @@ bool FPaxHoloShipPlaneTest::RunTest(const FString&)
     FPaxCampaignCommand Defend;Defend.Kind=EPaxCampaignCommandKind::DefendOrbit;Defend.ShipIds={ShipId};Defend.PlanetId=11;
     if (!TestTrue(TEXT("The real fleet rules accept a defensive planetary orbit"),Session->SubmitCommand(Defend))) {return false;}
     bool SawInnerPass=false,SolarSafe=true,PreservedXY=true;
-    for (int32 Step=0;Step<600;++Step)
+    for (int32 Step=0;Step<1500;++Step)
     {
-        Session->AdvanceForTesting(.25);Visuals->RefreshState();Visuals->GetShipWorldPosition(ShipId,Position);
+        Session->AdvanceForTesting(FPaxCampaign::TickSeconds);Visuals->RefreshState();Visuals->GetShipWorldPosition(ShipId,Position);
         const FVector Local=Position-Map->FindStarPositionById(1);
         const auto Actual=Session->GetCampaign()->GetShipLocalPosition(ShipId);
         PreservedXY &= FMath::IsNearlyEqual(Local.X,Actual.X,.01)&&FMath::IsNearlyEqual(Local.Y,Actual.Y,.01);

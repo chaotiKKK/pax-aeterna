@@ -43,7 +43,7 @@ bool FPaxTouchCommandGesture::MoveTo(const FVector2D& Position)
 {
     if (!FMath::IsFinite(Position.X) || !FMath::IsFinite(Position.Y)) { Cancel(); }
     if (!bActive) { return false; }
-    constexpr double DragDistancePixels = 16.;
+    constexpr double DragDistancePixels = 12.;
     bDragged |= FVector2D::DistSquared(Start, Position) >= FMath::Square(DragDistancePixels);
     return bDragged;
 }

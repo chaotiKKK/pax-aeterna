@@ -77,6 +77,17 @@ void APaxGalaxyPlayerController::PlayerTick(float DeltaTime)
 		RefreshPhysicalSystemPreload();
 		RefreshCampaignJumpPreview();
 		RefreshCampaignRouteVisuals();
+		if (IsEdgeScrollEnabledOnThisPlatform() && IsCampaignAppAcceptingInput()
+			&& TouchPositions.IsEmpty() && !bOrbitHeld && !bPanHeld && !IsCampaignPointerOverUi()
+			&& (ActiveBattleViewId > 0 || AllowsStrategicInput()))
+		{
+			float MouseX = 0.f, MouseY = 0.f; int32 SizeX = 0, SizeY = 0;
+			if (GetMousePosition(MouseX, MouseY))
+			{
+				GetViewportSize(SizeX, SizeY);
+				if (SizeX > 0 && SizeY > 0) { ApplyEdgeScroll(DeltaTime, FVector2D(MouseX, MouseY), FVector2D(SizeX, SizeY)); }
+			}
+		}
 		if (FollowedPlanetId && OrbitCamera && MapActor)
 		{
 			FVector Position;

@@ -354,5 +354,8 @@ void FPaxCampaign::AdvanceBattles()
                 { Ship->BattleId=0; Ship->TargetShipId=0; Ship->bManualBattleMove=false; Ship->bRetreating=false; Ship->RetreatTicks=0; }
             Emit(EPaxCampaignEventKind::BattleEnded,Battle.WinnerEmpireId,Battle.Id,Battle.SystemId);
         }
+        if(Battle.bActive && State.Tick>=Battle.StartedTick
+            && State.Tick-Battle.StartedTick>=MaxBattleDurationTicks)
+        { EndBattleByTimeout(Battle); }
     }
 }

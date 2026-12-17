@@ -368,7 +368,7 @@ void FPaxCampaign::AdvanceAbilities()
     if(!State.Setup.bExpandedCatalog) return;
     for(auto& Relation:State.Relations) if(Relation.PendingFromEmpireId>=0 && Relation.OfferExpiresTick<=State.Tick)
     {Relation.PendingFromEmpireId=-1;Relation.PendingLevel=0;Relation.OfferExpiresTick=0;}
-    if(State.Tick%20) return;
+    if(State.Tick%50) return;
     for(auto& Ship:State.Ships)
     {
         if(Ship.Hull<=0 || Ship.TransitTicks) continue;

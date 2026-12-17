@@ -11,7 +11,7 @@ UPaxGameUserSettings* UPaxGameUserSettings::GetPaxSettings()
 }
 void UPaxGameUserSettings::SetToDefaults()
 {
-    Super::SetToDefaults();InterfaceTheme=0;bReducedMenuMotion=false;bPhysicalScaleView=false;
+    Super::SetToDefaults();InterfaceTheme=0;bReducedMenuMotion=false;bEdgeScrollEnabled=true;bPhysicalScaleView=false;
     bCombatImpactEnabled=bCombatShakeEnabled=bCombatHitstopEnabled=true;
     HapticGain=1.f;bHapticMono=false;
     AudioMasterDb=-6.f;AudioUIDb=AudioSFXDb=AudioNotificationsDb=AudioMusicDb=AudioReportDb=-12.f;

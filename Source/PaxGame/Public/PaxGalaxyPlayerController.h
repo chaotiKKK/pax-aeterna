@@ -127,10 +127,29 @@ public:
 	/** Anzahl der angelegten Eingabe-Bindings (fuer Automatiktests). */
 	int32 GetBoundInputCount() const { return BoundInputCount; }
 
-	/** Empfindlichkeiten: Orbit in Grad pro Axis-Einheit/Pixel, Pan in cm pro Axis-Einheit, Pinch-Zoom pro Pixel. */
+	/** Empfindlichkeiten: Orbit in Grad pro Axis-Einheit, Legacy-Pan in cm; Pinch ist 1:1 normiert. */
 	static constexpr float OrbitSensitivity = 0.35f;
 	static constexpr float PanSensitivity = 40.0f;
-	static constexpr float TouchZoomSensitivity = 0.05f;
+	static constexpr float TouchZoomSensitivity = 0.05f; // Legacy-Konstante; Pinch nutzt ZoomByRatio 1:1.
+	static constexpr float DragStartPixels = 12.0f;
+	static constexpr float PanPixelsPerSecond = 600.0f;
+
+	/** Spec 4/9.2/9.3: PC edge scrolling, 8 px zone at 500 px/s; disabled on Android. */
+	static constexpr float EdgeScrollZonePixels = 8.0f;
+	static constexpr float EdgeScrollPixelsPerSecond = 500.0f;
+	/** Pure platform rule: Android always disables edge scrolling; PC follows the option. */
+	static bool ResolveEdgeScrollEnabled(bool bAndroid, bool bPreferenceEnabled);
+	static bool IsEdgeScrollEnabledOnThisPlatform();
+	/** Returns (right, up) camera-pan direction in (-1..1); zero inside the zone or when disabled. */
+	static FVector2D ComputeEdgeScrollDirection(const FVector2D& Pointer, const FVector2D& ViewportSize, bool bEnabled);
+	/** Applies screen-pixel pan (positive right/up) to the active galaxy or battle camera. */
+	bool ApplyPanPixels(const FVector2D& PixelDelta, const FVector2D& ViewportSize);
+	/** Applies a mouse drag in screen pixels with 1:1 grab mapping (positive cursor right/down). */
+	bool ApplyDragPanPixels(const FVector2D& CursorDeltaPixels, const FVector2D& ViewportSize);
+	/** Converts a sensitivity-scaled legacy axis value back to actual screen pixels. */
+	float GetMouseAxisPixels(float AxisValue, FKey AxisKey) const;
+	/** Applies one edge-scroll step to the active galaxy or battle camera. Returns true when it moved. */
+	bool ApplyEdgeScroll(float DeltaSeconds, const FVector2D& Pointer, const FVector2D& ViewportSize);
 
 protected:
 	// --- Maus-Handler ---
