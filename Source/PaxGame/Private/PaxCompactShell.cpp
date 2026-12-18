@@ -466,6 +466,7 @@ void UPaxAppShellWidget::BuildGalaxy()
     GalaxyStandardContent->ClearChildren();
     GalaxyDefenseButtons.Reset();
     GalaxyFleetTacticButtons.Reset();
+    ShipInspectorTitle = nullptr;
     ShipInspectorStatus = nullptr;
     ShipInspectorOrderText = nullptr;
     RouteStatusText = nullptr;
@@ -479,7 +480,7 @@ void UPaxAppShellWidget::BuildGalaxy()
     auto* Content=GalaxyStandardContent.Get();Heading(Content,TEXT("Auswahl"),TEXT(""));
     if (bShowShip)
     {
-        const auto* Design=Domain->FindDesign(Ship->DesignId,Ship->DesignRevision);Text(Content,Design?UTF8_TO_TCHAR(Design->Name.c_str()):TEXT("Schiff"),20);
+        const auto* Design=Domain->FindDesign(Ship->DesignId,Ship->DesignRevision);ShipInspectorTitle=Text(Content,Design?UTF8_TO_TCHAR(Design->Name.c_str()):TEXT("Schiff"),20);
         ShipInspectorStatus=Text(Content,FString::Printf(TEXT("Hülle %d/%d · Schirm %d/%d"),Ship->Hull,Ship->MaxHull,Ship->Shield,Ship->MaxShield),13);
         ShipInspectorOrderText=Text(Content,DescribeShipOrder(*Ship)+TEXT("\n")+DescribeTactic(Ship->Tactic),13,true);
         Button(Content,TEXT("Flotteninspektor öffnen"),TEXT("Route"),static_cast<int32>(EPaxAppScreen::Fleet));

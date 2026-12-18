@@ -894,6 +894,7 @@ void UPaxAppShellWidget::SetSelectedShipContext(int32 ShipId)
     bShipInspector=true;bInspectorExpanded=true;if(HoloSystemWidget){HoloSystemWidget->SelectStar(false);}
     SelectedShipId = ShipId;
     if (Changed&&(CurrentScreen == EPaxAppScreen::Galaxy||CurrentScreen == EPaxAppScreen::Fleet || CurrentScreen == EPaxAppScreen::Battle)) { RefreshPage(); }
+    else { RefreshHeader(); }
     SetInspectorExpanded(true);
 }
 
@@ -1747,6 +1748,11 @@ void UPaxAppShellWidget::RefreshHeader()
     {
         if (const auto* Ship = Domain->FindShip(SelectedShipId))
         {
+            if (ShipInspectorTitle)
+            {
+                const auto* Design = Domain->FindDesign(Ship->DesignId, Ship->DesignRevision);
+                SetTextIfChanged(ShipInspectorTitle.Get(), Design ? Ui(Design->Name) : FString(TEXT("Schiff")));
+            }
             SetTextIfChanged(ShipInspectorStatus, FString::Printf(TEXT("Hülle %d/%d · Schirm %d/%d"), Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield));
             SetTextIfChanged(ShipInspectorOrderText, DescribeShipOrder(*Ship) + TEXT("\n") + DescribeTactic(Ship->Tactic));
         }

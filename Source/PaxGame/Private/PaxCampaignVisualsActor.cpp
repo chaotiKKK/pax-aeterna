@@ -137,13 +137,29 @@ void APaxCampaignVisualsActor::SetObserverEmpireId(int32 EmpireId)
     if(EmpireId>=0&&(!Campaign||!Campaign->HasActiveGame()||!Campaign->GetCampaign()->FindEmpire(EmpireId)))return;
     if(ObserverEmpireOverride==EmpireId)return;
     CancelBattleCameraTravel();
-    	ObserverEmpireOverride=EmpireId;
+    ObserverEmpireOverride=EmpireId;
+    const bool bSpectator=EmpireId>=0&&Campaign&&Campaign->HasActiveGame()
+        &&EmpireId!=Campaign->GetPlayerEmpireId();
 	// A spectator switch changes which fleet is the new observation target. The
 	// battle camera must not keep the old framing; frame the live participants on
 	// the next active battle view. A pinned/manual camera is deliberately kept.
-	bNeedsObserverBattleFraming=true;
+	// Returning to the player lens is the opposite transition: release the wide
+	// observer fit and re-arm the adaptive player/target/threat framing, because
+	// the automatic observer frame would otherwise block adaptive updates forever.
+	bNeedsObserverBattleFraming=bSpectator;
+	if(!bSpectator)
+	{
+		bAutomaticBattleFraming=false;
+		bAdaptiveBattleFraming=false;
+		bNeedsAdaptiveBattleFraming=SelectedBattleId>0;
+		LastFramedTargetShipId=INDEX_NONE;
+		LastFramedThreatShipIds.Reset();
+		LastAdaptiveFramingBounds=FBox(ForceInit);
+		bHasAdaptiveFramingBounds=false;
+	}
 	RefreshState();
 	TryFrameBattleForObservation();
+	if(!bSpectator&&SelectedBattleId>0) { UpdateAdaptiveBattleFraming(); }
 }
 
 void APaxCampaignVisualsActor::HandleCampaignReplaced()

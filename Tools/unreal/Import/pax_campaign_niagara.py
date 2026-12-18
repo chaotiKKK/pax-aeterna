@@ -72,8 +72,9 @@ def multiply(material, a, b):
     return result
 
 
-# Additive space effects need HDR headroom so bloom keeps the core hot.
-HDR_EMISSIVE_BOOST = 9.
+# Additive space effects need some HDR headroom for bloom, but the previous 9x
+# boost blew early kill flashes out to pure white across the whole sprite.
+HDR_EMISSIVE_BOOST = 4.5
 
 # Per-form radial mask. `falloff` must reach zero at the sprite edge
 # (edge distance = max(tiling) / 2), otherwise the quad silhouette shows;
@@ -86,8 +87,12 @@ SPRITE_FORMS = {
 }
 
 
+def sprite_material_key(form):
+    return fingerprint(['campaign-sprite-v9', form])
+
+
 def sprite_material(form):
-    key = fingerprint(['campaign-sprite-v8', form])
+    key = sprite_material_key(form)
     material, fresh = asset('M_CampaignFX_' + form, unreal.Material, unreal.MaterialFactoryNew(), key)
     if not fresh:
         return material

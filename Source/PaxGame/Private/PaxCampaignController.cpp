@@ -600,12 +600,6 @@ bool APaxGalaxyPlayerController::TryCampaignObjectSelection(const FVector& RayOr
         || (TouchPosition ? IsCampaignTouchOverUi(*TouchPosition) : IsCampaignPointerOverUi())) { return false; }
 	float MouseX=0.f,MouseY=0.f;
 	const FVector2D Screen=TouchPosition?*TouchPosition:(GetMousePosition(MouseX,MouseY)?FVector2D(MouseX,MouseY):FVector2D(-1,-1));
-	if(const int32 Card=FindCampaignShipCalloutAtScreenPosition(Screen);Card>0)
-	{
-		const auto* Session=CampaignSession();const auto* Ship=Session->GetCampaign()->FindShip(Card);
-		if(!TouchPosition||(Ship&&Ship->OwnerEmpireId==Session->GetPlayerEmpireId()))SelectCampaignShips({Card});
-		return true;
-	}
 	FHitResult Hit; FCollisionQueryParams Params; Params.bTraceComplex = true;
     const bool Physical=MapActor&&MapActor->IsPhysicalSystemModel()&&MapActor->GetFocusedSystemId()>0&&ActiveBattleViewId<=0;
     const double Distance=Physical?FMath::Max(500000.,MapActor->GetSystemViewRadius()*12.):500000.;

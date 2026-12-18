@@ -44,6 +44,21 @@ for name, kind in EXPECTED.items():
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pax_campaign_niagara as generator
 
+# Sprite materials are fingerprinted as well, so a matching tag proves the
+# authored assets carry the current emissive boost (4.5x instead of 9x).
+for form in ('Flash', 'Spark', 'Ring', 'Needle'):
+    name = 'M_CampaignFX_' + form
+    path = f'{FOLDER}/{name}.{name}'
+    asset = unreal.EditorAssetLibrary.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
+    tag = unreal.EditorAssetLibrary.get_metadata_tag(asset, TAG) if asset else ''
+    matches = tag == generator.sprite_material_key(form)
+    if not matches:
+        failed.append(name + '-material-recipe')
+    print(f'PAXMATERIAL {name} tag_match={matches}')
+print(f'PAXEMISSIVE hdr_boost={generator.HDR_EMISSIVE_BOOST}')
+if generator.HDR_EMISSIVE_BOOST > 5.:
+    failed.append('emissive-boost-too-high')
+
 palettes = []
 near_palettes = {}
 near_ok = True

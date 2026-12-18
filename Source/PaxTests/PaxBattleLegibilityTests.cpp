@@ -961,6 +961,30 @@ bool FPaxBattleObserverPerspectiveFramingTest::RunTest(const FString& Parameters
         Project(Visuals->GetBattleFocusWorldPosition(), 1280, 720, DeferredFocus))) { return false; }
     TestTrue(TEXT("A deferred observer switch fits the focus into the free map area"),
         FMath::Abs(DeferredFocus.X - 1280. * (1. - Visuals->GetBattleViewportRightInset()) / 2.) < 2.);
+
+    // Returning from the spectator lens to the player empire is a real
+    // transition too. The wide observer fit must not stay locked in as the
+    // "automatic" frame and suppress the adaptive player/target/threat lens.
+    Visuals->SetObserverEmpireId(0);
+    TestTrue(TEXT("Returning to the player lens re-arms automatic player framing"),
+        Visuals->IsBattleFramingAutomaticForTesting());
+    const int32 ReturnedTargetId = Visuals->GetBattleFramingTargetShipIdForTesting();
+    const auto* ReturnedTarget = Domain.FindShip(ReturnedTargetId);
+    TestTrue(TEXT("Returning to the player lens frames a live hostile combat target"),
+        ReturnedTarget && ReturnedTarget->Hull > 0 && ReturnedTarget->BattleId == Fixture.BattleId
+        && ReturnedTarget->OwnerEmpireId != 0);
+    TestTrue(TEXT("Returning to the player lens keeps the adaptive threat band bounded"),
+        Visuals->GetBattleFramingThreatShipIdsForTesting().Num() <= 3);
+    TestEqual(TEXT("Returning to the player lens preserves authoritativeStateHash"),
+        Domain.StateHash(), AuthorityHash);
+
+    Visuals->SetBattleView(0);
+    Visuals->SetObserverEmpireId(1);
+    Visuals->SetObserverEmpireId(0);
+    Visuals->SetBattleView(Fixture.BattleId);
+    TestTrue(TEXT("A spectator round trip before reopening the battle restores adaptive player framing"),
+        Visuals->IsBattleFramingAutomaticForTesting()
+        && Visuals->GetBattleFramingTargetShipIdForTesting() > 0);
     TestEqual(TEXT("The full observer framing contract preserves authoritativeStateHash"),
         Domain.StateHash(), AuthorityHash);
     return true;

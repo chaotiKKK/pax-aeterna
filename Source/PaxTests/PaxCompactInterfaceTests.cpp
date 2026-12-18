@@ -442,6 +442,82 @@ bool FPaxBattleConditionMetersTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxShipInspectorNameSyncTest,"Pax.Campaign.UI.InspectorShipNameSync",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxShipInspectorNameSyncTest::RunTest(const FString& Parameters)
+{
+    FEditorScriptExecutionGuard ScriptExecution;
+    TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GetTransientPackage()));
+    TStrongObjectPtr<UPaxCampaignSubsystem> Session(NewObject<UPaxCampaignSubsystem>(Instance.Get()));
+    TStrongObjectPtr<UPaxAppShellWidget> Shell(CreateWidget<UPaxAppShellWidget>(Instance.Get(),UPaxAppShellWidget::StaticClass()));
+    if(!TestNotNull(TEXT("Campaign shell for the live inspector title"),Shell.Get())){return false;}
+    FPaxCampaignSetup Setup;Setup.bExpandedCatalog=true;Setup.PhysicalWorldVersion=1;Setup.CombatFeedbackVersion=1;Setup.ResearchPacingVersion=1;
+    Setup.PlayerRace=*FPaxCampaignCatalog::RacePreset(2);
+    if(!TestTrue(*Session->GetLastError(),Session->NewCampaign(Setup))){return false;}
+    Session->SetAutoPauseMaskForTesting(0);Session->SetUserPaused(true);
+    const auto* Domain=Session->GetCampaign();
+    auto& State=const_cast<FPaxCampaignState&>(Domain->GetState());
+    const int32 Player=Session->GetPlayerEmpireId();
+    TArray<int32> Candidates;TSet<FString> SeenNames;
+    for(const auto& Ship:State.Ships)
+    {
+        if(Ship.OwnerEmpireId!=Player||Ship.Hull<=0){continue;}
+        const auto* Design=Domain->FindDesign(Ship.DesignId,Ship.DesignRevision);
+        if(!Design){continue;}
+        const FString Name=UTF8_TO_TCHAR(Design->Name.c_str());
+        if(!SeenNames.Contains(Name)){SeenNames.Add(Name);Candidates.Add(Ship.Id);}
+    }
+    if(!TestTrue(TEXT("The start supplies own ships with two distinct design names"),Candidates.Num()>=2)){return false;}
+    const auto DesignName=[Domain](int32 ShipId)
+    {
+        const auto* Ship=Domain->FindShip(ShipId);const auto* Design=Ship?Domain->FindDesign(Ship->DesignId,Ship->DesignRevision):nullptr;
+        return Design?FString(UTF8_TO_TCHAR(Design->Name.c_str())):FString();
+    };
+    Shell->BindCampaign(Session.Get());Shell->SkipStudioIntro();Shell->ShowScreen(EPaxAppScreen::Galaxy);
+    const auto Root=Shell->TakeWidget();Root->SlatePrepass(1.f);
+    const FGeometry Geometry=FGeometry::MakeRoot(FVector2D(1280,720),FSlateLayoutTransform());
+    Shell->NativeTick(Geometry,.6f);
+    const auto InspectorContains=[&](const FString& Value)
+    {
+        auto* Inspector=Shell->WidgetTree->FindWidget(TEXT("CampaignInspector"));
+        if(!Inspector){return false;}
+        TArray<FString> Texts;
+        TArray<UWidget*> Pending{Inspector};
+        while(!Pending.IsEmpty())
+        {
+            UWidget* Widget=Pending.Pop();
+            if(auto* Text=Cast<UTextBlock>(Widget)){Texts.Add(Text->GetText().ToString());}
+            if(auto* Panel=Cast<UPanelWidget>(Widget))
+            {
+                for(int32 Index=0;Index<Panel->GetChildrenCount();++Index){Pending.Add(Panel->GetChildAt(Index));}
+            }
+        }
+        return Texts.Contains(Value);
+    };
+    const FString NameA=DesignName(Candidates[0]);const FString NameB=DesignName(Candidates[1]);
+    if(!TestTrue(TEXT("Both real ship titles are non-empty and distinct"),!NameA.IsEmpty()&&!NameB.IsEmpty()&&NameA!=NameB)){return false;}
+
+    Shell->SetSelectedShipContext(Candidates[0]);Shell->NativeTick(Geometry,.6f);
+    if(!TestTrue(TEXT("The inspector shows the first selected ship name"),InspectorContains(NameA)&&!InspectorContains(NameB)))return false;
+
+    Shell->SetSelectedShipContext(Candidates[1]);Shell->NativeTick(Geometry,.6f);
+    if(!TestTrue(TEXT("Switching the selected ship replaces the inspector title immediately with the new name"),
+        InspectorContains(NameB)&&!InspectorContains(NameA)))return false;
+
+    // A refit changes the selected ship's design while keeping its ship ID.
+    // The live header refresh must update the name label without waiting for a
+    // later page rebuild or dirty tick.
+    const auto* ShipA=Domain->FindShip(Candidates[0]);const auto* DesignA=ShipA?Domain->FindDesign(ShipA->DesignId,ShipA->DesignRevision):nullptr;
+    FPaxCampaignShip* ShipB=nullptr;
+    for(auto& Ship:State.Ships){if(Ship.Id==Candidates[1]){ShipB=&Ship;break;}}
+    if(!TestTrue(TEXT("The selected ship and the first ship design are available for the refit check"),ShipB&&DesignA)){return false;}
+    ShipB->DesignId=DesignA->Id;ShipB->DesignRevision=DesignA->Revision;
+    Session->OnClockChanged.Broadcast();Shell->NativeTick(Geometry,.6f);
+    TestTrue(TEXT("A refit without a ship-ID change updates the inspector title on the live refresh"),
+        InspectorContains(NameA)&&!InspectorContains(NameB));
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxPlanetLiveInspectorTest,"Pax.Campaign.UI.PlanetLiveInspector",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FPaxPlanetLiveInspectorTest::RunTest(const FString& Parameters)

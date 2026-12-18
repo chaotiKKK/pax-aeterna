@@ -49,18 +49,10 @@ int32 APaxGalaxyPlayerController::FindCampaignShipNearCursor() const
     return GetMousePosition(MouseX,MouseY) ? FindCampaignShipNearScreenPosition(FVector2D(MouseX,MouseY)) : 0;
 }
 
-int32 APaxGalaxyPlayerController::FindCampaignShipCalloutAtScreenPosition(const FVector2D& Position) const
-{
-    if(ActiveBattleViewId>0||!AppShell||AppShell->GetScreen()!=EPaxAppScreen::Galaxy)return 0;
-    const auto* Holo=AppShell->GetHoloSystemWidget();
-    return Holo?Holo->PickShipCallout(Position):0;
-}
-
 int32 APaxGalaxyPlayerController::FindCampaignShipNearScreenPosition(const FVector2D& Position) const
 {
     const auto* Session=CampaignSession();
     if(!CampaignVisuals || !Session || !Session->HasActiveGame() || !Session->GetCampaign()->GetState().Setup.bExpandedCatalog) { return 0; }
-    if(const int32 Card=FindCampaignShipCalloutAtScreenPosition(Position);Card>0)return Card;
     double Best=14.*14.;int32 BestId=0;
     for(const auto& Ship:Session->GetCampaign()->GetState().Ships)
     {
@@ -277,12 +269,6 @@ void APaxGalaxyPlayerController::EndCampaignSelectionAt(const FVector2D& Positio
         return;
     }
     if (OverUi) { return; }
-    if(const int32 Card=FindCampaignShipCalloutAtScreenPosition(Position);Card>0)
-    {
-        if(const auto* Ship=Session->GetCampaign()->FindShip(Card);Ship&&Ship->OwnerEmpireId==Session->GetPlayerEmpireId())
-            SelectCampaignShips({Card},Additive);
-        return;
-    }
     if(ActiveBattleViewId<=0&&AppShell->GetScreen()==EPaxAppScreen::Galaxy)
     {
         const auto* Holo=AppShell->GetHoloSystemWidget();

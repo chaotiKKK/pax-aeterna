@@ -275,6 +275,7 @@ protected:
     UPROPERTY() TObjectPtr<UTextBlock> ClockText;
     UPROPERTY() TObjectPtr<UTextBlock> StatusText;
     UPROPERTY() TObjectPtr<UTextBlock> ShipInspectorStatus;
+    UPROPERTY() TObjectPtr<UTextBlock> ShipInspectorTitle;
     TWeakObjectPtr<UTextBlock> FleetOrderReadout;
     TMap<int32, TWeakObjectPtr<UTextBlock>> ShipyardJobReadouts;
     UPROPERTY() TObjectPtr<UBorder> StudioFrame;
