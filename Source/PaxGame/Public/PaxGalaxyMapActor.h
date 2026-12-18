@@ -111,6 +111,9 @@ public:
 	/** Weltposition des Sterns mit dieser Sim-Id, oder FVector::ZeroVector falls unbekannt. */
 	FVector FindStarPositionById(int32 SystemId) const;
 
+	/** Picks the star system at a viewport pixel position: visible label bounds first, then the nearest star within a pixel radius. */
+	int32 PickStarSystemAtScreenPosition(const FVector2D& ScreenPosition, double MaxPixelRadius = 0.0, bool* bOutFromCaption = nullptr) const;
+
 	/**
 	 * Baut (idempotent) die Sprungrouten aus FGalaxyGenerator::GenerateRoutes(GalaxySeed)
 	 * auf: eine USplineMeshComponent pro Kante (Cylinder-Mesh, Forward-Axis X,
@@ -167,6 +170,7 @@ protected:
     TArray<FVector> SystemLabelAnchors;
     TArray<FVector2D> CaptionPixelOffsets;
     TArray<uint8> CaptionSuppressed;
+    TArray<FBox2D> CaptionScreenBounds;
     TArray<FBox2D> CaptionHudBounds;
     FMatrix CaptionViewRotation=FMatrix::Identity,CaptionProjection=FMatrix::Identity;
     FTransform CaptionMapTransform=FTransform::Identity;

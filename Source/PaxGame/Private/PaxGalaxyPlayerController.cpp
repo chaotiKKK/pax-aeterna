@@ -170,7 +170,20 @@ void APaxGalaxyPlayerController::SetupInputComponent()
 			Input->BindKey(FInputChord(EKeys::RightMouseButton, false, false, true, false), IE_Released, this, &ThisClass::OnOrbitReleased);
 			Input->BindKey(EKeys::Escape, IE_Pressed, this, &ThisClass::OnCampaignMenu);
 			Input->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ThisClass::OnCampaignPause);
-			BoundInputCount += 7;
+			// Instant key taps still move the camera; held keys repeat through PlayerTick.
+			Input->BindKey(EKeys::W, IE_Pressed, this, &ThisClass::OnCameraPanUp);
+			Input->BindKey(EKeys::Up, IE_Pressed, this, &ThisClass::OnCameraPanUp);
+			Input->BindKey(EKeys::S, IE_Pressed, this, &ThisClass::OnCameraPanDown);
+			Input->BindKey(EKeys::Down, IE_Pressed, this, &ThisClass::OnCameraPanDown);
+			Input->BindKey(EKeys::A, IE_Pressed, this, &ThisClass::OnCameraPanLeft);
+			Input->BindKey(EKeys::Left, IE_Pressed, this, &ThisClass::OnCameraPanLeft);
+			Input->BindKey(EKeys::D, IE_Pressed, this, &ThisClass::OnCameraPanRight);
+			Input->BindKey(EKeys::Right, IE_Pressed, this, &ThisClass::OnCameraPanRight);
+			Input->BindKey(EKeys::Equals, IE_Pressed, this, &ThisClass::OnCameraZoomIn);
+			Input->BindKey(EKeys::Add, IE_Pressed, this, &ThisClass::OnCameraZoomIn);
+			Input->BindKey(EKeys::Hyphen, IE_Pressed, this, &ThisClass::OnCameraZoomOut);
+			Input->BindKey(EKeys::Subtract, IE_Pressed, this, &ThisClass::OnCameraZoomOut);
+			BoundInputCount += 19;
 			BindCampaignFleetInput(Input);
 		}
 	}

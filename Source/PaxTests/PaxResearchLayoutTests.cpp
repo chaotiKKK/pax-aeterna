@@ -8,12 +8,14 @@
 #include "Components/ScrollBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
+#include "Components/WidgetSwitcher.h"
 #include "Layout/ArrangedChildren.h"
 #include "Layout/Geometry.h"
 #include "Widgets/SWidget.h"
 #include "PaxAppShellWidget.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxResearchGraphWidget.h"
+#include "PaxShellActionButton.h"
 
 namespace
 {
@@ -73,6 +75,51 @@ namespace
             Fits &= TextFits(Child.Widget, Child.Geometry, TextCount, Depth + 1);
         }
         return Fits;
+    }
+
+    bool ResearchWidgetDisplayed(const UWidget* Widget)
+    {
+        for (const UWidget* Branch = Widget; Branch; Branch = Branch->GetParent())
+        {
+            if (!Branch->IsVisible()) { return false; }
+            if (const auto* Switch = Cast<UWidgetSwitcher>(Branch->GetParent()))
+            {
+                if (Switch->GetActiveWidget() != Branch) { return false; }
+            }
+        }
+        return true;
+    }
+
+    UTextBlock* ResearchActionLabel(UPaxShellActionButton* Button)
+    {
+        return Button ? Cast<UTextBlock>(Button->GetContent()) : nullptr;
+    }
+
+    UPaxShellActionButton* FindResearchGoalButton(UPaxAppShellWidget* Shell, int32 TechId)
+    {
+        if (!Shell || !Shell->WidgetTree) { return nullptr; }
+        TArray<UWidget*> Widgets;
+        Shell->WidgetTree->GetAllWidgets(Widgets);
+        for (UWidget* Widget : Widgets)
+        {
+            auto* Button = Cast<UPaxShellActionButton>(Widget);
+            if (Button && Button->Action == TEXT("ResearchGoal") && Button->Id == TechId) { return Button; }
+        }
+        return nullptr;
+    }
+
+    bool BoxInside(const FBox2D& Inner, const FBox2D& Outer, double Tolerance = 1.0)
+    {
+        return Inner.Min.X >= Outer.Min.X - Tolerance && Inner.Min.Y >= Outer.Min.Y - Tolerance
+            && Inner.Max.X <= Outer.Max.X + Tolerance && Inner.Max.Y <= Outer.Max.Y + Tolerance;
+    }
+
+    bool TextInsideBounds(UTextBlock* Label, const FBox2D& Bounds)
+    {
+        if (!Label || !Label->GetCachedWidget().IsValid()) { return false; }
+        const FVector2D Desired = Label->GetCachedWidget()->GetDesiredSize();
+        return Desired.X > 0. && Desired.Y > 0.
+            && Desired.X <= Bounds.GetSize().X + 1. && Desired.Y <= Bounds.GetSize().Y + 1.;
     }
 }
 
@@ -199,6 +246,196 @@ bool FPaxResearchVisibleLayoutTest::RunTest(const FString& Parameters)
         {
             TestTrue(TEXT("The current-research headline is centered at the top"),
                 FMath::Abs(BannerRect.GetCenter().X-960.)<=140. && BannerRect.Min.Y<140.);
+        }
+    }
+    return true;
+}
+
+// The locked-goal selection is repeated at the compact desktop size and at a
+// 20:9 phone aspect. Measure the real button and banner text after arranging
+// the shell, and scroll the inspector to prove the action can be touched.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxResearchGoalBannerLayoutTest,
+    "Pax.Campaign.UI.ResearchGoalBannerLayout",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxResearchGoalBannerLayoutTest::RunTest(const FString& Parameters)
+{
+    UGameInstance* Instance = NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session = NewObject<UPaxCampaignSubsystem>(Instance);
+    FPaxCampaignSetup Setup; Setup.bExpandedCatalog = true; Setup.VisualStyle = 0;
+    if (!TestTrue(TEXT("Research goal layout fixture starts"), Session->NewCampaign(Setup))) { return false; }
+    Session->SetAutoPauseMaskForTesting(0);
+    Session->SetEmpireAIForTesting(1, false);
+    auto* Shell = CreateWidget<UPaxAppShellWidget>(Instance, UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Research goal layout shell exists"), Shell)) { return false; }
+    Shell->BindCampaign(Session);
+    Shell->SkipStudioIntro();
+    Shell->ShowScreen(EPaxAppScreen::Research);
+    const TSharedRef<SWidget> SlateRoot = Shell->TakeWidget();
+    SlateRoot->SlatePrepass(1.f);
+    const auto* Goal = FPaxResearchCatalog::TechByKey("ind_bergbau_3");
+    if (!TestNotNull(TEXT("Locked multi-step layout goal exists"), Goal)) { return false; }
+    const auto Path = Session->GetCampaign()->GetResearchGoalPath(0, Goal->Id);
+    if (!TestTrue(TEXT("Layout goal path contains several prerequisites before the target"),
+        Path.size() >= 3 && Path.back() == Goal->Id)) { return false; }
+    const auto* First = FPaxResearchCatalog::Tech(Path.front());
+    if (!TestNotNull(TEXT("Layout goal starts with a real prerequisite"), First)) { return false; }
+
+    for (const FVector2D& Viewport : {FVector2D(1280., 720.), FVector2D(2400., 1080.)})
+    {
+        const FGeometry Geometry = FGeometry::MakeRoot(Viewport, FSlateLayoutTransform());
+        Shell->NativeTick(Geometry, .016f);
+        SlateRoot->SlatePrepass(1.f);
+        auto* Graph = Cast<UPaxResearchGraphWidget>(Shell->WidgetTree->FindWidget(TEXT("ResearchTechTree")));
+        if (!TestNotNull(TEXT("The research graph is available after the viewport change"), Graph)) { continue; }
+        Graph->OnProjectSelected.Execute(Goal->Id);
+        Shell->NativeTick(Geometry, .016f);
+        SlateRoot->SlatePrepass(1.f);
+        auto* GoalButton = FindResearchGoalButton(Shell, Goal->Id);
+        if (!TestNotNull(TEXT("The locked goal exposes its selection action"), GoalButton)) { continue; }
+        auto* Scroll = ScrollAncestor(GoalButton);
+        if (!TestNotNull(TEXT("The goal action lives in the details scroll box"), Scroll)) { continue; }
+        Scroll->SetScrollOffset(0.f);
+        Shell->NativeTick(Geometry, .016f);
+        SlateRoot->SlatePrepass(1.f);
+        GoalButton = FindResearchGoalButton(Shell, Goal->Id);
+        auto* Label = ResearchActionLabel(GoalButton);
+        if (!TestNotNull(TEXT("The selection action has a real text label"), Label)) { continue; }
+        TestEqual(TEXT("The unset goal action shows its complete label"), Label->GetText().ToString(), FString(TEXT("Als Forschungsziel setzen")));
+        TestTrue(TEXT("The goal action is displayed on the research page"), ResearchWidgetDisplayed(GoalButton));
+
+        FBox2D ScrollRect, ButtonRect, LabelRect;
+        const bool bScroll = ActualBounds(SlateRoot, Scroll, ScrollRect, Viewport);
+        const bool bButton = ActualBounds(SlateRoot, GoalButton, ButtonRect, Viewport);
+        const bool bLabel = ActualBounds(SlateRoot, Label, LabelRect, Viewport);
+        TestTrue(TEXT("The details scroll area has arranged bounds"), bScroll);
+        TestTrue(TEXT("The goal action has arranged bounds"), bButton);
+        if (bScroll && bButton && bLabel)
+        {
+            TestTrue(TEXT("The goal action stays horizontally inside its scroll area"),
+                ButtonRect.Min.X >= ScrollRect.Min.X - 1. && ButtonRect.Max.X <= ScrollRect.Max.X + 1.
+                && ButtonRect.Min.X >= -1. && ButtonRect.Max.X <= Viewport.X + 1.);
+            TestTrue(TEXT("The goal action has a usable touch target size"),
+                ButtonRect.GetSize().Y >= 31.5 && ButtonRect.GetSize().X >= 44.);
+            TestTrue(TEXT("The complete goal action label fits without ellipsis"),
+                BoxInside(LabelRect, ButtonRect) && TextInsideBounds(Label, LabelRect));
+        }
+
+        // The action may sit below the fold at 720p. It must still be reachable
+        // through the real inspector scroll range, not clipped out of the tree.
+        if (bScroll && bButton)
+        {
+            const double CurrentOffset = Scroll->GetScrollOffset();
+            const double MaxOffset = Scroll->GetScrollOffsetOfEnd();
+            const double ContentTop = ButtonRect.Min.Y - ScrollRect.Min.Y + CurrentOffset;
+            const double ContentBottom = ButtonRect.Max.Y - ScrollRect.Min.Y + CurrentOffset;
+            const double ViewHeight = ScrollRect.GetSize().Y;
+            const double TargetOffset = FMath::Clamp(ContentBottom - ViewHeight + 2., 0., MaxOffset);
+            AddInfo(FString::Printf(TEXT("ResearchGoal %dx%d: button y %.1f..%.1f, scroll y %.1f..%.1f, offset %.1f/%.1f, target %.1f"),
+                FMath::RoundToInt(Viewport.X), FMath::RoundToInt(Viewport.Y), ButtonRect.Min.Y, ButtonRect.Max.Y,
+                ScrollRect.Min.Y, ScrollRect.Max.Y, CurrentOffset, MaxOffset, TargetOffset));
+            TestTrue(TEXT("The scroll range can bring the entire goal action into view"),
+                ViewHeight > 0. && ButtonRect.GetSize().Y <= ViewHeight + 1.
+                && ContentBottom <= ViewHeight + MaxOffset + 1.);
+            Scroll->SetScrollOffset(TargetOffset);
+            SlateRoot->SlatePrepass(1.f);
+            GoalButton = FindResearchGoalButton(Shell, Goal->Id);
+            auto* ScrolledScroll = ScrollAncestor(GoalButton);
+            if (TestNotNull(TEXT("The goal action survives scrolling"), GoalButton)
+                && TestNotNull(TEXT("The scrolled inspector viewport exists"), ScrolledScroll))
+            {
+                // SScrollBox applies its scroll offset while painting, so shift
+                // the arranged content bounds by the active offset.
+                const double AppliedOffset = ScrolledScroll->GetScrollOffset();
+                const FBox2D ScrolledButton(ButtonRect.Min - FVector2D(0., AppliedOffset),
+                    ButtonRect.Max - FVector2D(0., AppliedOffset));
+                AddInfo(FString::Printf(TEXT("ResearchGoal %dx%d scrolled: offset %.1f/%.1f, button y %.1f..%.1f, viewport y %.1f..%.1f"),
+                    FMath::RoundToInt(Viewport.X), FMath::RoundToInt(Viewport.Y), AppliedOffset, MaxOffset,
+                    ScrolledButton.Min.Y, ScrolledButton.Max.Y, ScrollRect.Min.Y, ScrollRect.Max.Y));
+                TestTrue(TEXT("The requested scroll offset is applied"),
+                    AppliedOffset >= TargetOffset - 1. && AppliedOffset <= MaxOffset + 1.);
+                TestTrue(TEXT("The goal action is fully touch-reachable inside the scrolled viewport"),
+                    BoxInside(ScrolledButton, ScrollRect, 2.) && BoxInside(ScrolledButton, FBox2D(FVector2D::ZeroVector, Viewport), 1.));
+            }
+        }
+
+        GoalButton = FindResearchGoalButton(Shell, Goal->Id);
+        if (!TestNotNull(TEXT("The reachable goal action can be activated"), GoalButton)
+            || !TestTrue(TEXT("The locked goal action is enabled"), GoalButton->GetIsEnabled())) { continue; }
+        GoalButton->OnClicked.Broadcast();
+        Shell->Refresh();
+        const auto* Empire = Session->GetCampaign()->FindEmpire(0);
+        if (!TestTrue(TEXT("Selecting the goal stores it and starts the first prerequisite automatically"),
+            Empire && Empire->ResearchGoalTechId == Goal->Id && Empire->ResearchTechId == Path.front())) { continue; }
+        Shell->NativeTick(Geometry, .016f);
+        SlateRoot->SlatePrepass(1.f);
+
+        auto* Banner = Shell->WidgetTree->FindWidget(TEXT("CurrentResearchBanner"));
+        auto* Title = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchTitle")));
+        auto* Meta = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchMeta")));
+        if (!TestNotNull(TEXT("The large current-research banner exists"), Banner)
+            || !TestNotNull(TEXT("The banner title exists"), Title)
+            || !TestNotNull(TEXT("The banner meta line exists"), Meta)) { continue; }
+        TestTrue(TEXT("The banner is displayed"), ResearchWidgetDisplayed(Banner));
+        TestTrue(TEXT("The banner title names the active prerequisite"),
+            Title->GetText().ToString().Contains(UTF8_TO_TCHAR(First->Name.c_str())));
+        TestTrue(TEXT("The banner title stays large"), Title->GetFont().Size >= 20.f);
+        TestTrue(TEXT("The banner meta line names the active goal"),
+            Meta->GetText().ToString().Contains(TEXT("Ziel:"))
+            && Meta->GetText().ToString().Contains(UTF8_TO_TCHAR(Goal->Name.c_str())));
+
+        FBox2D BannerRect, TitleRect, MetaRect, HeaderRect, PagesRect;
+        const bool bBanner = ActualBounds(SlateRoot, Banner, BannerRect, Viewport);
+        const bool bTitle = ActualBounds(SlateRoot, Title, TitleRect, Viewport);
+        const bool bMeta = ActualBounds(SlateRoot, Meta, MetaRect, Viewport);
+        TestTrue(TEXT("The banner has arranged bounds"), bBanner);
+        TestTrue(TEXT("The banner title has arranged bounds"), bTitle);
+        TestTrue(TEXT("The banner meta line has arranged bounds"), bMeta);
+        if (bBanner && bTitle && bMeta)
+        {
+            TestTrue(TEXT("The banner stays fully inside the viewport"),
+                BoxInside(BannerRect, FBox2D(FVector2D::ZeroVector, Viewport)));
+            TestTrue(TEXT("The banner is centered at the top of the workspace"),
+                FMath::Abs(BannerRect.GetCenter().X - Viewport.X * .5) <= 2.
+                && BannerRect.Min.Y >= 0. && BannerRect.Max.Y <= 160.);
+            TestTrue(TEXT("The banner title stays centered without text overflow"),
+                FMath::Abs(TitleRect.GetCenter().X - Viewport.X * .5) <= 2.
+                && BoxInside(TitleRect, BannerRect) && BoxInside(TitleRect, FBox2D(FVector2D::ZeroVector, Viewport))
+                && TextInsideBounds(Title, TitleRect));
+            TestTrue(TEXT("The banner meta line stays centered without text overflow"),
+                FMath::Abs(MetaRect.GetCenter().X - Viewport.X * .5) <= 2.
+                && BoxInside(MetaRect, BannerRect) && BoxInside(MetaRect, FBox2D(FVector2D::ZeroVector, Viewport))
+                && TextInsideBounds(Meta, MetaRect));
+            TestTrue(TEXT("The title and meta lines do not overlap each other"), MetaRect.Min.Y >= TitleRect.Max.Y - 1.);
+            if (ActualBounds(SlateRoot, Shell->WidgetTree->FindWidget(TEXT("ShellHeader")), HeaderRect, Viewport)
+                && ActualBounds(SlateRoot, Shell->WidgetTree->FindWidget(TEXT("ShellPages")), PagesRect, Viewport))
+            {
+                TestTrue(TEXT("The banner sits below the header without overlap"), BannerRect.Min.Y >= HeaderRect.Max.Y - 1.);
+                TestTrue(TEXT("The banner stays above the workspace pages without overlap"), BannerRect.Max.Y <= PagesRect.Min.Y + 1.);
+            }
+        }
+
+        auto* SelectedGoalButton = FindResearchGoalButton(Shell, Goal->Id);
+        auto* SelectedGoalLabel = ResearchActionLabel(SelectedGoalButton);
+        if (TestNotNull(TEXT("The selected goal keeps its removable action"), SelectedGoalButton)
+            && TestNotNull(TEXT("The selected goal action has a real text label"), SelectedGoalLabel))
+        {
+            TestEqual(TEXT("The selected goal action shows its complete label"),
+                SelectedGoalLabel->GetText().ToString(), FString(TEXT("Forschungsziel entfernen")));
+            FBox2D SelectedButtonRect, SelectedLabelRect;
+            if (TestTrue(TEXT("The selected goal action has arranged bounds"),
+                ActualBounds(SlateRoot, SelectedGoalButton, SelectedButtonRect, Viewport))
+                && TestTrue(TEXT("The selected goal label has arranged bounds"),
+                    ActualBounds(SlateRoot, SelectedGoalLabel, SelectedLabelRect, Viewport)))
+            {
+                TestTrue(TEXT("The remove-goal label fits without ellipsis"),
+                    BoxInside(SelectedLabelRect, SelectedButtonRect) && TextInsideBounds(SelectedGoalLabel, SelectedLabelRect));
+            }
+            SelectedGoalButton->OnClicked.Broadcast();
+            Shell->Refresh();
+            Shell->NativeTick(Geometry, .016f);
+            TestEqual(TEXT("Removing the goal clears the authoritative goal before the next size"),
+                Session->GetCampaign()->FindEmpire(0)->ResearchGoalTechId, 0);
         }
     }
     return true;

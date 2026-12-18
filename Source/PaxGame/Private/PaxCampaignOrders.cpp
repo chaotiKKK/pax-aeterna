@@ -224,7 +224,8 @@ void APaxGalaxyPlayerController::EndCampaignSelectionAt(const FVector2D& Positio
     if (!AllowsCampaignOrderInput()) { return; }
     if (bCampaignRoutePlanning)
     {
-        const int32 Star = ResolveCampaignJumpPreviewSystem(Position);
+        int32 Star = ResolveCampaignJumpPreviewSystem(Position);
+        if (Star <= 0 && MapActor) { Star = MapActor->PickStarSystemAtScreenPosition(Position); }
         if (Star > 0) { AddCampaignRouteWaypoint(Star); }
         else { CampaignOrderFeedback(TEXT("Route: einen Stern der Galaxiekarte anwählen.")); }
         return;
@@ -347,16 +348,49 @@ void APaxGalaxyPlayerController::EndCampaignSelectionAt(const FVector2D& Positio
         if(PlanetId>0) {AppShell->ShowPlanet(PlanetId);return;}
         if (Star) { StarSystem = MapActor->GetFocusedSystemId(); }
     }
+    bool bFromCaption = false;
     if(!Physical && !StarSystem)
     {
         const int32 NearbyShip=FindNearbyShip();
         if(const auto* Ship=Session->GetCampaign()->FindShip(NearbyShip);Ship&&Ship->OwnerEmpireId==Session->GetPlayerEmpireId())
         {SelectCampaignShips({NearbyShip},Additive);return;}
+        if (ActiveBattleViewId <= 0 && MapActor && AppShell->GetScreen() == EPaxAppScreen::Galaxy)
+        { StarSystem = MapActor->PickStarSystemAtScreenPosition(Position, 0.0, &bFromCaption); }
     }
     SelectCampaignShips({}, Additive);
     // Empty floor deselects ships without collapsing the focused system view.
-    if (StarSystem > 0) { FocusCampaignStar(StarSystem); }
+    if (StarSystem > 0)
+    {
+        if (bExplicitPosition) { FocusCampaignStar(StarSystem); }
+        else
+        {
+            // A single click only selects. Keep the right inspector closed when it
+            // would cover the click, so the second click of a double-click still lands.
+            int32 ViewX = 0, ViewY = 0; GetViewportSize(ViewX, ViewY);
+            const bool bPanelWouldCoverClick = ViewX > 0 && Position.X > double(ViewX) - 320.0;
+            SelectCampaignStar(StarSystem, !bFromCaption && !bPanelWouldCoverClick);
+        }
+    }
     if (TraceInput()) { UE_LOG(LogTemp, Display, TEXT("[PaxInputTrace] Click result starSystem=%d count=%d retainedSystem=%d"), StarSystem, SelectedCampaignShipIds.Num(), Selection ? Selection->GetSelectedSystemId() : -1); }
+}
+
+void APaxGalaxyPlayerController::SelectCampaignStar(int32 SystemId, bool bAllowInspector)
+{
+    if (!AllowsStrategicInput() || !AppShell || !MapActor || !Selection || SystemId <= 0
+        || !MapActor->GetStarSystemIds().Contains(SystemId)) { return; }
+    if (AppShell->GetSelectedSystemId() != SystemId) { AppShell->SelectSystem(SystemId); }
+    Selection->SelectAtWorldPosition(MapActor->FindStarPositionById(SystemId));
+    LastHoloProjectionRevision = MapActor->GetProjectionRevision();
+    if (bAllowInspector) { AppShell->SetInspectorExpanded(true); }
+    FString Name;
+    if (const auto* Session = CampaignSession(); Session && Session->HasActiveGame())
+    {
+        for (const auto& System : Session->GetCampaign()->GetState().Systems)
+        { if (System.Id == SystemId) { Name = UTF8_TO_TCHAR(System.Name.c_str()); break; } }
+    }
+    CampaignOrderFeedback(Name.IsEmpty() ? FString(TEXT("System ausgewählt · Doppelklick oder F fokussiert"))
+        : FString::Printf(TEXT("%s ausgewählt · Doppelklick oder F fokussiert"), *Name));
+    if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifySelection(); }
 }
 
 void APaxGalaxyPlayerController::CampaignOrderFeedback(const FString& Message)

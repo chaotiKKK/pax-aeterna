@@ -265,6 +265,9 @@ public:
 	static constexpr float BurstDistanceSmoothingSpeed = 6.f;
 	static constexpr int32 ExplosionVariantCount = 4;
 	static constexpr int32 EffectCapacity = 200;
+	/** Android uses half the effect budget (100 slots instead of 200). */
+	static constexpr int32 ResolveEffectCapacity(bool bAndroid) { return bAndroid ? EffectCapacity / 2 : EffectCapacity; }
+	int32 GetEffectCapacity() const { return ResolveEffectCapacity(PLATFORM_ANDROID != 0); }
 	static constexpr float BattleFieldOfViewDegrees = 50.f;
 	static constexpr float MaxBattlePunchDegrees = 2.6f;
 	static constexpr float BattlePunchDecayDegreesPerSecond = 9.f;

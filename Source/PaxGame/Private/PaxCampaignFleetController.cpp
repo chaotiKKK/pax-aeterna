@@ -2,23 +2,6 @@
 #include "PaxFleetInput.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxAppShellWidget.h"
-#include "Framework/Application/SlateApplication.h"
-#include "Widgets/SWidget.h"
-
-namespace
-{
-bool HasEditableKeyboardFocus()
-{
-    if (!FSlateApplication::IsInitialized()) {return false;}
-    for (TSharedPtr<SWidget> Widget=FSlateApplication::Get().GetKeyboardFocusedWidget();Widget;Widget=Widget->GetParentWidget())
-    {
-        const FName Type=Widget->GetType();
-        if (Type==TEXT("SEditableText")||Type==TEXT("SEditableTextBox")
-            ||Type==TEXT("SMultiLineEditableText")||Type==TEXT("SMultiLineEditableTextBox")) {return true;}
-    }
-    return false;
-}
-}
 
 void APaxGalaxyPlayerController::BindCampaignFleetInput(UInputComponent* Input)
 {

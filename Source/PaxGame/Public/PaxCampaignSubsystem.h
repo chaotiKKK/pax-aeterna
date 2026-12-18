@@ -33,9 +33,17 @@ public:
 	FString GetLastError() const { return LastError; }
 	bool NewCampaign(const FPaxCampaignSetup& Setup);
 	bool SubmitCommand(const FPaxCampaignCommand& Command);
+	/** Fixed automatic save slot. Manual slots remain 1..5. */
+	static constexpr int32 AutosaveSlot = 6;
+	static constexpr double AutosaveIntervalSeconds = 180.0;
 	bool SaveSlot(int32 Slot);
 	bool LoadSlot(int32 Slot, bool bUpgradeForPlay = false);
 	TArray<FPaxCampaignSaveSlotInfo> GetSaveSlots() const;
+	/** Deterministic autosave clock used by tests; the normal ticker feeds the same counter. */
+	void AdvanceAutosaveForTesting(double RealSeconds) { AccumulateAutosave(RealSeconds); }
+	/** Applies the presentation-level AI behavior (0 defensive, 1 balanced, 2 aggressive). */
+	void SetAiAggression(int32 Value);
+	int32 GetAiAggression() const { return AiAggression; }
 
 	EPaxCampaignOutcome GetOutcome() const { return CampaignOutcome; }
 	bool HasEnded() const { return CampaignOutcome != EPaxCampaignOutcome::Ongoing; }
@@ -95,6 +103,8 @@ private:
 	EPaxCampaignOutcome CampaignOutcome = EPaxCampaignOutcome::Ongoing;
 	int32 PlayerEmpireId = 0;
 	int32 Speed = 1;
+	int32 AiAggression = 1;
+	double AutosaveElapsed = 0.0;
 	int32 PresentationOrbitScale = 30;
 	bool bUserPaused = false;
 #if PLATFORM_WINDOWS && !UE_BUILD_SHIPPING
@@ -127,6 +137,7 @@ private:
 
 	bool TickCampaign(float RealSeconds);
 	void AdvanceClock(double RealSeconds);
+	void AccumulateAutosave(double RealSeconds);
 	static FString FormatCampaignClock(const FPaxCampaign& Domain, double Remainder);
 	bool ProcessNewEvents();
 	bool UpdateOutcome();

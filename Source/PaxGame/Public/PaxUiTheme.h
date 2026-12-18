@@ -41,6 +41,12 @@ struct PAXGAME_API FPaxUiTheme
     static bool IsMetricColor(const FLinearColor& Color);
     static EPaxUiMetric PlanetMetric(int32 TypeId);
     static FSlateFontInfo Font(int32 Size, bool bBold = false, bool bDisplay = false);
+    /** Android touch targets are at least 48 dp high; desktop rows keep their compact size. */
+    static constexpr float AndroidTouchTarget = 48.f;
+    /** Half effect pool on Android; Windows keeps the full 200 instances. */
+    static constexpr int32 ResolveEffectCapacity(bool bAndroid, int32 DesktopCapacity = 200) { return bAndroid ? DesktopCapacity / 2 : DesktopCapacity; }
+    /** Borderless, padding-free button face for the clickable research banner. */
+    static FButtonStyle TransparentButtonStyle();
     static const FSlateBrush& PanelBrush();
     static const FSlateBrush& SolidBrush();
     /** Opaque lower card tone for the compact row-stop; it must blend into the hull. */
@@ -64,4 +70,13 @@ struct PAXGAME_API FPaxUiTheme
     static bool MeshyArt(const TCHAR* AssetName,FSlateBrush& Out,int32 Index=-1,int32 Grid=1);
     /** Optional Meshy menu background; returns false if the texture is not cooked. */
     static bool MeshyMenuBackground(FSlateBrush& Out);
+};
+
+/** Small runtime translation layer for the core UI. Exact match; unknown text passes through. */
+struct PAXGAME_API FPaxLocalization
+{
+    static int32 CurrentLanguage();
+    static const TCHAR* LanguageLabel(int32 Language);
+    static FString Translate(const FString& Text, int32 Language = -1);
+    static FText Translate(const FText& Text, int32 Language = -1);
 };

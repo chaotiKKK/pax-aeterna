@@ -89,8 +89,114 @@ FLinearColor FPaxUiTheme::ActionColor(FName Action)
     if(Name.Contains(TEXT("Ready"))||Name==TEXT("Resume")||Name==TEXT("Colonize")||Name.Contains(TEXT("SaveSlot")))return Ready();
     return Cyan();
 }
+namespace
+{
+    float PaxTextScale()
+    {
+        const auto* Settings=GEngine?UPaxGameUserSettings::GetPaxSettings():nullptr;
+        return Settings?Settings->GetTextScale():1.f;
+    }
+    int32 ScaledFontSize(int32 Size){return FMath::Max(1,FMath::RoundToInt(static_cast<float>(Size)*PaxTextScale()));}
+    const TMap<FString,FString>& EnglishText()
+    {
+        static const TMap<FString,FString> Map={
+            {TEXT("Fortsetzen"),TEXT("Resume")},{TEXT("Neues Spiel"),TEXT("New Game")},{TEXT("NEUES SPIEL"),TEXT("NEW GAME")},
+            {TEXT("Spiel laden"),TEXT("Load Game")},{TEXT("SPIEL LADEN"),TEXT("LOAD GAME")},
+            {TEXT("Spiel speichern"),TEXT("Save Game")},{TEXT("SPIEL SPEICHERN"),TEXT("SAVE GAME")},
+            {TEXT("Mehrspieler · LAN"),TEXT("Multiplayer · LAN")},{TEXT("MEHRSPIELER · LAN"),TEXT("MULTIPLAYER · LAN")},
+            {TEXT("Optionen"),TEXT("Options")},{TEXT("OPTIONEN"),TEXT("OPTIONS")},{TEXT("Beenden"),TEXT("Quit")},
+            {TEXT("Pax Aeterna beenden? Ungespeicherte Änderungen gehen verloren."),TEXT("Quit Pax Aeterna? Unsaved changes will be lost.")},
+            {TEXT("Zurück"),TEXT("Back")},{TEXT("Galaxie"),TEXT("Galaxy")},{TEXT("GALAXIE"),TEXT("GALAXY")},
+            {TEXT("System"),TEXT("System")},{TEXT("Planeten"),TEXT("Planets")},{TEXT("Forschung"),TEXT("Research")},
+            {TEXT("FORSCHUNG"),TEXT("RESEARCH")},{TEXT("Werft"),TEXT("Shipyard")},{TEXT("Flotte"),TEXT("Fleet")},
+            {TEXT("Kampf"),TEXT("Battle")},{TEXT("Gefecht"),TEXT("Battle")},{TEXT("Reich"),TEXT("Empire")},{TEXT("REICH"),TEXT("EMPIRE")},{TEXT("Menü"),TEXT("Menu")},
+            {TEXT("Zum vorherigen Arbeitsbereich"),TEXT("Previous workspace")},{TEXT("Galaxiekarte"),TEXT("Galaxy map")},
+            {TEXT("Systemkarte"),TEXT("System map")},{TEXT("Planetenverwaltung öffnen"),TEXT("Open planet management")},
+            {TEXT("Schiffswerft"),TEXT("Shipyard")},{TEXT("Flotten"),TEXT("Fleets")},{TEXT("Hauptmenü"),TEXT("Main menu")},
+            {TEXT("Pause"),TEXT("Pause")},{TEXT("Auswahl"),TEXT("Selection")},{TEXT("Bahn 30×"),TEXT("Orbit 30×")},
+            {TEXT("Bereit."),TEXT("Ready.")},{TEXT("Energie"),TEXT("Energy")},{TEXT("Legierungen"),TEXT("Alloys")},
+            {TEXT("Credits"),TEXT("Credits")},{TEXT("Simulationstempo 1× / 2× / 4×"),TEXT("Simulation speed 1× / 2× / 4×")},
+            {TEXT("Inspektor für die Kartenauswahl öffnen oder schließen"),TEXT("Open or close the inspector for the map selection")},
+            {TEXT("Zur Forschung wechseln"),TEXT("Open research")},
+            {TEXT("Anzeige"),TEXT("Display")},{TEXT("ANZEIGE"),TEXT("DISPLAY")},{TEXT("Auflösung"),TEXT("Resolution")},
+            {TEXT("Fenstermodus"),TEXT("Window mode")},{TEXT("Grafikqualität"),TEXT("Graphics quality")},
+            {TEXT("Aktive Anzeige laden"),TEXT("Load active display")},{TEXT("Oberfläche"),TEXT("Interface")},{TEXT("OBERFLÄCHE"),TEXT("INTERFACE")},
+            {TEXT("Menüanimation reduzieren"),TEXT("Reduce menu animation")},{TEXT("Kanten-Scrollen"),TEXT("Edge scrolling")},
+            {TEXT("Kanten-Scrollen · an"),TEXT("Edge scrolling · on")},{TEXT("Kanten-Scrollen · aus"),TEXT("Edge scrolling · off")},
+            {TEXT("Audio"),TEXT("Audio")},{TEXT("AUDIO"),TEXT("AUDIO")},{TEXT("Ereignispause"),TEXT("Event pause")},
+            {TEXT("EREIGNISPAUSE"),TEXT("EVENT PAUSE")},{TEXT("Gefechtsfeedback"),TEXT("Combat feedback")},
+            {TEXT("GEFECHTSFEEDBACK"),TEXT("COMBAT FEEDBACK")},{TEXT("Gefechts-Impact"),TEXT("Combat impact")},
+            {TEXT("Gefechts-Impact · an"),TEXT("Combat impact · on")},{TEXT("Gefechts-Impact · aus"),TEXT("Combat impact · off")},
+            {TEXT("Kamera-Shake"),TEXT("Camera shake")},{TEXT("Kamera-Shake · an"),TEXT("Camera shake · on")},
+            {TEXT("Kamera-Shake · aus"),TEXT("Camera shake · off")},{TEXT("Treffer-Hitstop"),TEXT("Hit stop")},
+            {TEXT("Treffer-Hitstop · an"),TEXT("Hit stop · on")},{TEXT("Treffer-Hitstop · aus"),TEXT("Hit stop · off")},
+            {TEXT("Haptik-Stärke"),TEXT("Haptic strength")},{TEXT("Haptik-Mono"),TEXT("Haptic mono")},
+            {TEXT("Haptik-Mono · an"),TEXT("Haptic mono · on")},{TEXT("Haptik-Mono · aus"),TEXT("Haptic mono · off")},
+            {TEXT("Anzeige anwenden"),TEXT("Apply display")},{TEXT("Vollbild"),TEXT("Fullscreen")},{TEXT("Randlos"),TEXT("Borderless")},
+            {TEXT("Fenster"),TEXT("Windowed")},{TEXT("Niedrig"),TEXT("Low")},{TEXT("Mittel"),TEXT("Medium")},{TEXT("Hoch"),TEXT("High")},{TEXT("Episch"),TEXT("Epic")},
+            {TEXT("an"),TEXT("on")},{TEXT("aus"),TEXT("off")},{TEXT("Bildrate"),TEXT("Frame rate")},{TEXT("Sprache"),TEXT("Language")},
+            {TEXT("Textgröße"),TEXT("Text size")},{TEXT("KI-Verhalten"),TEXT("AI behavior")},{TEXT("Defensiv"),TEXT("Defensive")},
+            {TEXT("Ausgeglichen"),TEXT("Balanced")},{TEXT("Aggressiv"),TEXT("Aggressive")},{TEXT("Deutsch"),TEXT("Deutsch")},{TEXT("English"),TEXT("English")},
+            {TEXT("Neon-Konsole"),TEXT("Neon Console")},{TEXT("Retro-Sonnenuntergang"),TEXT("Retro Sunset")},
+            {TEXT("Suche"),TEXT("Search")},{TEXT("Bereich"),TEXT("Area")},{TEXT("Forschungslinie"),TEXT("Research line")},
+            {TEXT("Zustand"),TEXT("Status")},{TEXT("Alle Bereiche"),TEXT("All areas")},{TEXT("Alle Linien"),TEXT("All lines")},
+            {TEXT("Alle Zustände"),TEXT("All statuses")},{TEXT("Bereit"),TEXT("Available")},{TEXT("Gesperrt"),TEXT("Locked")},
+            {TEXT("Aktiv"),TEXT("Active")},{TEXT("Unterbrochen"),TEXT("Paused")},{TEXT("Erforscht"),TEXT("Researched")},
+            {TEXT("Tech-Tree"),TEXT("Tech tree")},{TEXT("Projektliste"),TEXT("Project list")},{TEXT("Gesamt"),TEXT("Overview")},
+            {TEXT("Zum Projekt"),TEXT("Go to project")},{TEXT("Projekt oder Quell-ID"),TEXT("Project or source ID")},
+            {TEXT("Forschungsprogramm dieses ursprünglichen Spielstands."),TEXT("Research program of this legacy save.")},
+            {TEXT("Wähle ein Projekt im Tech-Tree oder ändere die Filter."),TEXT("Select a project in the tech tree or change the filters.")},
+            {TEXT("Keine Projekte für diese Filter. Suchtext oder Bereich ändern."),TEXT("No projects match these filters. Change the search or area.")},
+            {TEXT("Forschung beginnen"),TEXT("Start research")},{TEXT("Forschung pausieren"),TEXT("Pause research")},
+            {TEXT("Forschung fortsetzen"),TEXT("Resume research")},{TEXT("Aktives Projekt"),TEXT("Active project")},
+            {TEXT("Zu diesem Projekt wechseln"),TEXT("Switch to this project")},{TEXT("Forschung wiederaufnehmen"),TEXT("Resume research")},
+            {TEXT("Als Forschungsziel setzen"),TEXT("Set as research goal")},{TEXT("Forschungsziel entfernen"),TEXT("Remove research goal")},
+            {TEXT("Wirkung"),TEXT("Effect")},{TEXT("Voraussetzungen"),TEXT("Prerequisites")},
+            {TEXT("Direkte Folgeprojekte"),TEXT("Direct follow-up projects")},{TEXT("Schaltet frei"),TEXT("Unlocks")},
+            {TEXT("Grundlagenprojekt · keine Voraussetzungen"),TEXT("Basic project · no prerequisites")},
+            {TEXT("Keine direkten Folgeprojekte."),TEXT("No direct follow-up projects.")},
+            {TEXT("Keine zusätzlichen Bauoptionen."),TEXT("No additional build options.")},
+            {TEXT("Empfohlene Startziele"),TEXT("Recommended starting goals")},
+            {TEXT("Keine Forschung aktiv"),TEXT("No research active")},{TEXT("Ziel:"),TEXT("Goal:")},
+            {TEXT("Pausiert"),TEXT("Paused")},{TEXT("Forschung:"),TEXT("Research:")},
+            {TEXT("Fünf lokale Speicherplätze."),TEXT("Five local save slots.")},
+            {TEXT("Fünf Speicherplätze und ein automatischer Speicherstand."),TEXT("Five save slots and one automatic save.")},
+            {TEXT("Hier speichern"),TEXT("Save here")},{TEXT("Spielstand laden"),TEXT("Load save")},
+            {TEXT("Automatisch gespeichert"),TEXT("Autosave")},{TEXT("Leer"),TEXT("Empty")},
+            {TEXT("Bestimme deine Spezies und die Größe der Galaxie."),TEXT("Choose your species and the size of the galaxy.")},
+            {TEXT("Systeme"),TEXT("Systems")},{TEXT("Startlage"),TEXT("Start setup")},{TEXT("Spezies"),TEXT("Species")},
+            {TEXT("SPEZIES"),TEXT("SPECIES")},{TEXT("Eigenes Volk"),TEXT("Custom species")},{TEXT("EIGENES VOLK"),TEXT("CUSTOM SPECIES")},
+            {TEXT("Basisrasse"),TEXT("Base species")},{TEXT("Kampagne beginnen"),TEXT("Start campaign")},
+            {TEXT("Ganzzahliger Seed"),TEXT("Integer seed")},{TEXT("Name des Volkes"),TEXT("Species name")},
+            {TEXT("Grenzsektor-Krise · Aus"),TEXT("Frontier crisis · Off")},{TEXT("Grenzsektor-Krise · An"),TEXT("Frontier crisis · On")},
+            {TEXT("Startziele"),TEXT("Opening goals")},{TEXT("Startziele ausklappen"),TEXT("Expand opening goals")},
+            {TEXT("Startziele einklappen"),TEXT("Collapse opening goals")},{TEXT("Nach Updates suchen"),TEXT("Check for updates")},
+            {TEXT("ERNEUT NACH UPDATES SUCHEN"),TEXT("CHECK FOR UPDATES AGAIN")},{TEXT("Update herunterladen"),TEXT("Download update")},
+            {TEXT("Ziele"),TEXT("Goals")},{TEXT("Wirtschaft"),TEXT("Economy")},
+        };
+        return Map;
+    }
+}
+int32 FPaxLocalization::CurrentLanguage()
+{
+    const auto* Settings=GEngine?UPaxGameUserSettings::GetPaxSettings():nullptr;
+    return Settings?Settings->GetLanguage():0;
+}
+const TCHAR* FPaxLocalization::LanguageLabel(int32 Language){return Language==1?TEXT("English"):TEXT("Deutsch");}
+FString FPaxLocalization::Translate(const FString& Text, int32 Language)
+{
+    if ((Language<0?CurrentLanguage():Language)!=1) { return Text; }
+    if (const FString* Found=EnglishText().Find(Text)) { return *Found; }
+    return Text;
+}
+FText FPaxLocalization::Translate(const FText& Text, int32 Language)
+{
+    const FString Source=Text.ToString();
+    const FString Result=Translate(Source,Language);
+    return Result==Source?Text:FText::FromString(Result);
+}
 FSlateFontInfo FPaxUiTheme::NumberFont(int32 Size)
-{return FCoreStyle::GetDefaultFontStyle(TEXT("Mono"),static_cast<float>(Size));}
+{return FCoreStyle::GetDefaultFontStyle(TEXT("Mono"),static_cast<float>(ScaledFontSize(Size)));}
 FLinearColor FPaxUiTheme::MetricColor(EPaxUiMetric Metric)
 {
         return MetricColors[FMath::Clamp(static_cast<int32>(Metric),0,UE_ARRAY_COUNT(MetricColors)-1)];
@@ -110,7 +216,7 @@ EPaxUiMetric FPaxUiTheme::PlanetMetric(int32 TypeId)
 }
 FSlateFontInfo FPaxUiTheme::Font(int32 Size, bool bBold, bool bDisplay)
 {
-    auto Result=FCoreStyle::GetDefaultFontStyle(bDisplay?TEXT("BoldCondensed"):bBold?TEXT("Medium"):TEXT("Regular"),static_cast<float>(Size));
+    auto Result=FCoreStyle::GetDefaultFontStyle(bDisplay?TEXT("BoldCondensed"):bBold?TEXT("Medium"):TEXT("Regular"),static_cast<float>(ScaledFontSize(Size)));
     if(bDisplay)Result.LetterSpacing=70;
     return Result;
 }
@@ -342,6 +448,17 @@ TSharedRef<SWidget> FPaxUiTheme::MakeToolTipContent(const TAttribute<FText>& Tex
         ];
 }
 
+FButtonStyle FPaxUiTheme::TransparentButtonStyle()
+{
+    FButtonStyle Style;
+    FSlateBrush None; None.DrawAs=ESlateBrushDrawType::NoDrawType;
+    FSlateBrush Hover=Surface(Hex(0x39,0xD5,0xFF,.10f),Hex(0x39,0xD5,0xFF,.45f),1.f,2.f);
+    FSlateBrush Pressed=Surface(Hex(0x39,0xD5,0xFF,.18f),Hex(0x39,0xD5,0xFF,.75f),1.f,2.f);
+    Style.SetNormal(None);Style.SetHovered(Hover);Style.SetPressed(Pressed);Style.SetDisabled(None);
+    Style.SetNormalPadding(FMargin(0));Style.SetPressedPadding(FMargin(0));
+    return Style;
+}
+
 void FPaxUiTheme::SetToolTipText(UWidget* Widget, const FText& Text)
 {
     if (!Widget)
@@ -359,8 +476,9 @@ void FPaxUiTheme::SetToolTipText(UWidget* Widget, const FText& Text)
 
     // Keep the UMG property and its field notification intact. The Slate default
     // created by this call is replaced in the same transaction before painting.
-    Widget->SetToolTipText(Text);
-    if (Text.IsEmptyOrWhitespace())
+    const FText Localized = FPaxLocalization::Translate(Text);
+    Widget->SetToolTipText(Localized);
+    if (Localized.IsEmptyOrWhitespace())
     {
         Widget->SetToolTip(nullptr);
         return;
@@ -390,7 +508,8 @@ void FPaxUiTheme::SetToolTipText(UWidget* Widget, const FText& Text)
 
 void FPaxUiTheme::SetToolTipText(SWidget& Widget, const FText& Text)
 {
-    if (Text.IsEmptyOrWhitespace())
+    const FText Localized = FPaxLocalization::Translate(Text);
+    if (Localized.IsEmptyOrWhitespace())
     {
         Widget.SetToolTip(TSharedPtr<IToolTip>());
         return;
@@ -400,7 +519,7 @@ void FPaxUiTheme::SetToolTipText(SWidget& Widget, const FText& Text)
         .BorderImage(nullptr)
         .TextMargin(FMargin(0))
         [
-            MakeToolTipContent(TAttribute<FText>(Text))
+            MakeToolTipContent(TAttribute<FText>(Localized))
         ];
     Widget.SetToolTip(Tooltip);
 }

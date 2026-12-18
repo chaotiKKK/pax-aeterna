@@ -12,9 +12,12 @@ UPaxGameUserSettings* UPaxGameUserSettings::GetPaxSettings()
 void UPaxGameUserSettings::SetToDefaults()
 {
     Super::SetToDefaults();InterfaceTheme=0;bReducedMenuMotion=false;bEdgeScrollEnabled=true;bPhysicalScaleView=false;
+    Language=0;TextScaleIndex=0;AiAggression=1;
     bCombatImpactEnabled=bCombatShakeEnabled=bCombatHitstopEnabled=true;
     HapticGain=1.f;bHapticMono=false;
     AudioMasterDb=-6.f;AudioUIDb=AudioSFXDb=AudioNotificationsDb=AudioMusicDb=AudioReportDb=-12.f;
+    // VSync with a 60 FPS limit keeps the title scene from saturating a laptop GPU.
+    SetVSyncEnabled(true);SetFrameRateLimit(60.f);
 }
 void UPaxGameUserSettings::ValidateSettings()
 {
@@ -23,6 +26,11 @@ void UPaxGameUserSettings::ValidateSettings()
     AudioMasterDb=AudioDb(AudioMasterDb);AudioUIDb=AudioDb(AudioUIDb);
     AudioSFXDb=AudioDb(AudioSFXDb);AudioNotificationsDb=AudioDb(AudioNotificationsDb);
     AudioMusicDb=AudioDb(AudioMusicDb);AudioReportDb=AudioDb(AudioReportDb);
+    Language=GetLanguage();TextScaleIndex=GetTextScaleIndex();AiAggression=GetAiAggression();
+    // Older settings files can still store VSync off, no limit or an uncapped value.
+    // VSync stays on; only the four explicit caps are allowed, everything else falls back to 60.
+    SetVSyncEnabled(true);
+    if(!IsAllowedFrameRateLimit(GetFrameRateLimit()))SetFrameRateLimit(60.f);
 }
 void UPaxGameUserSettings::SetInterfaceTheme(int32 Value){InterfaceTheme=FMath::Clamp(Value,0,1);}
 float UPaxGameUserSettings::GetAudioGainDb(EPaxAudioBus Bus) const

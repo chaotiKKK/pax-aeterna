@@ -273,7 +273,42 @@ FVector APaxGalaxyMapActor::FindStarPositionById(int32 SystemId) const
 		UE_LOG(LogTemp, Warning, TEXT("PaxGalaxyMap: System-Id %d nicht gefunden"), SystemId);
 		return FVector::ZeroVector;
 	}
-	return StarPositions[Index];
+	    return StarPositions[Index];
+}
+
+int32 APaxGalaxyMapActor::PickStarSystemAtScreenPosition(const FVector2D& ScreenPosition, double MaxPixelRadius, bool* bOutFromCaption) const
+{
+    if (bOutFromCaption) { *bOutFromCaption = false; }
+    if (IsHidden() || bStarsIsolated || ScreenPosition.ContainsNaN()) { return 0; }
+    for (int32 Index = 0; Index < CaptionScreenBounds.Num(); ++Index)
+    {
+        if (!CaptionScreenBounds[Index].bIsValid || !CaptionScreenBounds[Index].IsInside(ScreenPosition)) { continue; }
+        if (StarSystemIds.IsValidIndex(Index) && SystemLabels.IsValidIndex(Index) && IsValid(SystemLabels[Index]) && SystemLabels[Index]->IsVisible())
+        {
+            if (bOutFromCaption) { *bOutFromCaption = true; }
+            return StarSystemIds[Index];
+        }
+    }
+    APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+    if (!PC) { return 0; }
+    double Radius = MaxPixelRadius;
+    if (Radius <= 0.)
+    {
+        int32 Width = 0, Height = 0;
+        PC->GetViewportSize(Width, Height);
+        Radius = FMath::Clamp(30.0 * double(Height > 0 ? Height : 1080) / 1080.0, 18.0, 64.0);
+    }
+    int32 BestSystem = 0;
+    double BestDistance = Radius * Radius;
+    for (int32 Index = 0; Index < StarPositions.Num(); ++Index)
+    {
+        if (!StarSystemIds.IsValidIndex(Index)) { continue; }
+        FVector2D Pixel;
+        if (!PC->ProjectWorldLocationToScreen(StarPositions[Index], Pixel, true)) { continue; }
+        const double Distance = FVector2D::DistSquared(Pixel, ScreenPosition);
+        if (Distance < BestDistance) { BestDistance = Distance; BestSystem = StarSystemIds[Index]; }
+    }
+    return BestSystem;
 }
 
 void APaxGalaxyMapActor::BuildRoutes()
@@ -889,7 +924,7 @@ void APaxGalaxyMapActor::UpdateGalaxyCaptionPlacement()
                 {SystemLabels[Index]->SetRelativeLocation(SystemLabelAnchors[Index]);}
             }
         }
-        CaptionPixelOffsets.Reset();CaptionSuppressed.Reset();bCaptionLayoutValid=false;
+        CaptionPixelOffsets.Reset();CaptionSuppressed.Reset();CaptionScreenBounds.Reset();bCaptionLayoutValid=false;
     };
     if(!Shell||Shell->GetScreen()!=EPaxAppScreen::Galaxy||Shell->IsFrontEndPresentationActive()||IsHidden()||bStarsIsolated)
     {RestoreAnchors();return;}
@@ -939,7 +974,7 @@ void APaxGalaxyMapActor::UpdateGalaxyCaptionPlacement()
         return;
     }
     if(CaptionViewRect!=ViewRect) {CaptionPixelOffsets.Reset();}
-    CaptionPixelOffsets.SetNumZeroed(SystemLabels.Num());CaptionSuppressed.SetNumZeroed(SystemLabels.Num());
+    CaptionPixelOffsets.SetNumZeroed(SystemLabels.Num());CaptionSuppressed.SetNumZeroed(SystemLabels.Num());CaptionScreenBounds.Init(FBox2D(ForceInit), SystemLabels.Num());
     const FMatrix ViewProjection=ProjectionData.ComputeViewProjectionMatrix();
     const FMatrix InverseViewRotation=ProjectionData.ViewRotationMatrix.InverseFast();
     const auto ProjectBounds=[&](const UTextRenderComponent* Label,const FVector& Baseline,FBox2D& Out)
@@ -1004,6 +1039,9 @@ void APaxGalaxyMapActor::UpdateGalaxyCaptionPlacement()
         }
         if(!Label->GetComponentLocation().Equals(Position,.001)) {Label->SetWorldLocation(Position);}
         if(Label->IsVisible()!=bVisible) {Label->SetVisibility(bVisible);}
+        FBox2D FinalBounds(ForceInit);
+        if(bVisible&&ProjectBounds(Label,Position,FinalBounds)) {FinalBounds=FinalBounds.ExpandBy(4.);}
+        CaptionScreenBounds[Index]=FinalBounds;
         CaptionPixelOffsets[Index]=Offset;CaptionSuppressed[Index]=bVisible?0:1;
     }
     CaptionViewOrigin=ProjectionData.ViewOrigin;CaptionViewRotation=ProjectionData.ViewRotationMatrix;

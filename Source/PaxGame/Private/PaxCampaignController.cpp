@@ -29,6 +29,9 @@
 #include "PaxRenderPipeline.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Engine/DirectionalLight.h"
+#include "Framework/Application/SlateApplication.h"
+#include "InputCoreTypes.h"
+#include "Widgets/SWidget.h"
 
 bool APaxGalaxyPlayerController::IsCampaignMode() const
 {
@@ -74,6 +77,7 @@ void APaxGalaxyPlayerController::PlayerTick(float DeltaTime)
 	if (IsLocalController())
 	{
 		EnsureCampaignShell(); RefreshCampaignPresentation(); TickGamepadControls(DeltaTime); UpdateCampaignPointer();
+		ApplyKeyboardCamera(DeltaTime);
 		RefreshPhysicalSystemPreload();
 		RefreshCampaignJumpPreview();
 		RefreshCampaignRouteVisuals();
@@ -95,6 +99,104 @@ void APaxGalaxyPlayerController::PlayerTick(float DeltaTime)
 			else { FollowedPlanetId = 0; }
 		}
 	}
+}
+
+bool APaxGalaxyPlayerController::HasEditableKeyboardFocus() const
+{
+	if (!FSlateApplication::IsInitialized()) { return false; }
+	for (TSharedPtr<SWidget> Widget = FSlateApplication::Get().GetKeyboardFocusedWidget(); Widget; Widget = Widget->GetParentWidget())
+	{
+		const FName Type = Widget->GetType();
+		if (Type == TEXT("SEditableText") || Type == TEXT("SEditableTextBox")
+			|| Type == TEXT("SMultiLineEditableText") || Type == TEXT("SMultiLineEditableTextBox")) { return true; }
+	}
+	return false;
+}
+
+FVector2D APaxGalaxyPlayerController::ComputeKeyboardPanDirection(bool bLeft, bool bRight, bool bUp, bool bDown)
+{
+	const FVector2D Direction((bRight ? 1.0 : 0.0) - (bLeft ? 1.0 : 0.0), (bUp ? 1.0 : 0.0) - (bDown ? 1.0 : 0.0));
+	return Direction.IsNearlyZero() ? Direction : Direction.GetSafeNormal();
+}
+
+void APaxGalaxyPlayerController::OnCameraPanLeft() { NudgeKeyboardPan(FVector2D(-1.0, 0.0)); }
+void APaxGalaxyPlayerController::OnCameraPanRight() { NudgeKeyboardPan(FVector2D(1.0, 0.0)); }
+void APaxGalaxyPlayerController::OnCameraPanUp() { NudgeKeyboardPan(FVector2D(0.0, 1.0)); }
+void APaxGalaxyPlayerController::OnCameraPanDown() { NudgeKeyboardPan(FVector2D(0.0, -1.0)); }
+void APaxGalaxyPlayerController::OnCameraZoomIn() { NudgeKeyboardZoom(1.f); }
+void APaxGalaxyPlayerController::OnCameraZoomOut() { NudgeKeyboardZoom(-1.f); }
+
+void APaxGalaxyPlayerController::NudgeKeyboardPan(const FVector2D& Direction)
+{
+	if (!IsLocalController() || !IsCampaignAppAcceptingInput() || HasEditableKeyboardFocus()) { return; }
+	const bool bMapInput = IsCampaignMode() ? (AllowsStrategicInput() || (ActiveBattleViewId > 0 && AllowsCampaignOrderInput())) : AllowsStrategicInput();
+	if (!bMapInput) { return; }
+	int32 SizeX = 0, SizeY = 0;
+	GetViewportSize(SizeX, SizeY);
+	if (SizeX <= 0 || SizeY <= 0) { return; }
+	FollowedPlanetId = 0;
+	const double Nudge = double(KeyboardPanNudgePixels) * FMath::Clamp(double(SizeY) / 1080.0, 0.6, 1.5);
+	ApplyPanPixels(Direction.GetSafeNormal() * Nudge, FVector2D(SizeX, SizeY));
+}
+
+void APaxGalaxyPlayerController::NudgeKeyboardZoom(float Direction)
+{
+	if (!IsLocalController() || !IsCampaignAppAcceptingInput() || HasEditableKeyboardFocus()) { return; }
+	const bool bMapInput = IsCampaignMode() ? (AllowsStrategicInput() || (ActiveBattleViewId > 0 && AllowsCampaignOrderInput())) : AllowsStrategicInput();
+	if (!bMapInput) { return; }
+	if (ActiveBattleViewId > 0 && CampaignVisuals) { CampaignVisuals->ZoomBattle(Direction); }
+	else if (OrbitCamera)
+	{
+		if (IsCampaignMode()) { OrbitCamera->SmoothZoom(Direction); } else { OrbitCamera->Zoom(Direction); }
+	}
+	else { return; }
+	// A held key repeats through ApplyKeyboardCamera after one repeat interval.
+	KeyboardZoomHoldSeconds = 0.0001f;
+}
+
+bool APaxGalaxyPlayerController::ApplyKeyboardCamera(float DeltaSeconds)
+{
+	if (!IsLocalController() || !IsCampaignAppAcceptingInput() || !FMath::IsFinite(DeltaSeconds) || DeltaSeconds <= 0.f) { return false; }
+	if (HasEditableKeyboardFocus()) { KeyboardZoomHoldSeconds = 0.f; return false; }
+	const bool bMapInput = IsCampaignMode() ? (AllowsStrategicInput() || (ActiveBattleViewId > 0 && AllowsCampaignOrderInput())) : AllowsStrategicInput();
+	if (!bMapInput) { KeyboardZoomHoldSeconds = 0.f; return false; }
+	bool bAny = false;
+	const bool bZoomIn = IsInputKeyDown(EKeys::Add) || IsInputKeyDown(EKeys::Equals);
+	const bool bZoomOut = IsInputKeyDown(EKeys::Subtract) || IsInputKeyDown(EKeys::Hyphen);
+	if (bZoomIn == bZoomOut) { KeyboardZoomHoldSeconds = 0.f; }
+	else
+	{
+		const bool bFirst = KeyboardZoomHoldSeconds <= 0.f;
+		const float Previous = KeyboardZoomHoldSeconds;
+		KeyboardZoomHoldSeconds += DeltaSeconds;
+		if (bFirst || FMath::FloorToInt(Previous / KeyboardZoomRepeatSeconds) < FMath::FloorToInt(KeyboardZoomHoldSeconds / KeyboardZoomRepeatSeconds))
+		{
+			const float Direction = bZoomIn ? 1.f : -1.f;
+			if (ActiveBattleViewId > 0 && CampaignVisuals) { CampaignVisuals->ZoomBattle(Direction); bAny = true; }
+			else if (OrbitCamera)
+			{
+				if (IsCampaignMode()) { OrbitCamera->SmoothZoom(Direction); } else { OrbitCamera->Zoom(Direction); }
+				bAny = true;
+			}
+		}
+	}
+	const FVector2D Pan = ComputeKeyboardPanDirection(
+		IsInputKeyDown(EKeys::A) || IsInputKeyDown(EKeys::Left),
+		IsInputKeyDown(EKeys::D) || IsInputKeyDown(EKeys::Right),
+		IsInputKeyDown(EKeys::W) || IsInputKeyDown(EKeys::Up),
+		IsInputKeyDown(EKeys::S) || IsInputKeyDown(EKeys::Down));
+	if (!Pan.IsNearlyZero())
+	{
+		int32 SizeX = 0, SizeY = 0;
+		GetViewportSize(SizeX, SizeY);
+		if (SizeX > 0 && SizeY > 0)
+		{
+			FollowedPlanetId = 0;
+			const double Pixels = double(PanPixelsPerSecond) * double(DeltaSeconds);
+			if (ApplyPanPixels(Pan * Pixels, FVector2D(SizeX, SizeY))) { bAny = true; }
+		}
+	}
+	return bAny;
 }
 
 void APaxGalaxyPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -540,7 +642,9 @@ bool APaxGalaxyPlayerController::TryCampaignObjectSelection(const FVector& RayOr
 			return true;
 		}
 	}
-    const int32 StarSystem = HitObject && MapActor ? MapActor->GetSystemForStarComponent(Hit.GetComponent(), Hit.Item) : 0;
+    int32 StarSystem = HitObject && MapActor ? MapActor->GetSystemForStarComponent(Hit.GetComponent(), Hit.Item) : 0;
+    if (StarSystem <= 0 && !Physical && ActiveBattleViewId <= 0 && MapActor && AppShell->GetScreen() == EPaxAppScreen::Galaxy)
+    { StarSystem = MapActor->PickStarSystemAtScreenPosition(Screen); }
     if (StarSystem > 0 && AllowsStrategicInput())
     {
         FocusCampaignStar(StarSystem);

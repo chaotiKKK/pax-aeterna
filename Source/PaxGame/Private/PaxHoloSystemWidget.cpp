@@ -115,7 +115,7 @@ void UPaxHoloSystemWidget::BuildInstruments()
         CameraButtons.Add(Button);
         FPaxUiTheme::ApplyButton(Button,EPaxUiTone::Navigation,Index==ActivePreset);
         auto* TouchSize=WidgetTree->ConstructWidget<USizeBox>();
-        TouchSize->SetMinDesiredHeight(PLATFORM_ANDROID ? 44.f : 32.f);
+        TouchSize->SetMinDesiredHeight(PLATFORM_ANDROID ? FPaxUiTheme::AndroidTouchTarget : 32.f);
         TouchSize->SetContent(Button);
         auto* Cell=Cameras->AddChildToHorizontalBox(TouchSize);
         Cell->SetSize(FSlateChildSize(Index==1?ESlateSizeRule::Automatic:ESlateSizeRule::Fill));
@@ -127,7 +127,7 @@ void UPaxHoloSystemWidget::BuildInstruments()
     FPaxUiTheme::SetToolTipText(PlanetBuildAction, FText::FromString(TEXT("Öffnet die Bau- und Ausbauoptionen des fokussierten Planeten.")));
     auto* BuildSize=WidgetTree->ConstructWidget<USizeBox>();
     BuildSize->SetWidthOverride(PLATFORM_ANDROID ? 236.f : 208.f);
-    BuildSize->SetMinDesiredHeight(PLATFORM_ANDROID ? 44.f : 32.f);
+    BuildSize->SetMinDesiredHeight(PLATFORM_ANDROID ? FPaxUiTheme::AndroidTouchTarget : 32.f);
     BuildSize->SetContent(PlanetBuildAction);
     Place(BuildSize,FVector2D(0,1),FVector2D(0,1),FVector2D(4,-52));
     PlanetBuildAction->SetVisibility(ESlateVisibility::Collapsed);
@@ -231,7 +231,7 @@ void UPaxHoloSystemWidget::RebuildPlanetButtons()
         {Hint+=FString::Printf(TEXT("\nBahn %.3f AU · Radius %lld km\nMasse %.3f M⊕ · Dichte %d kg/m³"),Planet.Physical.Orbit.SemiMajorAxisAuMillionths/1000000.,static_cast<long long>(Planet.Physical.RadiusKm),Planet.Physical.MassEarthMillionths/1000000.,Planet.Physical.BulkDensityKgPerCubicMeter);}
         FPaxUiTheme::SetToolTipText(Button, FText::FromString(Hint));
         auto* TouchSize=WidgetTree->ConstructWidget<USizeBox>();
-        TouchSize->SetMinDesiredHeight(PLATFORM_ANDROID ? 44.f : 32.f);
+        TouchSize->SetMinDesiredHeight(PLATFORM_ANDROID ? FPaxUiTheme::AndroidTouchTarget : 32.f);
         TouchSize->SetContent(Button);
         auto* Layout=PlanetRow->AddChildToHorizontalBox(TouchSize);Layout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));Layout->SetPadding(FMargin(1,0));
     }

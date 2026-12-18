@@ -602,6 +602,18 @@ public:
         const std::vector<int32_t>& WaypointSystemIds) const;
     FPaxCampaignResult ApplyCommand(const FPaxCampaignCommand& Command);
     FPaxCampaignResult SetEmpireAI(int32_t EmpireId, bool bEnabled);
+    /** Host-side behavior profile for the AI: 0 defensive, 1 balanced, 2 aggressive. Runtime only, never serialized. */
+    void SetAiAggression(int32_t Value) { AiAggression = Value < 0 ? 0 : Value > 2 ? 2 : Value; }
+    int32_t GetAiAggression() const { return AiAggression; }
+    static int32_t AiScoutStartTickFor(int32_t Value) { return Value <= 0 ? 3000 : Value >= 2 ? 750 : 1500; }
+    static bool AiTreatsEqualStrengthAsReady(int32_t Value) { return Value >= 2; }
+    static int32_t AiAttackMarginFor(int32_t Value) { return Value <= 0 ? 1 : 0; }
+    static int32_t AiDesiredWarshipsFor(int32_t Value, int32_t TargetStrength)
+    {
+        if (Value <= 0) { return TargetStrength < 1 ? 1 : TargetStrength; }
+        if (Value >= 2) { return TargetStrength + 2 < 3 ? 3 : TargetStrength + 2; }
+        return TargetStrength + 1 < 2 ? 2 : TargetStrength + 1;
+    }
     const FPaxCampaignEmpire* FindEmpire(int32_t Id) const;
     const FPaxCampaignPlanet* FindPlanet(int32_t Id) const;
     const FPaxCampaignDesign* FindDesign(int32_t Id, int32_t Revision = 0) const;
@@ -751,6 +763,7 @@ public:
 private:
     FPaxCampaignState State;
     double PresentationOrbitScale = 1.0;
+    int32_t AiAggression = 1;
     FPaxCampaignResult ApplyCommandCore(const FPaxCampaignCommand& Command);
     FPaxCampaignResult ApplyShipGroup(const FPaxCampaignCommand& Command, FPaxCampaign* Output) const;
     FPaxCampaignResult AutoResolveFromCommand(const FPaxCampaignCommand& Command);

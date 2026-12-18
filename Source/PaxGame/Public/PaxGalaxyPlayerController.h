@@ -121,6 +121,13 @@ public:
 	/** Restores the galaxy overview without rebuilding the scene. */
 	void ShowGalaxyOverview();
 
+	/** Selects a star system without moving the camera. Double-click or F focuses it. */
+	void SelectCampaignStar(int32 SystemId, bool bAllowInspector = true);
+	/** WASD/arrow keys pan the strategic map, +/− zoom it. Ignores keys while typing. */
+	bool ApplyKeyboardCamera(float DeltaSeconds);
+	/** Keyboard pan direction (right, up) in [-1..1]; normalized for diagonals. */
+	static FVector2D ComputeKeyboardPanDirection(bool bLeft, bool bRight, bool bUp, bool bDown);
+
 	/** Auswahlkomponente der Galaxiekarte. */
 	UPaxSelectionComponent* GetSelection() const;
 
@@ -137,6 +144,10 @@ public:
 	/** Spec 4/9.2/9.3: PC edge scrolling, 8 px zone at 500 px/s; disabled on Android. */
 	static constexpr float EdgeScrollZonePixels = 8.0f;
 	static constexpr float EdgeScrollPixelsPerSecond = 500.0f;
+	/** Held +/− keys repeat one zoom notch at this interval, matching SmoothZoom's transition. */
+	static constexpr float KeyboardZoomRepeatSeconds = 0.18f;
+	/** One pan-key tap nudges the map by this many pixels (scaled with the viewport height). */
+	static constexpr float KeyboardPanNudgePixels = 48.0f;
 	/** Pure platform rule: Android always disables edge scrolling; PC follows the option. */
 	static bool ResolveEdgeScrollEnabled(bool bAndroid, bool bPreferenceEnabled);
 	static bool IsEdgeScrollEnabledOnThisPlatform();
@@ -166,6 +177,12 @@ protected:
 	void OnMouseY(float Value);
 	void OnCampaignMenu();
 	void OnCampaignPause();
+	void OnCameraPanLeft();
+	void OnCameraPanRight();
+	void OnCameraPanUp();
+	void OnCameraPanDown();
+	void OnCameraZoomIn();
+	void OnCameraZoomOut();
 	bool AllowsStrategicInput() const;
 	bool AllowsCampaignOrderInput() const;
 
@@ -249,6 +266,10 @@ private:
 	int32 FindCampaignShipNearCursor() const;
 	int32 FindCampaignShipNearScreenPosition(const FVector2D& Position) const;
 	int32 FindCampaignShipCalloutAtScreenPosition(const FVector2D& Position) const;
+	bool HasEditableKeyboardFocus() const;
+	void NudgeKeyboardPan(const FVector2D& Direction);
+	void NudgeKeyboardZoom(float Direction);
+	float KeyboardZoomHoldSeconds = 0.f;
 	bool ShipProjectsInFrontOfPlanet(int32 ShipId, int32 PlanetId, const FVector& Origin, const FVector& Direction) const;
 	int32 FollowedPlanetId = 0;
 	bool AllowNetworkRequest();

@@ -353,6 +353,92 @@ void UPaxAppShellWidget::RefreshResearchDetails()
     }
     ResearchGoal=Button(ResearchDetails,bIsGoal?TEXT("Forschungsziel entfernen"):TEXT("Als Forschungsziel setzen"),TEXT("ResearchGoal"),Tech->Id,0,TEXT("ResearchGoal"));
     ResearchGoal->SetIsEnabled(Domain->CanResearchGoal(Campaign->GetPlayerEmpireId(),bIsGoal?0:Tech->Id).Ok()&&!Campaign->IsCommandPending());
+    // Planning aid: show the complete route and duration before the goal is set,
+    // and suggest a few cheap reachable starting goals while none is active.
+    const int32 PlayerId=Campaign->GetPlayerEmpireId();
+    const bool bEnglish=FPaxLocalization::CurrentLanguage()==1;
+    if (!bIsGoal && !Domain->HasTech(PlayerId,Tech->Id))
+    {
+        const auto PreviewPath=Domain->GetResearchGoalPath(PlayerId,Tech->Id);
+        if (!PreviewPath.empty())
+        {
+            int64 RemainingWork=0;
+            for (int32 PathId:PreviewPath)
+            {
+                const int64 Cost=static_cast<int64>(Domain->GetResearchCostFP(PlayerId,PathId))*24000;
+                RemainingWork+=FMath::Max<int64>(0,Cost-Domain->GetResearchWork(PlayerId,PathId));
+            }
+            const int64 RatePerMinute=Domain->GetResearchRateFPPerMinute(PlayerId);
+            FString Preview;
+            if (RatePerMinute>0&&RemainingWork>0)
+            {
+                const int64 GameSeconds=FMath::CeilToInt64(static_cast<double>(RemainingWork)*60.0/(static_cast<double>(RatePerMinute)*240.0));
+                Preview=bEnglish
+                    ?FString::Printf(TEXT("Route to goal: %d projects · about %lld:%02lld game time"),static_cast<int32>(PreviewPath.size()),GameSeconds/60,GameSeconds%60)
+                    :FString::Printf(TEXT("Weg zum Ziel: %d Projekte · ca. %lld:%02lld Spielzeit"),static_cast<int32>(PreviewPath.size()),GameSeconds/60,GameSeconds%60);
+            }
+            else
+            {
+                Preview=bEnglish
+                    ?FString::Printf(TEXT("Route to goal: %d projects"),static_cast<int32>(PreviewPath.size()))
+                    :FString::Printf(TEXT("Weg zum Ziel: %d Projekte"),static_cast<int32>(PreviewPath.size()));
+            }
+            Text(ResearchDetails,Preview,13,true)->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Cyan()));
+            FString Steps=bEnglish?TEXT("Steps: "):TEXT("Schritte: ");
+            for (int32 Index=0;Index<PreviewPath.size()&&Index<3;++Index)
+            {
+                if (Index) { Steps+=TEXT(" → "); }
+                if (const auto* StepTech=FPaxResearchCatalog::Tech(PreviewPath[Index])) { Steps+=Ui(StepTech->Name); }
+            }
+            if (PreviewPath.size()>3) { Steps+=bEnglish?TEXT(" → …"):TEXT(" → …"); }
+            Text(ResearchDetails,Steps,12,true)->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Secondary()));
+        }
+    }
+    if (Empire&&Empire->ResearchGoalTechId==0)
+    {
+        struct FGoalPick { int32 Id=0; int32 Steps=0; };
+        TArray<FGoalPick> Candidates;
+        for (const auto& Candidate:FPaxResearchCatalog::Technologies())
+        {
+            if (Candidate.Id<1000||Domain->HasTech(PlayerId,Candidate.Id)) { continue; }
+            if (!Domain->CanResearchGoal(PlayerId,Candidate.Id).Ok()) { continue; }
+            const auto CandidatePath=Domain->GetResearchGoalPath(PlayerId,Candidate.Id);
+            if (CandidatePath.empty()||CandidatePath.size()>4) { continue; }
+            Candidates.Add({Candidate.Id,static_cast<int32>(CandidatePath.size())});
+        }
+        Candidates.Sort([](const FGoalPick& A,const FGoalPick& B)
+        {
+            if (A.Steps!=B.Steps) { return A.Steps<B.Steps; }
+            const auto* TA=FPaxResearchCatalog::Tech(A.Id); const auto* TB=FPaxResearchCatalog::Tech(B.Id);
+            if (TA&&TB&&TA->CostFP!=TB->CostFP) { return TA->CostFP<TB->CostFP; }
+            return A.Id<B.Id;
+        });
+        TArray<FGoalPick> Picked; TSet<int32> UsedLines;
+        for (const auto& Candidate:Candidates)
+        {
+            const auto* T=FPaxResearchCatalog::Tech(Candidate.Id); if (!T||UsedLines.Contains(T->LineId)) { continue; }
+            UsedLines.Add(T->LineId); Picked.Add(Candidate); if (Picked.Num()>=3) { break; }
+        }
+        for (const auto& Candidate:Candidates)
+        {
+            if (Picked.Num()>=3) { break; }
+            if (!Picked.ContainsByPredicate([&Candidate](const FGoalPick& P){return P.Id==Candidate.Id;})) { Picked.Add(Candidate); }
+        }
+        if (!Picked.IsEmpty())
+        {
+            Text(ResearchDetails,TEXT("Empfohlene Startziele"),14,true)->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Amber()));
+            for (const auto& Pick:Picked)
+            {
+                const auto* T=FPaxResearchCatalog::Tech(Pick.Id); if (!T) { continue; }
+                const FString Label=bEnglish
+                    ?FString::Printf(TEXT("%s · %d %s"),*Ui(T->Name),Pick.Steps,Pick.Steps==1?TEXT("step"):TEXT("steps"))
+                    :FString::Printf(TEXT("%s · %d %s"),*Ui(T->Name),Pick.Steps,Pick.Steps==1?TEXT("Schritt"):TEXT("Schritte"));
+                auto* Suggestion=Button(ResearchDetails,Label,TEXT("ResearchGoal"),Pick.Id,0);
+                FPaxUiTheme::ApplyButton(Suggestion,EPaxUiTone::Action);
+                FPaxUiTheme::SetToolTipText(Suggestion,FText::FromString(bEnglish?TEXT("Set as research goal and work through the path automatically"):TEXT("Als Forschungsziel setzen und den Weg automatisch abarbeiten")));
+            }
+        }
+    }
     bool bHasShownEffect = false;
     for (const auto& Value:Tech->Stats)
     {
@@ -492,7 +578,7 @@ void UPaxAppShellWidget::RefreshResearchProgress()
         const auto Result=Domain->CanResearch(Player,Tech->Id);
         ResearchStart->SetIsEnabled(!Complete&&Result.Ok()&&!Campaign->IsCommandPending());
         if (auto* Label=Cast<UTextBlock>(ResearchStart->GetContent()))
-        {Label->SetText(FText::FromString(Complete?TEXT("Erforscht"):Empire->ResearchTechId==Tech->Id?TEXT("Aktives Projekt"):Empire->ResearchTechId?TEXT("Zu diesem Projekt wechseln"):Work>0?TEXT("Forschung wiederaufnehmen"):TEXT("Forschung beginnen")));}
+        {Label->SetText(FText::FromString(FPaxLocalization::Translate(Complete?TEXT("Erforscht"):Empire->ResearchTechId==Tech->Id?TEXT("Aktives Projekt"):Empire->ResearchTechId?TEXT("Zu diesem Projekt wechseln"):Work>0?TEXT("Forschung wiederaufnehmen"):TEXT("Forschung beginnen"))));}
         FPaxUiTheme::SetToolTipText(ResearchStart, FText::FromString(Availability(Result)));
     }
     if (ResearchGoal)
@@ -501,7 +587,7 @@ void UPaxAppShellWidget::RefreshResearchProgress()
         const auto Result=Domain->CanResearchGoal(Player,bIsGoal?0:Tech->Id);
         ResearchGoal->SetIsEnabled(Result.Ok()&&!Campaign->IsCommandPending());
         if (auto* Label=Cast<UTextBlock>(ResearchGoal->GetContent()))
-        {Label->SetText(FText::FromString(bIsGoal?TEXT("Forschungsziel entfernen"):TEXT("Als Forschungsziel setzen")));}
+        {Label->SetText(FText::FromString(FPaxLocalization::Translate(bIsGoal?TEXT("Forschungsziel entfernen"):TEXT("Als Forschungsziel setzen"))));}
         FPaxUiTheme::SetToolTipText(ResearchGoal, FText::FromString(bIsGoal?TEXT("Die automatische Reihenfolge für das Forschungsziel beenden."):Availability(Result)));
     }
     if (ResearchControl)
@@ -513,7 +599,7 @@ void UPaxAppShellWidget::RefreshResearchProgress()
         auto Cmd=Command(EPaxCampaignCommandKind::ResearchControl);Cmd.X=ResearchControl->Aux;Cmd.DefinitionId=Tech->Id;
         const auto Result=Domain->CanCommand(Cmd);
         ResearchControl->SetIsEnabled(Active&&Result.Ok()&&!Campaign->IsCommandPending());
-        if (auto* Label=Cast<UTextBlock>(ResearchControl->GetContent())) {Label->SetText(FText::FromString(ResearchControl->Aux?TEXT("Forschung fortsetzen"):TEXT("Forschung pausieren")));}
+        if (auto* Label=Cast<UTextBlock>(ResearchControl->GetContent())) {Label->SetText(FText::FromString(FPaxLocalization::Translate(ResearchControl->Aux?TEXT("Forschung fortsetzen"):TEXT("Forschung pausieren"))));}
         FPaxUiTheme::SetToolTipText(ResearchControl, FText::FromString(Availability(Result)));
     }
 }

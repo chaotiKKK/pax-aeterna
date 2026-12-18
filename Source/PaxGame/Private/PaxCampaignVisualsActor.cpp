@@ -991,16 +991,17 @@ void APaxCampaignVisualsActor::EnsureEffectPool()
 {
 	if(Campaign&&Campaign->GetCampaign()->GetState().Setup.CombatFeedbackVersion==1)
 	{EnsureFeedbackEffectPool();return;}
-	if ((!bRichEffectPool&&EffectSlots.Num() == EffectCapacity) || Effects->GetStaticMesh() == nullptr) { return; }
+	if ((!bRichEffectPool&&EffectSlots.Num() == GetEffectCapacity()) || Effects->GetStaticMesh() == nullptr) { return; }
 	for(UInstancedStaticMeshComponent* Pool:EffectPools){if(Pool){Pool->ClearInstances();}}
 	bRichEffectPool=false;
 	Effects->ClearInstances();
-	EffectSlots.SetNum(EffectCapacity);
+	const int32 Capacity = GetEffectCapacity();
+	EffectSlots.SetNum(Capacity);
 	if (UMaterialInstanceDynamic* Material = UPaxMaterialLibrary::CreateStarInstance(this, FLinearColor(1.0f, .58f, .16f), 3.0f))
 	{
 		Effects->SetMaterial(0, Material);
 	}
-	for (int32 Index = 0; Index < EffectCapacity; ++Index)
+	for (int32 Index = 0; Index < Capacity; ++Index)
 	{
 		EffectSlots[Index]=FEffectSlot();EffectSlots[Index].PoolInstance=Index;
 		Effects->AddInstance(FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector::ZeroVector));
@@ -1178,11 +1179,12 @@ void APaxCampaignVisualsActor::EnsureDamageDirectionWidget()
 void APaxCampaignVisualsActor::AddEffect(const FTransform& LocalTransform, float Duration, bool bSpark)
 {
 	EnsureEffectPool();
-	if (EffectSlots.Num() != EffectCapacity) { return; }
+	if (EffectSlots.Num() != GetEffectCapacity()) { return; }
 	int32 Index = NextEffectSlot;
-	for (int32 Offset = 0; Offset < EffectCapacity; ++Offset)
+	const int32 Capacity = GetEffectCapacity();
+	for (int32 Offset = 0; Offset < Capacity; ++Offset)
 	{
-		const int32 Candidate = (NextEffectSlot + Offset) % EffectCapacity;
+		const int32 Candidate = (NextEffectSlot + Offset) % Capacity;
 		if (EffectSlots[Candidate].Remaining <= 0.0f) { Index = Candidate; break; }
 	}
 	FEffectSlot& Slot = EffectSlots[Index];
@@ -1191,7 +1193,7 @@ void APaxCampaignVisualsActor::AddEffect(const FTransform& LocalTransform, float
 	Slot.Remaining = Slot.Duration = FMath::Max(.01f, Duration);
 	Slot.bSpark = bSpark;
 	Effects->UpdateInstanceTransform(Index, LocalTransform, false, true, true);
-	NextEffectSlot = (Index + 1) % EffectCapacity;
+	NextEffectSlot = (Index + 1) % Capacity;
 }
 
 void APaxCampaignVisualsActor::AddBeam(const FVector& FromWorld, const FVector& ToWorld)

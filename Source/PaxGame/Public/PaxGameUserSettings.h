@@ -23,6 +23,24 @@ public:
     void SetEdgeScrollEnabled(bool Value) { bEdgeScrollEnabled=Value; }
     bool GetPhysicalScaleView() const { return bPhysicalScaleView; }
     void SetPhysicalScaleView(bool Value) { bPhysicalScaleView=Value; }
+    /** 0 = Deutsch, 1 = English. Presentation only; never enters campaign state. */
+    int32 GetLanguage() const { return Language==1?1:0; }
+    void SetLanguage(int32 Value) { Language=Value==1?1:0; }
+    /** 0 = 100 %, 1 = 125 %, 2 = 150 %. Applied to all UI fonts. */
+    int32 GetTextScaleIndex() const { return FMath::Clamp(TextScaleIndex,0,2); }
+    void SetTextScaleIndex(int32 Value) { TextScaleIndex=FMath::Clamp(Value,0,2); }
+    float GetTextScale() const { return GetTextScaleIndex()==2?1.5f:GetTextScaleIndex()==1?1.25f:1.f; }
+    /** 0 = defensive, 1 = balanced, 2 = aggressive. */
+    int32 GetAiAggression() const { return FMath::Clamp(AiAggression,0,2); }
+    void SetAiAggression(int32 Value) { AiAggression=FMath::Clamp(Value,0,2); }
+    static bool IsAllowedFrameRateLimit(float Limit) { return Limit==30.f||Limit==60.f||Limit==120.f||Limit==144.f; }
+    static float NextFrameRateLimit(float Current)
+    {
+        if (Current<45.f) { return 60.f; }
+        if (Current<90.f) { return 120.f; }
+        if (Current<132.f) { return 144.f; }
+        return 30.f;
+    }
     /** Master comfort switch for combat shake, hitstop and pad pulses. */
     bool GetCombatImpactEnabled() const { return bCombatImpactEnabled; }
     void SetCombatImpactEnabled(bool Value) { bCombatImpactEnabled=Value; }
@@ -44,6 +62,9 @@ private:
     UPROPERTY(Config) bool bReducedMenuMotion=false;
     UPROPERTY(Config) bool bEdgeScrollEnabled=true;
     UPROPERTY(Config) bool bPhysicalScaleView=false;
+    UPROPERTY(Config) int32 Language=0;
+    UPROPERTY(Config) int32 TextScaleIndex=0;
+    UPROPERTY(Config) int32 AiAggression=1;
     UPROPERTY(Config) bool bCombatImpactEnabled=true;
     UPROPERTY(Config) bool bCombatShakeEnabled=true;
     UPROPERTY(Config) bool bCombatHitstopEnabled=true;

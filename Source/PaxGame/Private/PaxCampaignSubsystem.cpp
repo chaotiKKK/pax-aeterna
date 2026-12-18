@@ -4,8 +4,14 @@
 #include "Engine/World.h"
 #include "Misc/ConfigCacheIni.h"
 #include "PaxGalaxyPlayerController.h"
+#include "PaxGameUserSettings.h"
 #include "PaxCampaignFlow.h"
 #include "PaxSectorSurvivalGameState.h"
+#include "Misc/App.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "HAL/PlatformTime.h"
+#include "RHIGlobals.h"
 
 namespace
 {
@@ -36,6 +42,16 @@ void UPaxCampaignSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	bInitialized = true;
+	// One compact line per start: selected renderer adapter, driver and elapsed
+	// seconds since process start. It makes a future start hang diagnosable.
+	{
+		const FString Line = FString::Printf(TEXT("PaxStartup %s adapter='%s' driver='%s' elapsed=%.2fs\n"),
+			*FDateTime::Now().ToString(TEXT("%Y-%m-%d %H:%M:%S")), *FString(GRHIAdapterName),
+			*FString(GRHIAdapterInternalDriverVersion), FPlatformTime::Seconds() - GStartTime);
+		UE_LOG(LogTemp, Display, TEXT("%s"), *Line.TrimEnd());
+		FFileHelper::SaveStringToFile(Line, *(FPaths::ProjectSavedDir() / TEXT("Logs/PaxStartup.txt")),
+			FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+	}
 	int32 SavedMask = static_cast<int32>(AutoPauseMask);
 	if (GConfig && GConfig->GetInt(TEXT("PaxAeterna.Campaign"), TEXT("AutoPauseMask"), SavedMask, GGameUserSettingsIni))
 	{
@@ -47,6 +63,7 @@ void UPaxCampaignSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		PresentationOrbitScale = SavedOrbitScale;
 	}
+	if (const auto* Preferences = UPaxGameUserSettings::GetPaxSettings()) { AiAggression = Preferences->GetAiAggression(); }
 	TickHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &ThisClass::TickCampaign));
 	if (GEngine)
 	{
@@ -85,6 +102,9 @@ bool UPaxCampaignSubsystem::NewCampaign(const FPaxCampaignSetup& Setup)
 	Campaign = MoveTemp(Candidate);
 	++CampaignGeneration;
 	Campaign.SetPresentationOrbitScale(PresentationOrbitScale);
+	if (const auto* Preferences = UPaxGameUserSettings::GetPaxSettings()) { AiAggression = Preferences->GetAiAggression(); }
+	Campaign.SetAiAggression(AiAggression);
+	AutosaveElapsed = 0.0;
 	for (int32 EmpireId : RemoteEmpires) { Campaign.SetEmpireAI(EmpireId, false); }
 	PlayerEmpireId = 0;
 	ClockRemainder = ClockNotificationElapsed = NetworkPublishElapsed = 0.0;
@@ -258,7 +278,12 @@ bool UPaxCampaignSubsystem::ProcessNewEvents()
 		if (Event.Sequence <= LastObservedEvent) { continue; }
 		LastObservedEvent = Event.Sequence; bChanged = true;
 		const bool bRelevant = Event.EmpireId < 0 || Event.EmpireId == PlayerEmpireId || !RemoteEmpires.IsEmpty();
-		if (bRelevant && GetAutoPause(static_cast<int32>(Event.Kind)))
+		// A research goal starts its next step in the same tick. Auto-pausing on that
+		// completion would stop the chain and make the running game look frozen.
+		const auto* EventEmpire = Event.EmpireId >= 0 ? Campaign.FindEmpire(Event.EmpireId) : nullptr;
+		const bool bGoalContinues = Event.Kind == EPaxCampaignEventKind::ResearchCompleted
+			&& EventEmpire && EventEmpire->ResearchGoalTechId != 0;
+		if (bRelevant && !bGoalContinues && GetAutoPause(static_cast<int32>(Event.Kind)))
 		{
 			bEventPaused = true; EventPauseReason = EventLabel(Event.Kind); ClockRemainder = 0.0;
 		}
@@ -300,6 +325,25 @@ void UPaxCampaignSubsystem::AdvanceForTesting(double RealSeconds)
 	AdvanceClock(RealSeconds);
 }
 
+void UPaxCampaignSubsystem::SetAiAggression(int32 Value)
+{
+	AiAggression = FMath::Clamp(Value, 0, 2);
+	Campaign.SetAiAggression(AiAggression);
+	OnCampaignChanged.Broadcast();
+}
+
+void UPaxCampaignSubsystem::AccumulateAutosave(double RealSeconds)
+{
+	if (!HasActiveGame() || HasEnded() || IsNetworkClient() || IsPaused() || bHostTravelPending
+		|| !IsNetworkSynchronized() || !FMath::IsFinite(RealSeconds) || RealSeconds <= 0.0) { return; }
+	AutosaveElapsed += RealSeconds;
+	if (AutosaveElapsed >= AutosaveIntervalSeconds)
+	{
+		AutosaveElapsed = 0.0;
+		SaveSlot(AutosaveSlot);
+	}
+}
+
 bool UPaxCampaignSubsystem::TickCampaign(float RealSeconds)
 {
 	UWorld* World = GetWorld();
@@ -311,7 +355,12 @@ bool UPaxCampaignSubsystem::TickCampaign(float RealSeconds)
 #if PLATFORM_WINDOWS && !UE_BUILD_SHIPPING
 	if (!bPlaythroughControlsClock)
 #endif
-	{ AdvanceClock(RealSeconds); }
+	{
+		// A long frame (start hitch, sleep/resume) must not become one huge
+		// synchronous tick loop on the game thread.
+		AdvanceClock(FMath::Clamp<double>(RealSeconds, 0.0, 0.25));
+	}
+	AccumulateAutosave(FMath::Clamp<double>(RealSeconds, 0.0, 0.25));
 	ClockNotificationElapsed += RealSeconds;
 	if (ClockNotificationElapsed >= 0.25) { ClockNotificationElapsed = 0.0; OnClockChanged.Broadcast(); }
 	NetworkPublishElapsed += RealSeconds;

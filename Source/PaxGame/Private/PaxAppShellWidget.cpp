@@ -138,8 +138,9 @@ namespace
         if (Widget && Widget->GetVisibility() != Visibility) { Widget->SetVisibility(Visibility); }
     }
 
-    void SetTextIfChanged(UTextBlock* Widget, const FString& Caption)
+    void SetTextIfChanged(UTextBlock* Widget, const FString& RawCaption)
     {
+        const FString Caption=FPaxLocalization::Translate(RawCaption);
         if (Widget && Widget->GetText().ToString() != Caption) { Widget->SetText(FText::FromString(Caption)); }
     }
 
@@ -934,13 +935,14 @@ const TCHAR* UPaxAppShellWidget::CampaignCurrencyCaption() const
     return bLegacy ? TEXT("Einfluss") : TEXT("Credits");
 }
 
-UTextBlock* UPaxAppShellWidget::Text(UVerticalBox* Parent, const FString& Value, int32 Size, bool bSecondary, FName Name)
+UTextBlock* UPaxAppShellWidget::Text(UVerticalBox* Parent, const FString& RawValue, int32 Size, bool bSecondary, FName Name)
 {
+    const FString Value = FPaxLocalization::Translate(RawValue);
     UTextBlock* Block = WidgetTree->ConstructWidget<UPaxTextBlock>(UPaxTextBlock::StaticClass(), Name);
     const int32 CompactSize=Size>=30?Size:Size>=20?Size-3:Size>=16?Size-2:Size;
     FPaxUiTheme::ApplyText(Block,CompactSize,bSecondary);
     auto Font = Block->GetFont();
-    Font.Size = CompactSize;
+    Font.Size = FMath::RoundToFloat(static_cast<float>(CompactSize)*(GEngine&&UPaxGameUserSettings::GetPaxSettings()?UPaxGameUserSettings::GetPaxSettings()->GetTextScale():1.f));
     Block->SetFont(Font);
     Block->SetText(FText::FromString(Value));
     Block->SetAutoWrapText(true);
@@ -1104,9 +1106,11 @@ UPaxShellActionButton* UPaxAppShellWidget::Button(UVerticalBox* Parent, const FS
         LabelLayout->SetPadding(FMargin(7, 4));
     }
     Control->SetIsEnabled(bEnabled);
-    FPaxUiTheme::SetToolTipText(Control, FText::FromString(Reason.IsEmpty() ? Label : Label + TEXT("\n") + Reason));
+    const FString Tip = Reason.IsEmpty() ? FPaxLocalization::Translate(Label)
+        : FPaxLocalization::Translate(Label) + TEXT("\n") + FPaxLocalization::Translate(Reason);
+    FPaxUiTheme::SetToolTipText(Control, FText::FromString(Tip));
     auto* Size = WidgetTree->ConstructWidget<USizeBox>();
-    Size->SetMinDesiredHeight(PLATFORM_ANDROID ? 44.f : 32.f);
+    Size->SetMinDesiredHeight(PLATFORM_ANDROID ? FPaxUiTheme::AndroidTouchTarget : 32.f);
     Size->SetContent(Control);
     if (Parent)
     {
@@ -1123,7 +1127,7 @@ UEditableTextBox* UPaxAppShellWidget::Input(UVerticalBox* Parent, const FString&
 {
     auto* Edit = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass(), Name);
     Edit->SetText(FText::FromString(Value));
-    Edit->SetHintText(FText::FromString(Hint));
+    Edit->SetHintText(FText::FromString(FPaxLocalization::Translate(Hint)));
     Edit->SetMinDesiredWidth(180);
     FPaxUiTheme::ApplyInput(Edit);
     if (CurrentScreen < EPaxAppScreen::Galaxy)
@@ -2395,13 +2399,15 @@ void UPaxAppShellWidget::BuildSlots(bool bSave)
     auto* Body = Bodies[bSave ? EPaxAppScreen::Save : EPaxAppScreen::Load].Get();
     ResetMenuDensityTracking();
     Heading(Body, bSave ? TEXT("Spiel speichern") : TEXT("Spiel laden"),
-        TEXT("Fünf lokale Speicherplätze."));
+        TEXT("Fünf Speicherplätze und ein automatischer Speicherstand."));
     if (!Campaign) { Text(Body, TEXT("Keine Kampagnenverwaltung verfügbar.")); return; }
     auto* Deck = MenuDeck(Body, bSave ? EPaxAppScreen::Save : EPaxAppScreen::Load,
         bSave ? TEXT("SaveSlotList") : TEXT("LoadSlotList"));
     if (bSave) { SaveMenuDeck = Deck; } else { LoadMenuDeck = Deck; }
     for (const auto& SaveInfo : Campaign->GetSaveSlots())
     {
+        // The automatic save is loaded from the load page, never overwritten by the manual save page.
+        if (bSave && SaveInfo.Slot == UPaxCampaignSubsystem::AutosaveSlot) { continue; }
         auto* SlotCard = MenuSection(Deck);
         Heading(SlotCard, FString::Printf(TEXT("Slot %d · %s"), SaveInfo.Slot, SaveInfo.bExists ? *SaveInfo.Title : TEXT("Leer")), SaveInfo.Detail);
         const bool bClient = Campaign->IsNetworkClient();
@@ -2447,15 +2453,38 @@ void UPaxAppShellWidget::BuildOptions()
     OptionsMenuDeck = MenuDeck(Body, EPaxAppScreen::Options, TEXT("OptionsMenuScroll"));
     auto* Display = MenuSection(OptionsMenuDeck);
     Heading(Display, TEXT("Anzeige"), FString());
+    // Several short choices share one row so the 960x540 menu stays above the fold.
+    const auto AddOptionRow = [this](UVerticalBox* Section,
+        const TArray<TPair<FString, FName>>& Choices)
+    {
+        auto* Row = WidgetTree->ConstructWidget<UHorizontalBox>();
+        auto* RowLayout = Section->AddChildToVerticalBox(Row);
+        RowLayout->SetHorizontalAlignment(HAlign_Fill);
+        TArray<UPaxShellActionButton*> Controls;
+        for (int32 Index = 0; Index < Choices.Num(); ++Index)
+        {
+            auto* Column = WidgetTree->ConstructWidget<UVerticalBox>();
+            if (auto* ColumnSlot = Row->AddChildToHorizontalBox(Column))
+            {
+                ColumnSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+                if (Index > 0) { ColumnSlot->SetPadding(FMargin(4, 0, 0, 0)); }
+            }
+            Controls.Add(Button(Column, Choices[Index].Key, Choices[Index].Value));
+        }
+        return Controls;
+    };
     OptionValues.Add(TEXT("Resolution"), Button(Display, TEXT("Auflösung"), TEXT("Resolution")));
     OptionValues.Add(TEXT("WindowMode"), Button(Display, TEXT("Fenstermodus"), TEXT("WindowMode")));
     OptionValues.Add(TEXT("Quality"), Button(Display, TEXT("Grafikqualität"), TEXT("Quality")));
     Button(Display, TEXT("Aktive Anzeige laden"), TEXT("ResetOptions"));
     auto* Interface = MenuSection(OptionsMenuDeck);
     Heading(Interface, TEXT("Oberfläche"), FString());
+    const auto ThemeRow = AddOptionRow(Interface, {
+        {TEXT("Neon-Konsole"), TEXT("InterfaceTheme")}, {TEXT("Retro-Sonnenuntergang"), TEXT("InterfaceTheme")}});
     for (int32 Id = 0; Id < 2; ++Id)
     {
-        auto* Choice = Button(Interface, Id ? TEXT("Retro-Sonnenuntergang") : TEXT("Neon-Konsole"), TEXT("InterfaceTheme"), Id);
+        auto* Choice = ThemeRow[Id];
+        Choice->InitializeAction(TEXT("InterfaceTheme"), Id, 0);
         FPaxUiTheme::SetToolTipText(Choice, FText::FromString(Id ? TEXT("Koralle · Violett · Gold") : TEXT("Cyan · Violett · Eis")));
         OptionThemes.Add(Choice);
     }
@@ -2463,6 +2492,12 @@ void UPaxAppShellWidget::BuildOptions()
 #if !PLATFORM_ANDROID
     OptionValues.Add(TEXT("EdgeScroll"), Button(Interface, TEXT("Kanten-Scrollen"), TEXT("EdgeScroll")));
 #endif
+    const auto InterfaceRow = AddOptionRow(Interface, {
+        {TEXT("Sprache"), TEXT("Language")}, {TEXT("Textgröße"), TEXT("TextScale")},
+        {TEXT("Bildrate"), TEXT("FrameRate")}});
+    OptionValues.Add(TEXT("Language"), InterfaceRow[0]);
+    OptionValues.Add(TEXT("TextScale"), InterfaceRow[1]);
+    OptionValues.Add(TEXT("FrameRate"), InterfaceRow[2]);
     Heading(Interface, TEXT("Audio"), FString());
     for (int32 Bus = 0; Bus < static_cast<int32>(EPaxAudioBus::Count); ++Bus)
     {
@@ -2479,7 +2514,10 @@ void UPaxAppShellWidget::BuildOptions()
     OptionValues.Add(TEXT("CombatShake"), Button(Pauses, TEXT("Kamera-Shake"), TEXT("CombatShake")));
     OptionValues.Add(TEXT("CombatHitstop"), Button(Pauses, TEXT("Treffer-Hitstop"), TEXT("CombatHitstop")));
     OptionValues.Add(TEXT("HapticStrength"), Button(Pauses, TEXT("Haptik-Stärke"), TEXT("HapticStrength")));
-    OptionValues.Add(TEXT("HapticMono"), Button(Pauses, TEXT("Haptik-Mono"), TEXT("HapticMono")));
+    const auto FeedbackRow = AddOptionRow(Pauses, {
+        {TEXT("Haptik-Mono"), TEXT("HapticMono")}, {TEXT("KI-Verhalten"), TEXT("AiAggression")}});
+    OptionValues.Add(TEXT("HapticMono"), FeedbackRow[0]);
+    OptionValues.Add(TEXT("AiAggression"), FeedbackRow[1]);
     for (int32 Kind = 0; Kind <= static_cast<int32>(EPaxCampaignEventKind::JumpDetected); ++Kind)
     {
         OptionPauses.Add(Button(Pauses, EventName(static_cast<EPaxCampaignEventKind>(Kind)), TEXT("AutoPause"), Kind));
@@ -2520,6 +2558,15 @@ void UPaxAppShellWidget::RefreshOptionsControls()
     SetValue(TEXT("Quality"), FString(TEXT("Grafikqualität · ")) + Quality[FMath::Clamp(PendingQuality, 0, 3)]);
 
     const auto* Preferences = UPaxGameUserSettings::GetPaxSettings();
+    const bool bEnglish = FPaxLocalization::CurrentLanguage()==1;
+    SetValue(TEXT("FrameRate"), FString(bEnglish?TEXT("Frame rate · "):TEXT("Bildrate · "))
+        + FString::Printf(TEXT("%d fps"), FMath::RoundToInt(Preferences ? Preferences->GetFrameRateLimit() : 60.f)));
+    SetValue(TEXT("Language"), FString(bEnglish?TEXT("Language · "):TEXT("Sprache · ")) + FPaxLocalization::LanguageLabel(Preferences ? Preferences->GetLanguage() : 0));
+    SetValue(TEXT("TextScale"), FString(bEnglish?TEXT("Text size · "):TEXT("Textgröße · "))
+        + FString::Printf(TEXT("%d %%"), FMath::RoundToInt((Preferences ? Preferences->GetTextScale() : 1.f) * 100.f)));
+    const TCHAR* AiNames[] = {TEXT("Defensiv"), TEXT("Ausgeglichen"), TEXT("Aggressiv")};
+    SetValue(TEXT("AiAggression"), FString(bEnglish?TEXT("AI behavior · "):TEXT("KI-Verhalten · "))
+        + FPaxLocalization::Translate(AiNames[FMath::Clamp(Preferences ? Preferences->GetAiAggression() : 1, 0, 2)]));
     const int32 Theme = Preferences ? Preferences->GetInterfaceTheme() : 0;
     const bool ReducedMotion = Preferences && Preferences->GetReducedMenuMotion();
     SetNavigationStyle(OptionValues.FindRef(TEXT("ReducedMotion")), ReducedMotion);
@@ -2541,6 +2588,7 @@ void UPaxAppShellWidget::RefreshOptionsControls()
     const bool HapticMono = Preferences && Preferences->GetHapticMono();
     SetValue(TEXT("HapticStrength"), FString::Printf(TEXT("Haptik-Stärke · %.0f %%"), HapticGain * 100.f));
     SetValue(TEXT("HapticMono"), FString(TEXT("Haptik-Mono · ")) + (HapticMono ? TEXT("an") : TEXT("aus")));
+    SetNavigationStyle(OptionValues.FindRef(TEXT("AiAggression")), (Preferences ? Preferences->GetAiAggression() : 1) != 1);
     SetNavigationStyle(OptionValues.FindRef(TEXT("HapticStrength")), HapticGain > 0.f);
     SetNavigationStyle(OptionValues.FindRef(TEXT("HapticMono")), HapticMono);
     for (int32 Id = 0; Id < OptionThemes.Num(); ++Id)
@@ -3855,6 +3903,81 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         {
             Preferences->SetEdgeScrollEnabled(!Preferences->GetEdgeScrollEnabled());
             Preferences->SaveSettings();
+        }
+        PulseOptionValue(Control);
+        RefreshOptionsControls();
+        return;
+    }
+    if (Action == TEXT("FrameRate"))
+    {
+        if (auto* Preferences = UPaxGameUserSettings::GetPaxSettings())
+        {
+            Preferences->SetFrameRateLimit(UPaxGameUserSettings::NextFrameRateLimit(Preferences->GetFrameRateLimit()));
+            Preferences->ApplyNonResolutionSettings();
+            Preferences->SaveSettings();
+        }
+        PulseOptionValue(Control);
+        RefreshOptionsControls();
+        return;
+    }
+    if (Action == TEXT("Language") || Action == TEXT("TextScale"))
+    {
+        if (auto* Preferences = UPaxGameUserSettings::GetPaxSettings())
+        {
+            if (Action == TEXT("Language")) { Preferences->SetLanguage(1 - Preferences->GetLanguage()); }
+            else { Preferences->SetTextScaleIndex((Preferences->GetTextScaleIndex() + 1) % 3); }
+            Preferences->SaveSettings();
+        }
+        // Labels and fonts are built from the live preference, so rebuild the
+        // visible pages instead of patching single widgets.
+        if (auto* Body = Bodies[EPaxAppScreen::Options].Get())
+        {
+            Body->ClearChildren();
+            BuildOptions();
+            RefreshOptionsControls();
+        }
+        BuildTitle();
+        const struct { EPaxAppScreen Screen; const TCHAR* Caption; } NavCaptions[] = {
+            {EPaxAppScreen::Galaxy, TEXT("Galaxie")}, {EPaxAppScreen::Planet, TEXT("Planeten")},
+            {EPaxAppScreen::Research, TEXT("Forschung")}, {EPaxAppScreen::Shipyard, TEXT("Werft")},
+            {EPaxAppScreen::Fleet, TEXT("Flotte")}, {EPaxAppScreen::Battle, TEXT("Kampf")},
+            {EPaxAppScreen::Empire, TEXT("Reich")}, {EPaxAppScreen::Title, TEXT("Menü")}};
+        for (const auto& Entry : NavCaptions)
+        {
+            auto* Nav = NavigationButtons.FindRef(static_cast<int32>(Entry.Screen)).Get();
+            auto* Column = Nav ? Cast<UVerticalBox>(Nav->GetContent()) : nullptr;
+            if (!Column) { continue; }
+            for (UWidget* Child : Column->GetAllChildren())
+            {
+                if (auto* Caption = Cast<UTextBlock>(Child))
+                {
+                    SetTextIfChanged(Caption, Entry.Caption);
+                    break;
+                }
+            }
+            FPaxUiTheme::SetToolTipText(Nav, FText::FromString(FPaxLocalization::Translate(Entry.Caption)));
+        }
+        if (WorkspaceBackNav)
+        {
+            if (auto* Column = Cast<UVerticalBox>(WorkspaceBackNav->GetContent()))
+            {
+                for (UWidget* Child : Column->GetAllChildren())
+                { if (auto* Caption = Cast<UTextBlock>(Child)) { SetTextIfChanged(Caption, TEXT("Zurück")); break; } }
+            }
+        }
+        if (PauseButton) { if (auto* Label = Cast<UTextBlock>(PauseButton->GetContent())) { SetTextIfChanged(Label, TEXT("Pause")); } }
+        if (OrbitButton) { if (auto* Label = Cast<UTextBlock>(OrbitButton->GetContent())) { SetTextIfChanged(Label, TEXT("Bahn 30×")); } }
+        PulseOptionValue(Control);
+        return;
+    }
+    if (Action == TEXT("AiAggression"))
+    {
+        if (auto* Preferences = UPaxGameUserSettings::GetPaxSettings())
+        {
+            const int32 Next = (Preferences->GetAiAggression() + 1) % 3;
+            Preferences->SetAiAggression(Next);
+            Preferences->SaveSettings();
+            if (Campaign) { Campaign->SetAiAggression(Next); }
         }
         PulseOptionValue(Control);
         RefreshOptionsControls();

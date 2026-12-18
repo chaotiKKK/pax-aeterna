@@ -242,16 +242,21 @@ int32 APaxCampaignVisualsActor::GetActiveImpactCount() const
 
 void APaxCampaignVisualsActor::EnsureFeedbackEffectPool()
 {
-    if(bRichEffectPool&&EffectSlots.Num()==EffectCapacity){return;}
+    if(bRichEffectPool&&EffectSlots.Num()==GetEffectCapacity()){return;}
     if(EffectPools.Num()!=static_cast<int32>(EEffectKind::Count)){return;}
     // Partition one fixed budget. All eight components together store 200
-    // instances, rather than allocating another full pool for each weapon.
-    const int32 Counts[]={48,40,24,24,24,20,12,8};
+    // instances on Windows and half of that on Android, rather than allocating
+    // another full pool for each weapon.
+    int32 Counts[]={48,40,24,24,24,20,12,8};
     static_assert(48+40+24+24+24+20+12+8==EffectCapacity);
+    const int32 Capacity=GetEffectCapacity();
+    if(Capacity!=EffectCapacity){for(int32& Count:Counts){Count/=2;}}
+    int32 CountSum=0;for(const int32 Count:Counts){CountSum+=Count;}
+    check(CountSum==Capacity);
     for(UInstancedStaticMeshComponent* Pool:EffectPools){if(Pool){Pool->ClearInstances();}}
-    EffectSlots.SetNum(EffectCapacity);
+    EffectSlots.SetNum(Capacity);
     int32 Global=0;
-    for(int32 Kind=0;Kind<UE_ARRAY_COUNT(Counts);++Kind)
+    for(int32 Kind=0;Kind<static_cast<int32>(UE_ARRAY_COUNT(Counts));++Kind)
     {
         UInstancedStaticMeshComponent* Pool=EffectPools[Kind];
         if(!Pool){continue;}
@@ -1510,7 +1515,7 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
     if(Fresh.Num()>1){std::sort(Fresh.GetData(),Fresh.GetData()+Fresh.Num(),[](const auto* A,const auto* B){return A->Sequence<B->Sequence;});}
     // Missed snapshots may have evicted old records. Never synthesize missing
     // salvos or replay an unlimited backlog; reports retain full aggregates.
-    const int32 First=FMath::Max(0,Fresh.Num()-EffectCapacity);
+    const int32 First=FMath::Max(0,Fresh.Num()-GetEffectCapacity());
     for(int32 Index=First;Index<Fresh.Num();++Index)
     {
         const auto& Shot=*Fresh[Index];

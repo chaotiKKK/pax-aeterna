@@ -259,7 +259,9 @@ FPaxAiBorderReport FPaxCampaign::GetAiBorderReport(int32_t EmpireId) const
     Report.ScoutDistance = ScoutDistance == std::numeric_limits<int32_t>::max() ? -1 : ScoutDistance;
     Report.bScouted = Report.ScoutDistance >= 0 && Report.ScoutDistance <= 1;
     Report.OwnStrength = Report.CommittedFleetCount;
-    Report.bStrengthReady = Report.bScouted && Report.OwnStrength > Report.TargetStrength;
+    Report.bStrengthReady = Report.bScouted && (AiTreatsEqualStrengthAsReady(AiAggression)
+        ? Report.OwnStrength >= Report.TargetStrength
+        : Report.OwnStrength > Report.TargetStrength + AiAttackMarginFor(AiAggression));
 
     for (const auto& Ship : State.Ships)
     {
@@ -363,7 +365,7 @@ void FPaxCampaign::AdvanceLegacyAiAttack(int32_t EmpireId)
 
 void FPaxCampaign::AdvanceAiBorderStrategy(int32_t EmpireId)
 {
-    if (State.Tick < AiScoutStartTick) { return; }
+    if (State.Tick < static_cast<uint64_t>(AiScoutStartTickFor(AiAggression))) { return; }
     const auto* Empire = FindEmpire(EmpireId);
     if (!Empire || !Empire->bAI) { return; }
     const FPaxAiBorderReport Report = GetAiBorderReport(EmpireId);
@@ -382,7 +384,7 @@ void FPaxCampaign::AdvanceAiBorderStrategy(int32_t EmpireId)
     // The frontier force is paid through the normal shipyard job. Building an
     // existing warship design keeps the AI competent even before it has
     // unlocked a larger expanded hull.
-    const int32_t DesiredWarships = std::max(2, Report.TargetStrength + 1);
+    const int32_t DesiredWarships = AiDesiredWarshipsFor(AiAggression, Report.TargetStrength);
     int32_t QueuedWarships = 0;
     for (const auto& Job : State.Jobs)
     {

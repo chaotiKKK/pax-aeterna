@@ -7,6 +7,9 @@
 #include "Misc/Paths.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxCampaignNetCommand.h"
+#include "PaxCampaignVisualsActor.h"
+#include "PaxUiTheme.h"
+#include "PaxGameUserSettings.h"
 #if PLATFORM_WINDOWS
 #include "Windows/WindowsHWrapper.h"
 #endif
@@ -229,6 +232,87 @@ bool FPaxCampaignSaveSlotTimestampTest::RunTest(const FString& Parameters)
 		FString(TEXT("Tag 1 · 00:00 · 8 Systeme · Seed 711869 · Datei geändert 24.11.2024 14:35 UTC")));
 	TestEqual(TEXT("An empty slot has no placeholder date"), Slots[0].Detail, FString(TEXT("Leer")));
 	TestTrue(TEXT("The listed historical slot is still loadable"), Session->LoadSlot(2));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCampaignAutosaveTest, "Pax.Campaign.Session.Autosave",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxCampaignAutosaveTest::RunTest(const FString& Parameters)
+{
+	UPaxCampaignSubsystem* Session = TestCampaign();
+	const FString Directory = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("QualityUpgrade/CampaignTests")
+		/ FGuid::NewGuid().ToString(EGuidFormats::Digits));
+	Session->SetSaveDirectoryForTesting(Directory);
+	FPaxCampaignSetup Setup;
+	if (!TestTrue(TEXT("Campaign starts for autosave"), Session->NewCampaign(Setup))) { return false; }
+	DisableEventPauses(Session);
+	TestEqual(TEXT("Only the five manual slots are listed before the first autosave"), Session->GetSaveSlots().Num(), 5);
+	Session->AdvanceAutosaveForTesting(179.0);
+	TestEqual(TEXT("Before three minutes no automatic save exists"), Session->GetSaveSlots().Num(), 5);
+	Session->AdvanceForTesting(2.0);
+	Session->AdvanceAutosaveForTesting(1.0);
+	const auto Slots = Session->GetSaveSlots();
+	if (!TestEqual(TEXT("The automatic slot appears after three running minutes"), Slots.Num(), 6)) { return false; }
+	TestTrue(TEXT("The automatic slot exists, is valid and is named as autosave"),
+		Slots.Last().Slot == UPaxCampaignSubsystem::AutosaveSlot && Slots.Last().bExists && Slots.Last().bValid
+		&& Slots.Last().Title.StartsWith(TEXT("Automatisch gespeichert")));
+	const uint64 Hash = Session->GetCampaign()->StateHash();
+	if (!TestTrue(TEXT("The automatic save can be loaded"), Session->LoadSlot(UPaxCampaignSubsystem::AutosaveSlot))) { return false; }
+	TestEqual(TEXT("Loading the autosave restores the saved state"), Session->GetCampaign()->StateHash(), Hash);
+	Session->SetUserPaused(true);
+	Session->AdvanceAutosaveForTesting(400.0);
+	TestEqual(TEXT("A paused campaign does not autosave"), Session->GetSaveSlots().Num(), 6);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCampaignAiProfileTest, "Pax.Campaign.Session.AiProfiles",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxCampaignAiProfileTest::RunTest(const FString& Parameters)
+{
+	TestTrue(TEXT("Aggressive AI scouts earlier than balanced and defensive"),
+		FPaxCampaign::AiScoutStartTickFor(2) < FPaxCampaign::AiScoutStartTickFor(1)
+		&& FPaxCampaign::AiScoutStartTickFor(1) < FPaxCampaign::AiScoutStartTickFor(0));
+	TestTrue(TEXT("Aggressive AI builds more warships and accepts equal strength"),
+		FPaxCampaign::AiDesiredWarshipsFor(2, 2) > FPaxCampaign::AiDesiredWarshipsFor(1, 2)
+		&& FPaxCampaign::AiDesiredWarshipsFor(1, 2) > FPaxCampaign::AiDesiredWarshipsFor(0, 2)
+		&& FPaxCampaign::AiTreatsEqualStrengthAsReady(2) && !FPaxCampaign::AiTreatsEqualStrengthAsReady(1)
+		&& FPaxCampaign::AiAttackMarginFor(0) == 1 && FPaxCampaign::AiAttackMarginFor(2) == 0);
+	UPaxCampaignSubsystem* Session = TestCampaign();
+	FPaxCampaignSetup Setup;
+	if (!TestTrue(TEXT("Campaign starts for the AI profile"), Session->NewCampaign(Setup))) { return false; }
+	Session->SetAiAggression(7);
+	TestEqual(TEXT("The subsystem clamps the profile"), Session->GetAiAggression(), 2);
+	TestEqual(TEXT("The live domain uses the profile"), Session->GetCampaign()->GetAiAggression(), 2);
+	Session->SetAiAggression(-3);
+	TestEqual(TEXT("The lower bound is defensive"), Session->GetCampaign()->GetAiAggression(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCampaignUiRulesTest, "Pax.Campaign.Session.UiRules",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxCampaignUiRulesTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("Android halves the effect budget"), APaxCampaignVisualsActor::ResolveEffectCapacity(true), 100);
+	TestEqual(TEXT("Desktop keeps the full effect budget"), APaxCampaignVisualsActor::ResolveEffectCapacity(false), 200);
+	TestEqual(TEXT("Android touch targets are 48 dp"), FPaxUiTheme::AndroidTouchTarget, 48.f);
+	TestEqual(TEXT("Core research label translates"), FPaxLocalization::Translate(FString(TEXT("Forschung")), 1), FString(TEXT("Research")));
+	TestEqual(TEXT("Research goal action translates"), FPaxLocalization::Translate(FString(TEXT("Als Forschungsziel setzen")), 1), FString(TEXT("Set as research goal")));
+	TestEqual(TEXT("Stored German title translates"), FPaxLocalization::Translate(FString(TEXT("Automatisch gespeichert")), 1), FString(TEXT("Autosave")));
+	TestEqual(TEXT("German stays unchanged"), FPaxLocalization::Translate(FString(TEXT("Forschung")), 0), FString(TEXT("Forschung")));
+	UPaxGameUserSettings* Settings = NewObject<UPaxGameUserSettings>(GetTransientPackage());
+	Settings->SetToDefaults();
+	TestEqual(TEXT("Default language is German"), Settings->GetLanguage(), 0);
+	TestEqual(TEXT("Default AI is balanced"), Settings->GetAiAggression(), 1);
+	TestEqual(TEXT("Default text scale is 100 percent"), Settings->GetTextScale(), 1.f);
+	TestEqual(TEXT("Default frame rate limit is 60"), FMath::RoundToInt(Settings->GetFrameRateLimit()), 60);
+	Settings->SetFrameRateLimit(75.f); Settings->ValidateSettings();
+	TestEqual(TEXT("Unsupported frame limits fall back to 60"), FMath::RoundToInt(Settings->GetFrameRateLimit()), 60);
+	TestEqual(TEXT("Frame rate cycles 60 to 120"), FMath::RoundToInt(UPaxGameUserSettings::NextFrameRateLimit(60.f)), 120);
+	TestTrue(TEXT("VSync stays enabled after validation"), Settings->IsVSyncEnabled());
+	Settings->SetLanguage(9); Settings->SetTextScaleIndex(9); Settings->SetAiAggression(9); Settings->ValidateSettings();
+	TestEqual(TEXT("Invalid language falls back to German"), Settings->GetLanguage(), 0);
+	TestEqual(TEXT("Text scale index clamps to 150 percent"), Settings->GetTextScale(), 1.5f);
+	TestEqual(TEXT("AI profile clamps to aggressive"), Settings->GetAiAggression(), 2);
 	return true;
 }
 

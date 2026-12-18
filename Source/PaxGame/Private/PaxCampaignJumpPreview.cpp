@@ -45,11 +45,30 @@ void APaxGalaxyPlayerController::RefreshCampaignJumpPreview()
         CampaignJumpPreviewSystemId = 0;
         CampaignJumpPreviewSignature = 0;
         if (bHadTarget && AppShell) { AppShell->SetJumpPreviewTarget(0); }
-        if (!CampaignJumpPreviewReachable.IsEmpty())
+        if (!CampaignJumpPreviewReachable.IsEmpty()) { CampaignJumpPreviewReachable.Reset(); }
+        int32 Hovered = 0;
+        if (Domain && AppShell && MapActor && !bCampaignSelecting && !bCampaignRoutePlanning
+            && AppShell->GetScreen() == EPaxAppScreen::Galaxy && MapActor->GetFocusedSystemId() == 0
+            && AllowsStrategicInput())
         {
-            CampaignJumpPreviewReachable.Reset();
-            if (MapActor) { MapActor->SetJumpPreviewTargets({}, 0); }
+            FVector2D Pointer = FVector2D::ZeroVector;
+            bool bHasPointer = false;
+            bool bOverUi = false;
+            if (GamepadMapSeat != 0 && CanUseGamepadMap())
+            {
+                Pointer = GamepadCursor;
+                bHasPointer = true;
+                bOverUi = IsCampaignTouchOverUi(Pointer);
+            }
+            else
+            {
+                float X = 0.f, Y = 0.f;
+                if (GetMousePosition(X, Y)) { Pointer = FVector2D(X, Y); bHasPointer = true; }
+                bOverUi = IsCampaignPointerOverUi();
+            }
+            if (bHasPointer && !bOverUi) { Hovered = MapActor->PickStarSystemAtScreenPosition(Pointer); }
         }
+        if (MapActor) { MapActor->SetJumpPreviewTargets({}, Hovered); }
         return;
     }
 

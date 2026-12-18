@@ -40,8 +40,8 @@ namespace
 {
     FString Credit() {return GetDefault<UGeneralProjectSettings>()->CompanyName;}
     FString Version() {return GetDefault<UGeneralProjectSettings>()->ProjectVersion;}
-    UTextBlock* DirectText(UWidgetTree* Tree,const FString& Value,int32 Size,FName Name=NAME_None)
-    {auto* Text=Tree->ConstructWidget<UPaxTextBlock>(UPaxTextBlock::StaticClass(),Name);FPaxUiTheme::ApplyText(Text,Size);Text->SetText(FText::FromString(Value));return Text;}
+    UTextBlock* DirectText(UWidgetTree* Tree,const FString& RawValue,int32 Size,FName Name=NAME_None)
+    {auto* Text=Tree->ConstructWidget<UPaxTextBlock>(UPaxTextBlock::StaticClass(),Name);FPaxUiTheme::ApplyText(Text,Size);Text->SetText(FText::FromString(FPaxLocalization::Translate(RawValue)));return Text;}
     void StyleTitleAction(UButton* Button)
     {
         const FName Name = Button->GetFName();
@@ -127,24 +127,31 @@ void UPaxAppShellWidget::BuildShell()
     PauseButton=TopAction(TEXT("Pause"),TEXT("Pause"),94);TempoButton=TopAction(TEXT("1×"),TEXT("Speed"),40);FPaxUiTheme::SetToolTipText(TempoButton, FText::FromString(TEXT("Simulationstempo 1× / 2× / 4×")));
     OrbitButton=TopAction(TEXT("Bahn 30×"),TEXT("OrbitScale"),76);FPaxUiTheme::SetToolTipText(OrbitButton, FText::FromString(TEXT("Orbitaler Zeitraffer 1× / 30× / 120×. Nur Darstellung – Simulation, Spielstand und Balance bleiben unverändert.")));
     FPaxUiTheme::SetToolTipText(TopAction(TEXT("Auswahl"),TEXT("Inspector"),72), FText::FromString(TEXT("Inspektor für die Kartenauswahl öffnen oder schließen")));
-    auto* ResearchBanner=WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(),TEXT("CurrentResearchBanner"));
-    ResearchBanner->SetVisibility(ESlateVisibility::HitTestInvisible);
+    // The banner is a real button so a click opens the research workspace. The
+    // transparent style keeps the large centered text as the only visible face.
+    auto* ResearchBanner=WidgetTree->ConstructWidget<UPaxShellActionButton>(UPaxShellActionButton::StaticClass(),TEXT("CurrentResearchBanner"));
+    ResearchBanner->InitializeAction(TEXT("Route"),static_cast<int32>(EPaxAppScreen::Research),0);
+    ResearchBanner->Activated.BindUObject(this,&UPaxAppShellWidget::HandleAction);
+    ResearchBanner->SetStyle(FPaxUiTheme::TransparentButtonStyle());
+    FPaxUiTheme::SetToolTipText(ResearchBanner,FText::FromString(TEXT("Zur Forschung wechseln")));
     CurrentResearchBanner=ResearchBanner;
     auto* ResearchBannerSlot=Main->AddChildToVerticalBox(ResearchBanner);
     ResearchBannerSlot->SetHorizontalAlignment(HAlign_Center);
     ResearchBannerSlot->SetPadding(FMargin(0,2,0,2));
+    auto* ResearchBannerContent=WidgetTree->ConstructWidget<UVerticalBox>();
+    ResearchBanner->SetContent(ResearchBannerContent);
     CurrentResearchTitle=DirectText(WidgetTree,TEXT("Keine Forschung aktiv"),24,TEXT("CurrentResearchTitle"));
     CurrentResearchTitle->SetFont(FPaxUiTheme::Font(24,true,true));
     CurrentResearchTitle->SetJustification(ETextJustify::Center);
     CurrentResearchTitle->SetColorAndOpacity(FSlateColor(FPaxUiTheme::MetricColor(EPaxUiMetric::Research)));
     CurrentResearchTitle->SetAutoWrapText(false);
     CurrentResearchTitle->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
-    ResearchBanner->AddChildToVerticalBox(CurrentResearchTitle)->SetHorizontalAlignment(HAlign_Center);
+    ResearchBannerContent->AddChildToVerticalBox(CurrentResearchTitle)->SetHorizontalAlignment(HAlign_Center);
     CurrentResearchMeta=DirectText(WidgetTree,TEXT(""),12,TEXT("CurrentResearchMeta"));
     CurrentResearchMeta->SetJustification(ETextJustify::Center);
     CurrentResearchMeta->SetAutoWrapText(false);
     CurrentResearchMeta->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
-    ResearchBanner->AddChildToVerticalBox(CurrentResearchMeta)->SetHorizontalAlignment(HAlign_Center);
+    ResearchBannerContent->AddChildToVerticalBox(CurrentResearchMeta)->SetHorizontalAlignment(HAlign_Center);
     auto* Workspace=WidgetTree->ConstructWidget<UHorizontalBox>();Workspace->SetVisibility(ESlateVisibility::SelfHitTestInvisible);Main->AddChildToVerticalBox(Workspace)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
     NavigationFrame=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("DomainNavigation"));FPaxUiTheme::ApplyPanel(NavigationFrame);NavigationFrame->SetPadding(FMargin(4,6));
     auto* Nav=WidgetTree->ConstructWidget<UVerticalBox>();NavigationFrame->SetContent(Nav);
@@ -252,7 +259,7 @@ void UPaxAppShellWidget::BuildShell()
     FleetTray=WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(),TEXT("FleetTray"));FleetFrame->SetContent(FleetTray);
     for(int32 Number=1;Number<=9;++Number)
     {
-        auto* Cell=WidgetTree->ConstructWidget<UVerticalBox>();auto* Size=WidgetTree->ConstructWidget<USizeBox>();Size->SetWidthOverride(PLATFORM_ANDROID ? 44.f : 34.f);Size->SetContent(Cell);FleetTray->AddChildToHorizontalBox(Size)->SetPadding(FMargin(1,0));
+        auto* Cell=WidgetTree->ConstructWidget<UVerticalBox>();auto* Size=WidgetTree->ConstructWidget<USizeBox>();Size->SetWidthOverride(PLATFORM_ANDROID ? FPaxUiTheme::AndroidTouchTarget : 34.f);Size->SetContent(Cell);FleetTray->AddChildToHorizontalBox(Size)->SetPadding(FMargin(1,0));
         auto* Group=Button(Cell,FString::FromInt(Number),TEXT("FleetGroup"),Number,0,NAME_None,false);
         if(auto* Label=Cast<UTextBlock>(Group->GetContent())){Label->SetFont(FPaxUiTheme::Font(11));Label->SetJustification(ETextJustify::Center);}
         if(auto* ContentLayout=Cast<UButtonSlot>(Group->GetContent()->Slot)){ContentLayout->SetPadding(FMargin(2,4));}
@@ -347,7 +354,7 @@ void UPaxAppShellWidget::BuildTitle()
     TitleSave=Button(Menu,TEXT("Spiel speichern"),TEXT("Route"),static_cast<int32>(EPaxAppScreen::Save),0,TEXT("TitleSave"),false);
     Button(Menu,TEXT("Mehrspieler · LAN"),TEXT("Route"),static_cast<int32>(EPaxAppScreen::Multiplayer));Button(Menu,TEXT("Optionen"),TEXT("Route"),static_cast<int32>(EPaxAppScreen::Options));Button(Menu,TEXT("Beenden"),TEXT("AskQuit"),0,0,TEXT("TitleQuit"));
     for(UWidget* Child:Menu->GetAllChildren())
-    {if(auto* SizeBox=Cast<USizeBox>(Child)){if(auto* Action=Cast<UButton>(SizeBox->GetContent())){SizeBox->SetMinDesiredHeight(PLATFORM_ANDROID ? 44.f : 40.f);StyleTitleAction(Action);}}}
+    {if(auto* SizeBox=Cast<USizeBox>(Child)){if(auto* Action=Cast<UButton>(SizeBox->GetContent())){SizeBox->SetMinDesiredHeight(PLATFORM_ANDROID ? FPaxUiTheme::AndroidTouchTarget : 40.f);StyleTitleAction(Action);}}}
     auto* Release=DirectText(WidgetTree,TEXT("Version ")+Version(),12,TEXT("TitleVersion"));auto* ReleaseLayout=Canvas->AddChildToCanvas(Release);ReleaseLayout->SetAnchors(FAnchors(0,1));ReleaseLayout->SetAlignment(FVector2D(0,1));ReleaseLayout->SetPosition(FVector2D(42,-18));ReleaseLayout->SetAutoSize(true);
 
     // Update panel: always visible on the title screen so a newer GitHub release is one action away.

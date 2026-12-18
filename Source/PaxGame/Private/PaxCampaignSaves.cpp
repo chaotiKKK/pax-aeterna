@@ -47,7 +47,7 @@ FString UPaxCampaignSubsystem::SaveDirectory() const
 
 FString UPaxCampaignSubsystem::SavePath(int32 Slot) const
 {
-	return Slot >= 1 && Slot <= 5 ? SaveDirectory() / FString::Printf(TEXT("slot-%d.paxsave"), Slot) : FString();
+	return Slot >= 1 && Slot <= AutosaveSlot ? SaveDirectory() / FString::Printf(TEXT("slot-%d.paxsave"), Slot) : FString();
 }
 
 void UPaxCampaignSubsystem::SetSaveDirectoryForTesting(const FString& Directory)
@@ -185,6 +185,7 @@ bool UPaxCampaignSubsystem::LoadSlot(int32 Slot, bool bUpgradeForPlay)
 		for (int32 EmpireId : RemoteEmpires) { Campaign.SetEmpireAI(EmpireId, false); }
 	}
 	ClockRemainder = Rest; Speed = Tempo; bUserPaused = User; bEventPaused = Event; AutoPauseMask = Mask; EventPauseReason = Reason;
+	AutosaveElapsed = 0.0; Campaign.SetAiAggression(AiAggression);
 	PlayerEmpireId = Campaign.GetState().PlayerEmpireId;
 	bMenuPaused = bRemotePaused = bCommandPending = false;
 	bConnectionLost = false;
@@ -203,14 +204,16 @@ TArray<FPaxCampaignSaveSlotInfo> UPaxCampaignSubsystem::GetSaveSlots() const
 #else
 	IFileManager& MetadataFiles = IFileManager::Get();
 #endif
-	for (int32 Slot = 1; Slot <= 5; ++Slot)
+	for (int32 Slot = 1; Slot <= AutosaveSlot; ++Slot)
 	{
 		FPaxCampaignSaveSlotInfo Info; Info.Slot = Slot;
 		const FString Path = SavePath(Slot);
 		const FFileStatData Stat = MetadataFiles.GetStatData(*Path);
 		Info.bExists = Stat.bIsValid && !Stat.bIsDirectory;
+		// Keep the five manual slots stable; only list the automatic slot once it exists.
+		if (Slot == AutosaveSlot && !Info.bExists) { continue; }
 		const int64 Size = Info.bExists ? Stat.FileSize : -1;
-		Info.Title = FString::Printf(TEXT("Speicherplatz %d"), Slot);
+		Info.Title = Slot == AutosaveSlot ? FString(TEXT("Automatisch gespeichert")) : FString::Printf(TEXT("Speicherplatz %d"), Slot);
 		Info.Detail = Info.bExists ? TEXT("Spielstand nicht lesbar") : TEXT("Leer");
 		if (Info.bExists) { Info.Timestamp = Stat.ModificationTime; }
 		if (Size >= 41 && Size <= MaxEnvelopeBytes)

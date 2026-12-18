@@ -115,15 +115,21 @@ std::vector<int32_t> FPaxCampaign::GetResearchGoalPath(int32_t EmpireId,int32_t 
     if(!E || !State.Setup.bExpandedCatalog || !FPaxResearchCatalog::Tech(TechId) || HasTech(EmpireId,TechId))return Path;
     const std::string Race=GetEmpireRaceKey(EmpireId);
     std::set<int32_t> Visited;
-    std::function<void(int32_t)> Visit=[&](int32_t Id)
+    // Returns false when a step can never be researched by this empire (foreign
+    // race or missing definition). A goal path must not list an unreachable
+    // step: the goal could never start and would be retried on every tick.
+    std::function<bool(int32_t)> Visit=[&](int32_t Id)->bool
     {
-        if(!Visited.insert(Id).second)return;
-        const auto* T=FPaxResearchCatalog::Tech(Id);if(!T)return;
-        if(!T->RaceKey.empty() && T->RaceKey!=Race)return;
-        for(int32_t Required:T->Prerequisites)Visit(Required);
+        if(!Visited.insert(Id).second)return true;
+        const auto* T=FPaxResearchCatalog::Tech(Id);if(!T)return false;
+        if(!T->RaceKey.empty() && T->RaceKey!=Race)return false;
+        bool bReachable=true;
+        for(int32_t Required:T->Prerequisites)bReachable=Visit(Required)&&bReachable;
+        if(!bReachable){Visited.erase(Id);return false;}
         if(!HasTech(EmpireId,Id))Path.push_back(Id);
+        return true;
     };
-    Visit(TechId);
+    if(!Visit(TechId))Path.clear();
     return Path;
 }
 FPaxCampaignResult FPaxCampaign::CanResearchGoal(int32_t EmpireId,int32_t TechId) const
@@ -150,7 +156,13 @@ void FPaxCampaign::StartNextResearchGoalProject(int32_t EmpireId,bool bInterrupt
         if(!bInterruptUnrelated)return;
     }
     const int32_t Next=Path.front();
-    if(!CanResearch(EmpireId,Next).Ok())return;
+    if(!CanResearch(EmpireId,Next).Ok())
+    {
+        // No unrelated project blocks here, so the first step itself is locked.
+        // Drop the goal instead of retrying the same failing path every tick.
+        E->ResearchGoalTechId=0;
+        return;
+    }
     E->ResearchTechId=Next;E->ResearchProgress=static_cast<int32_t>(GetResearchWork(EmpireId,Next)/24000);E->bResearchPaused=false;
 }
 FPaxCampaignResult FPaxCampaign::DoResearchGoal(int32_t EmpireId,int32_t TechId)
@@ -164,6 +176,11 @@ FPaxCampaignResult FPaxCampaign::DoResearchGoal(int32_t EmpireId,int32_t TechId)
     // project was paused or running before.
     E->bResearchPaused=false;
     StartNextResearchGoalProject(EmpireId,true);
+    if(E->ResearchGoalTechId!=TechId)
+    {
+        E->ResearchGoalTechId=0;
+        return Fail(EPaxCampaignError::Locked,"Das Forschungsziel ist mit den vorhandenen Voraussetzungen nicht erreichbar.");
+    }
     return {EPaxCampaignError::None,{},TechId};
 }
 int64_t FPaxCampaign::EstimateResearchTicks(int32_t EmpireId,int32_t TechId) const
@@ -217,12 +234,15 @@ void FPaxCampaign::AdvanceExpandedResearch()
         if(It->Work>=Cost)
         {
             const int32_t TechId=T->Id;E.CompletedTechIds.push_back(TechId);E.ResearchProjects.erase(It);
-            E.ResearchTechId=E.ResearchProgress=0;E.bResearchPaused=false;InvalidateDerivedStats();Emit(EPaxCampaignEventKind::ResearchCompleted,E.Id,TechId);
+            E.ResearchTechId=E.ResearchProgress=0;E.bResearchPaused=false;
+            // Advance or clear the goal before the event is emitted so listeners
+            // see the next step already running and never stall on the old goal.
             if(E.ResearchGoalTechId)
             {
                 if(E.ResearchGoalTechId==TechId)E.ResearchGoalTechId=0;
                 else StartNextResearchGoalProject(E.Id,false);
             }
+            InvalidateDerivedStats();Emit(EPaxCampaignEventKind::ResearchCompleted,E.Id,TechId);
         }
     }
 }
