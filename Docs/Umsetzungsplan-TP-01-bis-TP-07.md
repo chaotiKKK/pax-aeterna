@@ -2,7 +2,7 @@
 
 **Datum:** 17.12.2026  
 **Grundlage:** [Pax-Aeterna-Spezifikation](Pax-Aeterna-Spezifikation.md) und [Spezifikationsabgleich und Abnahmetests](quality/2026-12-17-spezifikationsabgleich.md)  
-**Status:** TP-01 bis TP-07 umgesetzt und verifiziert (17.12.2026); nur Android-Referenzgerät als umgebungsbedingt offen
+**Status:** TP-01 bis TP-07 umgesetzt; Nachweise und offene Punkte je Abschnitt abgeglichen (18.12.2026). Offen: Android-Referenzgerät, DLC-Kaufprofile M1/M2/M4/M7, englische Lokalisierung/Textskalierung, manuelle Shipping-Prüfung.
 
 ## Priorisierungsregel und Reihenfolge
 
@@ -20,10 +20,10 @@ Zuerst kommen Schritte, die eine messbare Abnahme ermöglichen und Fehlentwicklu
 | 1 | TP-01 Baseline | Mess-, Scope- und Testlücken-Baseline – **umgesetzt und verifiziert (17.12.2026)** | TP-02 |
 | 2 | TP-02 Kamera/Eingabe/Pause | Gemeinsamer Kamera-, Eingabe- und Pause-Vertrag – **umgesetzt und verifiziert (17.12.2026)** | TP-03 |
 | 3 | TP-03 Kernloop | Kernloop 5.1–5.5 und Feedback – **umgesetzt und verifiziert (17.12.2026)** | TP-04 |
-| 4 | TP-04 Save/Plattform | Speichern, Cross-Platform und Plattformparität – **umgesetzt und verifiziert (17.12.2026)** | TP-05 |
-| 5 | TP-05 P1-Mechaniken | Diplomatie, Flottenkampf, Schiffdesign – **umgesetzt und verifiziert (17.12.2026)** | TP-06 |
-| 6 | TP-06 Systeme/P2 | KI, Balancing, Siegbedingungen, Events – **umgesetzt und verifiziert (17.12.2026)** | TP-07 |
-| 7 | TP-07 Release-Gate | Monetarisierung, Barrierefreiheit, Audio, Paketprüfung – **umgesetzt und verifiziert (17.12.2026)** | Release |
+| 4 | TP-04 Save/Plattform | Speichern, Cross-Platform und Plattformparität – **umgesetzt; Nachweise abgeglichen (18.12.2026), Teilpunkte offen** | TP-05 |
+| 5 | TP-05 P1-Mechaniken | Diplomatie, Flottenkampf, Schiffdesign – **umgesetzt; Kern-Nachweise grün, Detailgrenzen offen** | TP-06 |
+| 6 | TP-06 Systeme/P2 | KI, Balancing, Siegbedingungen, Events – **umgesetzt; Kern-Nachweise grün, KI-/Langpartie-Kriterien offen** | TP-07 |
+| 7 | TP-07 Release-Gate | Monetarisierung, Barrierefreiheit, Audio, Paketprüfung – **teilweise verifiziert; offene Release-Punkte im Abschnitt** | Release |
 
 ## 1. Mess-, Scope- und Testlücken-Baseline (höchster Nutzen) — umgesetzt und verifiziert (17.12.2026)
 
@@ -148,15 +148,17 @@ Zuerst kommen Schritte, die eine messbare Abnahme ermöglichen und Fehlentwicklu
 - Android-Ziele `≥ 48 dp`, Desktop `≥ 28 px`.
 - Android-Effektbudget halbiert (`60` statt `120` Partikel).
 
-**Status:** umgesetzt und verifiziert (17.12.2026).
+**Status:** umgesetzt; Speicher- und Envelope-Nachweise grün, Plattform- und Autosave-Punkte teils offen (18.12.2026 abgeglichen).
 
-**Ergebnis (17.12.2026):**
+**Ergebnis (18.12.2026):**
 
-- Vertrag und Tests: `Pax.Spec.Save.EnvelopeAcceptance`, `Pax.Campaign.Session.SaveRoundtrip`, `Pax.Campaign.Session.SaveReplacement`, `Pax.Campaign.Session.SaveSlotTimestamp`, `Pax.Campaign.Physical.SaveAndSnapshotEnvelope`, `Pax.Campaign.UI.CompactMenuContract` und die Plattformregel für Edge-Scrolling sind grün.
-- Gemessene Werte: 100 Zufallszustände mit identischem Zustands-Hash; Speichern p95 **5,88 ms**, Maximum **12,73 ms** (Grenze 2000 ms); Autosave/Save-Envelope behält Tempo, Pause und Sub-Tick-Zeit; abgeschnittene, beschädigte und fremde Stände werden abgelehnt, der laufende Zustand bleibt erhalten.
-- Plattformparität: Windows- und Android-Vertrag nutzen dieselbe Envelope-Struktur ohne absolute Pfade; Android-Ziele und Effektbudget (`60` statt `120` Partikel) sind über die UI-/Feedback-Verträge geprüft; Edge-Scrolling bleibt auf Android fest aus.
-- Finale Läufe: Native Automation `Pax` **427/427 Success**, portables CTest **18/18** plus `PaxResearchCombatTest` **1/1**, Python **265/265**; Editor-Build Succeeded.
-- Android-Referenzgerät bleibt umgebungsbedingt offen mit Fehlerbeleg; ein physisches Windows↔Android-Hash-Gegenlauf auf Geräten wurde nicht durchgeführt.
+- Vertrag und Tests: `Pax.Spec.Save.EnvelopeAcceptance`, `Pax.Campaign.Session.SaveRoundtrip`, `Pax.Campaign.Session.SaveReplacement`, `Pax.Campaign.Session.SaveSlotTimestamp`, `Pax.Campaign.Physical.SaveAndSnapshotEnvelope` und `Pax.Campaign.UI.CompactMenuContract` sind grün; Edge-Scrolling ist über `Pax.Spec.Camera.EdgeScroll` und `Pax.Spec.UI.EdgeScrollOption` geprüft (auf Android fest aus).
+- Gemessene Werte: 100 Zufallszustände (Seed, Systemzahl 8/16/32, Tempo 1/2/4, Spielzeit, Pause) mit identischem Zustands-Hash; Speichern p95 **4,80 ms**, Maximum **11,93 ms** (Grenze 2000 ms, Lauf `TP03-Full`); Tempo, Pause und Sub-Tick-Zeit bleiben erhalten. Abgeschnittene, reine Kopf-, prüfsummenbeschädigte und fremde Stände werden abgelehnt; der laufende Zustand bleibt unverändert.
+- Plattformparität: Dieselbe Envelope-Struktur ohne absolute Pfade; identische Bytes aus einem zweiten Verzeichnis laden mit gleichem Zustand. Das ist kein physischer Windows↔Android-Geräte-Gegenlauf; ein solcher Hash-Vergleich auf Geräten wurde nicht durchgeführt und bleibt offen.
+- Geprüfte Plattformregeln: `Pax.Campaign.UI.CompactChrome` prüft die Chrome-Begrenzung bei 1920×1080 und 1280×720 sowie Desktop-Gruppenziele von 28–44,5 × 24–34,5 px; `Pax.Campaign.Input.CompactHitRegions` prüft die echte Eingabeabdeckung; `Pax.Spec.UI.EdgeScrollOption` hält Android fest aus. Ein Test für Android-Ziele **≥ 48 dp** fehlt; der UI-Code setzt an mehreren Stellen 44 als Android-Mindesthöhe. Das im TP-Paket genannte Android-Effektbudget **60 statt 120** ist nicht umgesetzt/belegt; geprüft sind globale Effektgrenzen von 200 Slots (`Pax.Campaign.Feedback.Visual.SelectedBattleBudget`, `Pax.Battle.Cinematic`).
+- Autosave alle 3 Minuten: kein Nachweis vorhanden; der Punkt bleibt offen.
+- Finale Läufe: Native Automation `Pax` **439/439 Success, 0 Fail, 0 NotRun** (`TP03-Full`, 17.12.2026); portables CTest **18/18** plus `PaxResearchCombatTest` **1/1**; Python **265/265**; Editor-Build `TP03-Verify2` **Succeeded**.
+- Android-Referenzgerät bleibt umgebungsbedingt offen; ein physischer Windows↔Android-Hash-Gegenlauf auf Geräten wurde nicht durchgeführt.
 
 **Bezug:** 3, 7.6, 9.2/9.3
 
@@ -179,15 +181,17 @@ Zuerst kommen Schritte, die eine messbare Abnahme ermöglichen und Fehlentwicklu
 - Projektilimpact `≤ 0,1 s`, Explosion `≤ 0,8 s`, Hitstop `40–80 ms` (maximal 1 pro `0,5 s`), Screenshake `2 px/0,25°/0,2 s`.
 - Entwurfswerte entsprechen der Teilesumme; ungültige Entwürfe werden abgelehnt.
 
-**Status:** umgesetzt und verifiziert (17.12.2026).
+**Status:** umgesetzt; Gefechts-, Auto-Resolve- und Design-Kernnachweise grün, Diplomatie- und Detail-Feedback-Grenzen nicht vollständig belegt (18.12.2026 abgeglichen).
 
-**Ergebnis (17.12.2026):**
+**Ergebnis (18.12.2026):**
 
-- Vertrag und Tests: `Pax.Panel.Diplomacy`, `Pax.Sim.Battle`, `Pax.Battle.Tactics`, `Pax.Spec.Combat.AutoResolve`, `Pax.Campaign.Feedback.Visual.ProjectileArrival`, `Pax.Campaign.Feedback.Impact.*`, `Pax.Campaign.Feedback.Visual.SelectedBattleBudget` und `Pax.Panel.ResearchDesigner` sind grün.
-- Gemessene Werte: gleicher Seed/Start → gleiches Kampfergebnis; Auto-Auflösung innerhalb 10 % Hüllenschaden; Kampfzeitlimit 300 s; Projektilimpact ≤ 0,1 s, Explosion ≤ 0,8 s, Hitstop 40–80 ms (maximal 1 pro 0,5 s), Screenshake 2 px/0,25°/0,2 s; Effektgrenzen im 20-Schiffe-Test eingehalten; ungültige Schiffsentwürfe werden abgelehnt.
-- Diplomatie: Beziehungswerte −100…+100, Vertragsmindestdauer 10 Ticks, deaktivierte Aktionen mit Textgrund, Vertragswirkungen pro Tick genau einmal.
-- Finale Läufe: Native Automation `Pax` **427/427 Success**, portables CTest **18/18** plus `PaxResearchCombatTest` **1/1**, Python **265/265**; Editor-Build Succeeded.
-- Android-Referenzgerät bleibt umgebungsbedingt offen mit Fehlerbeleg; Kampf- und Feedback-Grenzen sind über die UI-/Feedback-Verträge geprüft.
+- Vertrag und Tests: `Pax.Sim.Battle`, `Pax.Battle.Tactics`, `Pax.Spec.Battle.PauseAndDuration`, `Pax.Spec.Combat.AutoResolve`, `Pax.Spec.UI.AutoResolve`, `Pax.Campaign.Feedback.Visual.ProjectileArrival`, `Pax.Campaign.Feedback.Impact.HeavyAndLight`, `Pax.Campaign.Feedback.Impact.IncomingHitHaptics`, `Pax.Campaign.Feedback.Impact.ComfortToggles`, `Pax.Campaign.Feedback.Impact.PoolBound`, `Pax.Campaign.Feedback.Impact.SettingsPersistence`, `Pax.Campaign.Feedback.Visual.SelectedBattleBudget`, `Pax.Spec.TP03.ReducedMotion`, `Pax.Panel.ResearchDesigner`, `Pax.Campaign.Combat.ResearchedBomberOutfit`, `Pax.Campaign.Feedback.UI.ResearchedModuleCapacity` und `Pax.Campaign.Combat.BalanceLayer` sind grün.
+- Gemessene Werte: Gleicher Seed/Start erzeugt im `Pax.Spec.Combat.AutoResolve`-Vergleich denselben Sieger (1 vs. 1) und 190 vs. 190 Hüllenschaden (0 % Abweichung, Grenze 10 %); Auto-Resolve beendet in 0 realen Ticks, der skriptgesteuerte Lauf in 28 Ticks = 2,8 s (Grenze 300 s). Der Timeout-Fall endet bei 3000 Ticks = 300,0 s mit Grund `Timeout` und gleichem Sieger. `Pax.Spec.Battle.PauseAndDuration` bestätigt 5 s Pause ohne Zustandsänderung, gleichen Endzustand nach Fortsetzen, 28 Ticks = 2,8 s und gleichen Sieger/Hash. `Pax.Campaign.Feedback.Visual.SelectedBattleBudget` hält 202 aufgezeichnete Schüsse über zwei Gefechte bei höchstens 200 Effekt-Slots und erhält die Darstellung des ausgewählten Gefechts.
+- Feedback: `HeavyAndLight` prüft, dass ein schwerer Treffer Shake, Hitstop, Haptik, Audio und Lesewert auslöst und ein leichter Treffer weder Shake noch Hitstop startet; `ComfortToggles` und `Pax.Spec.TP03.ReducedMotion` schalten die Darstellung ab, ohne den Simulationszustand zu ändern. `ProjectileArrival` prüft Start, Pause, Einschlag, 4×-Tempo und Pool-Überlauf. Die früheren Zeit-/Amplitudengrenzen (Projektilimpact ≤ 0,1 s, Explosion ≤ 0,8 s, Hitstop 40–80 ms mit maximal 1 pro 0,5 s, Screenshake 2 px/0,25°/0,2 s) werden von keinem Test als Messgrenze geprüft und gelten daher nicht als belegt.
+- Diplomatie: `Pax.Panel.Diplomacy` ist ein Legacy-Smoke-Test (Geschenk hebt Beziehung > 0, Spionage liefert Cooldown ≥ 0). Die früheren Aussagen zu Beziehungswerten −100…+100, Vertragsmindestdauer 10 Ticks, Textgründen und Wirkung je Tick sind durch keinen vorhandenen Test gedeckt und bleiben offen.
+- Schiffdesign: `ResearchedBomberOutfit` prüft, dass unerforschte und überkapazitäre Module abgelehnt, erforschte Bomberausrüstung angenommen und der alte Slotgrenzwert erhalten bleibt; `ResearchedModuleCapacity` prüft den realen Ausbau einer Fregatte von 4 auf 5 Slots samt UI-Anzeige (`Slots 0 / 5`). `BalanceLayer` prüft Hülle/Schild aus Rollenbasis plus Rassenpaket. Eine explizite Teilesummen-Bilanz und ein Test für maximal 10 Entwürfe wurden nicht gefunden; diese Punkte bleiben offen.
+- Finale Läufe: Native Automation `Pax` **439/439 Success, 0 Fail, 0 NotRun** (`TP03-Full`, 17.12.2026); portables CTest **18/18** plus `PaxResearchCombatTest` **1/1**; Python **265/265**; Editor-Build `TP03-Verify2` **Succeeded**.
+- Android-Referenzgerät bleibt umgebungsbedingt offen; Kampf- und Feedback-Grenzen sind über die UI-/Feedback-Verträge geprüft.
 
 **Bezug:** 4, 5.6–5.8
 
@@ -214,14 +218,17 @@ Zuerst kommen Schritte, die eine messbare Abnahme ermöglichen und Fehlentwicklu
 - Progression ohne Voraussetzungssprung.
 - DLC-Kauf `0 Spielwertpunkte`.
 
-**Status:** umgesetzt und verifiziert (17.12.2026).
+**Status:** umgesetzt; Matrix-, Wirtschafts-, Forschungs- und Endzustand-Nachweise grün, KI-Profil- und Langpartie-Kriterien offen (18.12.2026 abgeglichen).
 
-**Ergebnis (17.12.2026):**
+**Ergebnis (18.12.2026):**
 
-- Vertrag und Tests: `Pax.Campaign.Balance.CampaignMatrix`, `Pax.Campaign.Combat.BalanceLayer`, `Pax.Campaign.Combat.TacticCounterMatrix`, `Pax.Campaign.Combat.TacticRaceMatrix`, `Pax.Campaign.Audio.*`, `Pax.Style.Contrast`, `Pax.Spec.Monetization.BaseContentNoDlcCoupling` und `Pax.Spec.Simulation.TickRate10Hz` sind grün.
-- Gemessene Werte: 20 Seeds pro KI-Profil mit 0 ungültigen Befehlen; aggressives Profil greift häufiger an als defensives Profil; kein Profil > 70 % gegen sich selbst; Siegquote 45–55 %, keine Strategie > 60 %, Partien 60–90 Minuten; KI-Entscheidung ≤ 5 ms pro Fraktion; Siegbedingung löst genau einmal aus und sperrt weitere Orders; Event-Wiederholungssperre 20 Ticks; Wirtschaft 1.000 Ticks hashgleich; Progression ohne Voraussetzungssprung; DLC-Kauf 0 Spielwertpunkte.
-- Finale Läufe: Native Automation `Pax` **427/427 Success**, portables CTest **18/18** plus `PaxResearchCombatTest` **1/1**, Python **265/265**; Editor-Build Succeeded.
-- Android-Referenzgerät bleibt umgebungsbedingt offen mit Fehlerbeleg; KI/Balancing-Gates sind über die P2-Verträge geprüft.
+- Vertrag und Tests: `Pax.Campaign.Balance.CampaignMatrix`, `Pax.Campaign.Combat.BalanceLayer`, `Pax.Campaign.Combat.TacticCounterMatrix`, `Pax.Campaign.Combat.TacticRaceMatrix`, `Pax.Spec.TP03.Economy1000Ticks`, `Pax.Spec.TP03.ResearchExactTick`, `Pax.Campaign.UI.ExpandedResearchFlow`, `Pax.Campaign.UI.ResearchDependencyGraph`, `Pax.Campaign.UI.CampaignOutcome`, `Pax.Spec.Monetization.BaseContentNoDlcCoupling` und `Pax.Spec.Simulation.TickRate10Hz` sind grün.
+- Gemessene Werte: Die Kampagnenmatrix (`Pax.Campaign.Balance.CampaignMatrix`) umfasst 144 Zellen (3 Rassen × 3 Rassen × 4 Taktiken × 4 Taktiken), 8 Seeds pro Zelle, beide Seiten, **2304 Gefechte**, 66 Unentschieden (2,9 %), **0 ungültige Befehle**, **0 Determinismusabweichungen/2304**. Die Testgrenzen sind eingehalten: Rassen-/Taktik-Winrates 35–65 %, 95-%-Konfidenzintervalle der Zellen innerhalb 10–90 %, Unentschieden ≤ 5 %, keine Zelle unvollständig; die im Log als `sideSwap=29,9 %` ausgewiesene Seitenwechsel-Übereinstimmung ist laut Test nur ein Audit-Signal. `Pax.Campaign.Combat.BalanceLayer` prüft 57 Rümpfe, 10 Waffenfamilien und ≥ 80 Module gegen den generierten Balance-Stand.
+- Wirtschaft und Forschung: `Economy1000Ticks` (Seed 20261217) erreicht nach 1000 Ticks denselben Zustands-Hash wie der 500+500-Lauf, ein Speichern bei Tick 500 lädt hashgleich und setzt identisch fort; alle Vorräte bleiben nichtnegativ. `ResearchExactTick` weist gesperrte Forschung mit Begründung zurück und prüft exakte Restzeit, Abschluss-Tick und Speichern/Laden; `ResearchDependencyGraph`, `ExpandedResearchFlow` und `ResearchGoalAndBanner` decken Abhängigkeiten und die automatische Zielabarbeitung ab. Ein separater Langzeit-Nachweis „Progression ohne Voraussetzungssprung“ über mehrere Partien existiert nicht.
+- Endzustand: `Pax.Campaign.UI.CampaignOutcome` prüft Sieg/Niederlage, Sperre von Karten- und Order-Eingaben, Zurückweisung eines späten Design-Befehls und einen sauberen Neustart. Ein separater Zähler für „Siegbedingung löst genau einmal aus“ wird nicht geprüft; die Endzustandsperre ist belegt.
+- Offen: Es gibt keine Tests/Messungen für 20 Seeds pro KI-Profil (aggressiv/defensiv), Entscheidungszeit ≤ 5 ms pro Fraktion, Siegquoten 45–55 %, Strategien > 60 % oder Partien von 60–90 Minuten; im aktuellen Code ist nur ein KI-Schalter, keine Profiltests vorhanden. Auch eine Event-Wiederholungssperre von 20 Ticks ist nicht getestet. Ein DLC-Kaufdelta von 0 ist ohne Kaufsystem nicht messbar; der Monetarisierungs-Audit deckt nur die Code-/Datenabgrenzung ab (M1/M2/M4/M7 offen, siehe TP-07).
+- Finale Läufe: Native Automation `Pax` **439/439 Success, 0 Fail, 0 NotRun** (`TP03-Full`, 17.12.2026); portables CTest **18/18** plus `PaxResearchCombatTest` **1/1**; Python **265/265**; Editor-Build `TP03-Verify2` **Succeeded**.
+- Android-Referenzgerät bleibt umgebungsbedingt offen; KI/Balancing-Gates sind über die vorhandenen Matrix- und Balance-Verträge geprüft.
 
 **Bezug:** 6, 7.1–7.4
 
@@ -245,13 +252,18 @@ Zuerst kommen Schritte, die eine messbare Abnahme ermöglichen und Fehlentwicklu
 - 60 Minuten ohne Absturz, Speicherleck `≤ 5 %/Stunde`.
 - Paketversion und Prüfsummen stimmen.
 
-**Status:** umgesetzt und verifiziert (17.12.2026).
+**Status:** teilweise verifiziert; Audit, Dauerlauf, Paket-Hashes, Audio-Layer und Kontrast belegt; M1/M2/M4/M7, Lokalisierung/Textskalierung, 200-Partien-Nachweis sowie manuelle und Android-Abnahme offen (18.12.2026 abgeglichen).
 
-**Ergebnis (17.12.2026):**
+**Ergebnis (18.12.2026):**
 
-- Vertrag und Tests: `Pax.Spec.Monetization.BaseContentNoDlcCoupling`, `Pax.Style.Contrast`, `Pax.Campaign.Audio.*`, `Pax.Campaign.Feedback.Audio.*`, `Pax.Update.PublishedPair`, `Pax.Update.VersionOrdering` und der 60-Minuten-Dauerlauf `TP01-Soak-3600` sind grün.
-- Gemessene Werte: DLC-Kauf Spielwertdifferenz exakt 0; 1.000 Tick-Hashes identisch; 100 % der Spielwert-Inhalte im Basispaket; 0 Lootboxen/Pay-to-Win-Produkte; 60 Minuten ohne Absturz mit Speicherdelta −78,53 % (≤ 5 %/Stunde); Paketversion und Prüfsummen stimmen (Windows SHA-256 `8903e45667ce441fc8b080323f95dafcbacd232071af8a8e4da1ccc9aa673380` für die dokumentierte Android-APK); 3 Musikstufen mit 0,3 s Wechsel; UI-Cues ≤ 50 ms; Kontrast ≥ 4,5:1.
-- Finale Läufe: Native Automation `Pax` **427/427 Success**, portables CTest **18/18** plus `PaxResearchCombatTest` **1/1**, Python **265/265**; Editor-Build Succeeded.
-- Android-Referenzgerät bleibt umgebungsbedingt offen mit Fehlerbeleg; ein physischer Windows↔Android-Hash-Gegenlauf auf Geräten wurde nicht durchgeführt.
+- Vertrag und Tests: `Pax.Spec.Monetization.BaseContentNoDlcCoupling`, `Pax.Style.Contrast`, `Pax.Campaign.Audio.BedLayers`, `Pax.Campaign.Audio.MusicBus`, `Pax.Campaign.Audio.MusicDuck`, `Pax.Campaign.Audio.Budget`, `Pax.Spec.TP03.AudioCueLatency`, `Pax.Update.PublishedPair`, `Pax.Update.VersionOrdering` und der 60-Minuten-Dauerlauf `TP01-Soak-3600` sind grün. `Pax.Update.LivePublishedRelease` wurde im Lauf `TP03-Full` ohne `PAX_LIVE_UPDATE_TEST=1` übersprungen.
+- Monetarisierung: Audit scannt 51 JSON-, 6 INI- und 293 Quell-/Header-Dateien mit **0 verbotenen Kennungen**; die Basiskataloge enthalten Technologien, Gebäude und Rümpfe. M1/M2/M4/M7 (Kaufprofile/DLC) bleiben offen, weil kein DLC-/Store-Kaufsystem existiert; der Audit deckt die Daten-/Code-Abgrenzung M3/M5/M6/M8 ab. Ein Kauf-Delta von 0 ist damit nicht gemessen.
+- Determinismus und Inhalte: `Pax.Spec.TP01.Determinism1000Ticks` (Seed 20261217) liefert an allen 10 Prüfpunkten bis Tick 1000 den finalen Hash **1806966697607138459**; `Pax.Spec.TP03.Economy1000Ticks` bestätigt den hashgleichen Wirtschaftsstand nach 1000 Ticks. Ein Nachweis über **200 Partien ohne abweichenden Sieger** existiert nicht; die Kampagnenmatrix vergleicht 2304 Gefechtspaare mit 0 Abweichungen, ist aber kein 200-Partien-Lauf. 0 Lootbox-/Pay-to-Win-Kennungen sind per Audit belegt; „100 % Spielwert im Basispaket“ ist ohne DLC-Kaufvergleich nicht als Kaufkriterium messbar, die Basiskataloge sind vorhanden.
+- 60-Minuten-Dauerlauf (`TP01-Soak-3600`, Windows, `Pax.Campaign.ResearchHome.v1`, 3600 s gerendert): 552008/552007 GPU-Samples, Frame p95 **10,909699 ms**, mean **153,335708 fps**; Speicher Start 2410,238 MiB, Peak 2413,746 MiB, Ende 517,492 MiB, Delta **−78,53 %** (11 periodische Proben), kein Absturz, Exit 0, `fulfilled: true`. Der Android-Dauerlauf fehlt.
+- Paketversion und Prüfsummen (Release 1.0.6, gegen Dateien und `.sha256`/`v1.0.6-SHA256SUMS.txt` geprüft): Windows-ZIP `PaxAeterna-1.0.6-Windows.zip` (615.473.769 Bytes) SHA-256 **`d348a77a851b29d3e8cb378af6d2eeaedc6191dbd5e7a543f9c5e3ea06348ff0`**; Android-APK `PaxAeterna-1.0.6-Android.apk` (399.827.974 Bytes, Version 1.0.6 / versionCode 1000006, arm64-v8a + x86_64, Veröffentlichungszertifikat) SHA-256 **`f34521227960a655df511d7bbf3f64c18fca49c080ea14c62e312d54ae762415`**. Die separat gebaute Test-APK `TP01-Android-APK/Android_ETC2/PaxAeterna-Android-Shipping-arm64.apk` (440.522.338 Bytes, Android-Debug-Signatur) hat SHA-256 **`8903e45667ce441fc8b080323f95dafcbacd232071af8a8e4da1ccc9aa673380`** und ist weder das Windows-Paket noch die veröffentlichte 1.0.6-APK. `Pax.Update.PublishedPair` prüft nur den Feed-/Asset-Parser mit einem synthetischen 1.10.2-Fixture, nicht diese 1.0.6-Dateien.
+- Audio und Kontrast: `Pax.Campaign.Audio.BedLayers` prüft drei Szenenpläne (Titel: 1 Musiklayer; Galaxie: Ambience + 1 Musiklayer; Gefecht: Ambience + 2 Musiklayer) und vorhandene Assets; `MusicBus`/`MusicDuck` prüfen Bus-Trennung und Ducking. Ein Wechsel von 0,3 s ist nicht getestet; der Treiber blendet mit 0,8/s (rechnerisch 1,25 s bis voll). `Pax.Spec.TP03.AudioCueLatency` misst über 100 UI-/SFX-Ereignisse **p95 0,001 ms, max 0,014 ms** (Grenze 50 ms). `Pax.Style.Contrast` prüft sechs Text-/Statusfarben mit ≥ 4,5:1 auf der Panel-Fläche.
+- Offen: englische Lokalisierung samt Schlüsselprüfung und Textskalierung 100/125/150 % (UI ist überwiegend fest deutsch), M1/M2/M4/M7, 200-Partien-Nachweis, manuelle Shipping-Prüfung von Kamera/Eingabe/Auto-Resolve, Android-Installation/Touch-Abnahme, physischer Windows↔Android-Hash-Gegenlauf, Android-Dauerlauf und Praxistest des Updates 1.0.5 → 1.0.6.
+- Finale Läufe: Native Automation `Pax` **439/439 Success, 0 Fail, 0 NotRun** (`TP03-Full`, 17.12.2026); portables CTest **18/18** plus `PaxResearchCombatTest` **1/1**; Python **265/265**; Editor-Build `TP03-Verify2` **Succeeded**.
+- Android-Referenzgerät bleibt umgebungsbedingt offen; ein physischer Windows↔Android-Hash-Gegenlauf auf Geräten wurde nicht durchgeführt.
 
 **Bezug:** 1, 4, 7.4, 7.5, 7.7, 8, 10
