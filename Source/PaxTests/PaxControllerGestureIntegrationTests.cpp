@@ -467,10 +467,31 @@ bool FPaxGalaxyOverviewNavigation::RunTest(const FString&)
         if (Binding.KeyEvent == IE_Released) { StarRelease = &Binding; }
     }
     if (!TestTrue(TEXT("The ordinary star-click actions are bound"), StarPress && StarRelease)) { return false; }
+    const FVector CameraBeforeClick = Orbit->GetTarget();
+    Holo->SelectStar(false);
+    TestFalse(TEXT("The star starts unselected before the ordinary click"), Holo->IsStarSelected());
     StarPress->ActionDelegate.Execute(EKeys::LeftMouseButton);
     StarRelease->ActionDelegate.Execute(EKeys::LeftMouseButton);
     Orbit->TickComponent(1.f, LEVELTICK_All, nullptr);
-    TestTrue(TEXT("An ordinary left click recentres the camera directly on the central star"),
+    // 1.0.7: a single left click selects the star without moving the camera.
+    // Double-click or F focuses it on the star.
+    TestTrue(TEXT("An ordinary left click keeps the camera on its current target"),
+        Orbit->GetTarget().Equals(CameraBeforeClick));
+    TestTrue(TEXT("An ordinary left click selects the star and shows its inspector"), Holo->IsStarSelected());
+    TestEqual(TEXT("An ordinary left click still selects the physical star in the shell"),
+        Shell->GetSelectedSystemId(), SystemId);
+    FInputKeyBinding* StarDoubleClick = nullptr;
+    for (auto& Binding : Input->KeyBindings)
+    {
+        if (Binding.Chord.Key == EKeys::LeftMouseButton && Binding.KeyEvent == IE_DoubleClick)
+        { StarDoubleClick = &Binding; break; }
+    }
+    if (!TestNotNull(TEXT("The star double-click binding exists"), StarDoubleClick)) { return false; }
+    Holo->SelectStar(false);
+    TestFalse(TEXT("The star starts unselected before the double click"), Holo->IsStarSelected());
+    StarDoubleClick->KeyDelegate.Execute(EKeys::LeftMouseButton);
+    Orbit->TickComponent(1.f, LEVELTICK_All, nullptr);
+    TestTrue(TEXT("A double click recentres the camera directly on the central star and selects it"),
         Orbit->GetTarget().Equals(Fixture.LocalPlayer->RayTarget) && Holo->IsStarSelected());
 
     PC->SelectCampaignShips({OwnShips[0]});
