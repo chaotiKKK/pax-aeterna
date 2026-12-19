@@ -10,6 +10,7 @@
 class UPaxShellActionButton;
 #include "Types/SlateEnums.h"
 #include "FPaxCampaign.h"
+#include "PaxQuickJump.h"
 #include "PaxResearchViewModel.h"
 #include "PaxAppShellWidget.generated.h"
 
@@ -381,6 +382,11 @@ protected:
     void ResolveHostLayout();
     void RefreshMenuCardBounds();
     UPROPERTY() TObjectPtr<UEditableTextBox> ResearchSearch;
+    UPROPERTY() TObjectPtr<UEditableTextBox> QuickJumpInput;
+    UPROPERTY() TObjectPtr<UVerticalBox> QuickJumpResults;
+    UPROPERTY() TObjectPtr<UTextBlock> QuickJumpCount;
+    UPROPERTY() TObjectPtr<UTextBlock> QuickJumpFeedback;
+    UPROPERTY() TObjectPtr<UWidget> QuickJumpFooterHost;
     UPROPERTY() TObjectPtr<UWidgetSwitcher> ResearchViews;
     UPROPERTY() TObjectPtr<UPaxResearchGraphWidget> ResearchGraph;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> ResearchGraphTab;
@@ -403,6 +409,7 @@ protected:
     UPROPERTY() TObjectPtr<UWidget> CurrentResearchBanner;
     UPROPERTY() TObjectPtr<UTextBlock> CurrentResearchTitle;
     UPROPERTY() TObjectPtr<UTextBlock> CurrentResearchMeta;
+    UPROPERTY() TObjectPtr<UProgressBar> CurrentResearchProgress;
     UPROPERTY() TMap<int32,TObjectPtr<UPaxShellActionButton>> ResearchCategoryButtons;
     UPROPERTY() TMap<int32,TObjectPtr<UPaxShellActionButton>> ResearchProjectButtons;
     UPROPERTY() TObjectPtr<UComboBoxString> AbilityPlanetChoice;
@@ -460,6 +467,8 @@ private:
     TArray<int32> FleetSelection;
     int32 SelectedFleetNumber = 0;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> FleetGroupAssignMode;
+    UPROPERTY() TObjectPtr<UPaxShellActionButton> GalaxyAutoExploreButton;
+    UPROPERTY() TObjectPtr<UPaxShellActionButton> FleetAutoExploreButton;
     bool bFleetGroupAssignmentArmed = false;
     int32 BuildingScopeFilter = 0;
     int32 BuildingPage = 0;
@@ -475,12 +484,21 @@ private:
     FString LastShellFeedback;
     bool bShowLockedBuildings = false;
     int32 SelectedResearchId = 0;
+    int32 ChronicleFilter = 0;
     FPaxResearchViewFilter ResearchFilter;
     std::vector<FPaxResearchViewState> ResearchStates;
     std::vector<int32_t> ResearchVisibleIds;
     uint64 ResearchSignature = 0;
     int32 LastResearchGoalQueueSize = 0;
     bool bResearchGoalCompletionSuggestion = false;
+    int32 ObservedResearchGoalId = 0;
+    FString ResearchGoalOutcomeNotice;
+    TArray<PaxQuickJump::FPaxQuickJumpEntry> QuickJumpEntries;
+    bool bResearchBannerKeyValid = false;
+    FString ResearchBannerPulseKey;
+    float ResearchBannerPulseAge = 10.f;
+    bool bResearchBannerPulseActive = false;
+    FLinearColor ResearchBannerBaseColor = FLinearColor::White;
     bool bResearchBuilt = false;
     bool bResearchExpanded = false;
     bool bUpdatingResearchControls = false;
@@ -743,6 +761,7 @@ private:
     struct FProgressMotion { float Start = 0.f, Target = 0.f, Age = 0.f; };
     TMap<TWeakObjectPtr<UProgressBar>, FProgressMotion> ProgressMotions;
     bool RefreshLiveWorkspace();
+    void RefreshAutoExploreButton(UPaxShellActionButton* Control, int32 ShipId);
     TArray<int32> WorkspaceStructure() const;
     void BindWorkspaceGate(UPaxShellActionButton* Control, const FPaxCampaignCommand& Command,
         UTextBlock* Readout = nullptr, const FString& AvailableHint = FString(), bool bWaitForNetwork = false);
@@ -795,6 +814,15 @@ private:
     void Confirm(const FString& Message, FName Action, int32 Id, UPaxShellActionButton* PreviousAction);
     void OpenModal(UPaxShellActionButton* PreviousAction, UWidget* InitialFocus);
     void CloseModal(bool bRestoreFocus = true);
+    void OpenQuickJump();
+    void RefreshQuickJumpResults();
+    void AddQuickJumpResult(UVerticalBox* Parent, const PaxQuickJump::FPaxQuickJumpEntry& Entry, int32 Index);
+    void ExecuteQuickJump(PaxQuickJump::EPaxQuickJumpKind Kind, int32 EntityId);
+    void ExecuteQuickJumpGoal(int32 TechId);
+    void ShowQuickJumpFeedback(const FString& Message);
+    void TickResearchBannerPulse(float DeltaSeconds);
+    UFUNCTION() void HandleQuickJumpChanged(const FText& Value);
+    UFUNCTION() void HandleQuickJumpCommitted(const FText& Value, ETextCommit::Type CommitMethod);
     bool HandleGamepadTextAction(UPaxShellActionButton* Control);
     void RefreshGamepadHelp();
     UVerticalBox* NewPage(EPaxAppScreen Screen, FName Name);
@@ -840,6 +868,7 @@ private:
     UPROPERTY() TObjectPtr<UTextBlock> OutcomeTitle;
     UPROPERTY() TObjectPtr<UTextBlock> OutcomeSummary;
     UPROPERTY() TObjectPtr<UTextBlock> OutcomeStatistics;
+    UPROPERTY() TObjectPtr<UTextBlock> OutcomeHighlights;
     UPROPERTY() TObjectPtr<UButton> OutcomeReviewButton;
     EPaxCampaignOutcome LastDisplayedOutcome = EPaxCampaignOutcome::Ongoing;
     uint64 OutcomeGeneration = 0;

@@ -270,6 +270,10 @@ FReply UPaxAppShellWidget::NativeOnPreviewKeyDown(const FGeometry& Geometry, con
         if (KeyEvent.GetKey() == EKeys::Escape && DismissCampaignOutcomeIfOpen()) { return FReply::Handled(); }
         return Super::NativeOnPreviewKeyDown(Geometry, KeyEvent);
     }
+    if (KeyEvent.GetKey() == EKeys::K && KeyEvent.IsControlDown() && !KeyEvent.IsRepeat()
+        && CurrentScreen >= EPaxAppScreen::Galaxy && Campaign && Campaign->HasActiveGame()
+        && Campaign->IsNetworkSynchronized() && !IsGamepadModalOpen())
+    { OpenQuickJump(); return FReply::Handled(); }
     if (KeyEvent.GetKey() == EKeys::Left && KeyEvent.IsAltDown() && !KeyEvent.IsRepeat()
         && !HasEditingInteraction() && NavigateWorkspaceBack())
     { return FReply::Handled(); }
@@ -445,6 +449,10 @@ void UPaxAppShellWidget::BindCampaign(UPaxCampaignSubsystem* InCampaign)
         PlanetDirectoryKey.Reset();
         LastResearchGoalQueueSize = 0;
         bResearchGoalCompletionSuggestion = false;
+        ObservedResearchGoalId = 0;
+        ResearchGoalOutcomeNotice.Empty();
+        QuickJumpEntries.Reset(); QuickJumpInput=nullptr; QuickJumpResults=nullptr; QuickJumpCount=nullptr; QuickJumpFeedback=nullptr;
+        bResearchBannerKeyValid=false; ResearchBannerPulseKey.Reset(); ResearchBannerPulseAge=10.f; bResearchBannerPulseActive=false;
         TransferPathInput.Reset();
         SaveTransferPath.Empty();
         PendingImportPath.Empty();
@@ -511,6 +519,7 @@ void UPaxAppShellWidget::NativeTick(const FGeometry& Geometry, float DeltaTime)
 {
     Super::NativeTick(Geometry, DeltaTime);
     FPaxStartupGuard::MarkReady();
+    TickResearchBannerPulse(DeltaTime);
     LastTickGeometry = Geometry;
     if (bMenuNavigationDirty) { ConfigureMenuNavigation(); bMenuNavigationDirty = false; }
     TickFocusLanguage();
@@ -614,6 +623,10 @@ void UPaxAppShellWidget::HandleClockChanged()
         if (const auto* Ship = Campaign->GetCampaign()->FindShip(SelectedShipId))
         { SetTextIfChanged(FleetOrderReadout.Get(), DescribeShipOrder(*Ship)); }
     }
+    if (CurrentScreen == EPaxAppScreen::Fleet && FleetAutoExploreButton)
+    {
+        RefreshAutoExploreButton(FleetAutoExploreButton.Get(), SelectedShipId);
+    }
     if (CurrentScreen == EPaxAppScreen::Shipyard && bShipyardBuildView) { RefreshShipyardJobTimes(); }
     // Clock updates for fixed decision pages only touch live readouts. The
     // selected planet and research tree already have retained refresh paths.
@@ -639,6 +652,10 @@ void UPaxAppShellWidget::HandleCampaignReplaced()
     Draft.ModuleIds = {1};
     DesignNameInput = nullptr;
     bResearchBuilt = false; ResearchSignature = 0; SelectedResearchId = 0; ResearchFilter = {};
+    LastResearchGoalQueueSize = 0; bResearchGoalCompletionSuggestion = false;
+    ObservedResearchGoalId = 0; ResearchGoalOutcomeNotice.Empty();
+    QuickJumpEntries.Reset(); QuickJumpInput=nullptr; QuickJumpResults=nullptr; QuickJumpCount=nullptr; QuickJumpFeedback=nullptr;
+    bResearchBannerKeyValid=false; ResearchBannerPulseKey.Reset(); ResearchBannerPulseAge=10.f; bResearchBannerPulseActive=false;
     bHasPreviousResourceStock = false; PreviousResourceEmpire = -1; HideResourceFlyout();
     FleetSelection.Reset(); SelectedFleetNumber = 0;
     bFleetGroupAssignmentArmed = false;
@@ -1732,6 +1749,17 @@ FString UPaxAppShellWidget::GetResourceFlyoutTextForTesting() const
     return ResourceFlyout ? ResourceFlyout->GetText().ToString() : FString();
 }
 
+void UPaxAppShellWidget::TickResearchBannerPulse(float DeltaSeconds)
+{
+    if (!bResearchBannerPulseActive) { return; }
+    ResearchBannerPulseAge+=FMath::Max(0.f,DeltaSeconds);
+    if (!CurrentResearchTitle) { bResearchBannerPulseActive=false; return; }
+    const float Pulse=PaxUiMotion::ResearchBannerPulse(ResearchBannerPulseAge);
+    const FLinearColor TitleColor=FMath::Lerp(ResearchBannerBaseColor,FPaxUiTheme::Ivory(),Pulse);
+    CurrentResearchTitle->SetColorAndOpacity(FSlateColor(TitleColor));
+    if(Pulse<=0.f) { bResearchBannerPulseActive=false; }
+}
+
 void UPaxAppShellWidget::RefreshHeader()
 {
     if (!Header) { return; }
@@ -1744,6 +1772,7 @@ void UPaxAppShellWidget::RefreshHeader()
     SetVisibilityIfChanged(NavigationSize, WorkspaceVisibility);
     if (FleetTray) { SetVisibilityIfChanged(FleetTray->GetParent(), WorkspaceVisibility); }
     SetVisibilityIfChanged(FooterFrame, bShowWorkspace ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+    SetVisibilityIfChanged(QuickJumpFooterHost, bShowWorkspace ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
     if (!bShowWorkspace) { bPlanetDirectoryOpen = false; }
     for (const auto& Entry : NavigationButtons)
     {
@@ -1824,20 +1853,97 @@ void UPaxAppShellWidget::RefreshHeader()
         const auto* ActiveLegacy=FPaxCampaignCatalog::Tech(Empire->ResearchTechId);
         const FString ActiveName=ActiveCanon?Ui(ActiveCanon->Name):ActiveLegacy?Ui(ActiveLegacy->Name):FString();
         const auto* GoalTech=FPaxResearchCatalog::Tech(Empire->ResearchGoalTechId);
+        const int32 GoalQueueCount=static_cast<int32>(Empire->ResearchGoalQueue.size());
+        if(Empire->ResearchGoalTechId!=0)
+        {
+            ObservedResearchGoalId=Empire->ResearchGoalTechId;
+            ResearchGoalOutcomeNotice.Empty();
+        }
+        else if(ObservedResearchGoalId!=0)
+        {
+            const int32 EndedGoalId=ObservedResearchGoalId;
+            ObservedResearchGoalId=0;
+            const auto* EndedTech=FPaxResearchCatalog::Tech(EndedGoalId);
+            if(EndedTech&&GoalQueueCount==0)
+            {
+                ResearchGoalOutcomeNotice=Domain->HasTech(Empire->Id,EndedGoalId)
+                    ?FPaxLocalization::Format(TEXT("Forschungsziel abgeschlossen: %s"),*Ui(EndedTech->Name))
+                    :FPaxLocalization::Format(TEXT("Forschungsziel abgebrochen: %s"),*Ui(EndedTech->Name));
+            }
+        }
         const FString BannerTitle=ActiveName.IsEmpty()?FPaxLocalization::Translate(TEXT("Keine Forschung aktiv")):FPaxLocalization::Format(TEXT("Forschung: %s"),*ActiveName);
         FString BannerMeta;
+        int32 ResearchPercent=0;
+        float ResearchFraction=0.f;
         if(!ActiveName.IsEmpty())
         {
             const int32 Cost=bExpanded&&ActiveCanon?Domain->GetResearchCostFP(Empire->Id,ActiveCanon->Id):ActiveLegacy?ActiveLegacy->ResearchCost:0;
             const int64 Work=Domain->GetResearchWork(Empire->Id,Empire->ResearchTechId);
-            const int32 Percent=Cost>0?FMath::Clamp(static_cast<int32>((Work/24000.0)/Cost*100.0),0,100):0;
-            BannerMeta=FPaxLocalization::Translate(Domain->IsResearchPaused(Empire->Id)?TEXT("Pausiert"):TEXT("Forschung"))+FString::Printf(TEXT(" · %d %%"),Percent);
+            ResearchFraction=Cost>0?FMath::Clamp(static_cast<float>((Work/24000.0)/Cost),0.f,1.f):0.f;
+            ResearchPercent=Cost>0?FMath::Clamp(static_cast<int32>(ResearchFraction*100.f),0,100):0;
+            BannerMeta=FPaxLocalization::Translate(Domain->IsResearchPaused(Empire->Id)?TEXT("Pausiert"):TEXT("Forschung"))+FString::Printf(TEXT(" · %d %%"),ResearchPercent);
+            const int64 EtaTicks=Domain->GetResearchEtaTicks(Empire->Id);
+            if(EtaTicks>0)
+            {
+                const int64 EtaSeconds=FMath::Max<int64>(1,FMath::CeilToInt64(static_cast<double>(EtaTicks)*FPaxCampaign::TickSeconds));
+                BannerMeta+=TEXT(" · ")+FPaxLocalization::Format(TEXT("noch ca. %lld:%02lld"),static_cast<long long>(EtaSeconds/60),static_cast<long long>(EtaSeconds%60));
+            }
         }
-        if(GoalTech) {BannerMeta+=(BannerMeta.IsEmpty()?FString():TEXT(" · "))+FPaxLocalization::Format(TEXT("Ziel: %s"),*Ui(GoalTech->Name));}
+        if(GoalTech)
+        {
+            BannerMeta+=(BannerMeta.IsEmpty()?FString():TEXT(" · "))+FPaxLocalization::Format(TEXT("Ziel: %s"),*Ui(GoalTech->Name));
+            if(bExpanded)
+            {
+                const auto GoalPath=Domain->GetResearchGoalPath(Empire->Id,Empire->ResearchGoalTechId);
+                if(!GoalPath.empty())
+                {
+                    const auto GoalPlan=Domain->PlanResearchGoal(Empire->Id,Empire->ResearchGoalTechId);
+                    if(GoalPlan.CurrentStepOrdinal>0 && GoalPlan.TotalSteps>0)
+                    {
+                        BannerMeta+=TEXT(" · ")+FPaxLocalization::Format(TEXT("Schritt %d/%d"),GoalPlan.CurrentStepOrdinal,GoalPlan.TotalSteps);
+                    }
+                    if(GoalPlan.bBlockedByOtherProject && Empire->ResearchTechId)
+                    {
+                        const auto* BlockingTech=FPaxResearchCatalog::Tech(Empire->ResearchTechId);
+                        BannerMeta+=TEXT(" · ")+FPaxLocalization::Format(TEXT("wartet auf %s"),BlockingTech?*Ui(BlockingTech->Name):*FString::FromInt(Empire->ResearchTechId));
+                    }
+                    const int32 RemainingSteps=static_cast<int32>(GoalPath.size());
+                    BannerMeta+=TEXT(" · ")+(RemainingSteps==1?FPaxLocalization::Format(TEXT("Weg: noch %d Schritt"),RemainingSteps)
+                        :FPaxLocalization::Format(TEXT("Weg: noch %d Schritte"),RemainingSteps));
+                }
+            }
+        }
         if(Empire&&Empire->ResearchGoalQueue.size()>1) {BannerMeta+=(BannerMeta.IsEmpty()?FString():TEXT(" · "))+FPaxLocalization::Format(TEXT("Warteschlange: %d"),static_cast<int32>(Empire->ResearchGoalQueue.size()));}
+        if(!ResearchGoalOutcomeNotice.IsEmpty()) {BannerMeta+=(BannerMeta.IsEmpty()?FString():TEXT(" · "))+ResearchGoalOutcomeNotice;}
         SetTextIfChanged(CurrentResearchTitle,BannerTitle);
         SetTextIfChanged(CurrentResearchMeta,BannerMeta);
-        if(CurrentResearchTitle) {CurrentResearchTitle->SetColorAndOpacity(FSlateColor(ActiveName.IsEmpty()?FPaxUiTheme::Secondary():FPaxUiTheme::MetricColor(EPaxUiMetric::Research)));}
+        if(CurrentResearchProgress)
+        {
+            const bool bResearchShown=!ActiveName.IsEmpty();
+            const float ProgressValue=bResearchShown?ResearchFraction:0.f;
+            CurrentResearchProgress->SetPercent(ProgressValue);
+            CurrentResearchProgress->SetFillColorAndOpacity(Domain->IsResearchPaused(Empire->Id)?FPaxUiTheme::Secondary():FPaxUiTheme::MetricColor(EPaxUiMetric::Research));
+            SetVisibilityIfChanged(CurrentResearchProgress,bResearchShown?ESlateVisibility::HitTestInvisible:ESlateVisibility::Collapsed);
+            if(UWidget* ProgressParent=CurrentResearchProgress->GetParent())
+            { SetVisibilityIfChanged(ProgressParent,bResearchShown?ESlateVisibility::HitTestInvisible:ESlateVisibility::Collapsed); }
+        }
+        ResearchBannerBaseColor=ActiveName.IsEmpty()?FPaxUiTheme::Secondary():FPaxUiTheme::MetricColor(EPaxUiMetric::Research);
+        const FString BannerKey=ActiveName.IsEmpty()
+            ?FString::Printf(TEXT("idle:%s"),*ResearchGoalOutcomeNotice)
+            :FString::Printf(TEXT("tech:%d"),Empire->ResearchTechId);
+        if(!bResearchBannerKeyValid) {bResearchBannerKeyValid=true;ResearchBannerPulseKey=BannerKey;}
+        else if(ResearchBannerPulseKey!=BannerKey)
+        {
+            ResearchBannerPulseKey=BannerKey;
+            ResearchBannerPulseAge=0.f;
+            bResearchBannerPulseActive=PaxUiMotion::MotionEnabled();
+        }
+        if(CurrentResearchTitle)
+        {
+            const float Pulse=bResearchBannerPulseActive?PaxUiMotion::ResearchBannerPulse(ResearchBannerPulseAge):0.f;
+            const FLinearColor TitleColor=FMath::Lerp(ResearchBannerBaseColor,FPaxUiTheme::Ivory(),Pulse);
+            CurrentResearchTitle->SetColorAndOpacity(FSlateColor(TitleColor));
+        }
     }
     else
     {
@@ -2261,6 +2367,7 @@ void UPaxAppShellWidget::SetOrderFeedback(const FString& Feedback)
 
 void UPaxAppShellWidget::Confirm(const FString& Message, FName Action, int32 Id, UPaxShellActionButton* PreviousAction)
 {
+    QuickJumpInput=nullptr; QuickJumpResults=nullptr; QuickJumpCount=nullptr; QuickJumpFeedback=nullptr; QuickJumpEntries.Reset();
     ModalHost->ClearChildren();
     Heading(ModalHost, TEXT("Bestätigen"), Message);
     auto* Row = WidgetTree->ConstructWidget<UHorizontalBox>();
@@ -3279,6 +3386,7 @@ void UPaxAppShellWidget::BuildFleet()
 {
     FleetOrderReadout.Reset();
     FleetVitals.Reset();
+    FleetAutoExploreButton = nullptr;
     auto* Body = Bodies[EPaxAppScreen::Fleet].Get();
     const auto* Domain = Campaign ? Campaign->GetCampaign() : nullptr;
     if (!Domain) { return; }
@@ -3350,6 +3458,8 @@ void UPaxAppShellWidget::BuildFleet()
     FleetVitals = FleetText(FPaxLocalization::Format(TEXT("Hülle %d/%d · Schild %d/%d"), Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield));
     FleetOrderReadout = FleetText(DescribeShipOrder(*Ship), 14, false);
     FleetText(DescribeTactic(Ship->Tactic), 12);
+    FleetAutoExploreButton = Button(Detail, TEXT("Auto-Erkundung: AUS"), TEXT("AutoExplore"), Ship->Id, 0, TEXT("AutoExploreFleet"));
+    RefreshAutoExploreButton(FleetAutoExploreButton, Ship->Id);
     if (Ship->BattleId)
     {
         Button(Detail, TEXT("Gefecht öffnen"), TEXT("SelectBattle"), Ship->BattleId);
@@ -3923,6 +4033,14 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         return;
     }
     if (HandleFeedbackAction(Control)) {return;}
+    if (Action == TEXT("QuickJump")) { OpenQuickJump(); return; }
+    if (Action == TEXT("QuickJumpGo"))
+    {
+        const int32 Kind=FMath::Clamp(Aux,0,static_cast<int32>(PaxQuickJump::EPaxQuickJumpKind::Research));
+        ExecuteQuickJump(static_cast<PaxQuickJump::EPaxQuickJumpKind>(Kind),Id);
+        return;
+    }
+    if (Action == TEXT("QuickJumpGoal")) { ExecuteQuickJumpGoal(Id); return; }
     if (Action == TEXT("AiBorderFocus"))
     {
         auto* PC = Cast<APaxGalaxyPlayerController>(GetOwningPlayer());
@@ -4282,6 +4400,55 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         return;
     }
     if (!Campaign) { NotifyResult(false, FString()); return; }
+    if (Action == TEXT("ChronicleFilter"))
+    {
+        ChronicleFilter = FMath::Clamp(Id, 0, 3);
+        RefreshPage();
+        return;
+    }
+    if (Action == TEXT("BriefingBattle"))
+    {
+        if (Id > 0) { SelectedBattleId = Id; ShowScreen(EPaxAppScreen::Battle); }
+        return;
+    }
+    if (Action == TEXT("BriefingShip"))
+    {
+        const auto* Domain = Campaign->GetCampaign();
+        const auto* Ship = Domain ? Domain->FindShip(Id) : nullptr;
+        if (Ship && Ship->OwnerEmpireId == Campaign->GetPlayerEmpireId() && Ship->Hull > 0)
+        {
+            SelectedShipId = Id;
+            SelectedSystemId = Ship->SystemId;
+            SetFleetSelection({Id});
+            ShowScreen(EPaxAppScreen::Fleet);
+        }
+        return;
+    }
+    if (Action == TEXT("BriefingPlanet")) { ShowPlanet(Id); return; }
+    if (Action == TEXT("BriefingResearch"))
+    {
+        if (Id > 0) { SelectedResearchId = Id; ResearchFilter = {}; ShowScreen(EPaxAppScreen::Research); }
+        return;
+    }
+    if (Action == TEXT("BriefingEmpire")) { RefreshPage(); return; }
+    if (Action == TEXT("AutoExplore"))
+    {
+        const int32 TargetShip = Id > 0 ? Id : SelectedShipId;
+        const bool bEnable = !Campaign->IsAutoExploreEnabled(TargetShip);
+        if (Campaign->SetAutoExplore(TargetShip, bEnable))
+        {
+            NotifyResult(true, bEnable ? TEXT("Auto-Erkundung aktiviert.") : TEXT("Auto-Erkundung deaktiviert."));
+            if (auto* Audio = UPaxGameAudioSubsystem::Get(this))
+            {
+                if (bEnable && !LastShellFeedback.IsEmpty()) { Audio->NotifyConfirm(TEXT("AutoExplore")); }
+                else if (!bEnable) { Audio->NotifyCancel(TEXT("AutoExplore")); }
+            }
+            RefreshAutoExploreButton(GalaxyAutoExploreButton, SelectedShipId);
+            RefreshAutoExploreButton(FleetAutoExploreButton, SelectedShipId);
+        }
+        else { NotifyResult(false, FString()); }
+        return;
+    }
     if (Action == TEXT("EmpireAbility")) { Submit(AbilityCommand(Id)); return; }
     if (Action == TEXT("FleetTactic"))
     {

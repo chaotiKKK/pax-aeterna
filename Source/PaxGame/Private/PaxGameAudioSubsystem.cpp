@@ -338,7 +338,90 @@ void UPaxGameAudioSubsystem::ReleasePreparedAudio()
 
 void UPaxGameAudioSubsystem::GetBedPlan(EPaxAudioCue Scene,TArray<FPaxAudioBedLayer>& Out)
 {
+    GetBedPlan(Scene,Out,0.f);
+}
+
+float UPaxGameAudioSubsystem::EvaluateThreatLevel(const FPaxCampaign& Domain,int32 PlayerEmpireId)
+{
+    const FPaxCampaignState& State=Domain.GetState();
+    if (!State.bActive || !Domain.FindEmpire(PlayerEmpireId)) { return 0.f; }
+    if (Domain.GetOutcome(PlayerEmpireId)!=EPaxCampaignOutcome::Ongoing) { return 0.f; }
+
+    const auto OwnColonyInSystem=[&](int32 SystemId)
+    {
+        for (const auto& Planet:State.Planets)
+        {
+            if (Planet.OwnerEmpireId==PlayerEmpireId && !Planet.bDestroyed && Planet.SystemId==SystemId)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    float Threat=0.f;
+
+    // An ongoing battle with one of our own ships is the clearest signal. A
+    // critically damaged hull or a battle over our own colony raises the urgency.
+    for (const auto& Battle:State.Battles)
+    {
+        if (!Battle.bActive) { continue; }
+        bool bOwnShip=false,bCriticalHull=false;
+        for (const auto& Ship:State.Ships)
+        {
+            if (Ship.BattleId!=Battle.Id || Ship.OwnerEmpireId!=PlayerEmpireId || Ship.Hull<=0) { continue; }
+            bOwnShip=true;
+            if (Ship.MaxHull>0 && static_cast<int64>(Ship.Hull)*100 < static_cast<int64>(Ship.MaxHull)*35)
+            {
+                bCriticalHull=true;
+            }
+        }
+        if (!bOwnShip) { continue; }
+        float Local=0.75f;
+        if (bCriticalHull) { Local+=0.10f; }
+        if (OwnColonyInSystem(Battle.SystemId)) { Local+=0.10f; }
+        Threat=FMath::Max(Threat,FMath::Min(Local,1.f));
+    }
+
+    // Hostile living ships sitting in one of our colony systems. One contact is a
+    // clear warning; several contacts raise the pressure further.
+    int32 HostileContacts=0;
+    for (const auto& Other:State.Ships)
+    {
+        if (Other.Hull<=0 || Other.OwnerEmpireId==PlayerEmpireId || Other.TransitTicks>0) { continue; }
+        if (!Domain.IsHostile(PlayerEmpireId,Other.OwnerEmpireId)) { continue; }
+        if (!OwnColonyInSystem(Other.SystemId)) { continue; }
+        if (!Domain.IsSystemDiscovered(PlayerEmpireId,Other.SystemId)
+            && !Domain.CanDetectGalaxyShip(PlayerEmpireId,Other)) { continue; }
+        ++HostileContacts;
+    }
+    if (HostileContacts>0)
+    {
+        Threat=FMath::Max(Threat,HostileContacts>1?0.65f:0.50f);
+    }
+
+    // Short running deadlines use the same tension signal as an attack.
+    const FPaxFrontierSector Frontier=Domain.GetFrontierSector();
+    if ((Frontier.State==EPaxFrontierSectorState::Open || Frontier.State==EPaxFrontierSectorState::Active)
+        && Frontier.DeadlineTick>State.Tick)
+    {
+        const uint64 Remaining=Frontier.DeadlineTick-State.Tick;
+        if (Remaining<=900) { Threat=FMath::Max(Threat,Remaining<=300?0.50f:0.35f); }
+    }
+    const FPaxCampaignFreePort Port=Domain.GetFreePort();
+    if (Port.State==EPaxFreePortState::Contested && Port.RaidDeadlineTick>State.Tick
+        && Port.RaidDeadlineTick-State.Tick<=450)
+    {
+        Threat=FMath::Max(Threat,0.45f);
+    }
+
+    return FMath::Clamp(Threat,0.f,1.f);
+}
+
+void UPaxGameAudioSubsystem::GetBedPlan(EPaxAudioCue Scene,TArray<FPaxAudioBedLayer>& Out,float Threat)
+{
     Out.Reset();
+    const float T=FMath::IsFinite(Threat)?FMath::Clamp(Threat,0.f,1.f):0.f;
     const auto Add=[&](EPaxAudioCue Cue,float Weight)
     {
         Out.Add({Cue,Definition(Cue).Bus,Weight});
@@ -351,14 +434,15 @@ void UPaxGameAudioSubsystem::GetBedPlan(EPaxAudioCue Scene,TArray<FPaxAudioBedLa
     }
     else if (Scene==EPaxAudioCue::CombatSpace)
     {
-        Add(EPaxAudioCue::CombatSpace,1.f);
-        Add(EPaxAudioCue::MusicGalaxy,.45f);
-        Add(EPaxAudioCue::MusicTension,1.f);
+        Add(EPaxAudioCue::CombatSpace,1.f-.10f*T);
+        Add(EPaxAudioCue::MusicGalaxy,.45f-.15f*T);
+        Add(EPaxAudioCue::MusicTension,1.f+.30f*T);
     }
     else
     {
-        Add(EPaxAudioCue::QuietSpace,.70f);
-        Add(EPaxAudioCue::MusicGalaxy,1.f);
+        Add(EPaxAudioCue::QuietSpace,.70f-.10f*T);
+        Add(EPaxAudioCue::MusicGalaxy,1.f-.20f*T);
+        if (T>.35f) { Add(EPaxAudioCue::MusicTension,.25f+.45f*T); }
     }
 }
 
@@ -372,8 +456,10 @@ void UPaxGameAudioSubsystem::RefreshAtmosphere(UWorld& World, float DeltaSeconds
     if (bDeviceProbe) { return; }
 
     const EPaxAudioCue Scene = SceneFor(World, Campaign);
+    const float Threat = Campaign && Campaign->HasActiveGame()
+        ? EvaluateThreatLevel(*Campaign->GetCampaign(), Campaign->GetPlayerEmpireId()) : 0.f;
     TArray<FPaxAudioBedLayer> Plan;
-    GetBedPlan(Scene,Plan);
+    GetBedPlan(Scene,Plan,Threat);
     if (Plan.IsEmpty()) { StopAtmosphere(); return; }
 
     USoundWave* Seed = nullptr;

@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "FPaxResearchCatalog.h"
+#include "FPaxResearchGoalPlanner.h"
 #include "FPaxPhysicalWorld.h"
 
 #ifndef PAXSIM_API
@@ -731,6 +732,8 @@ public:
     FPaxCampaignResult DoResearch(int32_t EmpireId, int32_t TechId);
     // Ordered missing projects that lead to TechId, prerequisites first and goal last.
     std::vector<int32_t> GetResearchGoalPath(int32_t EmpireId, int32_t TechId) const;
+    // Deterministic planner view for one goal: transitive order, skipped completed steps, active step and blockers.
+    FPaxResearchGoalPlanView PlanResearchGoal(int32_t EmpireId, int32_t TechId) const;
     // Complete plan for the stored goal queue: one segment per goal, every step unique.
     std::vector<FPaxResearchGoalPlan> GetResearchGoalQueuePlan(int32_t EmpireId) const;
     FPaxCampaignResult CanResearchGoal(int32_t EmpireId, int32_t TechId) const;

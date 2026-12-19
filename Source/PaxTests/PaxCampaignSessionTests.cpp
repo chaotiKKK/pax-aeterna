@@ -13,7 +13,11 @@
 #include "PaxStartupGuard.h"
 #include "PaxUiTestSettings.h"
 #include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "HAL/PlatformTime.h"
 #include "Misc/ScopeExit.h"
+#include "FPaxResearchCatalog.h"
+#include "UObject/StrongObjectPtr.h"
 #if PLATFORM_WINDOWS
 #include "Windows/WindowsHWrapper.h"
 #endif
@@ -684,5 +688,109 @@ bool FPaxCampaignAutoPauseTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Acknowledging an event preserves an open menu pause"), Session->IsPaused());
 	Session->SetMenuPaused(false); Session->AdvanceForTesting(FPaxCampaign::TickSeconds);
 	TestEqual(TEXT("Autopause discarded the unconsumed long-frame backlog"), Session->GetCampaign()->GetState().Tick, PausedTick + 1);
+	return true;
+}
+
+// Runs the exact production frame tick inside a real standalone game world with
+// a 60 s cold-start frame delta. The unbounded exact test clock is the
+// before/control measurement of the legacy catch-up loop.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCampaignStartupFrameCatchUpTest, "Pax.Campaign.Session.StartupFrameCatchUp",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxCampaignStartupFrameCatchUpTest::RunTest(const FString& Parameters)
+{
+	if (!TestNotNull(TEXT("Engine exists for the start-path fixture"), GEngine)) { return false; }
+	TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GEngine));
+	UWorld* PreviousWorld = GWorld;
+	Instance->InitializeStandalone(MakeUniqueObjectName(GetTransientPackage(), UWorld::StaticClass(), TEXT("PaxStartupFrameCatchUp")));
+	UWorld* World = Instance->GetWorld();
+	UPaxCampaignSubsystem* Session = World ? Instance->GetSubsystem<UPaxCampaignSubsystem>() : nullptr;
+	const FString SaveDirectory = FPaths::ProjectSavedDir() / TEXT("QualityUpgrade/StartupFrameCatchUp") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	if (Session) { Session->SetSaveDirectoryForTesting(SaveDirectory); }
+	ON_SCOPE_EXIT
+	{
+		if (Instance.IsValid()) { Instance->Shutdown(); }
+		if (World) { World->DestroyWorld(false); GEngine->DestroyWorldContext(World); }
+		GWorld = PreviousWorld;
+		IFileManager::Get().DeleteDirectory(*SaveDirectory, false, true);
+	};
+	if (!TestNotNull(TEXT("Standalone game world exists for the start path"), World)
+		|| !TestTrue(TEXT("The start fixture is a real campaign world"), World->WorldType == EWorldType::Game)
+		|| !TestNotNull(TEXT("Game-instance campaign subsystem exists for the start path"), Session)) { return false; }
+
+	FPaxCampaignSetup Setup; Setup.bExpandedCatalog = true; Setup.VisualStyle = 0;
+	if (!TestTrue(TEXT("Campaign starts inside the real game world"), Session->NewCampaign(Setup))) { return false; }
+	Session->SetAutoPauseMaskForTesting(0);
+	Session->SetEmpireAIForTesting(1, false);
+	const auto* Goal = FPaxResearchCatalog::TechByKey("ind_bergbau_3");
+	if (!TestNotNull(TEXT("Deep unresearched goal exists for the start-path fixture"), Goal)) { return false; }
+	FPaxCampaignCommand GoalCommand;
+	GoalCommand.Kind = EPaxCampaignCommandKind::ResearchControl; GoalCommand.EmpireId = 0;
+	GoalCommand.X = 3; GoalCommand.DefinitionId = Goal->Id;
+	if (!TestTrue(TEXT("The start-path fixture accepts the unresearched research goal"),
+		Session->ApplyAuthorityCommand(GoalCommand, 0).Ok())) { return false; }
+	const auto* Empire = Session->GetCampaign()->FindEmpire(0);
+	if (!TestTrue(TEXT("The goal chain starts its first prerequisite inside the game world"),
+		Empire && Empire->ResearchGoalTechId == Goal->Id && Empire->ResearchTechId != 0)) { return false; }
+	const int32 FirstStep = Empire->ResearchTechId;
+
+	// Before/control: the previous unbounded AdvanceClock loop on a 60 s cold-start frame.
+	UGameInstance* LegacyInstance = NewObject<UGameInstance>(GetTransientPackage());
+	UPaxCampaignSubsystem* Legacy = NewObject<UPaxCampaignSubsystem>(LegacyInstance);
+	Legacy->SetSaveDirectoryForTesting(SaveDirectory / TEXT("Legacy"));
+	if (!TestTrue(TEXT("Legacy control campaign starts"), Legacy->NewCampaign(Setup))) { return false; }
+	Legacy->SetAutoPauseMaskForTesting(0); Legacy->SetEmpireAIForTesting(1, false);
+	if (!TestTrue(TEXT("Legacy control accepts the same research goal"),
+		Legacy->ApplyAuthorityCommand(GoalCommand, 0).Ok())) { return false; }
+	const uint64 LegacyTickBefore = Legacy->GetCampaign()->GetState().Tick;
+	const double LegacyBegin = FPlatformTime::Seconds();
+	Legacy->AdvanceForTesting(60.0);
+	const double LegacyMs = (FPlatformTime::Seconds() - LegacyBegin) * 1000.0;
+	const int32 LegacyTicks = static_cast<int32>(Legacy->GetCampaign()->GetState().Tick - LegacyTickBefore);
+
+	const uint64 StartTick = Session->GetCampaign()->GetState().Tick;
+	const double StartBegin = FPlatformTime::Seconds();
+	Session->TickCampaignForTesting(60.f);
+	const double StartMs = (FPlatformTime::Seconds() - StartBegin) * 1000.0;
+	const int32 StartTicks = static_cast<int32>(Session->GetCampaign()->GetState().Tick - StartTick);
+	AddInfo(FString::Printf(TEXT("StartupFrameCatchUp 60 s frame at 1x | hardened ticker: %d ticks in %.2f ms, remainder=%.4f | legacy uncapped control: %d ticks in %.2f ms"),
+		StartTicks, StartMs, Session->GetClockRemainder(), LegacyTicks, LegacyMs));
+	TestTrue(TEXT("The first cold-start frame still advances the simulation"), StartTicks > 0);
+	TestTrue(TEXT("The cold-start frame runs at most MaxRealtimeCatchUpTicks ticks"),
+		StartTicks <= UPaxCampaignSubsystem::MaxRealtimeCatchUpTicks);
+	TestTrue(TEXT("The cold-start frame returns within the responsiveness budget"), StartMs < 250.0);
+	TestTrue(TEXT("No whole-tick backlog survives the cold-start frame"),
+		Session->GetClockRemainder() + 1.e-9 < FPaxCampaign::TickSeconds);
+	TestTrue(TEXT("The unbounded legacy catch-up is far larger than the hardened frame"), LegacyTicks > StartTicks * 10);
+	TestEqual(TEXT("The cold-start frame keeps the goal chain on its first step"),
+		Session->GetCampaign()->FindEmpire(0)->ResearchTechId, FirstStep);
+
+	// At 4x speed the frame delta alone would be ten ticks; the hard cap must
+	// still hold and drop the excess whole ticks.
+	Session->SetSpeed(4);
+	const uint64 FastTick = Session->GetCampaign()->GetState().Tick;
+	const double FastBegin = FPlatformTime::Seconds();
+	Session->TickCampaignForTesting(60.f);
+	const double FastMs = (FPlatformTime::Seconds() - FastBegin) * 1000.0;
+	const int32 FastTicks = static_cast<int32>(Session->GetCampaign()->GetState().Tick - FastTick);
+	AddInfo(FString::Printf(TEXT("StartupFrameCatchUp 60 s frame at 4x | hardened ticker: %d ticks in %.2f ms, remainder=%.4f"),
+		FastTicks, FastMs, Session->GetClockRemainder()));
+	TestEqual(TEXT("A long 4x frame is capped to MaxRealtimeCatchUpTicks"),
+		FastTicks, static_cast<int32>(UPaxCampaignSubsystem::MaxRealtimeCatchUpTicks));
+	TestTrue(TEXT("The 4x cold-start frame returns within the responsiveness budget"), FastMs < 250.0);
+	TestTrue(TEXT("Excess 4x catch-up is dropped, not carried into the next frame"),
+		Session->GetClockRemainder() + 1.e-9 < FPaxCampaign::TickSeconds);
+
+	// Normal frames after the hitch must keep the clock and goal chain running.
+	Session->SetSpeed(1);
+	const auto* Running = Session->GetCampaign()->FindEmpire(0);
+	const int32 NormalStep = Running ? Running->ResearchTechId : 0;
+	const int64 WorkBefore = NormalStep != 0 ? Session->GetCampaign()->GetResearchWork(0, NormalStep) : 0;
+	for (int32 Frame = 0; Frame < 60; ++Frame) { Session->TickCampaignForTesting(1.f / 60.f); }
+	const auto* After = Session->GetCampaign()->FindEmpire(0);
+	const bool bResearchAdvanced = NormalStep != 0 && (Session->GetCampaign()->HasTech(0, NormalStep)
+		|| Session->GetCampaign()->GetResearchWork(0, NormalStep) > WorkBefore);
+	TestTrue(TEXT("Normal frames after the long frame advance the active goal step"), bResearchAdvanced);
+	TestTrue(TEXT("The stored goal keeps its chain after the long frame"),
+		After && After->ResearchGoalTechId == Goal->Id && After->ResearchTechId != 0);
 	return true;
 }

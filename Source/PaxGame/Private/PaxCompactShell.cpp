@@ -28,6 +28,7 @@
 #include "Components/ScaleBox.h"
 #include "Components/ScaleBoxSlot.h"
 #include "Components/SizeBox.h"
+#include "Components/Spacer.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
@@ -167,6 +168,21 @@ void UPaxAppShellWidget::BuildShell()
     CurrentResearchMeta->SetWrapTextAt(900.f);
     CurrentResearchMeta->SetTextOverflowPolicy(ETextOverflowPolicy::Clip);
     ResearchBannerContent->AddChildToVerticalBox(CurrentResearchMeta)->SetHorizontalAlignment(HAlign_Center);
+    auto* ResearchProgressSize=WidgetTree->ConstructWidget<USizeBox>();
+    ResearchProgressSize->SetWidthOverride(320.f);
+    ResearchProgressSize->SetHeightOverride(7.f);
+    ResearchProgressSize->SetVisibility(ESlateVisibility::HitTestInvisible);
+    CurrentResearchProgress=WidgetTree->ConstructWidget<UProgressBar>(UProgressBar::StaticClass(),TEXT("CurrentResearchProgress"));
+    CurrentResearchProgress->SetVisibility(ESlateVisibility::HitTestInvisible);
+    CurrentResearchProgress->SetPercent(0.f);
+    CurrentResearchProgress->SetToolTip(nullptr);
+    FPaxUiTheme::ApplyProgress(CurrentResearchProgress,EPaxUiMetric::Research);
+    ResearchProgressSize->SetContent(CurrentResearchProgress);
+    if (auto* ProgressSlot=ResearchBannerContent->AddChildToVerticalBox(ResearchProgressSize))
+    {
+        ProgressSlot->SetHorizontalAlignment(HAlign_Center);
+        ProgressSlot->SetPadding(FMargin(0,3,0,0));
+    }
     auto* Workspace=WidgetTree->ConstructWidget<UHorizontalBox>();Workspace->SetVisibility(ESlateVisibility::SelfHitTestInvisible);Main->AddChildToVerticalBox(Workspace)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
     NavigationFrame=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("DomainNavigation"));FPaxUiTheme::ApplyPanel(NavigationFrame);NavigationFrame->SetPadding(FMargin(4,6));
     auto* Nav=WidgetTree->ConstructWidget<UVerticalBox>();NavigationFrame->SetContent(Nav);
@@ -285,8 +301,23 @@ void UPaxAppShellWidget::BuildShell()
         FPaxUiTheme::SetToolTipText(Group, FText::FromString(FPaxLocalization::Format(TEXT("Flotte %d · %d abrufen · Strg+%d zuweisen · Umschalt+Klick zuweisen"),Number,Number,Number)));FleetGroupButtons.Add(Number,Group);
     }
     auto* FooterBalance=WidgetTree->ConstructWidget<USizeBox>();
-    FooterBalance->SetVisibility(ESlateVisibility::HitTestInvisible);
+    FooterBalance->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
     FooterRow->AddChildToHorizontalBox(FooterBalance)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+    auto* FooterRight=WidgetTree->ConstructWidget<UHorizontalBox>();
+    FooterRight->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+    auto* FooterSpacer=WidgetTree->ConstructWidget<USpacer>();
+    FooterRight->AddChildToHorizontalBox(FooterSpacer)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+    auto* QuickJumpCell=WidgetTree->ConstructWidget<UVerticalBox>();
+    QuickJumpCell->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+    auto* QuickJumpSize=WidgetTree->ConstructWidget<USizeBox>();
+    QuickJumpSize->SetWidthOverride(74.f);
+    QuickJumpSize->SetContent(QuickJumpCell);
+    QuickJumpFooterHost=QuickJumpSize;
+    FooterRight->AddChildToHorizontalBox(QuickJumpSize)->SetVerticalAlignment(VAlign_Center);
+    auto* QuickJumpButton=Button(QuickJumpCell,TEXT("Suchen"),TEXT("QuickJump"),0,0,TEXT("QuickJumpOpen"));
+    if (auto* Caption=Cast<UTextBlock>(QuickJumpButton->GetContent())) { Caption->SetJustification(ETextJustify::Center); }
+    FPaxUiTheme::SetToolTipText(QuickJumpButton,FText::FromString(FPaxLocalization::Translate(TEXT("Schnellzugriff öffnen · Strg+K"))));
+    FooterBalance->SetContent(FooterRight);
     BuildPaxTacticalHud(this,Overlay,Campaign);
     ModalLayer = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass(), TEXT("ShellConfirmationLayer"));
     auto* ConfirmationLayout = Overlay->AddChildToOverlay(ModalLayer);
@@ -636,6 +667,7 @@ void UPaxAppShellWidget::BuildGalaxy()
     GalaxyStandardContent->ClearChildren();
     GalaxyDefenseButtons.Reset();
     GalaxyFleetTacticButtons.Reset();
+    GalaxyAutoExploreButton = nullptr;
     ShipInspectorTitle = nullptr;
     ShipInspectorStatus = nullptr;
     ShipInspectorOrderText = nullptr;
@@ -653,6 +685,7 @@ void UPaxAppShellWidget::BuildGalaxy()
         const auto* Design=Domain->FindDesign(Ship->DesignId,Ship->DesignRevision);ShipInspectorTitle=Text(Content,Design?UTF8_TO_TCHAR(Design->Name.c_str()):TEXT("Schiff"),20);
         ShipInspectorStatus=Text(Content,FPaxLocalization::Format(TEXT("Hülle %d/%d · Schirm %d/%d"),Ship->Hull,Ship->MaxHull,Ship->Shield,Ship->MaxShield),13);
         ShipInspectorOrderText=Text(Content,DescribeShipOrder(*Ship)+TEXT("\n")+DescribeTactic(Ship->Tactic),13,true);
+        GalaxyAutoExploreButton=Button(Content,TEXT("Auto-Erkundung: AUS"),TEXT("AutoExplore"),Ship->Id,0,TEXT("AutoExploreGalaxy"));
         Button(Content,TEXT("Flotteninspektor öffnen"),TEXT("Route"),static_cast<int32>(EPaxAppScreen::Fleet));
         if (SelectedFleetNumber > 0)
         {
@@ -680,10 +713,49 @@ void UPaxAppShellWidget::BuildGalaxy()
     Text(Content,TEXT("Systeme"),20);for(const auto& System:State.Systems){Button(Content,UTF8_TO_TCHAR(System.Name.c_str()),TEXT("System"),System.Id);}
 }
 
+void UPaxAppShellWidget::RefreshAutoExploreButton(UPaxShellActionButton* Control, int32 ShipId)
+{
+    if (!Control || !Campaign) { return; }
+    const auto* Domain = Campaign->GetCampaign();
+    if (!Domain) { return; }
+    const bool bActive = Campaign->IsAutoExploreEnabled(ShipId);
+    FString Reason;
+    const bool bCanExplore = Campaign->CanAutoExplore(ShipId, &Reason);
+    const bool bEnabled = bActive || bCanExplore;
+    if (Control->GetIsEnabled() != bEnabled) { Control->SetIsEnabled(bEnabled); }
+    if (bActive != Control->IsSelectionMarked())
+    {
+        FPaxUiTheme::ApplyButton(Control, EPaxUiTone::Navigation, bActive);
+    }
+    if (auto* Label = Cast<UTextBlock>(Control->GetContent()))
+    {
+        const FString TextValue = FPaxLocalization::Translate(bActive
+            ? TEXT("Auto-Erkundung: AN") : TEXT("Auto-Erkundung: AUS"));
+        if (Label->GetText().ToString() != TextValue) { Label->SetText(FText::FromString(TextValue)); }
+    }
+    FString Hint;
+    if (bActive)
+    {
+        const int32 NextId = Campaign->GetAutoExploreNextSystem(ShipId);
+        const auto* NextSystem = NextId > 0 ? Domain->FindSystem(NextId) : nullptr;
+        Hint = NextSystem
+            ? FPaxLocalization::Format(TEXT("Nächstes Ziel: %s. Erkundet selbstständig, bis alle Systeme bekannt sind."),
+                UTF8_TO_TCHAR(NextSystem->Name.c_str()))
+            : FPaxLocalization::Translate(TEXT("Alle Systeme erforscht. Die Auto-Erkundung schaltet sich ab."));
+    }
+    else if (!bCanExplore) { Hint = Reason; }
+    else { Hint = FPaxLocalization::Translate(TEXT("Erkundet selbstständig das nächste unbekannte System.")); }
+    if (Control->GetToolTipText().ToString() != Hint)
+    {
+        FPaxUiTheme::SetToolTipText(Control, FText::FromString(Hint));
+    }
+}
+
 void UPaxAppShellWidget::RefreshGalaxyOrderActions()
 {
     const auto* Domain = Campaign ? Campaign->GetCampaign() : nullptr;
     if (!Domain || !bShipInspector || !InspectorFrame || !InspectorFrame->IsVisible()) { return; }
+    if (GalaxyAutoExploreButton) { RefreshAutoExploreButton(GalaxyAutoExploreButton.Get(), SelectedShipId); }
     const auto Update = [](UPaxShellActionButton* Control, bool bEnabled, const FString& Hint)
     {
         if (Control->GetIsEnabled() != bEnabled) { Control->SetIsEnabled(bEnabled); }

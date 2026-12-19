@@ -30,6 +30,7 @@ bool FPaxCampaignOutcomeControlsTest::RunTest(const FString&)
     auto* Title = Cast<UTextBlock>(Shell->GetWidgetFromName(TEXT("CampaignOutcomeTitle")));
     auto* Review = Cast<UButton>(Shell->GetWidgetFromName(TEXT("CampaignOutcomeReview")));
     auto* Leave = Cast<UButton>(Shell->GetWidgetFromName(TEXT("CampaignOutcomeLeave")));
+    auto* Highlights = Cast<UTextBlock>(Shell->GetWidgetFromName(TEXT("CampaignOutcomeHighlights")));
     UPaxShellActionButton* ResultButton = nullptr;
     Shell->WidgetTree->ForEachWidget([&ResultButton](UWidget* Widget)
     {
@@ -37,7 +38,8 @@ bool FPaxCampaignOutcomeControlsTest::RunTest(const FString&)
         if (Action && Action->Action == TEXT("Pause")) { ResultButton = Action; }
     });
     if (!TestNotNull(TEXT("Outcome backdrop"), Backdrop) || !TestNotNull(TEXT("Outcome title"), Title)
-        || !TestNotNull(TEXT("Map review button"), Review) || !TestNotNull(TEXT("Main menu button"), Leave)
+        || !TestNotNull(TEXT("Map review button"), Review)         || !TestNotNull(TEXT("Main menu button"), Leave)
+        || !TestNotNull(TEXT("Outcome campaign highlights"), Highlights)
         || !TestNotNull(TEXT("Header outcome button"), ResultButton)) { return false; }
     TestFalse(TEXT("No outcome overlays the opening of a campaign"), Backdrop->IsVisible());
 
@@ -60,6 +62,10 @@ bool FPaxCampaignOutcomeControlsTest::RunTest(const FString&)
     Session->AdvanceForTesting(4.0);
     TestEqual(TEXT("The authority finishes on the first terminal fixed step"), State.Tick, uint64(1));
     TestTrue(TEXT("Victory appears at the end of the campaign"), Backdrop->IsVisible() && Title->GetText().ToString() == TEXT("Sieg"));
+    TestTrue(TEXT("The outcome overview summarizes campaign progress"),
+        Highlights->GetText().ToString().Contains(TEXT("Forschung"))
+        && Highlights->GetText().ToString().Contains(TEXT("Kolonien gegründet"))
+        && Highlights->GetText().ToString().Contains(TEXT("Gefechte")));
     TestFalse(TEXT("No map gestures are accepted over the overlay"), Shell->AllowsMapInput());
     TestFalse(TEXT("The result overlays the map and its input gestures"), Shell->AllowsOrderInput());
 

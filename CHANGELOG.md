@@ -1,5 +1,96 @@
 # Changelog
 
+## [1.0.9] – 2026-12-19
+
+### Forschungsziel-Planer
+
+- Neuer reiner Planer `FPaxResearchGoalPlanner` (`PaxSim`, ohne Slate-Abhängigkeit)
+  und `FPaxCampaign::PlanResearchGoal`: Er berechnet aus dem aktuellen Spielstand
+  deterministisch die vollständige Abfolge bis zum Ziel, überspringt bereits
+  erforschte Projekte, führt ein laufendes Projekt des Plans zuerst zu Ende und
+  meldet ein anderes laufendes Projekt, Pause sowie unerreichbare Ziele
+  nachvollziehbar. `GetResearchGoalPath` nutzt denselben Planer.
+- Forschungsziele lassen sich jetzt auch direkt aus dem Schnellzugriff setzen,
+  entfernen, zur Warteschlange hinzufügen oder aus ihr entfernen. Abgelehnte
+  Aktionen bleiben sichtbar und nennen den Grund im Schnellzugriff. Nicht
+  erreichbare Ziele sind in der Forschung mit deaktivierter Aktion und klarer
+  Begründung sichtbar.
+- Die große Forschungsanzeige oben zeigt bei gesetztem Ziel den Planfortschritt
+  (`Schritt k/N`) und bei einem anderen laufenden Projekt `wartet auf <Projekt>`.
+  Die bestehende Anzeige mit Puls, Fortschrittsbalken, Restzeit und Rückmeldung
+  bleibt erhalten.
+- Die automatische Kette startet jeden nächsten geplanten Schritt über die
+  bestehende Simulations- und Command-Schicht, bis das Ziel erforscht ist; danach
+  endet die Planung sauber. Kosten, Verfügbarkeit, Busy-Zustand und das
+  bisherige Save-Format bleiben unverändert.
+- Neue Tests decken Planerreihenfolge mit transitiven Abhängigkeiten,
+  Überspringen erforschter Schritte, laufendes geplantes und fremdes Projekt,
+  Pause, automatischen Start, Zielende, unerreichbare Ziele sowie Setzen,
+  Abfragen und Zurücksetzen über Forschungsansicht und Schnellzugriff ab.
+- Übersetzungen für Deutsch und Englisch ergänzt; das Projekt führt keine dritte
+  Sprache.
+
+### Erkundung und Kommandobrücke
+
+- Neue Auto-Erkundung: Ein eigenes Schiff erkundet auf Wunsch selbstständig das
+  nächste unbekannte System, bis alle Systeme bekannt sind. Die stehende Order
+  ist im Schiffsinspektor der Galaxie und im Flottenkommando schaltbar, nutzt den
+  bestehenden Navigationsbefehl und schaltet sich am Ende selbst ab.
+- Neuer Lagebericht im Reich: Die dringendsten Lagen stehen zuerst und führen per
+  Aktion direkt zu Gefecht, Schiff, Planet, Forschung oder Reich. Dazu zeigt die
+  Chronik die neuesten Ereignisse, filterbar nach Alle, Militär, Forschung und
+  Reich; abgeschlossene Gefechte öffnen den Gefechtsbericht.
+
+### Musik und Abschluss
+
+- Adaptive Bedrohungsmusik: Die Musikbett-Mischung reagiert auf aktive eigene
+  Gefechte, feindliche Schiffe an eigenen Kolonien sowie kurze Frontier- und
+  Hafen-Fristen. Es werden nur vorhandene Musikschleifen umgewichtet; die ruhige
+  und die statische Mischung bleiben unverändert.
+- Erweiterte Abschlussbilanz: Nach Sieg, Niederlage oder Unentschieden zeigt der
+  Abschluss zusätzlich Forschung, gegründete Kolonien, gewonnene und verlorene
+  Gefechte sowie Schiffverluste.
+
+### Startstabilität und Forschungsziel-Rückmeldung
+
+- Start-Frame-Schutz: Der Echtzeit-Ticker führt pro Frame höchstens vier
+  Simulationstakte aus (`UPaxCampaignSubsystem::MaxRealtimeCatchUpTicks`). Ein
+  langer Start- oder Aufwach-Frame verwirft den Überschuss, statt ihn synchron
+  abzuarbeiten. Der Test `Pax.Campaign.Session.StartupFrameCatchUp` misst den
+  echten Tickerpfad in einer Spielwelt gegen die alte unbegrenzte Schleife.
+- Forschungsziele melden Abschluss und Abbruch sichtbar: Die große Anzeige oben
+  zeigt „Forschungsziel abgeschlossen: …“ bzw. „Forschungsziel abgebrochen: …“,
+  und die Statuszeile bestätigt das Entfernen eines Ziels.
+
+### Schnellzugriff und Forschungsanzeige
+
+- Neuer Schnellzugriff: Die Fußzeile bietet „Suchen“ und Strg+K öffnet eine
+  Suchleiste über der aktuellen Ansicht. Sie findet Arbeitsbereiche, eigene
+  Kolonien und Schiffe, bekannte Systeme sowie alle Forschungsprojekte ein-
+  schließlich gesperrter Ziele. Groß-/Kleinschreibung und Umlaute werden
+  ignoriert; Enter öffnet den ersten Treffer, Esc oder „Schließen“ schließt,
+  ein Klick springt direkt zum Eintrag. Die Suche ist rein lesend, erscheint
+  nur in Kampagnen-Arbeitsbereichen und durchsucht das jeweilige Regelprofil
+  mit eigenem Erforschungskatalog.
+- Die große Forschungsanzeige oben zeigt jetzt einen echten Fortschrittsbalken
+  mit dem exakten Anteil der bezahlten Forschungsarbeit, eine Restzeit
+  („noch ca. M:SS“) und die verbleibende Wegstrecke zum Ziel („Weg: noch N
+  Schritte“). Bei laufender Forschung füllt sich der Balken stufenlos; pausiert
+  oder im Leerlauf gelten eigene Zustände. Wechselt Projekt oder Ziel, pulst der
+  Titel kurz in Elfenbein und kehrt zur Ruhefarbe zurück; bei reduzierter
+  Bewegung entfällt der Puls.
+- Forschungsanzeige und Schnellzugriff nutzen vorhandene Klick- und
+  Bestätigungstöne; es kommen keine neuen Audiodateien hinzu.
+
+### Kompatibilität
+
+- Kein neuer Befehl und kein neues Save-Format. Die Auto-Erkundung ist eine
+  lokale Laufzeit-Markierung des Hosts und wird nicht gespeichert. Der
+  Schnellzugriff liest nur den Kampagnenzustand und schreibt weder Spielstand
+  noch Netzwerkverkehr.
+- Die Übersetzungsvorlagen für Schnellzugriff, Restzeit und Wegstrecke sind
+  auch auf Englisch vorhanden.
+
 ## [1.0.8] – 2026-12-19
 
 ### Forschung und Bedienung

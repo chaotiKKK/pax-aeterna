@@ -58,6 +58,9 @@ void UPaxAppShellWidget::BuildCampaignOutcomeOverlay(UOverlay* Root)
     OutcomeSummary->SetJustification(ETextJustify::Center);
     OutcomeStatistics = Text(Body, FString(), 13, true);
     OutcomeStatistics->SetJustification(ETextJustify::Center);
+    OutcomeHighlights = Text(Body, FString(), 13, true, TEXT("CampaignOutcomeHighlights"));
+    OutcomeHighlights->SetJustification(ETextJustify::Center);
+    if (auto* HighlightSlot = Cast<UVerticalBoxSlot>(OutcomeHighlights->Slot)) { HighlightSlot->SetPadding(FMargin(0, 4, 0, 0)); }
 
     UHorizontalBox* Actions = WidgetTree->ConstructWidget<UHorizontalBox>();
     auto* ActionsSlot = Body->AddChildToVerticalBox(Actions);
@@ -119,6 +122,32 @@ void UPaxAppShellWidget::RefreshCampaignOutcomeOverlay()
             }
             OutcomeStatistics->SetText(FText::FromString(FPaxLocalization::Format(
                 TEXT("%s   ·   Kolonien %d   ·   Schiffe %d"), *Campaign->GetTimeText(), Colonies, Ships)));
+
+            // Final overview adds campaign progress from the recorded history:
+            // completed research, founded colonies, fought battles and losses.
+            const auto* Empire = Domain.FindEmpire(Player);
+            const int32 ResearchDone = Empire ? static_cast<int32>(Empire->CompletedTechIds.size()) : 0;
+            int32 Founded = 0, ShipsLost = 0, BattlesWon = 0, BattlesLost = 0;
+            for (const auto& Event : Domain.GetState().Events)
+            {
+                if (Event.EmpireId != Player) { continue; }
+                if (Event.Kind == EPaxCampaignEventKind::Colonized) { ++Founded; }
+                else if (Event.Kind == EPaxCampaignEventKind::ShipDestroyed) { ++ShipsLost; }
+            }
+            for (const auto& Report : Domain.GetState().BattleReports)
+            {
+                bool bPlayerInvolved = false;
+                for (const auto& Participant : Report.Participants)
+                {
+                    if (Participant.OwnerEmpireId == Player) { bPlayerInvolved = true; break; }
+                }
+                if (!bPlayerInvolved) { continue; }
+                if (Report.WinnerEmpireId == Player) { ++BattlesWon; }
+                else if (Report.WinnerEmpireId >= 0) { ++BattlesLost; }
+            }
+            OutcomeHighlights->SetText(FText::FromString(FPaxLocalization::Format(
+                TEXT("Forschung %d   ·   Kolonien gegründet %d   ·   Gefechte %d gewonnen / %d verloren   ·   Schiffe verloren %d"),
+                ResearchDone, Founded, BattlesWon, BattlesLost, ShipsLost)));
         }
     }
 

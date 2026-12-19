@@ -458,7 +458,14 @@ void UPaxAppShellWidget::RefreshResearchDetails()
     {
         const auto* GoalTech=FPaxResearchCatalog::Tech(Empire->ResearchGoalTechId);
         const auto GoalPath=Domain->GetResearchGoalPath(PlayerId,Empire->ResearchGoalTechId);
-        if(GoalTech)Text(ResearchDetails,FPaxLocalization::Format(TEXT("Forschungsziel: %s · %d Schritte offen"),*Ui(GoalTech->Name),static_cast<int32>(GoalPath.size())),14,true)->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Cyan()));
+        const auto GoalPlan=Domain->PlanResearchGoal(PlayerId,Empire->ResearchGoalTechId);
+        if(GoalTech)
+        {
+            const FString GoalLine=GoalPlan.CurrentStepOrdinal>0&&GoalPlan.TotalSteps>0
+                ?FPaxLocalization::Format(TEXT("Forschungsziel: %s · Schritt %d/%d · %d Schritte offen"),*Ui(GoalTech->Name),GoalPlan.CurrentStepOrdinal,GoalPlan.TotalSteps,static_cast<int32>(GoalPath.size()))
+                :FPaxLocalization::Format(TEXT("Forschungsziel: %s · %d Schritte offen"),*Ui(GoalTech->Name),static_cast<int32>(GoalPath.size()));
+            Text(ResearchDetails,GoalLine,14,true)->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Cyan()));
+        }
     }
     const FString GoalActionLabel=bIsGoal?FPaxLocalization::Translate(TEXT("Forschungsziel entfernen"))
         :bInQueue?FPaxLocalization::Translate(TEXT("Aus Warteschlange entfernen"))
@@ -470,6 +477,12 @@ void UPaxAppShellWidget::RefreshResearchDetails()
     const auto GoalResult=Domain->CanCommand(GoalCommand);
     ResearchGoal->SetIsEnabled(GoalResult.Ok()&&!Campaign->IsCommandPending());
     FPaxUiTheme::SetToolTipText(ResearchGoal,FText::FromString(bInQueue?FPaxLocalization::Translate(TEXT("Das Ziel aus der Forschungsziel-Warteschlange entfernen.")):Availability(GoalResult)));
+    const auto GoalPlan=Domain->PlanResearchGoal(PlayerId,Tech->Id);
+    if (Domain->GetState().Setup.bExpandedCatalog && GoalPlan.Blocker!=EPaxResearchGoalBlocker::None && GoalPlan.Blocker!=EPaxResearchGoalBlocker::RulesProfile)
+    {
+        auto* Warning=Text(ResearchDetails,Availability(Domain->CanResearchGoal(PlayerId,Tech->Id)),13,false,TEXT("ResearchGoalUnreachable"));
+        if (Warning) {Warning->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Coral()));}
+    }
     // Planning aid: show the complete route, including every step and its
     // estimated duration, before the goal is set. While no goal is queued,
     // suggest three to four short reachable starting goals.
@@ -881,7 +894,28 @@ bool UPaxAppShellWidget::HandleResearchAction(UPaxShellActionButton* Control)
         return true;
     }
     if (Control->Action==TEXT("ResearchPrerequisite")) {SelectResearch(Control->Id);return true;}
-    if (Control->Action==TEXT("ResearchControl")) {auto Cmd=Command(EPaxCampaignCommandKind::ResearchControl);Cmd.DefinitionId=Control->Id;Cmd.X=Control->Aux;Submit(Cmd);return true;}
+    auto SetGoalOutcomeFeedback=[this](bool bEndsGoal,int32 GoalId)
+    {
+        const auto* Tech=FPaxResearchCatalog::Tech(GoalId);
+        const FString GoalName=Tech?Ui(Tech->Name):FString();
+        const FString Message=FPaxLocalization::Format(bEndsGoal?TEXT("Forschungsziel abgebrochen: %s"):TEXT("Forschungsziel entfernt: %s"),*GoalName);
+        LastShellFeedback=Message;
+        if (StatusText) { StatusText->SetText(FText::FromString(Message)); FPaxUiTheme::SetToolTipText(StatusText,FText::FromString(Message)); }
+    };
+    if (Control->Action==TEXT("ResearchControl"))
+    {
+        if (Control->Aux==4)
+        {
+            const auto* Domain=Campaign?Campaign->GetCampaign():nullptr;
+            const auto* Empire=Domain?Domain->FindEmpire(Campaign->GetPlayerEmpireId()):nullptr;
+            const int32 EndedGoalId=Control->Id!=0?Control->Id:(Empire?Empire->ResearchGoalTechId:0);
+            const bool bEndsGoal=!Empire||Empire->ResearchGoalQueue.size()<=1;
+            auto Cmd=Command(EPaxCampaignCommandKind::ResearchControl);Cmd.DefinitionId=Control->Id;Cmd.X=Control->Aux;
+            if (Submit(Cmd)&&EndedGoalId!=0) { SetGoalOutcomeFeedback(bEndsGoal,EndedGoalId); }
+            return true;
+        }
+        auto Cmd=Command(EPaxCampaignCommandKind::ResearchControl);Cmd.DefinitionId=Control->Id;Cmd.X=Control->Aux;Submit(Cmd);return true;
+    }
     if (Control->Action==TEXT("ResearchGoal"))
     {
         const auto* Domain=Campaign?Campaign->GetCampaign():nullptr;
@@ -890,8 +924,11 @@ bool UPaxAppShellWidget::HandleResearchAction(UPaxShellActionButton* Control)
         const bool bIsHead=Empire->ResearchGoalTechId==Control->Id;
         const bool bInQueue=bIsHead||std::find(Empire->ResearchGoalQueue.begin(),Empire->ResearchGoalQueue.end(),Control->Id)!=Empire->ResearchGoalQueue.end();
         const bool bHasQueue=Empire->ResearchGoalTechId!=0||!Empire->ResearchGoalQueue.empty();
+        const bool bEndsGoal=bIsHead&&Empire->ResearchGoalQueue.size()<=1;
         auto Cmd=Command(EPaxCampaignCommandKind::ResearchControl);Cmd.DefinitionId=Control->Id;
-        Cmd.X=bIsHead?4:(bInQueue?6:(bHasQueue?5:3));Submit(Cmd);return true;
+        Cmd.X=bIsHead?4:(bInQueue?6:(bHasQueue?5:3));
+        if (Submit(Cmd)&&(bIsHead||bInQueue)) { SetGoalOutcomeFeedback(bEndsGoal,Control->Id); }
+        return true;
     }
     if (Control->Action==TEXT("ResearchQueueMove"))
     {
@@ -899,7 +936,12 @@ bool UPaxAppShellWidget::HandleResearchAction(UPaxShellActionButton* Control)
     }
     if (Control->Action==TEXT("ResearchQueueRemove"))
     {
-        auto Cmd=Command(EPaxCampaignCommandKind::ResearchControl);Cmd.DefinitionId=Control->Id;Cmd.X=6;Submit(Cmd);return true;
+        const auto* Domain=Campaign?Campaign->GetCampaign():nullptr;
+        const auto* Empire=Domain?Domain->FindEmpire(Campaign->GetPlayerEmpireId()):nullptr;
+        const bool bEndsGoal=Empire&&(Empire->ResearchGoalTechId==Control->Id)&&Empire->ResearchGoalQueue.size()<=1;
+        auto Cmd=Command(EPaxCampaignCommandKind::ResearchControl);Cmd.DefinitionId=Control->Id;Cmd.X=6;
+        if (Submit(Cmd)) { SetGoalOutcomeFeedback(bEndsGoal,Control->Id); }
+        return true;
     }
     if (Control->Action==TEXT("ResearchBuilding")) {NavigateUnlock(EUnlockKind::Building,Control->Id);return true;}
     if (Control->Action==TEXT("ResearchHull")) {NavigateUnlock(EUnlockKind::Hull,Control->Id);return true;}

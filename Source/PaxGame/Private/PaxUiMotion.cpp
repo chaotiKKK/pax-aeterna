@@ -104,6 +104,14 @@ float PaxUiMotion::Blend(EPaxMotion Kind, float AgeSeconds)
     return Ease(AgeSeconds / Duration);
 }
 
+float PaxUiMotion::ResearchBannerPulseSeconds() { return .5f; }
+
+float PaxUiMotion::ResearchBannerPulse(float AgeSeconds)
+{
+    if (!MotionEnabled() || AgeSeconds < 0.f || AgeSeconds >= ResearchBannerPulseSeconds()) { return 0.f; }
+    return 1.f - Ease(AgeSeconds / ResearchBannerPulseSeconds());
+}
+
 float PaxUiMotion::StaggerStepSeconds() { return StaggerDelaySeconds; }
 
 float PaxUiMotion::StaggerStepSeconds(int32 RowCount)

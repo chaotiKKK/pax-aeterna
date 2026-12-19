@@ -115,6 +115,14 @@ namespace PaxUiMotion
     }
 
     /**
+     * One eased brightness pulse when the top-center research banner switches project
+     * or reports a goal outcome. Paint only: never changes layout or hit bounds, and
+     * returns zero when the player reduced menu motion.
+     */
+    PAXGAME_API float ResearchBannerPulseSeconds();
+    PAXGAME_API float ResearchBannerPulse(float AgeSeconds);
+
+    /**
      * One closing surface: eases from its current opacity to zero over its own kind's
      * duration, keeps itself out of hit-testing the whole time, and only collapses
      * (and runs its completion callback) on the final tick. Opening the same surface

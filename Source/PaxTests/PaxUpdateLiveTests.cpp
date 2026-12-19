@@ -31,14 +31,14 @@ THIRD_PARTY_INCLUDES_END
 #if PLATFORM_WINDOWS
 namespace
 {
-    const TCHAR* LiveWindowsName = TEXT("PaxAeterna-1.0.8-Windows.zip");
-    const TCHAR* LiveAndroidName = TEXT("PaxAeterna-1.0.8-Android.apk");
-    const TCHAR* LiveWindowsUrl = TEXT("https://github.com/chaotiKKK/pax-aeterna/releases/download/v1.0.8/PaxAeterna-1.0.8-Windows.zip");
-    const TCHAR* LiveAndroidUrl = TEXT("https://github.com/chaotiKKK/pax-aeterna/releases/download/v1.0.8/PaxAeterna-1.0.8-Android.apk");
-    const TCHAR* LiveWindowsSha = TEXT("f9b889e391c99fb1301221c94b3fe56e37da45d9fb23c1a9e78faa0521704f94");
-    const TCHAR* LiveAndroidSha = TEXT("38b7fd748e4750fb2e546c4deadcc9c2e996c529d68648a6f6696e2e09ce0e13");
-    constexpr int64 LiveWindowsSize = 683646058;
-    constexpr int64 LiveAndroidSize = 467088390;
+    const TCHAR* LiveWindowsName = TEXT("PaxAeterna-1.0.9-Windows.zip");
+    const TCHAR* LiveAndroidName = TEXT("PaxAeterna-1.0.9-Android.apk");
+    const TCHAR* LiveWindowsUrl = TEXT("https://github.com/chaotiKKK/pax-aeterna/releases/download/v1.0.9/PaxAeterna-1.0.9-Windows.zip");
+    const TCHAR* LiveAndroidUrl = TEXT("https://github.com/chaotiKKK/pax-aeterna/releases/download/v1.0.9/PaxAeterna-1.0.9-Android.apk");
+    const TCHAR* LiveWindowsSha = TEXT("7e0ad9714ed963d1668ab434157bbccd61e740b903daa3ec1fa9bafd5f66397d");
+    const TCHAR* LiveAndroidSha = TEXT("5366b824bb247cbf25450372f2de57392bb1e832f41f485a61a984407666b414");
+    constexpr int64 LiveWindowsSize = 683686258;
+    constexpr int64 LiveAndroidSize = 467170310;
 
     FString HexBytes(const unsigned char* Bytes, int32 Length)
     {
@@ -257,7 +257,7 @@ bool FPaxUpdateLiveReleaseTest::RunTest(const FString&)
         return false;
     }
 
-    // Prove the deployed 1.0.7 update path: an installed 1.0.7 is offered 1.0.8.
+    // Prove the deployed 1.0.8 update path: an installed 1.0.8 is offered 1.0.9.
     UGeneralProjectSettings* Settings = GetMutableDefault<UGeneralProjectSettings>();
     if (!TestNotNull(TEXT("Project settings expose the local version"), Settings))
     {
@@ -268,24 +268,24 @@ bool FPaxUpdateLiveReleaseTest::RunTest(const FString&)
     {
         Settings->ProjectVersion = PreviousVersion;
     };
-    Settings->ProjectVersion = TEXT("1.0.7");
+    Settings->ProjectVersion = TEXT("1.0.8");
 
     Update->CheckNow();
-    if (!TestTrue(TEXT("The installed 1.0.7 update check finishes against the public GitHub API"),
+    if (!TestTrue(TEXT("The installed 1.0.8 update check finishes against the public GitHub API"),
         TickUntil([&Update]() { return !Update->IsBusy(); }, 45.0)))
     {
         return false;
     }
-    TestEqual(TEXT("An installed 1.0.7 is offered the published 1.0.8 update"),
+    TestEqual(TEXT("An installed 1.0.8 is offered the published 1.0.9 update"),
         static_cast<int32>(Update->GetState()), static_cast<int32>(EPaxUpdateState::Available));
     const FPaxUpdateRelease* Release = Update->GetAvailableRelease();
     if (!TestNotNull(TEXT("The published release is exposed to the update UI"), Release))
     {
         return false;
     }
-    TestEqual(TEXT("Latest published tag"), Release->Tag, FString(TEXT("v1.0.8")));
-    TestEqual(TEXT("Displayed update version"), Update->GetAvailableVersionText(), FString(TEXT("1.0.8")));
-    TestTrue(TEXT("Status text announces 1.0.8"), Update->GetStatusText().ToString().Contains(TEXT("1.0.8")));
+    TestEqual(TEXT("Latest published tag"), Release->Tag, FString(TEXT("v1.0.9")));
+    TestEqual(TEXT("Displayed update version"), Update->GetAvailableVersionText(), FString(TEXT("1.0.9")));
+    TestTrue(TEXT("Status text announces 1.0.9"), Update->GetStatusText().ToString().Contains(TEXT("1.0.9")));
 
     TestEqual(TEXT("Windows package name"), Release->Windows.Name, FString(LiveWindowsName));
     TestEqual(TEXT("Windows package URL"), Release->Windows.Url, FString(LiveWindowsUrl));
@@ -295,7 +295,7 @@ bool FPaxUpdateLiveReleaseTest::RunTest(const FString&)
     TestEqual(TEXT("Android package URL"), Release->Android.Url, FString(LiveAndroidUrl));
     TestEqual(TEXT("Android package size"), Release->Android.Size, LiveAndroidSize);
     TestEqual(TEXT("Android package SHA-256"), Release->Android.Sha256, FString(LiveAndroidSha));
-    TestEqual(TEXT("Android version code matches the release"), Release->Version.GetVersionCode(), 1000008);
+    TestEqual(TEXT("Android version code matches the release"), Release->Version.GetVersionCode(), 1000009);
     TestTrue(TEXT("This Windows build chooses the Windows asset"),
         Update->GetPlatformPackage() == &Release->Windows);
 
@@ -429,14 +429,14 @@ bool FPaxUpdateLiveResumeTest::RunTest(const FString&)
     {
         Settings->ProjectVersion = PreviousVersion;
     };
-    Settings->ProjectVersion = TEXT("1.0.7");
+    Settings->ProjectVersion = TEXT("1.0.8");
 
     Update->CheckNow();
     if (!TestTrue(TEXT("The update check finishes"), TickUntil([&Update]() { return !Update->IsBusy(); }, 45.0)))
     {
         return false;
     }
-    if (!TestEqual(TEXT("The installed 1.0.7 is offered the published 1.0.8 update"),
+    if (!TestEqual(TEXT("The installed 1.0.8 is offered the published 1.0.9 update"),
         static_cast<int32>(Update->GetState()), static_cast<int32>(EPaxUpdateState::Available)))
     {
         return false;

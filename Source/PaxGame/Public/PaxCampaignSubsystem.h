@@ -70,6 +70,12 @@ public:
 	FString GetTimeText() const;
 	bool GetAutoPause(int32 EventKind) const;
 	void SetAutoPause(int32 EventKind, bool bEnabled);
+	/** Standing exploration order for one own ship. Host/local only; runtime UX, not saved. */
+	bool CanAutoExplore(int32 ShipId, FString* OutReason = nullptr) const;
+	bool SetAutoExplore(int32 ShipId, bool bEnabled);
+	bool IsAutoExploreEnabled(int32 ShipId) const { return AutoExploreShips.Contains(ShipId); }
+	/** Next unexplored system this ship would visit (0 when none or nothing is flagged). */
+	int32 GetAutoExploreNextSystem(int32 ShipId) const;
 
 	bool HostCampaign(const FPaxCampaignSetup& Setup);
 	bool JoinCampaign(const FString& Address);
@@ -95,6 +101,10 @@ public:
 
 	/** Deterministic engine-clock boundary also exercised by native integration tests. */
 	void AdvanceForTesting(double RealSeconds);
+	/** Maximum whole simulation ticks the realtime frame path may run in one frame. */
+	static constexpr int32 MaxRealtimeCatchUpTicks = 4;
+	/** Drives the exact production frame tick with a caller-supplied frame delta. */
+	bool TickCampaignForTesting(float RealSeconds) { return TickCampaign(RealSeconds); }
 #if PLATFORM_WINDOWS && !UE_BUILD_SHIPPING
 	// Drives the normal clock from the dev-only replay without simultaneous free running.
 	void SetPlaythroughControlsClock(bool bEnabled) { bPlaythroughControlsClock = bEnabled; }
@@ -143,9 +153,12 @@ private:
 	FTSTicker::FDelegateHandle TickHandle;
 	FDelegateHandle NetworkFailureHandle;
 	TSet<int32> RemoteEmpires;
+	TSet<int32> AutoExploreShips;
 
 	bool TickCampaign(float RealSeconds);
-	void AdvanceClock(double RealSeconds);
+	void AdvanceClock(double RealSeconds, int32 MaxTicks = INDEX_NONE);
+	int32 FindAutoExploreTarget(const FPaxCampaign& Domain, int32 ShipId, const TSet<int32>& Claimed) const;
+	bool AdvanceAutoExplore();
 	void AccumulateAutosave(double RealSeconds);
 	static FString FormatCampaignClock(const FPaxCampaign& Domain, double Remainder);
 	bool ProcessNewEvents();

@@ -1,4 +1,5 @@
 #include "FPaxCampaignInternal.h"
+#include "FPaxResearchGoalPlanner.h"
 #include <functional>
 #include <map>
 #include <set>
@@ -8,27 +9,6 @@ namespace
 {
 int64_t Value(const std::vector<FPaxResearchStatValue>& Stats,int32_t Id)
 {for(const auto& V:Stats)if(V.StatId==Id)return V.Value;return 0;}
-std::vector<int32_t> BuildGoalPathFor(int32_t TechId,const std::string& Race,const std::function<bool(int32_t)>& IsDone)
-{
-    std::vector<int32_t> Path;
-    std::set<int32_t> Visited;
-    // Returns false when a step can never be researched by this empire (foreign
-    // race or missing definition). A goal path must not list an unreachable
-    // step: the goal could never start and would be retried on every tick.
-    std::function<bool(int32_t)> Visit=[&](int32_t Id)->bool
-    {
-        if(!Visited.insert(Id).second)return true;
-        const auto* T=FPaxResearchCatalog::Tech(Id);if(!T)return false;
-        if(!T->RaceKey.empty() && T->RaceKey!=Race)return false;
-        bool bReachable=true;
-        for(int32_t Required:T->Prerequisites)bReachable=Visit(Required)&&bReachable;
-        if(!bReachable){Visited.erase(Id);return false;}
-        if(!IsDone(Id))Path.push_back(Id);
-        return true;
-    };
-    if(!Visit(TechId))Path.clear();
-    return Path;
-}
 }
 void FPaxCampaign::InvalidateDerivedStats()
 {
@@ -129,11 +109,29 @@ int64_t FPaxCampaign::GetResearchEtaTicks(int32_t EmpireId) const
     const auto* E=FindEmpire(EmpireId);if(!E || !E->ResearchTechId || E->bResearchPaused)return -1;
     return EstimateResearchTicks(EmpireId,E->ResearchTechId);
 }
+FPaxResearchGoalPlanView FPaxCampaign::PlanResearchGoal(int32_t EmpireId,int32_t TechId) const
+{
+    FPaxResearchGoalPlanView View;
+    View.GoalTechId=TechId;
+    const auto* E=FindEmpire(EmpireId);
+    if(!E)
+    {
+        View.Blocker=EPaxResearchGoalBlocker::UnknownProject;
+        return View;
+    }
+    FPaxResearchGoalPlannerInput Input;
+    Input.GoalTechId=TechId;
+    Input.CompletedTechIds=E->CompletedTechIds;
+    Input.ActiveTechId=E->ResearchTechId;
+    Input.bPaused=E->bResearchPaused;
+    Input.bExpandedCatalog=State.Setup.bExpandedCatalog;
+    Input.RaceKey=GetEmpireRaceKey(EmpireId);
+    return FPaxResearchGoalPlanner::Build(FPaxResearchCatalog::Technologies(),Input);
+}
 std::vector<int32_t> FPaxCampaign::GetResearchGoalPath(int32_t EmpireId,int32_t TechId) const
 {
-    const auto* E=FindEmpire(EmpireId);
-    if(!E || !State.Setup.bExpandedCatalog || !FPaxResearchCatalog::Tech(TechId) || HasTech(EmpireId,TechId))return {};
-    return BuildGoalPathFor(TechId,GetEmpireRaceKey(EmpireId),[&](int32_t Id){return HasTech(EmpireId,Id);});
+    if(!FindEmpire(EmpireId) || !State.Setup.bExpandedCatalog || !FPaxResearchCatalog::Tech(TechId) || HasTech(EmpireId,TechId))return {};
+    return PlanResearchGoal(EmpireId,TechId).Steps;
 }
 std::vector<FPaxResearchGoalPlan> FPaxCampaign::GetResearchGoalQueuePlan(int32_t EmpireId) const
 {
@@ -144,13 +142,19 @@ std::vector<FPaxResearchGoalPlan> FPaxCampaign::GetResearchGoalQueuePlan(int32_t
     if(Goals.empty() && E->ResearchGoalTechId)Goals.push_back(E->ResearchGoalTechId);
     std::set<int32_t> Planned;
     const std::string Race=GetEmpireRaceKey(EmpireId);
-    auto IsDone=[&](int32_t Id){return HasTech(EmpireId,Id) || Planned.count(Id)!=0;};
     for(int32_t Goal:Goals)
     {
         FPaxResearchGoalPlan Entry;Entry.GoalTechId=Goal;
-        const auto* T=FPaxResearchCatalog::Tech(Goal);
-        if(T && !IsDone(Goal) && (T->RaceKey.empty() || T->RaceKey==Race))
-            Entry.Steps=BuildGoalPathFor(Goal,Race,IsDone);
+        FPaxResearchGoalPlannerInput Input;
+        Input.GoalTechId=Goal;
+        Input.CompletedTechIds=E->CompletedTechIds;
+        Input.CompletedTechIds.insert(Input.CompletedTechIds.end(),Planned.begin(),Planned.end());
+        Input.ActiveTechId=E->ResearchTechId;
+        Input.bPaused=E->bResearchPaused;
+        Input.bExpandedCatalog=State.Setup.bExpandedCatalog;
+        Input.RaceKey=Race;
+        const auto Plan=FPaxResearchGoalPlanner::Build(FPaxResearchCatalog::Technologies(),Input);
+        if(Plan.Blocker==EPaxResearchGoalBlocker::None && !Plan.bGoalReached)Entry.Steps=Plan.Steps;
         for(int32_t Step:Entry.Steps)Planned.insert(Step);
         Result.push_back(std::move(Entry));
     }
@@ -165,6 +169,9 @@ FPaxCampaignResult FPaxCampaign::CanResearchGoal(int32_t EmpireId,int32_t TechId
     if(!T)return Fail(EPaxCampaignError::UnknownDefinition,"Technologie nicht gefunden.");
     if(!T->RaceKey.empty() && T->RaceKey!=GetEmpireRaceKey(EmpireId))return Fail(EPaxCampaignError::Locked,"Dieses Projekt gehoert zu einer anderen Bauweise.");
     if(HasTech(EmpireId,TechId))return Fail(EPaxCampaignError::Locked,"Bereits erforscht.");
+    const auto Plan=PlanResearchGoal(EmpireId,TechId);
+    if(Plan.Blocker!=EPaxResearchGoalBlocker::None)
+        return Fail(EPaxCampaignError::Locked,"Das Forschungsziel ist mit den vorhandenen Voraussetzungen nicht erreichbar.");
     return {};
 }
 void FPaxCampaign::StartNextResearchGoalProject(int32_t EmpireId,bool bInterruptUnrelated)

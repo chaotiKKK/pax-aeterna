@@ -257,6 +257,19 @@ public:
      * music layer. The runtime crossfades each slot independently.
      */
     static void GetBedPlan(EPaxAudioCue Scene,TArray<FPaxAudioBedLayer>& Out);
+    /**
+     * Pure, read-only threat estimate for adaptive music (0 = calm, 1 = maximum).
+     * Derived only from real campaign state: active own battles, hostile ships at
+     * own colonies and running frontier/free-port deadlines. Never mutates the domain.
+     */
+    static float EvaluateThreatLevel(const FPaxCampaign& Domain,int32 PlayerEmpireId);
+    /**
+     * Adaptive version of the bed plan using only the existing looping cues. Threat
+     * is clamped to 0..1; zero produces exactly the static plan above. Battle raises
+     * the tension layer and lowers the travel layer. A galaxy at high threat adds a
+     * quiet tension layer without changing the two-layer calm plan.
+     */
+    static void GetBedPlan(EPaxAudioCue Scene,TArray<FPaxAudioBedLayer>& Out,float Threat);
     bool PlayCue(EPaxAudioCue Cue,FName Action=NAME_None,int32 ActionId=0,float VolumeScale=1.f,
         bool bAllowLoopForAudit=false);
     /**

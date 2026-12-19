@@ -192,6 +192,7 @@ bool UPaxAppShellWidget::RefreshLiveWorkspace()
                 if (!TextWidget->GetText().EqualTo(Text)) { TextWidget->SetText(Text); }
             }
         }
+        if (FleetAutoExploreButton) { RefreshAutoExploreButton(FleetAutoExploreButton.Get(), SelectedShipId); }
     }
     if (CurrentScreen==EPaxAppScreen::Battle) { RefreshBattleReadouts(*Domain); }
     return true;

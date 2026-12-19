@@ -272,6 +272,159 @@ bool UPaxCampaignSubsystem::GetAutoPause(int32 Kind) const
 	return Kind >= 0 && Kind <= static_cast<int32>(EPaxCampaignEventKind::JumpDetected) && (AutoPauseMask & (1u << Kind)) != 0;
 }
 
+bool UPaxCampaignSubsystem::CanAutoExplore(int32 ShipId, FString* OutReason) const
+{
+	const auto Fail = [OutReason](const TCHAR* Message)
+	{
+		if (OutReason) { *OutReason = FPaxLocalization::Translate(FString(Message)); }
+		return false;
+	};
+	if (!HasActiveGame() || HasEnded()) { return Fail(TEXT("Keine laufende Kampagne.")); }
+	if (IsNetworkClient()) { return Fail(TEXT("Auto-Erkundung steuert der Host.")); }
+	const auto* Ship = Campaign.FindShip(ShipId);
+	if (!Ship || Ship->OwnerEmpireId != PlayerEmpireId || Ship->Hull <= 0)
+	{
+		return Fail(TEXT("Kein eigenes, einsatzbereites Schiff gewählt."));
+	}
+	if (AutoExploreShips.Contains(ShipId)) { return true; }
+	if (FindAutoExploreTarget(Campaign, ShipId, TSet<int32>()) == 0)
+	{
+		return Fail(TEXT("Alle Systeme sind bereits erforscht."));
+	}
+	return true;
+}
+
+int32 UPaxCampaignSubsystem::FindAutoExploreTarget(const FPaxCampaign& Domain, int32 ShipId, const TSet<int32>& Claimed) const
+{
+	const auto* Ship = Domain.FindShip(ShipId);
+	const auto* Origin = Ship ? Domain.FindSystem(Ship->SystemId) : nullptr;
+	if (!Ship || !Origin || Ship->OwnerEmpireId != PlayerEmpireId || Ship->Hull <= 0) { return 0; }
+	int32 BestId = 0;
+	double BestDistance = TNumericLimits<double>::Max();
+	for (const auto& System : Domain.GetState().Systems)
+	{
+		if (System.Id == Ship->SystemId || Claimed.Contains(System.Id)) { continue; }
+		if (Domain.IsSystemDiscovered(PlayerEmpireId, System.Id)) { continue; }
+		const double DX = static_cast<double>(Origin->X) - static_cast<double>(System.X);
+		const double DY = static_cast<double>(Origin->Y) - static_cast<double>(System.Y);
+		const double Distance = DX * DX + DY * DY;
+		if (Distance < BestDistance - 1.e-9
+			|| (FMath::Abs(Distance - BestDistance) <= 1.e-9 && (BestId == 0 || System.Id < BestId)))
+		{
+			BestDistance = Distance;
+			BestId = System.Id;
+		}
+	}
+	return BestId;
+}
+
+int32 UPaxCampaignSubsystem::GetAutoExploreNextSystem(int32 ShipId) const
+{
+	if (!AutoExploreShips.Contains(ShipId) || !HasActiveGame() || HasEnded()) { return 0; }
+	const auto* Ship = Campaign.FindShip(ShipId);
+	if (!Ship || Ship->OwnerEmpireId != PlayerEmpireId || Ship->Hull <= 0) { return 0; }
+	if (Ship->DestinationSystemId > 0 && !Campaign.IsSystemDiscovered(PlayerEmpireId, Ship->DestinationSystemId))
+	{
+		return Ship->DestinationSystemId;
+	}
+	TSet<int32> Claimed;
+	for (const int32 OtherId : AutoExploreShips)
+	{
+		if (OtherId == ShipId) { continue; }
+		const auto* Other = Campaign.FindShip(OtherId);
+		if (Other && Other->Hull > 0 && Other->DestinationSystemId > 0
+			&& !Campaign.IsSystemDiscovered(PlayerEmpireId, Other->DestinationSystemId))
+		{
+			Claimed.Add(Other->DestinationSystemId);
+		}
+	}
+	return FindAutoExploreTarget(Campaign, ShipId, Claimed);
+}
+
+bool UPaxCampaignSubsystem::SetAutoExplore(int32 ShipId, bool bEnabled)
+{
+	if (!HasActiveGame() || HasEnded()) { LastError = TEXT("Keine laufende Kampagne."); return false; }
+	if (IsNetworkClient()) { LastError = TEXT("Auto-Erkundung steuert der Host."); return false; }
+	const auto* Ship = Campaign.FindShip(ShipId);
+	if (!Ship || Ship->OwnerEmpireId != PlayerEmpireId || Ship->Hull <= 0)
+	{
+		LastError = TEXT("Kein eigenes, einsatzbereites Schiff gewählt.");
+		return false;
+	}
+	if (!bEnabled)
+	{
+		if (AutoExploreShips.Remove(ShipId) > 0) { LastError.Empty(); OnCampaignChanged.Broadcast(); }
+		return true;
+	}
+	if (AutoExploreShips.Contains(ShipId)) { return true; }
+	FString Reason;
+	if (!CanAutoExplore(ShipId, &Reason)) { LastError = Reason; return false; }
+	AutoExploreShips.Add(ShipId);
+	LastError.Empty();
+	OnCampaignChanged.Broadcast();
+	return true;
+}
+
+bool UPaxCampaignSubsystem::AdvanceAutoExplore()
+{
+	if (AutoExploreShips.IsEmpty() || !HasActiveGame() || HasEnded() || IsNetworkClient() || IsPaused()) { return false; }
+	TArray<int32> Ships = AutoExploreShips.Array();
+	Ships.Sort();
+	TSet<int32> Claimed;
+	for (const int32 ShipId : Ships)
+	{
+		const auto* Ship = Campaign.FindShip(ShipId);
+		if (Ship && Ship->OwnerEmpireId == PlayerEmpireId && Ship->Hull > 0
+			&& Ship->DestinationSystemId > 0 && !Campaign.IsSystemDiscovered(PlayerEmpireId, Ship->DestinationSystemId))
+		{
+			Claimed.Add(Ship->DestinationSystemId);
+		}
+	}
+	bool bChanged = false;
+	for (const int32 ShipId : Ships)
+	{
+		const auto* Ship = Campaign.FindShip(ShipId);
+		if (!Ship || Ship->OwnerEmpireId != PlayerEmpireId || Ship->Hull <= 0)
+		{
+			AutoExploreShips.Remove(ShipId);
+			bChanged = true;
+			continue;
+		}
+		if (Ship->TransitTicks > 0 || Ship->BattleId != 0 || Ship->bRetreating || Ship->bSiegeOrder
+			|| Ship->DestinationSystemId != 0 || Ship->OrderKind != EPaxCampaignOrderKind::None)
+		{
+			continue;
+		}
+		const int32 Target = FindAutoExploreTarget(Campaign, ShipId, Claimed);
+		if (Target == 0)
+		{
+			AutoExploreShips.Remove(ShipId);
+			bChanged = true;
+			continue;
+		}
+		FPaxCampaignCommand Order;
+		Order.Kind = EPaxCampaignCommandKind::Navigate;
+		Order.EmpireId = PlayerEmpireId;
+		Order.ShipId = ShipId;
+		Order.DestinationSystemId = Target;
+		Order.X = 0;
+		Order.Y = 0;
+		Order.PlanetId = 0;
+		if (!Campaign.CanCommand(Order).Ok()) { continue; }
+		if (Campaign.ApplyCommand(Order).Ok())
+		{
+			Claimed.Add(Target);
+			bChanged = true;
+		}
+	}
+	if (bChanged)
+	{
+		ProcessNewEvents();
+		UpdateOutcome();
+	}
+	return bChanged;
+}
+
 void UPaxCampaignSubsystem::SetAutoPause(int32 Kind, bool bEnabled)
 {
 	if (Kind < 0 || Kind > static_cast<int32>(EPaxCampaignEventKind::JumpDetected)) { return; }
@@ -315,18 +468,32 @@ bool UPaxCampaignSubsystem::UpdateOutcome()
 	return true;
 }
 
-void UPaxCampaignSubsystem::AdvanceClock(double RealSeconds)
+void UPaxCampaignSubsystem::AdvanceClock(double RealSeconds, int32 MaxTicks)
 {
 	if (!HasActiveGame() || IsNetworkClient() || !IsNetworkSynchronized() || IsPaused() || bHostTravelPending || !FMath::IsFinite(RealSeconds) || RealSeconds <= 0.0) { return; }
 	ClockRemainder += RealSeconds * Speed;
 	const uint64 OldTick = Campaign.GetState().Tick;
 	bool bChanged = false;
+	int32 TicksRun = 0;
+	const bool bCapped = MaxTicks >= 0;
 	while (ClockRemainder + 1.e-9 >= FPaxCampaign::TickSeconds)
 	{
+		if (bCapped && TicksRun >= MaxTicks)
+		{
+			// Drop every whole tick that is still queued instead of carrying a
+			// backlog into the next frame. Only the sub-tick fraction survives.
+			const double WholeTicks = FMath::FloorToDouble((ClockRemainder + 1.e-9) / FPaxCampaign::TickSeconds);
+			ClockRemainder = FMath::Max(0.0, ClockRemainder - WholeTicks * FPaxCampaign::TickSeconds);
+			if (ClockRemainder + 1.e-9 >= FPaxCampaign::TickSeconds) { ClockRemainder = 0.0; }
+			break;
+		}
 		ClockRemainder = FMath::Max(0.0, ClockRemainder - FPaxCampaign::TickSeconds);
 		Campaign.AdvanceTicks(1);
+		++TicksRun;
 		bChanged |= ProcessNewEvents();
 		bChanged |= UpdateOutcome();
+		if (IsPaused()) { ClockRemainder = 0.0; break; }
+		bChanged |= AdvanceAutoExplore();
 		if (IsPaused()) { ClockRemainder = 0.0; break; }
 	}
 	if (bChanged || OldTick / FPaxCampaign::EconomyPeriodTicks != Campaign.GetState().Tick / FPaxCampaign::EconomyPeriodTicks)
@@ -372,8 +539,9 @@ bool UPaxCampaignSubsystem::TickCampaign(float RealSeconds)
 #endif
 	{
 		// A long frame (start hitch, sleep/resume) must not become one huge
-		// synchronous tick loop on the game thread.
-		AdvanceClock(FMath::Clamp<double>(RealSeconds, 0.0, 0.25));
+		// synchronous tick loop on the game thread. The frame delta is clamped
+		// and AdvanceClock drops catch-up beyond MaxRealtimeCatchUpTicks.
+		AdvanceClock(FMath::Clamp<double>(RealSeconds, 0.0, 0.25), MaxRealtimeCatchUpTicks);
 	}
 	AccumulateAutosave(FMath::Clamp<double>(RealSeconds, 0.0, 0.25));
 	ClockNotificationElapsed += RealSeconds;
@@ -395,6 +563,7 @@ bool UPaxCampaignSubsystem::TickCampaign(float RealSeconds)
 
 void UPaxCampaignSubsystem::NotifyReplaced()
 {
+	AutoExploreShips.Reset();
 	UpdateOutcome();
 	LastObservedEvent = Campaign.GetState().NextEventSequence > 0 ? Campaign.GetState().NextEventSequence - 1 : 0;
 	OnCampaignReplaced.Broadcast(); OnCampaignChanged.Broadcast(); OnClockChanged.Broadcast();

@@ -1237,3 +1237,146 @@ bool FPaxResearchLockedReasonTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("The locked start action stays disabled"), Start->GetIsEnabled());
     return true;
 }
+
+// Completion and cancellation of an active research goal must stay visible in
+// the top-center banner and in the status line without manual navigation.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxResearchGoalOutcomeFeedbackTest, "Pax.Campaign.UI.ResearchGoalOutcomeFeedback",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxResearchGoalOutcomeFeedbackTest::RunTest(const FString& Parameters)
+{
+    UGameInstance* Instance = NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session = NewObject<UPaxCampaignSubsystem>(Instance);
+    FPaxCampaignSetup Setup; Setup.bExpandedCatalog = true; Setup.VisualStyle = 0;
+    if (!TestTrue(TEXT("Outcome feedback fixture starts"), Session->NewCampaign(Setup))) { return false; }
+    Session->SetAutoPauseMaskForTesting(0);
+    Session->SetEmpireAIForTesting(1, false);
+    auto* Shell = CreateWidget<UPaxAppShellWidget>(Instance, UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Outcome feedback shell exists"), Shell)) { return false; }
+    Shell->BindCampaign(Session); Shell->SkipStudioIntro(); Shell->ShowScreen(EPaxAppScreen::Research);
+    const TSharedRef<SWidget> SlateRoot = Shell->TakeWidget();
+    const FVector2D Viewport(1280., 720.);
+    const FGeometry Geometry = FGeometry::MakeRoot(Viewport, FSlateLayoutTransform());
+    SlateRoot->SlatePrepass(1.f);
+    Shell->NativeTick(Geometry, .016f);
+    SlateRoot->SlatePrepass(1.f);
+
+    const auto* Domain = Session->GetCampaign();
+    auto SelectProject = [&](int32 TechId)
+    {
+        auto* Graph = Cast<UPaxResearchGraphWidget>(Shell->WidgetTree->FindWidget(TEXT("ResearchTechTree")));
+        if (!Graph) { return false; }
+        Graph->OnProjectSelected.Execute(TechId);
+        Shell->NativeTick(Geometry, .016f);
+        SlateRoot->SlatePrepass(1.f);
+        return true;
+    };
+    auto FindAction = [&](FName Action, int32 Id)->UPaxShellActionButton*
+    {
+        TArray<UWidget*> Widgets;
+        Shell->WidgetTree->GetAllWidgets(Widgets);
+        for (UWidget* Widget : Widgets)
+        {
+            auto* Button = Cast<UPaxShellActionButton>(Widget);
+            if (Button && Button->Action == Action && Button->Id == Id) { return Button; }
+        }
+        return nullptr;
+    };
+    auto FindGoal = [&](int32 ExcludeId)->const FPaxResearchTechDefinition*
+    {
+        for (const auto& Candidate : FPaxResearchCatalog::Technologies())
+        {
+            if (Candidate.Id < 1000 || Candidate.Id == ExcludeId || Domain->HasTech(0, Candidate.Id)) { continue; }
+            if (!Domain->CanResearchGoal(0, Candidate.Id).Ok()) { continue; }
+            const auto Path = Domain->GetResearchGoalPath(0, Candidate.Id);
+            if (Path.size() >= 2 && Path.back() == Candidate.Id) { return &Candidate; }
+        }
+        return nullptr;
+    };
+    auto Refresh = [&]()
+    {
+        Shell->Refresh(); Shell->NativeTick(Geometry, .016f); SlateRoot->SlatePrepass(1.f);
+    };
+
+    const auto* Title = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchTitle")));
+    const auto* Meta = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchMeta")));
+    const auto* Status = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CampaignOrderFeedback")));
+    if (!TestNotNull(TEXT("Outcome feedback banner title exists"), Title)
+        || !TestNotNull(TEXT("Outcome feedback banner meta exists"), Meta)
+        || !TestNotNull(TEXT("Outcome feedback status line exists"), Status)) { return false; }
+
+    const FPaxResearchTechDefinition* Goal = FindGoal(0);
+    if (!TestNotNull(TEXT("An unresearched multi-step goal exists for completion"), Goal)) { return false; }
+    const FString GoalName = UTF8_TO_TCHAR(Goal->Name.c_str());
+    const auto Path = Domain->GetResearchGoalPath(0, Goal->Id);
+    if (!TestTrue(TEXT("Completion goal has a real prerequisite path"),
+        Path.size() >= 2 && Path.back() == Goal->Id)) { return false; }
+    if (!SelectProject(Goal->Id)) { return false; }
+    auto* SetGoal = FindAction(TEXT("ResearchGoal"), Goal->Id);
+    if (!TestNotNull(TEXT("Completion goal exposes its research goal action"), SetGoal)
+        || !TestTrue(TEXT("Completion goal action is enabled"), SetGoal->GetIsEnabled())) { return false; }
+    SetGoal->OnClicked.Broadcast();
+    Refresh();
+    const auto* Empire = Domain->FindEmpire(0);
+    if (!TestTrue(TEXT("Completion goal is stored and starts its first step"),
+        Empire && Empire->ResearchGoalTechId == Goal->Id && Empire->ResearchTechId == Path.front())) { return false; }
+    TestTrue(TEXT("The active banner names the stored goal before completion"),
+        Meta->GetText().ToString().Contains(TEXT("Ziel:")) && Meta->GetText().ToString().Contains(GoalName));
+
+    for (int32 Index = 0; Index < static_cast<int32>(Path.size()); ++Index)
+    {
+        Empire = Domain->FindEmpire(0);
+        if (!TestTrue(TEXT("The goal chain reaches the next expected step"), Empire && Empire->ResearchTechId == Path[Index])) { return false; }
+        const int64 Eta = Domain->GetResearchEtaTicks(0);
+        if (!TestTrue(TEXT("The goal step has a finite duration"), Eta > 0)) { return false; }
+        Session->AdvanceForTesting((Eta + 1) * FPaxCampaign::TickSeconds);
+        if (!Domain->HasTech(0, Path[Index])) { Session->AdvanceForTesting(FPaxCampaign::TickSeconds); }
+        if (!TestTrue(TEXT("The goal step completes through the real clock"), Domain->HasTech(0, Path[Index]))) { return false; }
+        Refresh();
+    }
+    Empire = Domain->FindEmpire(0);
+    if (!TestTrue(TEXT("The goal chain ends after the target is researched"),
+        Domain->HasTech(0, Goal->Id) && Empire && Empire->ResearchGoalTechId == 0 && Empire->ResearchTechId == 0)) { return false; }
+    const FString IdleTitle = Title->GetText().ToString();
+    const FString CompletedMeta = Meta->GetText().ToString();
+    AddInfo(FString::Printf(TEXT("ResearchGoalOutcome completed: title='%s' meta='%s' status='%s'"),
+        *IdleTitle, *CompletedMeta, *Status->GetText().ToString()));
+    TestTrue(TEXT("The idle banner keeps its no-research title after completion"), IdleTitle.Contains(TEXT("Keine Forschung aktiv")));
+    TestTrue(TEXT("The banner announces the completed research goal by name"),
+        CompletedMeta.Contains(TEXT("Forschungsziel abgeschlossen")) && CompletedMeta.Contains(GoalName));
+
+    const FPaxResearchTechDefinition* NextGoal = FindGoal(Goal->Id);
+    if (!TestNotNull(TEXT("A second unresearched multi-step goal exists for cancellation"), NextGoal)) { return false; }
+    const FString NextGoalName = UTF8_TO_TCHAR(NextGoal->Name.c_str());
+    if (!SelectProject(NextGoal->Id)) { return false; }
+    auto* SetNext = FindAction(TEXT("ResearchGoal"), NextGoal->Id);
+    if (!TestNotNull(TEXT("Cancellation goal exposes its research goal action"), SetNext)
+        || !TestTrue(TEXT("Cancellation goal action is enabled"), SetNext->GetIsEnabled())) { return false; }
+    SetNext->OnClicked.Broadcast();
+    Refresh();
+    const auto* NextEmpire = Domain->FindEmpire(0);
+    if (!TestTrue(TEXT("The second goal is stored and active"), NextEmpire && NextEmpire->ResearchGoalTechId == NextGoal->Id)) { return false; }
+    TestTrue(TEXT("The active banner drops the old completion notice and names the new goal"),
+        Meta->GetText().ToString().Contains(TEXT("Ziel:")) && Meta->GetText().ToString().Contains(NextGoalName)
+        && !Meta->GetText().ToString().Contains(TEXT("Forschungsziel abgeschlossen")));
+    if (!SelectProject(NextGoal->Id)) { return false; }
+    auto* CancelGoal = FindAction(TEXT("ResearchGoal"), NextGoal->Id);
+    if (!TestNotNull(TEXT("The active goal exposes its remove action"), CancelGoal)) { return false; }
+    if (auto* Label = Cast<UTextBlock>(CancelGoal->GetContent()))
+    { TestEqual(TEXT("The active goal action cancels the goal"), Label->GetText().ToString(), FString(TEXT("Forschungsziel entfernen"))); }
+    CancelGoal->OnClicked.Broadcast();
+    Refresh();
+    const auto* CancelledEmpire = Domain->FindEmpire(0);
+    if (!TestTrue(TEXT("Cancelling removes the goal chain without researching the target"),
+        CancelledEmpire && CancelledEmpire->ResearchGoalTechId == 0 && CancelledEmpire->ResearchGoalQueue.empty()
+        && !Domain->HasTech(0, NextGoal->Id))) { return false; }
+    const FString CancelMeta = Meta->GetText().ToString();
+    const FString CancelStatus = Status->GetText().ToString();
+    AddInfo(FString::Printf(TEXT("ResearchGoalOutcome cancelled: title='%s' meta='%s' status='%s'"),
+        *Title->GetText().ToString(), *CancelMeta, *CancelStatus));
+    TestTrue(TEXT("The banner announces the cancelled research goal by name"),
+        CancelMeta.Contains(TEXT("Forschungsziel abgebrochen")) && CancelMeta.Contains(NextGoalName));
+    TestTrue(TEXT("The status line confirms the cancelled research goal by name"),
+        CancelStatus.Contains(TEXT("Forschungsziel abgebrochen")) && CancelStatus.Contains(NextGoalName));
+    return true;
+}

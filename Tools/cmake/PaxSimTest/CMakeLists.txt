@@ -29,6 +29,7 @@ add_library(PaxCampaignDomain STATIC
     ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxCampaignCombatFeedback.cpp
     ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxCampaignCodec.cpp
     ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxResearchCatalog.cpp
+    ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxResearchGoalPlanner.cpp
     ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxCampaignSalvage.cpp
     ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxCampaignResearch.cpp
     ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxCampaignEconomy.cpp
