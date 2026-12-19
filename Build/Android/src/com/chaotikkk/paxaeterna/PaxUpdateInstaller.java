@@ -8,6 +8,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
 import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 
 import androidx.core.content.FileProvider;
 
@@ -126,6 +128,15 @@ public final class PaxUpdateInstaller
             if (!canonicalApk.startsWith(canonicalRoot + File.separator))
             {
                 return "NO_PROVIDER";
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !context.getPackageManager().canRequestPackageInstalls())
+            {
+                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + context.getPackageName()));
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(settings);
+                return "PERMISSION_REQUIRED";
             }
             Uri uri;
             try

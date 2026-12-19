@@ -148,7 +148,7 @@ struct FPaxCampaignSetup
     int32_t FrontierSectorVersion = 0; // Opt-in short frontier crisis; old saves keep their rules.
     int32_t FreePortVersion = 0; // Opt-in neutral harbor / trade corridor campaign; formats 1-13 keep their rules.
     int32_t GalaxyFogOfWarVersion = 1; // New games persist exploration and reveal contacts only inside ship sensor range.
-    int32_t ResearchGoalVersion = 0; // Set when a research goal is chosen; format 17 persists the goal path.
+    int32_t ResearchGoalVersion = 0; // 1 legacy single goal (format 17); 2 ordered goal queue (format 18).
 };
 
 enum class EPaxCampaignCommandKind : int32_t
@@ -225,6 +225,13 @@ struct FPaxCampaignTravelPreview
     int32_t EnergyBefore = 0, TotalEnergyCost = 0;
 };
 
+/** Ordered missing projects for one queued research goal. Steps are unique across the queue. */
+struct FPaxResearchGoalPlan
+{
+    int32_t GoalTechId = 0;
+    std::vector<int32_t> Steps;
+};
+
 class PAXSIM_API FPaxCampaignCatalog
 {
 public:
@@ -257,6 +264,7 @@ struct FPaxCampaignEmpire
     FPaxCampaignStock Stock;
     std::vector<int32_t> CompletedTechIds;
     int32_t ResearchTechId = 0, ResearchProgress = 0, ResearchGoalTechId = 0;
+    std::vector<int32_t> ResearchGoalQueue; // Ordered goals; ResearchGoalTechId mirrors the first entry.
     bool bResearchPaused = false;
     struct FProject { int32_t TechId = 0; int64_t Work = 0; };
     std::vector<FProject> ResearchProjects;
@@ -544,7 +552,9 @@ public:
     static constexpr int32_t FreePortFormatVersion = 14;
     static constexpr int32_t IntelligenceFormatVersion = 15;
     static constexpr int32_t CombatTelemetryFormatVersion = 16; // Report telemetry fields, with or without Fog of War.
-    static constexpr int32_t ResearchGoalFormatVersion = 17; // Persistent research goal; old saves keep goal 0.
+    static constexpr int32_t ResearchGoalFormatVersion = 17; // Persistent single research goal; old saves keep goal 0.
+    static constexpr int32_t ResearchQueueFormatVersion = 18; // Ordered research goal queue.
+    static constexpr int32_t MaxResearchGoalQueue = 16;
     static constexpr uint32_t MaxFreePorts = 1;
     static constexpr uint64_t FreePortContactTick = 800; // 80 simulated seconds at 10 Hz.
     static constexpr uint64_t FreePortOfferDurationTicks = 4000;
@@ -721,6 +731,8 @@ public:
     FPaxCampaignResult DoResearch(int32_t EmpireId, int32_t TechId);
     // Ordered missing projects that lead to TechId, prerequisites first and goal last.
     std::vector<int32_t> GetResearchGoalPath(int32_t EmpireId, int32_t TechId) const;
+    // Complete plan for the stored goal queue: one segment per goal, every step unique.
+    std::vector<FPaxResearchGoalPlan> GetResearchGoalQueuePlan(int32_t EmpireId) const;
     FPaxCampaignResult CanResearchGoal(int32_t EmpireId, int32_t TechId) const;
     FPaxCampaignResult DoResearchGoal(int32_t EmpireId, int32_t TechId);
     FPaxCampaignResult CanBuilding(int32_t EmpireId, int32_t PlanetId, int32_t BuildingId) const;

@@ -20,7 +20,7 @@ template<class A> void Fields(A& Ar,FPaxCampaignSetup& V) { Ar(V.Seed,V.SystemCo
 template<class A> void Fields(A& Ar,FPaxCampaignEmpire::FProject& V) { Ar(V.TechId,V.Work); }
 template<class A> void Fields(A& Ar,FPaxCampaignEmpire& V) { Ar(V.Id,V.bAI,V.Race,V.Stock,V.CompletedTechIds,V.ResearchTechId,V.ResearchProgress);
     if(Ar.Version>=3)Ar(V.bResearchPaused,V.ResearchProjects,V.AbilityReadyTick,V.EnergyWork,V.AlloyWork,V.InfluenceWork,V.VisualStyle);
-    if(Ar.Version>=6)Ar(V.OpeningMilestones); if(Ar.Version>=17)Ar(V.ResearchGoalTechId); }
+    if(Ar.Version>=6)Ar(V.OpeningMilestones); if(Ar.Version>=17)Ar(V.ResearchGoalTechId); if(Ar.Version>=18)Ar(V.ResearchGoalQueue); }
 template<class A> void Fields(A& Ar,FPaxPhysicalStar& V) {Ar(V.MassSolarMillionths,V.RadiusSolarMillionths,V.LuminositySolarMillionths,V.TemperatureKelvin,V.HzInnerAuMillionths,V.HzOuterAuMillionths,V.NavigationUnitsPerAuMillionths);}
 template<class A> void Fields(A& Ar,FPaxPhysicalOrbit& V) {Ar(V.SemiMajorAxisAuMillionths,V.PeriodMilliDays,V.EccentricityMillionths,V.MeanAnomalyMicroRadians,V.ArgumentPeriapsisMicroRadians,V.InclinationMilliDegrees,V.AscendingNodeMicroRadians);}
 template<class A> void Fields(A& Ar,FPaxPhysicalPlanet& V) {Ar(V.RadiusKm,V.MassEarthMillionths,V.DefenseOrbitKm,V.SpinPeriodSeconds,V.BulkDensityKgPerCubicMeter,V.SpinPhaseMicroRadians,V.AxialTiltMilliDegrees,V.Orbit);}
@@ -166,9 +166,9 @@ std::vector<uint8_t> FPaxCampaign::Serialize() const
     if(State.Setup.FreePortVersion<0 || State.Setup.FreePortVersion>1
         || (State.Setup.FreePortVersion==1 && (!State.bActive || !State.Setup.bExpandedCatalog)))return {};
     if(State.Setup.GalaxyFogOfWarVersion<0 || State.Setup.GalaxyFogOfWarVersion>1)return {};
-    if(State.Setup.ResearchGoalVersion<0 || State.Setup.ResearchGoalVersion>1
-        || (State.Setup.ResearchGoalVersion==1 && (!State.bActive || !State.Setup.bExpandedCatalog)))return {};
-    const int32_t Version=State.Setup.ResearchGoalVersion==1?ResearchGoalFormatVersion:
+    if(State.Setup.ResearchGoalVersion<0 || State.Setup.ResearchGoalVersion>2
+        || (State.Setup.ResearchGoalVersion>=1 && (!State.bActive || !State.Setup.bExpandedCatalog)))return {};
+    const int32_t Version=State.Setup.ResearchGoalVersion==2?ResearchQueueFormatVersion:State.Setup.ResearchGoalVersion==1?ResearchGoalFormatVersion:
         State.Setup.GalaxyFogOfWarVersion==1||State.Setup.CombatFeedbackVersion==1?CombatTelemetryFormatVersion:
         State.Setup.FreePortVersion==1?FreePortFormatVersion:State.Setup.FrontierSectorVersion==1?FrontierSectorFormatVersion:State.Setup.CombatBalanceVersion==1?CombatBalanceFormatVersion:State.Setup.EscortVersion==1?EscortFormatVersion:State.Setup.RangeTacticsVersion==1?RangeTacticsFormatVersion:
         State.Setup.FreeTravelVersion==1?FreeTravelFormatVersion:
@@ -196,7 +196,7 @@ FPaxCampaignResult FPaxCampaign::Deserialize(const std::vector<uint8_t>& Bytes,F
         ||(Version==CombatBalanceFormatVersion&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))
         ||(Version==FrontierSectorFormatVersion&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))
         ||(Version==FreePortFormatVersion&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))
-        ||((Version==IntelligenceFormatVersion||Version==CombatTelemetryFormatVersion||Version==ResearchGoalFormatVersion)
+        ||((Version==IntelligenceFormatVersion||Version==CombatTelemetryFormatVersion||Version==ResearchGoalFormatVersion||Version==ResearchQueueFormatVersion)
             &&(Rules==RulesVersion||Rules==PhysicalRulesVersion))))
         return Fail(EPaxCampaignError::UnsupportedVersion,"Unbekannte Spielstand- oder Regelversion.");
     if(!Header.Good || Size!=Bytes.size()-28) return Corrupt("Spielstandlaenge ist ungueltig.");
@@ -213,6 +213,10 @@ FPaxCampaignResult FPaxCampaign::Deserialize(const std::vector<uint8_t>& Bytes,F
     }
     if(Version==IntelligenceFormatVersion&&Candidate.State.Setup.GalaxyFogOfWarVersion!=1)return Corrupt("Format15 benoetigt Fog of War 1.");
     if(Version==ResearchGoalFormatVersion&&Candidate.State.Setup.ResearchGoalVersion!=1)return Corrupt("Format17 benoetigt das Forschungszielprofil.");
+    if(Version==ResearchQueueFormatVersion&&Candidate.State.Setup.ResearchGoalVersion!=2)return Corrupt("Format18 benoetigt das Forschungsziel-Warteschlangenprofil.");
+    if(Version<ResearchQueueFormatVersion)
+        for(auto& Empire:Candidate.State.Empires)
+            if(Empire.ResearchGoalQueue.empty() && Empire.ResearchGoalTechId)Empire.ResearchGoalQueue.push_back(Empire.ResearchGoalTechId);
     if(Version<IntelligenceFormatVersion)
     {
         if(Version==PhysicalFormatVersion&&Candidate.State.Setup.PhysicalWorldVersion!=1)return Corrupt("Format4 benoetigt PhysicalWorld1.");
@@ -240,8 +244,8 @@ uint64_t FPaxCampaign::StateHash() const
 FPaxCampaignResult FPaxCampaign::ValidateState() const
 {
     if(State.Setup.GalaxyFogOfWarVersion<0||State.Setup.GalaxyFogOfWarVersion>1)return Corrupt("Ungueltiges Aufklaerungsprofil.");
-    if(State.Setup.ResearchGoalVersion<0||State.Setup.ResearchGoalVersion>1
-        ||(State.Setup.ResearchGoalVersion==1&&(!State.bActive||!State.Setup.bExpandedCatalog)))return Corrupt("Ungueltiges Forschungszielprofil.");
+    if(State.Setup.ResearchGoalVersion<0||State.Setup.ResearchGoalVersion>2
+        ||(State.Setup.ResearchGoalVersion>=1&&(!State.bActive||!State.Setup.bExpandedCatalog)))return Corrupt("Ungueltiges Forschungszielprofil.");
     if(State.Setup.EscortVersion<0 || State.Setup.EscortVersion>1 || (State.Setup.EscortVersion==1 && State.Setup.RangeTacticsVersion!=1))return Corrupt("Ungueltiges Geleitschutzprofil.");
     if(State.Setup.CombatBalanceVersion<0 || State.Setup.CombatBalanceVersion>1
         || (State.Setup.CombatBalanceVersion==1 && State.Setup.EscortVersion!=1))return Corrupt("Ungueltige Kampfbalance.");
@@ -322,12 +326,21 @@ FPaxCampaignResult FPaxCampaign::ValidateState() const
             if(!T || !Projects.insert(P.TechId).second || HasTech(E.Id,P.TechId) || P.Work<0 || P.Work>=static_cast<int64_t>(T->CostFP)*24000)return Corrupt("Ungueltiger gespeicherter Forschungsfortschritt.");
             for(int Id:T->Prerequisites)if(!HasTech(E.Id,Id))return Corrupt("Gespeichertes Forschungsprojekt ist gesperrt.");
         }
-        if(E.ResearchGoalTechId)
+        if(E.ResearchGoalQueue.size()>static_cast<size_t>(FPaxCampaign::MaxResearchGoalQueue))return Corrupt("Zu viele Forschungsziele in der Warteschlange.");
+        if(State.Setup.ResearchGoalVersion==0 && (E.ResearchGoalTechId || !E.ResearchGoalQueue.empty()))return Corrupt("Forschungsziel im alten Regelprofil.");
+        if(State.Setup.ResearchGoalVersion==1 && E.ResearchGoalQueue.size()>1)return Corrupt("Ungueltiges Forschungszielprofil.");
+        std::set<int32_t> QueuedGoals;
+        for(int32_t GoalId:E.ResearchGoalQueue)
         {
-            const auto* Goal=FPaxResearchCatalog::Tech(E.ResearchGoalTechId);
-            if(!State.Setup.bExpandedCatalog||State.Setup.ResearchGoalVersion!=1||!Goal||HasTech(E.Id,E.ResearchGoalTechId)
-                ||(!Goal->RaceKey.empty()&&Goal->RaceKey!=GetEmpireRaceKey(E.Id)))return Corrupt("Ungueltiges Forschungsziel.");
+            const auto* Goal=FPaxResearchCatalog::Tech(GoalId);
+            if(!State.Setup.bExpandedCatalog||State.Setup.ResearchGoalVersion<1||!Goal||HasTech(E.Id,GoalId)
+                ||(!Goal->RaceKey.empty()&&Goal->RaceKey!=GetEmpireRaceKey(E.Id))||!QueuedGoals.insert(GoalId).second)return Corrupt("Ungueltiges Forschungsziel.");
         }
+        if(E.ResearchGoalQueue.empty())
+        {
+            if(E.ResearchGoalTechId)return Corrupt("Ungueltiges Forschungsziel.");
+        }
+        else if(E.ResearchGoalTechId!=E.ResearchGoalQueue.front())return Corrupt("Forschungsziel und Warteschlange unterscheiden sich.");
         if(State.Setup.bExpandedCatalog && E.ResearchTechId && E.ResearchProgress!=GetResearchWork(E.Id,E.ResearchTechId)/24000)return Corrupt("Forschungsanzeige und Bruchteile unterscheiden sich.");
         if((E.bResearchPaused&&!E.ResearchTechId)||E.AbilityReadyTick>State.Tick+10000000ull||E.EnergyWork<=-60000||E.EnergyWork>=60000||E.AlloyWork<=-60000||E.AlloyWork>=60000||E.InfluenceWork<=-60000||E.InfluenceWork>=60000)return Corrupt("Ungueltige Forschungs-/Wirtschaftsreste.");
 

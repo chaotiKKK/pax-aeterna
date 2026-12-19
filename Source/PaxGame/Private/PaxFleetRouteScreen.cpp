@@ -36,11 +36,11 @@ FString RouteStopLabel(EPaxFleetRouteStopReason Reason)
 {
     switch (Reason)
     {
-    case EPaxFleetRouteStopReason::InsufficientFuel: return TEXT("Treibstoff fehlt");
-    case EPaxFleetRouteStopReason::EnemyContact: return TEXT("Feindkontakt");
-    case EPaxFleetRouteStopReason::Interrupted: return TEXT("unterbrochen");
-    case EPaxFleetRouteStopReason::Blocked: return TEXT("blockiert");
-    default: return TEXT("bereit");
+    case EPaxFleetRouteStopReason::InsufficientFuel: return FPaxLocalization::Translate(TEXT("Treibstoff fehlt"));
+    case EPaxFleetRouteStopReason::EnemyContact: return FPaxLocalization::Translate(TEXT("Feindkontakt"));
+    case EPaxFleetRouteStopReason::Interrupted: return FPaxLocalization::Translate(TEXT("unterbrochen"));
+    case EPaxFleetRouteStopReason::Blocked: return FPaxLocalization::Translate(TEXT("blockiert"));
+    default: return FPaxLocalization::Translate(TEXT("bereit"));
     }
 }
 }
@@ -112,19 +112,19 @@ void UPaxAppShellWidget::RefreshRoutePanel()
     FString Status;
     if (!Fleet)
     {
-        Status = TEXT("Keine Flotte gewählt · Flottenplatz 1–9 wählen.");
+        Status = FPaxLocalization::Translate(TEXT("Keine Flotte gewählt · Flottenplatz 1–9 wählen."));
     }
     else if (bPlanning)
     {
-        Status = FString::Printf(TEXT("Planung · %d/%d Etappen · Sterne anklicken"), Waypoints.Num(), int32(FPaxCampaign::MaxFleetRouteWaypoints));
+        Status = FPaxLocalization::Format(TEXT("Planung · %d/%d Etappen · Sterne anklicken"), Waypoints.Num(), int32(FPaxCampaign::MaxFleetRouteWaypoints));
         if (bHasPreview && !Preview.Result) { Status += TEXT(" · "); Status += UTF8_TO_TCHAR(Preview.Result.Message.c_str()); }
         else if (bHasPreview && Preview.StopReason != EPaxFleetRouteStopReason::None)
         {
-            Status += FString::Printf(TEXT(" · Pause nach Etappe %d: %s"), Preview.StopAfterLeg, *RouteStopLabel(Preview.StopReason));
+            Status += FPaxLocalization::Format(TEXT(" · Pause nach Etappe %d: %s"), Preview.StopAfterLeg, *RouteStopLabel(Preview.StopReason));
         }
         else if (bHasPreview && Preview.TotalTransitTicks > 0)
         {
-            Status += FString::Printf(TEXT(" · %d s gesamt"), FMath::RoundToInt(Preview.TotalTransitTicks * FPaxCampaign::TickSeconds));
+            Status += FPaxLocalization::Format(TEXT(" · %d s gesamt"), FMath::RoundToInt(Preview.TotalTransitTicks * FPaxCampaign::TickSeconds));
         }
     }
     else if (bRouteActive)
@@ -133,12 +133,12 @@ void UPaxAppShellWidget::RefreshRoutePanel()
         FString Target;
         if (const auto* System = Domain->FindSystem(Waypoints[Next])) { Target = UTF8_TO_TCHAR(System->Name.c_str()); }
         Status = bPaused
-            ? FString::Printf(TEXT("Pausiert · %s · Etappe %d/%d"), *RouteStopLabel(Fleet->Route.StopReason), Fleet->Route.NextWaypointIndex + 1, Waypoints.Num())
-            : FString::Printf(TEXT("Route läuft · Etappe %d/%d · %s"), Fleet->Route.NextWaypointIndex + 1, Waypoints.Num(), *Target);
+            ? FPaxLocalization::Format(TEXT("Pausiert · %s · Etappe %d/%d"), *RouteStopLabel(Fleet->Route.StopReason), Fleet->Route.NextWaypointIndex + 1, Waypoints.Num())
+            : FPaxLocalization::Format(TEXT("Route läuft · Etappe %d/%d · %s"), Fleet->Route.NextWaypointIndex + 1, Waypoints.Num(), *Target);
     }
     else
     {
-        Status = TEXT("Keine Route · Etappen planen");
+        Status = FPaxLocalization::Translate(TEXT("Keine Route · Etappen planen"));
     }
     RouteText(RouteStatusText, Status);
     const FSlateColor Tint(bPaused ? FPaxUiTheme::Amber() : bPlanning ? FPaxUiTheme::Violet() : FPaxUiTheme::Secondary());
@@ -159,7 +159,7 @@ void UPaxAppShellWidget::RefreshRoutePanel()
     {
         if (Waypoints.IsEmpty())
         {
-            Text(RouteWaypointList, TEXT("Noch keine Etappe · Stern anklicken"), 12, true);
+            Text(RouteWaypointList, FPaxLocalization::Translate(TEXT("Noch keine Etappe · Stern anklicken")), 12, true);
         }
         for (int32 Index = 0; Index < Waypoints.Num(); ++Index)
         {
@@ -169,10 +169,10 @@ void UPaxAppShellWidget::RefreshRoutePanel()
             {
                 const auto& Leg = Preview.Legs[Index];
                 Line += FString::Printf(TEXT(" · %d s"), FMath::RoundToInt(Leg.TransitTicks * FPaxCampaign::TickSeconds));
-                if (Leg.FuelCost > 0) { Line += FString::Printf(TEXT(" · -%d Treibstoff"), Leg.FuelCost); }
-                Line += Leg.bDestinationHasSupply ? TEXT(" · versorgt") : TEXT(" · ohne Versorgung");
+                if (Leg.FuelCost > 0) { Line += FPaxLocalization::Format(TEXT(" · -%d Treibstoff"), Leg.FuelCost); }
+                Line += FPaxLocalization::Translate(Leg.bDestinationHasSupply ? TEXT(" · versorgt") : TEXT(" · ohne Versorgung"));
             }
-            if (bHasPreview && Preview.StopAfterLeg == Index + 1) { Line += TEXT(" · Pause"); }
+            if (bHasPreview && Preview.StopAfterLeg == Index + 1) { Line += FPaxLocalization::Translate(TEXT(" · Pause")); }
             Text(RouteWaypointList, Line, 12, true);
         }
     }
@@ -182,8 +182,8 @@ void UPaxAppShellWidget::RefreshRoutePanel()
         {
             const auto* System = Domain->FindSystem(Waypoints[Index]);
             FString Line = FString::Printf(TEXT("%d · %s"), Index + 1, System ? UTF8_TO_TCHAR(System->Name.c_str()) : TEXT("?"));
-            if (Index < Fleet->Route.NextWaypointIndex) { Line += TEXT(" · erledigt"); }
-            else if (Index == Fleet->Route.NextWaypointIndex) { Line += TEXT(" · nächste"); }
+            if (Index < Fleet->Route.NextWaypointIndex) { Line += FPaxLocalization::Translate(TEXT(" · erledigt")); }
+            else if (Index == Fleet->Route.NextWaypointIndex) { Line += FPaxLocalization::Translate(TEXT(" · nächste")); }
             Text(RouteWaypointList, Line, 12, true);
         }
     }

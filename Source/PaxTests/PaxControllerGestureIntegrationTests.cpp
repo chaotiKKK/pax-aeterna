@@ -1714,7 +1714,7 @@ bool FPaxSystemShipCalloutSelectionTest::RunTest(const FString&)
         const FString Title=Design?FString(UTF8_TO_TCHAR(Design->Name.c_str())):FString::Printf(TEXT("Schiff #%d"),ShipId);
         const FString Detail=bEnemy?TEXT("\nFeindkontakt"):TEXT("\nEigenes Schiff");
         const int32 Card=Texts.IndexOfByPredicate([&](const FString& Text){return Text.StartsWith(Title+Detail);});
-        if(!TestTrue(TEXT("Wide system callouts still paint the real ship name card"),
+        if(!TestTrue(TEXT("Wide system callouts paint the real ship name card"),
             Texts.Num()==Bounds.Num()&&Card!=INDEX_NONE&&Bounds.IsValidIndex(Card)))
         {
             AddInfo(FString::Printf(TEXT("Card context ship=%d enemy=%d texts=%d bounds=%d: %s"),ShipId,bEnemy,Texts.Num(),Bounds.Num(),*FString::Join(Texts,TEXT(" | "))));
@@ -1733,17 +1733,17 @@ bool FPaxSystemShipCalloutSelectionTest::RunTest(const FString&)
         Fixture.Viewport->TestMouse=Pixel;
         Press->ActionDelegate.Execute(EKeys::LeftMouseButton);Release->ActionDelegate.Execute(EKeys::LeftMouseButton);
     };
-    // A painted ship card is a label, not a button. Clicking it must neither
-    // select the ship behind it nor act as a hidden hit rectangle.
+    // A visible ship name card is a selection surface. Clicking it selects the
+    // same own ship as its hull marker, without changing system, screen or sim.
     for(const int32 ShipId:OwnShips)
     {
         FVector2D Pixel;
         if(!CardPixelFor(ShipId,Pixel,false))return false;
         PC->SelectCampaignShips({});
         ClickAt(Pixel);
-        TestFalse(TEXT("Clicking an owned ship name card does not select that ship"),
-            PC->GetCampaignSelectedShips()==TArray<int32>{ShipId});
-        TestTrue(TEXT("A ship-card click keeps the local system, screen and simulation untouched"),
+        if(!TestTrue(TEXT("Clicking the visible name card selects exactly its actual ship"),
+            PC->GetCampaignSelectedShips()==TArray<int32>{ShipId}))return false;
+        TestTrue(TEXT("Name selection retains the local system and has no simulation side effect"),
             Map->GetFocusedSystemId()==Home&&Shell->GetScreen()==EPaxAppScreen::Galaxy&&Domain.StateHash()==Before);
     }
     auto& State=const_cast<FPaxCampaignState&>(Domain.GetState());FPaxCampaignShip* Hostile=nullptr;
@@ -1769,30 +1769,33 @@ bool FPaxSystemShipCalloutSelectionTest::RunTest(const FString&)
     FVector2D OwnPixel;
     if(!CardPixelFor(OwnShips[0],OwnPixel,false))return false;
     PC->SelectCampaignShips({});
+    const int32 OwnCardId=Holo->PickShipCallout(OwnPixel);
     Tap(OwnPixel);
-    TestFalse(TEXT("Tapping an owned ship name card does not select that ship"),
-        PC->GetCampaignSelectedShips()==TArray<int32>{OwnShips[0]});
+    TestTrue(TEXT("The same production touch path selects a visible owned name card"),
+        OwnCardId==OwnShips[0]&&PC->GetCampaignSelectedShips()==TArray<int32>{OwnShips[0]});
     FVector2D HostilePixel;
-    if(!CardPixelFor(HostileId,HostilePixel,true))return false;
+    if(!TestTrue(TEXT("An enemy card is rendered before testing its input"),
+        CardPixelFor(HostileId,HostilePixel,true)&&Holo->PickShipCallout(HostilePixel)==HostileId))return false;
     const uint64 ContactHash=Domain.StateHash();
     for(bool Touch:{false,true})
     {
         PC->SelectCampaignShips({OwnShips[0]});
         if(Touch)Tap(HostilePixel);else ClickAt(HostilePixel);
-        TestFalse(TEXT("A hostile name card click or tap never selects the hostile contact"),
+        TestTrue(Touch?TEXT("A hostile name tap preserves the current owned selection like a hostile hull tap")
+            :TEXT("A hostile name click preserves the current owned selection like a hostile hull click"),
+            PC->GetCampaignSelectedShips()==TArray<int32>{OwnShips[0]});
+        TestFalse(TEXT("Inspecting a hostile name card never selects the hostile contact"),
             PC->GetCampaignSelectedShips().Contains(HostileId));
-        TestTrue(Touch?TEXT("A hostile name tap does not select the hostile ship")
-            :TEXT("A hostile name click passes through like an empty map click"),
-            Touch?PC->GetCampaignSelectedShips()==TArray<int32>{OwnShips[0]}:PC->GetCampaignSelectedShips().IsEmpty());
         TestEqual(TEXT("Inspecting a hostile card does not issue a simulation command"),Domain.StateHash(),ContactHash);
     }
+    if(!TestTrue(TEXT("The owned card has a real picker target before hiding its parent"),
+        CardPixelFor(OwnShips[0],OwnPixel,false)&&Holo->PickShipCallout(OwnPixel)==OwnShips[0]))return false;
     UWidget* Parent=Holo->GetParent();if(!Parent)return false;
     const auto ParentVisibility=Parent->GetVisibility();Parent->SetVisibility(ESlateVisibility::Collapsed);
-    Fixture.PaintAt(PaintOrigin);Holo->NativeTick(Holo->GetCachedGeometry(),.016f);
-    PC->SelectCampaignShips({OwnShips[0]});
+    TestEqual(TEXT("A hidden ancestor disables stale callout hit rectangles before the next layout tick"),Holo->PickShipCallout(OwnPixel),0);
+    PC->SelectCampaignShips({});
     ClickAt(OwnPixel);
-    TestTrue(TEXT("A hidden HUD cannot turn stale ship-card bounds into selection input"),
-        PC->GetCampaignSelectedShips().IsEmpty());
+    TestTrue(TEXT("A hidden HUD cannot turn stale ship-card bounds into selection input"),PC->GetCampaignSelectedShips().IsEmpty());
     Parent->SetVisibility(ParentVisibility);
     return true;
 }

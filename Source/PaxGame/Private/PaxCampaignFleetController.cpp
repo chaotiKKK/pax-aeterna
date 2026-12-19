@@ -1,4 +1,5 @@
 #include "PaxGalaxyPlayerController.h"
+#include "PaxUiTheme.h"
 #include "PaxFleetInput.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxAppShellWidget.h"
@@ -19,11 +20,11 @@ void APaxGalaxyPlayerController::RequestCampaignFleetGroup(int32 Number,bool Ass
     {
         const auto* Fleet=Domain->GetFleet(FleetOwner,Number);
         if(!Fleet || Fleet->ShipIds.empty())
-        {CampaignOrderFeedback(FString::Printf(TEXT("Flotte %d ist noch nicht belegt. Mit Strg+%d zuweisen."),Number,Number));return;}
+        {CampaignOrderFeedback(FPaxLocalization::Format(TEXT("Flotte %d ist noch nicht belegt. Mit Strg+%d zuweisen."),Number,Number));return;}
         TArray<int32> Ids;for(int32 ShipId:Fleet->ShipIds)Ids.Add(ShipId);
         SelectCampaignShips(Ids);
         if(AppShell)AppShell->SetSelectedFleetNumber(Number);
-        CampaignOrderFeedback(FString::Printf(TEXT("Flotte %d · %d Schiffe ausgewählt."),Number,SelectedCampaignShipIds.Num()));
+        CampaignOrderFeedback(FPaxLocalization::Format(TEXT("Flotte %d · %d Schiffe ausgewählt."),Number,SelectedCampaignShipIds.Num()));
         return;
     }
     if(SelectedCampaignShipIds.IsEmpty()) {CampaignOrderFeedback(TEXT("Zuerst eigene Schiffe auswählen, dann einer Flotte zuweisen."));return;}
@@ -33,5 +34,5 @@ void APaxGalaxyPlayerController::RequestCampaignFleetGroup(int32 Number,bool Ass
     if(!Available){CampaignOrderFeedback(UTF8_TO_TCHAR(Available.Message.c_str()));return;}
     const bool Accepted=Session->SubmitCommand(Command);
     if(Accepted && AppShell)AppShell->SetSelectedFleetNumber(Number);
-    CampaignOrderFeedback(Accepted ? FString::Printf(TEXT("Flotte %d zugewiesen · %d Schiffe."),Number,SelectedCampaignShipIds.Num()):Session->GetLastError());
+    CampaignOrderFeedback(Accepted ? FPaxLocalization::Format(TEXT("Flotte %d zugewiesen · %d Schiffe."),Number,SelectedCampaignShipIds.Num()):Session->GetLastError());
 }

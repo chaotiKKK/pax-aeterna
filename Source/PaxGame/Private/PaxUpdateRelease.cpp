@@ -17,6 +17,27 @@ namespace
             || (Character >= TEXT('A') && Character <= TEXT('F'));
     }
 
+    bool ParseDecimal(const FString& Text, int32& Offset, int64& OutValue)
+    {
+        const int32 Start = Offset;
+        int64 Value = 0;
+        while (Offset < Text.Len() && Text[Offset] >= TEXT('0') && Text[Offset] <= TEXT('9'))
+        {
+            const int64 Digit = Text[Offset++] - TEXT('0');
+            if (Value > (TNumericLimits<int64>::Max() - Digit) / 10)
+            {
+                return false;
+            }
+            Value = Value * 10 + Digit;
+        }
+        if (Offset == Start)
+        {
+            return false;
+        }
+        OutValue = Value;
+        return true;
+    }
+
     bool TryParsePackage(const FJsonObject& Asset, const FString& ExpectedName, const FString& DownloadRoot,
         FPaxUpdatePackage& OutPackage)
     {
@@ -170,4 +191,58 @@ bool PaxUpdate::TryParseLatestRelease(const FString& Json, FPaxUpdateRelease& Ou
     }
     OutRelease = MoveTemp(Candidate);
     return true;
+}
+
+EPaxUpdatePartialPlan PaxUpdate::PlanDownloadResume(int64 PartialSize, int64 ExpectedSize, int64& OutOffset)
+{
+    OutOffset = 0;
+    if (ExpectedSize <= 0 || PartialSize < 0 || PartialSize > ExpectedSize)
+    {
+        return EPaxUpdatePartialPlan::DiscardStale;
+    }
+    if (PartialSize == 0)
+    {
+        return EPaxUpdatePartialPlan::StartFresh;
+    }
+    if (PartialSize == ExpectedSize)
+    {
+        return EPaxUpdatePartialPlan::VerifyComplete;
+    }
+    OutOffset = PartialSize;
+    return EPaxUpdatePartialPlan::Resume;
+}
+
+FString PaxUpdate::MakeDownloadRangeHeader(int64 Offset)
+{
+    return Offset > 0 ? FString::Printf(TEXT("bytes=%lld-"), static_cast<long long>(Offset)) : FString();
+}
+
+bool PaxUpdate::IsAcceptedDownloadResponse(int32 ResponseCode, int64 ResumeOffset, int64 ExpectedSize,
+    const FString& ContentRange)
+{
+    if (ExpectedSize <= 0 || ResumeOffset < 0 || ResumeOffset >= ExpectedSize)
+    {
+        return false;
+    }
+    if (ResponseCode == 200)
+    {
+        return ResumeOffset == 0;
+    }
+    if (ResponseCode != 206 || ResumeOffset == 0)
+    {
+        return false;
+    }
+    if (!ContentRange.StartsWith(TEXT("bytes "), ESearchCase::IgnoreCase))
+    {
+        return false;
+    }
+    int32 Offset = 6;
+    int64 Start = 0, End = 0, Total = 0;
+    if (!ParseDecimal(ContentRange, Offset, Start) || Offset >= ContentRange.Len() || ContentRange[Offset++] != TEXT('-')
+        || !ParseDecimal(ContentRange, Offset, End) || Offset >= ContentRange.Len() || ContentRange[Offset++] != TEXT('/')
+        || !ParseDecimal(ContentRange, Offset, Total) || Offset != ContentRange.Len())
+    {
+        return false;
+    }
+    return Start == ResumeOffset && End >= Start && End < ExpectedSize && Total == ExpectedSize;
 }

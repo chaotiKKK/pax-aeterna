@@ -7,6 +7,8 @@
 #include "Blueprint/WidgetTree.h"
 #include "Components/ComboBoxString.h"
 #include "Components/EditableTextBox.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 
@@ -32,14 +34,20 @@ void UPaxAppShellWidget::BuildEmpire()
     Heading(Body,TEXT("Wirtschaft"),TEXT("Geschätzte Einnahmen und Ausgaben pro Spielminute."));
     const auto Economy=Domain->GetEconomyBreakdown(Player);
     const auto Signed=[](int64 Value){return Value>=0?FString::Printf(TEXT("+%lld"),static_cast<long long>(Value)):FString::Printf(TEXT("%lld"),static_cast<long long>(Value));};
-    Text(Body,FString::Printf(TEXT("Energie: %s / Min"),*Signed(Economy.EnergyPerMinute)),16);
-    Text(Body,FString::Printf(TEXT("Legierungen: %s / Min"),*Signed(Economy.AlloysPerMinute)),16);
-    Text(Body,FString::Printf(TEXT("Credits Einnahmen: +%lld / Min"),static_cast<long long>(Economy.CreditsIncomePerMinute)),16);
-    Text(Body,FString::Printf(TEXT("Credits Instandhaltung: -%lld / Min"),static_cast<long long>(Economy.CreditsMaintenancePerMinute)),16);
-    Text(Body,FString::Printf(TEXT("Credits Schiffunterhalt: -%lld / Min"),static_cast<long long>(Economy.CreditsShipUpkeepPerMinute)),16);
-    Text(Body,FString::Printf(TEXT("Credits Forschungsbudget: -%lld / Min"),static_cast<long long>(Economy.CreditsResearchPerMinute)),16);
-    Text(Body,FString::Printf(TEXT("Credits Netto: %s / Min"),*Signed(Economy.CreditsNetPerMinute)),16);
-    Text(Body,FString::Printf(TEXT("Forschungspunkte: %s / Min"),*Signed(Economy.ResearchFPPerMinute)),16);
+    auto* EconomyRow=WidgetTree->ConstructWidget<UHorizontalBox>();
+    Body->AddChildToVerticalBox(EconomyRow);
+    auto* EconomyLeft=WidgetTree->ConstructWidget<UVerticalBox>();
+    auto* EconomyRight=WidgetTree->ConstructWidget<UVerticalBox>();
+    if(auto* LeftSlot=EconomyRow->AddChildToHorizontalBox(EconomyLeft)){LeftSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));}
+    if(auto* RightSlot=EconomyRow->AddChildToHorizontalBox(EconomyRight)){RightSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));}
+    Text(EconomyLeft,FPaxLocalization::Format(TEXT("Energie: %s / Min"),*Signed(Economy.EnergyPerMinute)),16);
+    Text(EconomyLeft,FPaxLocalization::Format(TEXT("Legierungen: %s / Min"),*Signed(Economy.AlloysPerMinute)),16);
+    Text(EconomyLeft,FPaxLocalization::Format(TEXT("Credits Einnahmen: +%lld / Min"),static_cast<long long>(Economy.CreditsIncomePerMinute)),16);
+    Text(EconomyLeft,FPaxLocalization::Format(TEXT("Credits Netto: %s / Min"),*Signed(Economy.CreditsNetPerMinute)),16);
+    Text(EconomyRight,FPaxLocalization::Format(TEXT("Credits Instandhaltung: -%lld / Min"),static_cast<long long>(Economy.CreditsMaintenancePerMinute)),16);
+    Text(EconomyRight,FPaxLocalization::Format(TEXT("Credits Schiffunterhalt: -%lld / Min"),static_cast<long long>(Economy.CreditsShipUpkeepPerMinute)),16);
+    Text(EconomyRight,FPaxLocalization::Format(TEXT("Credits Forschungsbudget: -%lld / Min"),static_cast<long long>(Economy.CreditsResearchPerMinute)),16);
+    Text(EconomyRight,FPaxLocalization::Format(TEXT("Forschungspunkte: %s / Min"),*Signed(Economy.ResearchFPPerMinute)),16);
     auto* Row=Columns(Body);auto* Targets=Column(Row,350);auto* Actions=Column(Row);
     BuildFrontierPanel(Actions);
     BuildFreePortPanel(Actions);
@@ -65,14 +73,15 @@ void UPaxAppShellWidget::BuildEmpire()
     for (const auto& Planet:State.Planets)
     {
         if (Planet.bDestroyed) {continue;}
-        FString Name=FString::Printf(TEXT("System %d / Planet %d · %s"),Planet.SystemId,Planet.OrbitIndex+1,Planet.OwnerEmpireId==Player?TEXT("eigen"):Planet.OwnerEmpireId<0?TEXT("frei"):TEXT("fremd"));
+        const TCHAR* Relation=Planet.OwnerEmpireId==Player?TEXT("eigen"):Planet.OwnerEmpireId<0?TEXT("frei"):TEXT("fremd");
+        FString Name=FPaxLocalization::Format(TEXT("System %d / Planet %d · %s"),Planet.SystemId,Planet.OrbitIndex+1,*FPaxLocalization::Translate(Relation));
         AddOption(AbilityPlanetChoice,Planet.Id,Name,AbilityPlanetId);
     }
     for (const auto& Ship:State.Ships)
     {
         if (Ship.Hull<=0) {continue;}
         const auto* Design=Domain->FindDesign(Ship.DesignId,Ship.DesignRevision);
-        const FString Name=(Design?Ui(Design->Name):TEXT("Schiff"))+(Ship.OwnerEmpireId==Player?TEXT(" · eigen"):TEXT(" · fremd"));
+        const FString Name=(Design?Ui(Design->Name):FPaxLocalization::Translate(TEXT("Schiff")))+FPaxLocalization::Translate(Ship.OwnerEmpireId==Player?TEXT(" · eigen"):TEXT(" · fremd"));
         AddOption(AbilityShipChoice,Ship.Id,Name,AbilityShipId);
         if (Ship.OwnerEmpireId==Player) {AddOption(AbilitySourceChoice,Ship.Id,Name,AbilitySourceId);}
     }
@@ -101,7 +110,7 @@ void UPaxAppShellWidget::BuildEmpire()
     {
         const auto Cmd=AbilityCommand(Ability.Id);const auto Result=Domain->CanCommand(Cmd);
         Text(Actions,CatalogDisplayName(Ability),22);Text(Actions,CatalogDisplayDescription(Ability),16,true);
-        Text(Actions,FString::Printf(TEXT("Ziel: %s · Abklingzeit %.1f s"),TargetNames[static_cast<int32>(Ability.Target)],Ability.CooldownTicks*FPaxCampaign::TickSeconds),14,true);
+        Text(Actions,FPaxLocalization::Format(TEXT("Ziel: %s · Abklingzeit %.1f s"),*FPaxLocalization::Translate(TargetNames[static_cast<int32>(Ability.Target)]),Ability.CooldownTicks*FPaxCampaign::TickSeconds),14,true);
         FPaxCampaignStock Cost;
         Cost.Energy = Ability.EnergyCost;
         Cost.Alloys = Ability.AlloyCost;
@@ -110,7 +119,7 @@ void UPaxAppShellWidget::BuildEmpire()
         if (!Ability.RequiredStatKey.empty())
         {
             const auto* Stat=FPaxResearchCatalog::StatByKey(Ability.RequiredStatKey);
-            Text(Actions,TEXT("Benötigt: ")+(Stat?Ui(Stat->Name):Ui(Ability.RequiredStatKey)),14,true);
+            Text(Actions,FPaxLocalization::Format(TEXT("Benötigt: %s"),*(Stat?Ui(Stat->Name):Ui(Ability.RequiredStatKey))),14,true);
         }
         auto* Control = Button(Actions,CatalogDisplayName(Ability),TEXT("EmpireAbility"),Ability.Id,0,NAME_None,
             Result.Ok()&&!Campaign->IsCommandPending(),Availability(Result));

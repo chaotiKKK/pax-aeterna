@@ -2,6 +2,8 @@
 
 #include "PaxUiTheme.h"
 #include "PaxInterfacePaint.h"
+#include "PaxGameUserSettings.h"
+#include "Engine/Engine.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Input/Events.h"
@@ -18,13 +20,8 @@
 
 namespace
 {
-    constexpr double ColumnStep = 250.;
-    constexpr double RowStep = 74.;
-    constexpr double CardWidth = 224.;
     constexpr int32 NodeTitleFontSize = 13;
     constexpr int32 LaneTitleFontSize = 11;
-    constexpr double CardHeight = 59.;
-    constexpr double Pad = 16.;
     constexpr float MaxZoom = 1.45f;
     constexpr double DragThresholdSquared = 25.;
 
@@ -98,6 +95,13 @@ public:
     {
         OnProjectSelected = Args._OnProjectSelected;
         SetClipping(EWidgetClipping::ClipToBounds);
+        Scale = GEngine && UPaxGameUserSettings::GetPaxSettings()
+            ? FMath::Clamp(UPaxGameUserSettings::GetPaxSettings()->GetTextScale(), 1.f, 2.f) : 1.f;
+        ColumnStep = 250. * Scale;
+        RowStep = 74. * Scale;
+        CardWidth = 224. * Scale;
+        CardHeight = 59. * Scale;
+        Pad = 16. * Scale;
         const auto& Catalog = FPaxResearchCatalog::Technologies();
         const auto& CatalogLines = FPaxResearchCatalog::Lines();
         const auto& CatalogCategories = FPaxResearchCatalog::Categories();
@@ -123,7 +127,7 @@ public:
                 const FVector2D Cell(Tile % Grid, Tile / Grid);
                 Symbol.SetUVRegion(FBox2D(Cell / Grid, (Cell + FVector2D(1., 1.)) / Grid));
             }
-            const double TitleWidth = CardWidth - (Symbol.GetResourceObject() ? 55. : 22.);
+            const double TitleWidth = CardWidth - (Symbol.GetResourceObject() ? 55. : 22.) * Scale;
             Nodes.Add({Origin, FitTitle(UTF8_TO_TCHAR(Tech->Name.c_str()), TitleWidth), MoveTemp(Symbol), Tech->Id, Tech->Tier});
             while (Lanes.Num() <= Node.Row) { Lanes.AddDefaulted(); }
             auto& Lane = Lanes[Node.Row];
@@ -230,8 +234,14 @@ private:
     int32 TouchPressedId = 0;
     bool bTouchDragging = false;
 
-    static double RailWidth(const FVector2D& Size) { return FMath::Min(Size.X * .24, 148.); }
-    static FBox2D NodeRect(const FNode& Node) { return {Node.Origin, Node.Origin + FVector2D(CardWidth, CardHeight)}; }
+    double Scale = 1.;
+    double ColumnStep = 250.;
+    double RowStep = 74.;
+    double CardWidth = 224.;
+    double CardHeight = 59.;
+    double Pad = 16.;
+    double RailWidth(const FVector2D& Size) const { return FMath::Min(Size.X * .28, 148. * Scale); }
+    FBox2D NodeRect(const FNode& Node) const { return {Node.Origin, Node.Origin + FVector2D(CardWidth, CardHeight)}; }
 
     void FitLaneCaptions(int32 Width) const
     {
@@ -246,8 +256,8 @@ private:
 
     float FitZoom(const FVector2D& Size) const
     {
-        const double Width = FMath::Max(1., Size.X - RailWidth(Size) - 16.);
-        return static_cast<float>(FMath::Clamp(FMath::Min(Width / GraphSize.X, (Size.Y - 16.) / GraphSize.Y), .015, static_cast<double>(MaxZoom)));
+        const double Width = FMath::Max(1., Size.X - RailWidth(Size) - 16. * Scale);
+        return static_cast<float>(FMath::Clamp(FMath::Min(Width / GraphSize.X, (Size.Y - 16. * Scale) / GraphSize.Y), .015, static_cast<double>(MaxZoom)));
     }
 
     FVector2D BoundedOffset(const FVector2D& Size) const
@@ -606,6 +616,7 @@ private:
             const auto& From = Nodes[Edge.Key];
             const auto& To = Nodes[Edge.Value];
             const FVector2D Start = ToScreen(From.Origin + FVector2D(CardWidth, CardHeight * .5));
+            const double ArrowLength = 7. * Scale;
             const FVector2D End = ToScreen(To.Origin + FVector2D(0., CardHeight * .5));
             const FBox2D Bounds(FVector2D(FMath::Min(Start.X, End.X), FMath::Min(Start.Y, End.Y)) - FVector2D(2., 2.),
                 FVector2D(FMath::Max(Start.X, End.X), FMath::Max(Start.Y, End.Y)) + FVector2D(2., 2.));
@@ -626,7 +637,7 @@ private:
             Box(3,End-FVector2D(1.5),FVector2D(3.),Tint);
             if (bHighlighted && Zoom > .35f)
             {
-                const TArray<FVector2D> Arrow = { End - FVector2D(7., 4.), End, End - FVector2D(7., -4.) };
+                const TArray<FVector2D> Arrow = { End - FVector2D(ArrowLength, ArrowLength * .57), End, End - FVector2D(ArrowLength, -ArrowLength * .57) };
                 FSlateDrawElement::MakeLines(Draw, Layer + 3, EdgeGeometry, Arrow, ESlateDrawEffect::None, Tint, true, 1.7f);
             }
         }
@@ -657,43 +668,43 @@ private:
             }
             if (bSelected || bRelated || bHover)
             {
-                Box(4, Point - FVector2D(1., 1.), Extent + FVector2D(2., 2.),
+                Box(4, Point - FVector2D(1., 1.) * Scale, Extent + FVector2D(2., 2.) * Scale,
                     (bSelected ? Selection : Tone).CopyWithNewOpacity(bSelected ? .95f : .52f), true);
             }
             Box(5, Point, Extent, Fill, true);
             if (Progress > 0.)
             {
                 const FLinearColor ProgressTone = FPaxUiTheme::Ready();
-                Box(6, Point + FVector2D(2., 2.) * Zoom,
-                    FVector2D((CardWidth - 4.) * Progress, CardHeight - 4.) * Zoom,
+                Box(6, Point + FVector2D(2., 2.) * Scale * Zoom,
+                    FVector2D((CardWidth - 4. * Scale) * Progress, CardHeight - 4. * Scale) * Zoom,
                     ProgressTone.CopyWithNewOpacity(Alpha * (State == EPaxResearchViewStatus::Complete ? .42f : .25f)));
-                Box(6, Point + FVector2D(2., CardHeight - 5.) * Zoom,
-                    FVector2D((CardWidth - 4.) * Progress, 3.) * Zoom, ProgressTone.CopyWithNewOpacity(Alpha));
+                Box(6, Point + FVector2D(2. * Scale, CardHeight - 5. * Scale) * Zoom,
+                    FVector2D((CardWidth - 4. * Scale) * Progress, 3. * Scale) * Zoom, ProgressTone.CopyWithNewOpacity(Alpha));
             }
-            Box(6, Point + FVector2D(0., 8.) * Zoom, FVector2D(3., CardHeight - 16.) * Zoom, Tone.CopyWithNewOpacity(Alpha));
+            Box(6, Point + FVector2D(0., 8. * Scale) * Zoom, FVector2D(3. * Scale, CardHeight - 16. * Scale) * Zoom, Tone.CopyWithNewOpacity(Alpha));
             if (Zoom >= .48f)
             {
                 const bool bHasSymbol = Node.Symbol.GetResourceObject() != nullptr;
                 if (bHasSymbol)
                 {
-                    const auto Place = Geometry.ToPaintGeometry(FVector2D(23., 23.) * Zoom,
-                        FSlateLayoutTransform(Point + FVector2D(11., 18.) * Zoom));
+                    const auto Place = Geometry.ToPaintGeometry(FVector2D(23., 23.) * Scale * Zoom,
+                        FSlateLayoutTransform(Point + FVector2D(11., 18.) * Scale * Zoom));
                     FSlateDrawElement::MakeBox(Draw, Layer + 7, Place, &Node.Symbol, ESlateDrawEffect::None,
                         FLinearColor::White.CopyWithNewOpacity(Alpha * .8f));
                 }
-                const double TextStart = bHasSymbol ? 42. : 12.;
+                const double TextStart = (bHasSymbol ? 42. : 12.) * Scale;
                 const bool bTwoLines = !Node.Caption.Value.IsEmpty();
                 const FLinearColor CaptionColor = FPaxUiTheme::Ivory().CopyWithNewOpacity(Alpha);
-                Label(7, Point + FVector2D(TextStart, bTwoLines ? 4. : 8.) * Zoom,
+                Label(7, Point + FVector2D(TextStart, (bTwoLines ? 4. : 8.) * Scale) * Zoom,
                     Node.Caption.Key, NodeTitleFontSize, CaptionColor, true, Zoom);
                 if (bTwoLines)
                 {
-                    Label(7, Point + FVector2D(TextStart, 21.) * Zoom, Node.Caption.Value, NodeTitleFontSize, CaptionColor, true, Zoom);
+                    Label(7, Point + FVector2D(TextStart, 21. * Scale) * Zoom, Node.Caption.Value, NodeTitleFontSize, CaptionColor, true, Zoom);
                 }
                 const FString Info = State == EPaxResearchViewStatus::Active || State == EPaxResearchViewStatus::Paused
                     ? FString::Printf(TEXT("%s - %d %%"), StatusText(State), FMath::FloorToInt(Progress * 100.))
                     : FString::Printf(TEXT("Stufe %d - %s"), Node.Tier, StatusText(State));
-                Label(7, Point + FVector2D(TextStart, bTwoLines ? 40. : 31.) * Zoom, Info, 10, Tone.CopyWithNewOpacity(Alpha), false, Zoom);
+                Label(7, Point + FVector2D(TextStart, (bTwoLines ? 40. : 31.) * Scale) * Zoom, Info, 10, Tone.CopyWithNewOpacity(Alpha), false, Zoom);
             }
         }
         PaxInterfacePaint::Submit(Draw,Layer+4,CardVertices[0],CardIndices[0]);
@@ -702,14 +713,14 @@ private:
 
         if (Zoom >= .48f && Rail > 80.)
         {
-            constexpr double LabelX = 8.;
-            constexpr double CategoryAndGap = 19.;
-            constexpr double TitleLineHeight = 16.;
+            const double LabelX = 8. * Scale;
+            const double CategoryAndGap = 19. * Scale;
+            const double TitleLineHeight = 16. * Scale;
             const double RowHeight = RowStep * Zoom;
-            FitLaneCaptions(FMath::FloorToInt32(Rail - LabelX - 8.));
+            FitLaneCaptions(FMath::FloorToInt32(Rail - LabelX - 8. * Scale));
             Box(7, FVector2D::ZeroVector, FVector2D(Rail, Size.Y), FMath::Lerp(Base, Panel, .35f));
             Box(8, FVector2D(Rail - 1., 0.), FVector2D(1., Size.Y), Accent.CopyWithNewOpacity(.26f));
-            Draw.PushClip(FSlateClippingZone(Geometry.ToPaintGeometry(FVector2D(Rail - 6., Size.Y), FSlateLayoutTransform())));
+            Draw.PushClip(FSlateClippingZone(Geometry.ToPaintGeometry(FVector2D(Rail - 6. * Scale, Size.Y), FSlateLayoutTransform())));
             for (int32 Row = 0; Row < Lanes.Num(); ++Row)
             {
                 const double Y = ToScreen(FVector2D(0., Pad + Row * RowStep)).Y;
@@ -719,9 +730,9 @@ private:
                 const bool bShowCategory = !bTwoLines || RowHeight >= CategoryAndGap + 2. * TitleLineHeight;
                 if (bShowCategory)
                 {
-                    Label(9, FVector2D(LabelX, Y + 5.), Lanes[Row].Category, 9, Accent);
+                    Label(9, FVector2D(LabelX, Y + 5. * Scale), Lanes[Row].Category, 9, Accent);
                 }
-                const double CaptionY = Y + (bShowCategory ? CategoryAndGap : 3.);
+                const double CaptionY = Y + (bShowCategory ? CategoryAndGap : 3. * Scale);
                 Label(9, FVector2D(LabelX, CaptionY), Caption.Key, LaneTitleFontSize, FPaxUiTheme::Ivory(), true);
                 if (bTwoLines)
                 {

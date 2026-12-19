@@ -192,7 +192,7 @@ FPaxCampaignResult FPaxCampaign::NewGame(const FPaxCampaignSetup& Setup)
         return Fail(EPaxCampaignError::InvalidSetup,"Ungueltiges physisches Weltmodell oder astronomischer Zeitfaktor.");
     if(Setup.GalaxyFogOfWarVersion<0||Setup.GalaxyFogOfWarVersion>1)
         return Fail(EPaxCampaignError::InvalidSetup,"Ungueltiges Aufklaerungsprofil.");
-    if(Setup.ResearchGoalVersion<0||Setup.ResearchGoalVersion>1||(Setup.ResearchGoalVersion==1&&!Setup.bExpandedCatalog))
+    if(Setup.ResearchGoalVersion<0||Setup.ResearchGoalVersion>2||(Setup.ResearchGoalVersion>=1&&!Setup.bExpandedCatalog))
         return Fail(EPaxCampaignError::InvalidSetup,"Ungueltiges Forschungszielprofil.");
     const bool NewPreset=Setup.PlayerRace.PresetId>=2&&Setup.PlayerRace.PresetId<=4;
     if(NewPreset&&!Setup.bExpandedCatalog)return Fail(EPaxCampaignError::InvalidSetup,"Diese Spezies benoetigt das erweiterte Regelprofil.");

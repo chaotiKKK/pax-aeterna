@@ -152,6 +152,20 @@ struct FCapture
     // an entry or target-change interpolation for the screenshot.
     bool bCameraTravelCapture=false;
     bool bDamageDirectionCapture=false;
+    // Inspector title evidence (A -> B -> B refit to design A) and observer lens
+    // evidence (observer fit -> adaptive player framing) in the real campaign UI.
+    int32 InspectorShipA=0,InspectorShipB=0,InspectorDesignA=0,InspectorDesignRevisionA=0;
+    FString InspectorNameA,InspectorNameB,InspectorTitleA,InspectorTitleB,InspectorTitleRefit,InspectorFailure;
+    int32 InspectorStep=0;
+    double InspectorRequested=0.,InspectorSettleAt=0.;
+    bool bInspectorEvidenceValid=false;
+    bool bObserverProof=false,bObserverEvidenceValid=false,bObserverFrameAutomatic=false;
+    bool bObserverReturnAutomatic=false,bObserverReturnTargetHostile=false;
+    int32 ObserverEmpire=0,ObserverReturnTargetShipId=0,ObserverReturnThreatCount=0,ObserverStep=0;
+    float ObserverFrameDistance=0.f,ObserverReturnDistance=0.f;
+    FVector ObserverFrameFocus=FVector::ZeroVector,ObserverReturnFocus=FVector::ZeroVector;
+    double ObserverRequested=0.,ObserverSettleAt=0.;
+    FString ObserverFailure;
     FString CameraTravelPhase;
     int32 CombatKills=0,CombatKillShipId=0;
     // Deterministic burst series: the kill is scrubbed through Niagara's
@@ -1080,7 +1094,15 @@ FString CombatEvidence(FCapture& C,UPaxCampaignSubsystem* Session,APaxGalaxyPlay
         && Battle && Battle->bActive && BattleCamera && ViewTarget && Session->IsPaused()
         && C.CombatPhase==FCapture::ECombatPhase::Complete && C.CombatWarmFrames>=60
         && Visuals && Visuals->GetDamageDirectionMarkerCountForTesting() >= 2;
-    Valid=C.bCameraTravelCapture ? CameraTravel : C.bDamageDirectionCapture ? DamageDirections : Base&&View&&C.CombatFailure.IsEmpty();
+    const bool ObserverProof = C.bObserverProof && C.bObserverEvidenceValid && C.ObserverFailure.IsEmpty()
+        && Domain && Domain->ValidateState().Ok()
+        && Shell && Shell->GetScreen()==EPaxAppScreen::Battle && Shell->GetSelectedBattleId()==C.CombatBattle
+        && Battle && Battle->bActive && BattleCamera && ViewTarget && Session->IsPaused()
+        && C.CombatPhase==FCapture::ECombatPhase::Complete && C.CombatWarmFrames>=60
+        && C.ObserverEmpire>0 && C.bObserverFrameAutomatic && C.ObserverFrameDistance>0.f
+        && C.bObserverReturnAutomatic && C.bObserverReturnTargetHostile && C.ObserverReturnTargetShipId>0
+        && C.ObserverReturnThreatCount<=3 && C.ObserverReturnDistance>0.f;
+    Valid=C.bCameraTravelCapture ? CameraTravel : C.bDamageDirectionCapture ? DamageDirections : C.bObserverProof ? ObserverProof : Base&&View&&C.CombatFailure.IsEmpty();
     return FString::Printf(TEXT(",\"combatScenario\":\"Pax.Campaign.CombatFeedback.v1\",\"combatFixture\":\"new campaign, authority commands, exact simulation ticks\",\"combatValid\":%s,\"combatFailure\":%s,\"combatKillFixture\":%s,\"combatKills\":%d,\"combatStateError\":%s,\"combatBurstPositions\":%s,\"combatCameraPosition\":%s,\"combatImpactBursts\":%d,\"combatExplosionBursts\":%d,\"combatFeedbackVersion\":%d,\"domainFormatVersion\":%d,\"domainRulesVersion\":%d,\"combatTick\":%llu,\"combatPreparationTicks\":%llu,\"combatCommandsApplied\":%d,\"combatSourceShipId\":%d,\"combatBattleId\":%d,\"actualSelectedBattleId\":%d,\"actualBattleScreen\":%s,\"actualBattleActive\":%s,\"actualBattleCamera\":%s,\"actualBattleViewTarget\":%s,\"actualPaused\":%s,\"actualRangeTacticSelected\":%s,\"combatWarmRenderedFrames\":%d,\"shotSequenceAtCameraWarm\":%llu,\"lastShotSequence\":%llu,\"combatEffects\":%d,\"combatPeakEffects\":%d,\"combatStoredEffectInstances\":%d,\"recordedShots\":%llu,\"recordedHits\":%llu,\"recordedMisses\":%llu,\"recordedIntercepted\":%llu,\"recordedShieldDamage\":%llu,\"recordedHullDamage\":%llu,\"shots\":%s,\"reportPresent\":%s,\"reportStartedTick\":%llu,\"reportEndedTick\":%llu,\"reportEndReason\":%d,\"reportWinnerEmpireId\":%d,\"reportSummary\":%s,\"reportSides\":%s,\"reportParticipants\":%s,\"engineEmitters\":%s,\"combatReadoutEvidence\":%s"),
         Valid?TEXT("true"):TEXT("false"),*CaptureJSONText(C.CombatFailure),C.bCombatKillFixture?TEXT("true"):TEXT("false"),C.CombatKills,*CaptureJSONText(StateError),*BurstPositions(Visuals?Visuals->GetWorld():nullptr),*CaptureJSONText(Visuals&&Visuals->GetBattleCamera()?Visuals->GetBattleCamera()->GetComponentLocation().ToString():FString()),ImpactBursts,ExplosionBursts,Domain?Domain->GetState().Setup.CombatFeedbackVersion:0,Format,Rules,
         Domain?Domain->GetState().Tick:0,C.CombatTicks,C.CombatCommands,C.CombatSourceShip,C.CombatBattle,Shell?Shell->GetSelectedBattleId():0,
@@ -1102,6 +1124,20 @@ FString CombatEvidence(FCapture& C,UPaxCampaignSubsystem* Session,APaxGalaxyPlay
         +FString::Printf(TEXT(",\"damageDirectionCapture\":%s,\"damageDirectionMarkers\":%d"),
             C.bDamageDirectionCapture?TEXT("true"):TEXT("false"),
             Visuals?Visuals->GetDamageDirectionMarkerCountForTesting():0)
+        +FString::Printf(TEXT(",\"observerCapture\":%s,\"observerValid\":%s,\"observerFailure\":%s,\"observerEmpireId\":%d,"
+            "\"observerFrameAutomatic\":%s,\"observerFrameDistance\":%.1f,\"observerFrameFocus\":[%.1f,%.1f,%.1f],"
+            "\"observerReturnFramingAutomatic\":%s,\"observerReturnTargetShipId\":%d,\"observerReturnThreatShipIds\":%d,"
+            "\"observerReturnDistance\":%.1f,\"observerReturnFocus\":[%.1f,%.1f,%.1f],\"observerReturnTargetHostile\":%s,"
+            "\"observerPng\":%s,\"observerReturnPng\":%s"),
+            C.bObserverProof?TEXT("true"):TEXT("false"),ObserverProof?TEXT("true"):TEXT("false"),
+            *CaptureJSONText(C.ObserverFailure),C.ObserverEmpire,
+            C.bObserverFrameAutomatic?TEXT("true"):TEXT("false"),C.ObserverFrameDistance,
+            C.ObserverFrameFocus.X,C.ObserverFrameFocus.Y,C.ObserverFrameFocus.Z,
+            C.bObserverReturnAutomatic?TEXT("true"):TEXT("false"),C.ObserverReturnTargetShipId,C.ObserverReturnThreatCount,
+            C.ObserverReturnDistance,C.ObserverReturnFocus.X,C.ObserverReturnFocus.Y,C.ObserverReturnFocus.Z,
+            C.bObserverReturnTargetHostile?TEXT("true"):TEXT("false"),
+            *CaptureJSONText(C.bObserverProof?C.Output+TEXT(".png"):FString()),
+            *CaptureJSONText(C.bObserverEvidenceValid?C.Output+TEXT("-return.png"):FString()))
         +FString::Printf(TEXT(",\"combatTacticSelected\":%s,\"combatTactic\":%s,\"combatTacticTitle\":%s,"
             "\"combatTacticDoctrine\":%s,\"combatTacticMeta\":%s,\"combatTacticColor\":%s"),
             C.bCombatTacticSelected?TEXT("true"):TEXT("false"),*CaptureJSONText(CaptureTacticName(C.CombatTactic)),
@@ -1211,6 +1247,19 @@ bool FinishCapture(bool Success)
         {
             Success &= Capture->PlanetScreenshotWarmFrames >= PlanetWarmupFrames
                 && Capture->Requested - Capture->Ready >= ScreenshotWarmupSeconds;
+        }
+        if (Capture->Mode==TEXT("Inspector"))
+        {
+            Success &= Capture->bInspectorEvidenceValid && Capture->InspectorFailure.IsEmpty()
+                && Capture->InspectorShipA>0 && Capture->InspectorShipB>0 && Capture->InspectorShipA!=Capture->InspectorShipB
+                && !Capture->InspectorNameA.IsEmpty() && !Capture->InspectorNameB.IsEmpty()
+                && Capture->InspectorNameA!=Capture->InspectorNameB
+                && Capture->InspectorTitleA==Capture->InspectorNameA
+                && Capture->InspectorTitleB==Capture->InspectorNameB
+                && Capture->InspectorTitleRefit==Capture->InspectorNameA
+                && PC && PC->GetAppShell()
+                && IsArrangedVisible(PC->GetAppShell()->GetWidgetFromName(TEXT("CampaignInspector")))
+                && PC->GetAppShell()->IsInspectorExpanded();
         }
         if (Capture->PlanetId>0) {Success&=SelectedPlanetId==Capture->PlanetId && SurfaceMaterial!=nullptr;}
         FString AssaultJSON;
@@ -1395,6 +1444,23 @@ bool FinishCapture(bool Success)
         }
         if(!CombatJSON.IsEmpty()){WithView=WithView.TrimEnd().LeftChop(1)+CombatJSON+TEXT("}\n");}
         if(!AssaultJSON.IsEmpty()){WithView=WithView.TrimEnd().LeftChop(1)+AssaultJSON+TEXT("}\n");}
+        if (Capture->Mode==TEXT("Inspector"))
+        {
+            const bool InspectorVisible=Shell && IsArrangedVisible(Shell->GetWidgetFromName(TEXT("CampaignInspector"))) && Shell->IsInspectorExpanded();
+            WithView=WithView.TrimEnd().LeftChop(1)+FString::Printf(TEXT(",\"inspectorCapture\":true,\"inspectorValid\":%s,\"inspectorFailure\":%s,"
+                "\"inspectorNameA\":%s,\"inspectorNameB\":%s,\"inspectorTitleA\":%s,\"inspectorTitleB\":%s,"
+                "\"inspectorTitleAfterRefit\":%s,\"inspectorSelectionShipId\":%d,\"inspectorSwitchShipId\":%d,"
+                "\"inspectorRefitShipId\":%d,\"inspectorInspectorVisible\":%s,"
+                "\"inspectorScreens\":[%s,%s,%s]}\n"),
+                Success?TEXT("true"):TEXT("false"),*CaptureJSONText(Capture->InspectorFailure),
+                *CaptureJSONText(Capture->InspectorNameA),*CaptureJSONText(Capture->InspectorNameB),
+                *CaptureJSONText(Capture->InspectorTitleA),*CaptureJSONText(Capture->InspectorTitleB),
+                *CaptureJSONText(Capture->InspectorTitleRefit),Capture->InspectorShipA,Capture->InspectorShipB,Capture->InspectorShipB,
+                InspectorVisible?TEXT("true"):TEXT("false"),
+                *CaptureJSONText(Capture->InspectorShipA>0?Capture->Output+TEXT(".png"):FString()),
+                *CaptureJSONText(Capture->InspectorShipB>0?Capture->Output+TEXT("-b.png"):FString()),
+                *CaptureJSONText(Capture->InspectorShipB>0?Capture->Output+TEXT("-refit.png"):FString()));
+        }
         if (!FFileHelper::SaveStringToFile(WithView,*(Capture->Output+TEXT(".json")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) {Success=false;}
     }
     FPlatformMisc::RequestExitWithStatus(false,Success?0:2);return false;
@@ -1608,6 +1674,44 @@ bool AdvanceCombatCapture(FCapture& C,double Now)
                 Visuals->GetBattleCameraTravelDurationForTesting() * .5f);
             if (!Visuals->IsBattleCameraTravelActiveForTesting())
             { return FailCombatCapture(C, TEXT("the camera-travel evidence frame landed after the trip had snapped to rest")); }
+            C.CombatSequenceAtCameraWarm = Domain.GetLastCombatShotSequence();
+            C.CombatPhase = FCapture::ECombatPhase::Complete;
+            BeginScreenshotWarmup(C);
+            return true;
+        }
+        if (C.bObserverProof)
+        {
+            // No capture distance/focus pin here: the observer lens and the
+            // adaptive player return must be fitted by the real camera code.
+            Visuals->SetCaptureLookForTesting(C.bFlatLook);
+            Visuals->SetFXOnlyBackdropForTesting(C.bFXOnly);
+            if (Now - C.CombatCameraWarmAt < 6. || C.CombatWarmFrames < 60) { return true; }
+            if (Shell->GetScreen() != EPaxAppScreen::Battle
+                || Shell->GetSelectedBattleId() != C.CombatBattle
+                || PC->GetViewTarget() != Visuals || !Visuals->GetBattleCamera()
+                || !Visuals->GetBattleCamera()->IsActive())
+            { return FailCombatCapture(C, TEXT("actual battle camera was not active for the observer proof")); }
+            const auto* LiveBattle = Domain.FindBattle(C.CombatBattle);
+            const int32 Player = Session->GetPlayerEmpireId();
+            bool bPlayerLive = false, bHostileLive = false;
+            int32 HostileEmpire = 0;
+            if (LiveBattle)
+            {
+                for (const int32 ShipId : LiveBattle->ShipIds)
+                {
+                    const auto* Ship = Domain.FindShip(ShipId);
+                    if (!Ship || Ship->Hull <= 0 || Ship->BattleId != C.CombatBattle) { continue; }
+                    if (Ship->OwnerEmpireId == Player) { bPlayerLive = true; }
+                    else if (Domain.IsHostile(Player, Ship->OwnerEmpireId))
+                    {
+                        bHostileLive = true;
+                        if (!HostileEmpire) { HostileEmpire = Ship->OwnerEmpireId; }
+                    }
+                }
+            }
+            if (!LiveBattle || !LiveBattle->bActive || !bPlayerLive || !bHostileLive || !HostileEmpire)
+            { return FailCombatCapture(C, TEXT("observer proof requires an active battle with live ships on both sides")); }
+            C.ObserverEmpire = HostileEmpire;
             C.CombatSequenceAtCameraWarm = Domain.GetLastCombatShotSequence();
             C.CombatPhase = FCapture::ECombatPhase::Complete;
             BeginScreenshotWarmup(C);
@@ -1851,6 +1955,199 @@ bool AdvanceCombatCapture(FCapture& C,double Now)
     }
     return true;
 }
+bool FailObserverProof(FCapture& C,const FString& Reason)
+{
+    C.ObserverFailure=Reason;
+    C.bObserverEvidenceValid=false;
+    UE_LOG(LogTemp,Error,TEXT("PaxObserverProof INVALID mode=%s reason=%s"),*C.Mode,*Reason);
+    return FinishCapture(false);
+}
+bool AdvanceObserverProof(FCapture& C,double Now)
+{
+    auto* PC=C.Controller.Get();auto* Shell=PC?PC->GetAppShell():nullptr;
+    UWorld* World=PC?PC->GetWorld():nullptr;
+    auto* Session=World&&World->GetGameInstance()?World->GetGameInstance()->GetSubsystem<UPaxCampaignSubsystem>():nullptr;
+    APaxCampaignVisualsActor* Visuals=nullptr;
+    if (World) { for (TActorIterator<APaxCampaignVisualsActor> It(World);It;++It) { Visuals=*It; } }
+    if (!Shell||!Session||!Session->HasActiveGame()||!Visuals)
+    { return FailObserverProof(C,TEXT("observer proof lost the campaign shell, session or visuals actor")); }
+    const auto& Domain=*Session->GetCampaign();
+    const auto* Battle=Domain.FindBattle(C.CombatBattle);
+    const auto CameraActive=[&](){return PC->GetViewTarget()==Visuals&&Visuals->GetBattleCamera()&&Visuals->GetBattleCamera()->IsActive();};
+    if (!Battle||!Battle->bActive||Shell->GetScreen()!=EPaxAppScreen::Battle
+        ||Shell->GetSelectedBattleId()!=C.CombatBattle||!CameraActive())
+    { return FailObserverProof(C,TEXT("the real battle camera was not active during the observer proof")); }
+    if (C.ObserverStep==0)
+    {
+        const FString Path=C.Output+TEXT(".png");
+        if (C.ObserverRequested==0.)
+        {
+            if (Now-C.Ready<1.) { return true; }
+            Visuals->SetObserverEmpireId(C.ObserverEmpire);
+            Visuals->SettleBattleCameraForTesting();
+            C.ObserverFrameDistance=Visuals->GetBattleDistance();
+            C.ObserverFrameFocus=Visuals->GetBattleFocusWorldPosition();
+            C.bObserverFrameAutomatic=Visuals->IsBattleFramingAutomaticForTesting();
+            if (!CameraActive()||C.ObserverFrameDistance<=0.f)
+            { return FailObserverProof(C,TEXT("the observer switch did not keep an active fitted battle camera")); }
+            FScreenshotRequest::RequestScreenshot(Path,true,false);C.ObserverRequested=Now;return true;
+        }
+        if (Now-C.ObserverRequested<=.15||FScreenshotRequest::IsScreenshotRequested()||IFileManager::Get().FileSize(*Path)<=0)
+        { return true; }
+        // Returning from the spectator lens must re-arm the adaptive player frame.
+        Visuals->SetObserverEmpireId(0);
+        Visuals->SettleBattleCameraForTesting();
+        C.ObserverReturnDistance=Visuals->GetBattleDistance();
+        C.ObserverReturnFocus=Visuals->GetBattleFocusWorldPosition();
+        C.bObserverReturnAutomatic=Visuals->IsBattleFramingAutomaticForTesting();
+        C.ObserverReturnTargetShipId=Visuals->GetBattleFramingTargetShipIdForTesting();
+        C.ObserverReturnThreatCount=Visuals->GetBattleFramingThreatShipIdsForTesting().Num();
+        const auto* Target=Domain.FindShip(C.ObserverReturnTargetShipId);
+        C.bObserverReturnTargetHostile=Target&&Target->Hull>0&&Target->BattleId==C.CombatBattle
+            &&Domain.IsHostile(Session->GetPlayerEmpireId(),Target->OwnerEmpireId);
+        if (!C.bObserverReturnAutomatic||!C.bObserverReturnTargetHostile||C.ObserverReturnThreatCount>3
+            ||C.ObserverReturnDistance<=0.f)
+        {
+            return FailObserverProof(C,FString::Printf(TEXT("returning to the player lens did not restore adaptive player framing (automatic=%d target=%d hostile=%d threats=%d distance=%.0f)"),
+                C.bObserverReturnAutomatic?1:0,C.ObserverReturnTargetShipId,C.bObserverReturnTargetHostile?1:0,
+                C.ObserverReturnThreatCount,C.ObserverReturnDistance));
+        }
+        C.ObserverStep=1;C.ObserverRequested=0.;C.ObserverSettleAt=Now;return true;
+    }
+    if (C.ObserverStep==1)
+    {
+        const FString Path=C.Output+TEXT("-return.png");
+        if (C.ObserverRequested==0.)
+        {
+            if (Now-C.ObserverSettleAt<1.) { return true; }
+            if (!CameraActive()||!C.bObserverReturnAutomatic||!Visuals->IsBattleFramingAutomaticForTesting()
+                ||Visuals->GetBattleFramingTargetShipIdForTesting()!=C.ObserverReturnTargetShipId
+                ||!C.bObserverReturnTargetHostile||C.ObserverReturnThreatCount>3)
+            { return FailObserverProof(C,TEXT("the adaptive player framing was lost before the return frame was requested")); }
+            FScreenshotRequest::RequestScreenshot(Path,true,false);C.ObserverRequested=Now;return true;
+        }
+        if (Now-C.ObserverRequested<=.15||FScreenshotRequest::IsScreenshotRequested()||IFileManager::Get().FileSize(*Path)<=0)
+        { return true; }
+        if (!Visuals->IsBattleFramingAutomaticForTesting()
+            ||Visuals->GetBattleFramingTargetShipIdForTesting()!=C.ObserverReturnTargetShipId)
+        { return FailObserverProof(C,TEXT("the adaptive player framing was lost before the readback finished")); }
+        C.bObserverEvidenceValid=true;
+        return FinishCapture(true);
+    }
+    return FailObserverProof(C,TEXT("unexpected observer proof step"));
+}
+bool FailInspectorCapture(FCapture& C,const FString& Reason)
+{
+    C.InspectorFailure=Reason;
+    C.bInspectorEvidenceValid=false;
+    UE_LOG(LogTemp,Error,TEXT("PaxInspectorCapture INVALID reason=%s"),*Reason);
+    return FinishCapture(false);
+}
+bool AdvanceInspectorCapture(FCapture& C,double Now)
+{
+    auto* PC=C.Controller.Get();auto* Shell=PC?PC->GetAppShell():nullptr;
+    UWorld* World=PC?PC->GetWorld():nullptr;
+    auto* Session=World&&World->GetGameInstance()?World->GetGameInstance()->GetSubsystem<UPaxCampaignSubsystem>():nullptr;
+    if (!Shell||!Session||!Session->HasActiveGame())
+    { return FailInspectorCapture(C,TEXT("inspector capture lost the campaign shell or session")); }
+    if (Shell->GetScreen()!=EPaxAppScreen::Galaxy) { return FinishCapture(false); }
+    auto& State=const_cast<FPaxCampaignState&>(Session->GetCampaign()->GetState());
+    const auto& Domain=*Session->GetCampaign();
+    auto* InspectorWidget=Shell->GetWidgetFromName(TEXT("CampaignInspector"));
+    const auto IsReady=[&](){return IsArrangedVisible(InspectorWidget)&&Shell->IsInspectorExpanded();};
+    const auto Describe=[&]()
+    {
+        const FVector2D Size=InspectorWidget?InspectorWidget->GetCachedGeometry().GetLocalSize():FVector2D::ZeroVector;
+        return FString::Printf(TEXT("widget=%d branch=%d size=%.0fx%.0f expanded=%d selected=%d"),
+            InspectorWidget?1:0,InspectorWidget&&InVisibleBranch(InspectorWidget)?1:0,Size.X,Size.Y,
+            Shell->IsInspectorExpanded()?1:0,Shell->GetSelectedShipId());
+    };
+    if (C.InspectorStep==0)
+    {
+        const FString Path=C.Output+TEXT(".png");
+        if (C.InspectorRequested==0.)
+        {
+            if (Now-C.Ready<ScreenshotWarmupSeconds) { return true; }
+            if (C.InspectorSettleAt==0.)
+            {
+                // Use the real selection path once the galaxy page has settled.
+                PC->SelectCampaignShips({C.InspectorShipA});
+                C.InspectorSettleAt=Now;return true;
+            }
+            if (Now-C.InspectorSettleAt<1.) { return true; }
+            if (!IsReady()) { return FailInspectorCapture(C,FString::Printf(TEXT("CampaignInspector was not arranged and expanded for ship A (%s)"),*Describe())); }
+            if (Shell->GetSelectedShipId()!=C.InspectorShipA)
+            { return FailInspectorCapture(C,TEXT("ship A was not the selected inspector ship")); }
+            C.InspectorTitleA=Shell->GetShipInspectorTitleText();
+            if (!C.InspectorTitleA.Equals(C.InspectorNameA,ESearchCase::CaseSensitive)
+                ||C.InspectorTitleA.Equals(C.InspectorNameB,ESearchCase::CaseSensitive))
+            {
+                return FailInspectorCapture(C,FString::Printf(TEXT("inspector title '%s' did not show ship A name '%s'"),
+                    *C.InspectorTitleA,*C.InspectorNameA));
+            }
+            FScreenshotRequest::RequestScreenshot(Path,true,false);C.InspectorRequested=Now;return true;
+        }
+        if (Now-C.InspectorRequested<=.15||FScreenshotRequest::IsScreenshotRequested()||IFileManager::Get().FileSize(*Path)<=0)
+        { return true; }
+        PC->SelectCampaignShips({C.InspectorShipB});
+        C.InspectorStep=1;C.InspectorRequested=0.;C.InspectorSettleAt=Now;return true;
+    }
+    if (C.InspectorStep==1)
+    {
+        const FString Path=C.Output+TEXT("-b.png");
+        if (C.InspectorRequested==0.)
+        {
+            if (Now-C.InspectorSettleAt<1.) { return true; }
+            if (!IsReady()) { return FailInspectorCapture(C,FString::Printf(TEXT("CampaignInspector was not arranged and expanded for ship B (%s)"),*Describe())); }
+            if (Shell->GetSelectedShipId()!=C.InspectorShipB)
+            { return FailInspectorCapture(C,TEXT("switching the inspector context did not select ship B")); }
+            C.InspectorTitleB=Shell->GetShipInspectorTitleText();
+            if (!C.InspectorTitleB.Equals(C.InspectorNameB,ESearchCase::CaseSensitive)
+                ||C.InspectorTitleB.Equals(C.InspectorNameA,ESearchCase::CaseSensitive))
+            {
+                return FailInspectorCapture(C,FString::Printf(TEXT("inspector title '%s' did not switch to ship B name '%s'"),
+                    *C.InspectorTitleB,*C.InspectorNameB));
+            }
+            FScreenshotRequest::RequestScreenshot(Path,true,false);C.InspectorRequested=Now;return true;
+        }
+        if (Now-C.InspectorRequested<=.15||FScreenshotRequest::IsScreenshotRequested()||IFileManager::Get().FileSize(*Path)<=0)
+        { return true; }
+        // Refit: ship B keeps its ID and receives the design of ship A.
+        const auto* DesignA=Domain.FindDesign(C.InspectorDesignA,C.InspectorDesignRevisionA);
+        FPaxCampaignShip* ShipB=nullptr;
+        for (auto& Ship:State.Ships) { if (Ship.Id==C.InspectorShipB) { ShipB=&Ship; break; } }
+        if (!DesignA||!ShipB) { return FailInspectorCapture(C,TEXT("ship B or the design of ship A disappeared before the refit")); }
+        ShipB->DesignId=DesignA->Id;ShipB->DesignRevision=DesignA->Revision;
+        ShipB->MaxHull=Domain.GetDesignHull(*DesignA);ShipB->Hull=ShipB->MaxHull;
+        ShipB->MaxShield=Domain.GetDesignShield(*DesignA);ShipB->Shield=ShipB->MaxShield;
+        Session->OnClockChanged.Broadcast();
+        C.InspectorStep=2;C.InspectorRequested=0.;C.InspectorSettleAt=Now;return true;
+    }
+    if (C.InspectorStep==2)
+    {
+        const FString Path=C.Output+TEXT("-refit.png");
+        if (C.InspectorRequested==0.)
+        {
+            if (Now-C.InspectorSettleAt<1.) { return true; }
+            if (!IsReady()) { return FailInspectorCapture(C,FString::Printf(TEXT("CampaignInspector was not arranged and expanded after the refit (%s)"),*Describe())); }
+            if (Shell->GetSelectedShipId()!=C.InspectorShipB)
+            { return FailInspectorCapture(C,TEXT("the refit changed the selected ship ID unexpectedly")); }
+            C.InspectorTitleRefit=Shell->GetShipInspectorTitleText();
+            if (!C.InspectorTitleRefit.Equals(C.InspectorNameA,ESearchCase::CaseSensitive)
+                ||C.InspectorTitleRefit.Equals(C.InspectorNameB,ESearchCase::CaseSensitive))
+            {
+                return FailInspectorCapture(C,FString::Printf(TEXT("inspector title '%s' did not update to refit design '%s'"),
+                    *C.InspectorTitleRefit,*C.InspectorNameA));
+            }
+            FScreenshotRequest::RequestScreenshot(Path,true,false);C.InspectorRequested=Now;return true;
+        }
+        if (Now-C.InspectorRequested<=.15||FScreenshotRequest::IsScreenshotRequested()||IFileManager::Get().FileSize(*Path)<=0)
+        { return true; }
+        C.bInspectorEvidenceValid=true;
+        return FinishCapture(true);
+    }
+    return FailInspectorCapture(C,TEXT("unexpected inspector capture step"));
+}
 bool AdvancePresentationSoak(FCapture& C,double Now)
 {
     auto* PC=C.Controller.Get();auto* Shell=PC?PC->GetAppShell():nullptr;
@@ -2070,6 +2367,31 @@ bool CaptureTick(float)
             if (!PrepareNavigationCapture(C, *Session, *Shell, *PC)) { return FinishCapture(false); }
         }
         else if (C.Mode==TEXT("System")) {PC->RequestCampaignHome();}
+        else if (C.Mode==TEXT("Inspector"))
+        {
+            Shell->ShowScreen(EPaxAppScreen::Galaxy);PC->ShowGalaxyOverview();
+            const auto& Domain=*Session->GetCampaign();
+            const int32 Player=Session->GetPlayerEmpireId();
+            for (const auto& Ship:Domain.GetState().Ships)
+            {
+                if (Ship.OwnerEmpireId!=Player||Ship.Hull<=0||Ship.TransitTicks||Ship.BattleId) {continue;}
+                const auto* Design=Domain.FindDesign(Ship.DesignId,Ship.DesignRevision);
+                if (!Design) {continue;}
+                const FString Name=UTF8_TO_TCHAR(Design->Name.c_str());
+                if (Name.IsEmpty()) {continue;}
+                if (!C.InspectorShipA)
+                {
+                    C.InspectorShipA=Ship.Id;C.InspectorNameA=Name;
+                    C.InspectorDesignA=Design->Id;C.InspectorDesignRevisionA=Design->Revision;
+                }
+                else if (Ship.Id!=C.InspectorShipA&&!Name.Equals(C.InspectorNameA,ESearchCase::CaseSensitive))
+                {
+                    C.InspectorShipB=Ship.Id;C.InspectorNameB=Name;break;
+                }
+            }
+            if (!C.InspectorShipA||!C.InspectorShipB)
+            { return FailInspectorCapture(C,TEXT("new campaign did not create two own ships with distinct design names")); }
+        }
         else if (C.Mode==TEXT("Fleet")) { PC->RequestCampaignHome(); Shell->ShowScreen(EPaxAppScreen::Fleet); }
         else if (C.Mode==TEXT("Planet"))
         {
@@ -2152,6 +2474,8 @@ bool CaptureTick(float)
         return true;
     }
     if(IsCombatCapture(C)&&C.CombatPhase!=FCapture::ECombatPhase::Complete){return AdvanceCombatCapture(C,Now);}
+    if(C.bObserverProof){return AdvanceObserverProof(C,Now);}
+    if(C.Mode==TEXT("Inspector")){return AdvanceInspectorCapture(C,Now);}
     if(C.Mode==TEXT("Intro"))
     {
         auto* Shell=C.Controller->GetAppShell();if(!Shell){return FinishCapture(false);}
@@ -2387,11 +2711,12 @@ void StartPaxPresentationCapture()
         TEXT("PaxCaptureCameraTravel="), Capture->CameraTravelPhase);
     Capture->bDamageDirectionCapture = Switch(TEXT("PaxCaptureDamageDirection="))
         || FParse::Param(FCommandLine::Get(), TEXT("PaxCaptureDamageDirection"));
+    Capture->bObserverProof=Switch(TEXT("PaxCaptureObserverProof="))||FParse::Param(FCommandLine::Get(),TEXT("PaxCaptureObserverProof"));
     Capture->bFlatLook=Switch(TEXT("PaxCaptureFlatLook="))||FParse::Param(FCommandLine::Get(),TEXT("PaxCaptureFlatLook"));
     Capture->bFXOnly=Switch(TEXT("PaxCaptureFXOnly="))||FParse::Param(FCommandLine::Get(),TEXT("PaxCaptureFXOnly"));
     Capture->bSoak=FParse::Param(FCommandLine::Get(),TEXT("PaxPresentationSoak"));
     FParse::Value(FCommandLine::Get(),TEXT("PaxPresentationSoakSeconds="),Capture->SoakSeconds);
-    const TArray<FString> Modes={TEXT("Intro"),TEXT("Title"),TEXT("Options"),TEXT("NewGame"),TEXT("Galaxy"),TEXT("System"),TEXT("Planet"),TEXT("Research"),TEXT("Shipyard"),TEXT("Fleet"),TEXT("Salvage"),TEXT("Battle"),TEXT("Report"),
+    const TArray<FString> Modes={TEXT("Intro"),TEXT("Title"),TEXT("Options"),TEXT("NewGame"),TEXT("Galaxy"),TEXT("Inspector"),TEXT("System"),TEXT("Planet"),TEXT("Research"),TEXT("Shipyard"),TEXT("Fleet"),TEXT("Salvage"),TEXT("Battle"),TEXT("Report"),
         TEXT("Save"),TEXT("Load"),TEXT("Multiplayer"),TEXT("Empire"),TEXT("Confirm"),TEXT("Keyboard"),TEXT("Dropdown"),TEXT("ShipyardBuild"),TEXT("Outcome")};
     if (!Modes.Contains(Mode)||Capture->Theme<0||Capture->Theme>1||Capture->Output.IsEmpty()
         ||(bExplicitTitlePhase&&(Mode!=TEXT("Title")
@@ -2415,11 +2740,14 @@ void StartPaxPresentationCapture()
         ||(Capture->bDamageDirectionCapture&&(Mode!=TEXT("Battle")||Capture->FrameCount!=1
             ||Capture->bCameraTravelCapture||Capture->bCombatKillFixture
             ||Capture->bCombatReadoutFixture||Capture->bCombatAggregationLive||Capture->bFXOnly))
+        ||(Capture->bObserverProof&&(Mode!=TEXT("Battle")||Capture->FrameCount!=1
+            ||Capture->bCameraTravelCapture||Capture->bCombatKillFixture||Capture->bDamageDirectionCapture
+            ||Capture->bCombatReadoutFixture||Capture->bCombatAggregationLive||Capture->bFXOnly))
         ||!FMath::IsFinite(Capture->BattleDistance)||Capture->BattleDistance<700.f||Capture->BattleDistance>45000.f
         ||Capture->Seed<0||(bTacticExplicit&&Mode!=TEXT("Battle"))
         ||!FParse::Value(FCommandLine::Get(),TEXT("UserDir="),UserDir)||UserDir.IsEmpty()) {FPlatformMisc::RequestExitWithStatus(false,2);return;}
     Capture->Output=FPaths::ConvertRelativePathToFull(Capture->Output);
-    for (const TCHAR* Extension:{TEXT(".png"),TEXT("-intro.png"),TEXT(".json")})
+    for (const TCHAR* Extension:{TEXT(".png"),TEXT("-intro.png"),TEXT("-b.png"),TEXT("-refit.png"),TEXT("-return.png"),TEXT(".json")})
     {if (IFileManager::Get().FileExists(*(Capture->Output+Extension))) {FPlatformMisc::RequestExitWithStatus(false,2);return;}}
     if (!IFileManager::Get().MakeDirectory(*FPaths::GetPath(Capture->Output),true)) {FPlatformMisc::RequestExitWithStatus(false,2);return;}
     Handle=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&CaptureTick));

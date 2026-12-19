@@ -1,5 +1,6 @@
 #include "PaxHullPanel.h"
 #include "PaxTacticalHud.h"
+#include "PaxTacticalHudWidget.h"
 #include "PaxAppShellWidget.h"
 #include "PaxScrollFadeOverlay.h"
 #include "PaxCampaignSubsystem.h"
@@ -9,6 +10,7 @@
 #include "PaxUiGlyph.h"
 #include "PaxTextBlock.h"
 #include "PaxGameUserSettings.h"
+#include "PaxStartupGuard.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
 #include "Components/ButtonSlot.h"
@@ -31,6 +33,7 @@
 #include "Components/VerticalBoxSlot.h"
 #include "Components/WidgetSwitcher.h"
 #include "Components/WrapBox.h"
+#include "Components/WrapBoxSlot.h"
 #include "GeneralProjectSettings.h"
 #include "Engine/Texture2D.h"
 #include "Misc/PackageName.h"
@@ -93,12 +96,16 @@ void UPaxAppShellWidget::BuildShell()
     auto* MainLayout=Overlay->AddChildToOverlay(Margin);MainLayout->SetHorizontalAlignment(HAlign_Fill);MainLayout->SetVerticalAlignment(VAlign_Fill);
     auto* HeaderFrame=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("ShellHeader"));FPaxUiTheme::ApplyPanel(HeaderFrame);HeaderFrame->SetPadding(FMargin(8,3));
     Header=WidgetTree->ConstructWidget<UVerticalBox>();HeaderFrame->SetContent(Header);Main->AddChildToVerticalBox(HeaderFrame)->SetPadding(FMargin(0,0,0,4));
-    auto* Top=WidgetTree->ConstructWidget<UHorizontalBox>();Header->AddChildToVerticalBox(Top);
+    // The header flows on two lines when text is large or the viewport is narrow.
+    auto* HeaderFlow=WidgetTree->ConstructWidget<UWrapBox>(UWrapBox::StaticClass(),TEXT("ShellHeaderFlow"));
+    HeaderFlow->SetExplicitWrapSize(true);
+    HeaderFlow->SetWrapSize(1800.f);
+    HeaderFlow->SetHorizontalAlignment(HAlign_Left);
+    HeaderFlow->SetInnerSlotPadding(FVector2D(6,2));
+    Header->AddChildToVerticalBox(HeaderFlow);
     ResourceBand = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("CampaignResources"));
     ResourceBand->SetClipping(EWidgetClipping::ClipToBounds);
-    auto* ResourceLayout = Top->AddChildToHorizontalBox(ResourceBand);
-    ResourceLayout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-    ResourceLayout->SetVerticalAlignment(VAlign_Center);
+    if (auto* ResourceLayout = HeaderFlow->AddChildToWrapBox(ResourceBand)) { ResourceLayout->SetVerticalAlignment(VAlign_Center); }
     ResourceValues.Add(AddMetric(ResourceBand, TEXT("Energie"), EPaxUiMetric::Energy, 13, false, TEXT("CampaignEnergyValue")));
     ResourceValues.Add(AddMetric(ResourceBand, TEXT("Legierungen"), EPaxUiMetric::Alloys, 13, false, TEXT("CampaignAlloysValue")));
     ResourceValues.Add(AddMetric(ResourceBand, TEXT("Credits"), EPaxUiMetric::Influence, 13, false,
@@ -113,13 +120,16 @@ void UPaxAppShellWidget::BuildShell()
     FlyoutLayout->SetHorizontalAlignment(HAlign_Center);
     FlyoutLayout->SetVerticalAlignment(VAlign_Top);
     FlyoutLayout->SetPadding(FMargin(0,42,0,0));
-    ClockText=DirectText(WidgetTree,TEXT(""),12);ClockText->SetFont(FPaxUiTheme::NumberFont(12));ClockText->SetAutoWrapText(false);ClockText->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
-    auto* ClockLayout=Top->AddChildToHorizontalBox(ClockText);ClockLayout->SetVerticalAlignment(VAlign_Center);ClockLayout->SetPadding(FMargin(6,0));
-    auto TopAction=[this,Top](const FString& Label,FName Action,float Width)
+    ClockText=DirectText(WidgetTree,TEXT(""),12);ClockText->SetFont(FPaxUiTheme::NumberFont(12));ClockText->SetAutoWrapText(false);ClockText->SetTextOverflowPolicy(ETextOverflowPolicy::Clip);
+    if (auto* ClockLayout=HeaderFlow->AddChildToWrapBox(ClockText)) { ClockLayout->SetVerticalAlignment(VAlign_Center); ClockLayout->SetPadding(FMargin(4,0)); }
+    auto* HeaderActions=WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(),TEXT("ShellHeaderActions"));
+    if (auto* ActionsLayout=HeaderFlow->AddChildToWrapBox(HeaderActions)) { ActionsLayout->SetVerticalAlignment(VAlign_Center); }
+    const float HeaderScale = GEngine && UPaxGameUserSettings::GetPaxSettings() ? UPaxGameUserSettings::GetPaxSettings()->GetTextScale() : 1.f;
+    auto TopAction=[this,HeaderActions,HeaderScale](const FString& Label,FName Action,float Width)
     {
         auto* Cell=WidgetTree->ConstructWidget<UVerticalBox>();
-        auto* Size=WidgetTree->ConstructWidget<USizeBox>();Size->SetWidthOverride(Width);Size->SetContent(Cell);
-        Top->AddChildToHorizontalBox(Size)->SetPadding(FMargin(2,0));
+        auto* Size=WidgetTree->ConstructWidget<USizeBox>();Size->SetMinDesiredWidth(FMath::RoundToFloat(Width*FMath::Max(1.f,HeaderScale)));Size->SetContent(Cell);
+        HeaderActions->AddChildToHorizontalBox(Size)->SetPadding(FMargin(2,0));
         auto* Control = Button(Cell,Label,Action);
         if (auto* Caption = Cast<UTextBlock>(Control->GetContent())) { Caption->SetJustification(ETextJustify::Center); }
         return Control;
@@ -133,24 +143,29 @@ void UPaxAppShellWidget::BuildShell()
     ResearchBanner->InitializeAction(TEXT("Route"),static_cast<int32>(EPaxAppScreen::Research),0);
     ResearchBanner->Activated.BindUObject(this,&UPaxAppShellWidget::HandleAction);
     ResearchBanner->SetStyle(FPaxUiTheme::TransparentButtonStyle());
-    FPaxUiTheme::SetToolTipText(ResearchBanner,FText::FromString(TEXT("Zur Forschung wechseln")));
+    FPaxUiTheme::SetToolTipText(ResearchBanner,FText::FromString(FPaxLocalization::Translate(TEXT("Zur Forschung wechseln"))));
     CurrentResearchBanner=ResearchBanner;
     auto* ResearchBannerSlot=Main->AddChildToVerticalBox(ResearchBanner);
     ResearchBannerSlot->SetHorizontalAlignment(HAlign_Center);
     ResearchBannerSlot->SetPadding(FMargin(0,2,0,2));
     auto* ResearchBannerContent=WidgetTree->ConstructWidget<UVerticalBox>();
+    ResearchBannerContent->SetVisibility(ESlateVisibility::HitTestInvisible);
     ResearchBanner->SetContent(ResearchBannerContent);
     CurrentResearchTitle=DirectText(WidgetTree,TEXT("Keine Forschung aktiv"),24,TEXT("CurrentResearchTitle"));
+    CurrentResearchTitle->SetVisibility(ESlateVisibility::HitTestInvisible);
     CurrentResearchTitle->SetFont(FPaxUiTheme::Font(24,true,true));
     CurrentResearchTitle->SetJustification(ETextJustify::Center);
     CurrentResearchTitle->SetColorAndOpacity(FSlateColor(FPaxUiTheme::MetricColor(EPaxUiMetric::Research)));
-    CurrentResearchTitle->SetAutoWrapText(false);
-    CurrentResearchTitle->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
+    CurrentResearchTitle->SetAutoWrapText(true);
+    CurrentResearchTitle->SetWrapTextAt(900.f);
+    CurrentResearchTitle->SetTextOverflowPolicy(ETextOverflowPolicy::Clip);
     ResearchBannerContent->AddChildToVerticalBox(CurrentResearchTitle)->SetHorizontalAlignment(HAlign_Center);
     CurrentResearchMeta=DirectText(WidgetTree,TEXT(""),12,TEXT("CurrentResearchMeta"));
+    CurrentResearchMeta->SetVisibility(ESlateVisibility::HitTestInvisible);
     CurrentResearchMeta->SetJustification(ETextJustify::Center);
-    CurrentResearchMeta->SetAutoWrapText(false);
-    CurrentResearchMeta->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
+    CurrentResearchMeta->SetAutoWrapText(true);
+    CurrentResearchMeta->SetWrapTextAt(900.f);
+    CurrentResearchMeta->SetTextOverflowPolicy(ETextOverflowPolicy::Clip);
     ResearchBannerContent->AddChildToVerticalBox(CurrentResearchMeta)->SetHorizontalAlignment(HAlign_Center);
     auto* Workspace=WidgetTree->ConstructWidget<UHorizontalBox>();Workspace->SetVisibility(ESlateVisibility::SelfHitTestInvisible);Main->AddChildToVerticalBox(Workspace)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
     NavigationFrame=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("DomainNavigation"));FPaxUiTheme::ApplyPanel(NavigationFrame);NavigationFrame->SetPadding(FMargin(4,6));
@@ -190,11 +205,14 @@ void UPaxAppShellWidget::BuildShell()
         CaptionFit->SetStretch(EStretch::ScaleToFit);
         CaptionFit->SetStretchDirection(EStretchDirection::DownOnly);
         CaptionFit->SetContent(Caption);
-        Contents->AddChildToVerticalBox(CaptionFit)->SetPadding(FMargin(0,2,0,0));
+        auto* CaptionBox = WidgetTree->ConstructWidget<USizeBox>();
+        CaptionBox->SetHeightOverride(15.f);
+        CaptionBox->SetContent(CaptionFit);
+        if (auto* CaptionLayout=Contents->AddChildToVerticalBox(CaptionBox)) { CaptionLayout->SetPadding(FMargin(0,1,0,0)); }
         Control->SetContent(Contents);
         if (auto* ContentLayout=Cast<UButtonSlot>(Contents->Slot))
         {
-            ContentLayout->SetPadding(FMargin(3,5));
+            ContentLayout->SetPadding(FMargin(3,1));
             ContentLayout->SetHorizontalAlignment(HAlign_Fill);
         }
         FPaxUiTheme::SetToolTipText(Control, FText::FromString(Route.Name));
@@ -235,6 +253,7 @@ void UPaxAppShellWidget::BuildShell()
     PlanetDirectoryFrame->SetVisibility(ESlateVisibility::Collapsed);
     const FName Names[]={TEXT("TitlePage"),TEXT("NewGamePage"),TEXT("SavePage"),TEXT("LoadPage"),TEXT("MultiplayerPage"),TEXT("OptionsPage"),TEXT("GalaxyPage"),TEXT("PlanetPage"),TEXT("ResearchPage"),TEXT("ShipyardPage"),TEXT("FleetPage"),TEXT("BattlePage"),TEXT("EmpirePage")};
     for(int32 Index=0;Index<UE_ARRAY_COUNT(Names);++Index){NewPage(static_cast<EPaxAppScreen>(Index),Names[Index]);}
+    Pages->SetClipping(EWidgetClipping::ClipToBounds);
     HoloSystemWidget=WidgetTree->ConstructWidget<UPaxHoloSystemWidget>(UPaxHoloSystemWidget::StaticClass(),TEXT("SystemHoloHud"));
     // The two equal fill cells keep the fleet tray centered while the status
     // receives only the space to its left. Neither can paint over the other.
@@ -263,7 +282,7 @@ void UPaxAppShellWidget::BuildShell()
         auto* Group=Button(Cell,FString::FromInt(Number),TEXT("FleetGroup"),Number,0,NAME_None,false);
         if(auto* Label=Cast<UTextBlock>(Group->GetContent())){Label->SetFont(FPaxUiTheme::Font(11));Label->SetJustification(ETextJustify::Center);}
         if(auto* ContentLayout=Cast<UButtonSlot>(Group->GetContent()->Slot)){ContentLayout->SetPadding(FMargin(2,4));}
-        FPaxUiTheme::SetToolTipText(Group, FText::FromString(FString::Printf(TEXT("Flotte %d · %d abrufen · Strg+%d zuweisen · Umschalt+Klick zuweisen"),Number,Number,Number)));FleetGroupButtons.Add(Number,Group);
+        FPaxUiTheme::SetToolTipText(Group, FText::FromString(FPaxLocalization::Format(TEXT("Flotte %d · %d abrufen · Strg+%d zuweisen · Umschalt+Klick zuweisen"),Number,Number,Number)));FleetGroupButtons.Add(Number,Group);
     }
     auto* FooterBalance=WidgetTree->ConstructWidget<USizeBox>();
     FooterBalance->SetVisibility(ESlateVisibility::HitTestInvisible);
@@ -321,6 +340,67 @@ void UPaxAppShellWidget::BuildShell()
     BuildTitle();BuildNewGame();Pages->SetActiveWidgetIndex(0);RefreshHeader();
 }
 
+static FString StartupGuardDiagnosisText(const FPaxStartupDiagnosis& Diagnosis)
+{
+        FString Text;
+        if (Diagnosis.bIncomplete)
+        {
+            Text = FPaxLocalization::Translate(TEXT("Der letzte Start wurde nicht ordnungsgemäß beendet. Die Startdiagnose ist unvollständig."));
+        }
+        else if (Diagnosis.bAbortedDuringStartup)
+        {
+            Text = FPaxLocalization::Translate(TEXT("Der letzte Start wurde während der Initialisierung abgebrochen."));
+        }
+        else
+        {
+            Text = FPaxLocalization::Translate(TEXT("Die letzte Sitzung wurde unerwartet beendet."));
+        }
+        FString Phase = FPaxLocalization::Translate(TEXT("Unbekannt"));
+        if (Diagnosis.Previous.Phase == TEXT("Starting")) { Phase = FPaxLocalization::Translate(TEXT("Initialisierung")); }
+        else if (Diagnosis.Previous.Phase == TEXT("Ready")) { Phase = FPaxLocalization::Translate(TEXT("Titel erreicht")); }
+        Text += TEXT("\n") + FPaxLocalization::Format(TEXT("Phase: %s · Abgebrochene Starts in Folge: %d"), *Phase, Diagnosis.ConsecutiveAborts);
+        if (!Diagnosis.bIncomplete)
+        {
+            TArray<FString> GraphicsParts;
+            const bool bHasResolution = !Diagnosis.Previous.Resolution.IsEmpty();
+            const bool bHasMode = !Diagnosis.Previous.WindowMode.IsEmpty();
+            const bool bHasQuality = Diagnosis.Previous.Quality >= 0;
+            const bool bHasFrameRate = Diagnosis.Previous.FrameRate > 0.f;
+            if (bHasResolution || bHasMode || bHasQuality || bHasFrameRate)
+            {
+                GraphicsParts.Add(bHasResolution ? Diagnosis.Previous.Resolution : FPaxLocalization::Translate(TEXT("Unbekannt")));
+                if (bHasMode)
+                {
+                    FString Mode = FPaxLocalization::Translate(TEXT("Unbekannt"));
+                    if (Diagnosis.Previous.WindowMode == TEXT("Fullscreen")) { Mode = FPaxLocalization::Translate(TEXT("Vollbild")); }
+                    else if (Diagnosis.Previous.WindowMode == TEXT("WindowedFullscreen")) { Mode = FPaxLocalization::Translate(TEXT("Randlos")); }
+                    else if (Diagnosis.Previous.WindowMode == TEXT("Windowed")) { Mode = FPaxLocalization::Translate(TEXT("Fenster")); }
+                    GraphicsParts.Add(Mode);
+                }
+                if (bHasQuality) { GraphicsParts.Add(FPaxLocalization::Format(TEXT("Qualitätsstufe %d"), Diagnosis.Previous.Quality)); }
+                if (bHasFrameRate)
+                {
+                    const FString Fps = FString::Printf(TEXT("%.0f"), Diagnosis.Previous.FrameRate);
+                    GraphicsParts.Add(FString::Printf(TEXT("%s FPS"), *Fps));
+                }
+            }
+            const FString GraphicsSummary = GraphicsParts.Num() > 0 ? FString::Join(GraphicsParts, TEXT(" · ")) : FPaxLocalization::Translate(TEXT("Unbekannt"));
+            Text += TEXT("\n") + FPaxLocalization::Format(TEXT("Grafik: %s"), *GraphicsSummary);
+            TArray<FString> SystemParts;
+            if (!Diagnosis.Previous.RHI.IsEmpty()) { SystemParts.Add(Diagnosis.Previous.RHI); }
+            if (!Diagnosis.Previous.Adapter.IsEmpty()) { SystemParts.Add(Diagnosis.Previous.Adapter); }
+            if (!Diagnosis.Previous.Driver.IsEmpty()) { SystemParts.Add(FPaxLocalization::Format(TEXT("Treiber %s"), *Diagnosis.Previous.Driver)); }
+            const FString SystemSummary = SystemParts.Num() > 0 ? FString::Join(SystemParts, TEXT(" · ")) : FPaxLocalization::Translate(TEXT("Unbekannt"));
+            Text += TEXT("\n") + FPaxLocalization::Format(TEXT("Grafiksystem: %s"), *SystemSummary);
+            if (Diagnosis.Previous.bSafeMode)
+            {
+                Text += TEXT("\n") + FPaxLocalization::Translate(TEXT("Sicherer Grafikmodus war beim letzten Start aktiv."));
+            }
+        }
+    Text += TEXT("\n") + FPaxLocalization::Translate(TEXT("Sicherer Grafikmodus: 1280×720 im Fenster, Qualitätsstufe 0, VSync, 60 FPS. Die gespeicherten Einstellungen bleiben erhalten."));
+    return Text;
+}
+
 void UPaxAppShellWidget::BuildTitle()
 {
     ResetMenuDensityTracking();
@@ -330,23 +410,36 @@ void UPaxAppShellWidget::BuildTitle()
     MenuScrollMask = nullptr;
     MenuScrollCardCap = -1.f;
     auto* Body=Bodies[EPaxAppScreen::Title].Get();Body->ClearChildren();
-    auto* Canvas=WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(),TEXT("TitlePanorama"));Canvas->SetVisibility(ESlateVisibility::SelfHitTestInvisible);Body->AddChildToVerticalBox(Canvas)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+    auto* Canvas=WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass(),TEXT("TitlePanorama"));Canvas->SetVisibility(ESlateVisibility::SelfHitTestInvisible);Body->AddChildToVerticalBox(Canvas)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+    auto* LeftColumn=WidgetTree->ConstructWidget<UVerticalBox>();
+    if (auto* LeftLayout=Canvas->AddChildToOverlay(LeftColumn))
+    {
+        LeftLayout->SetHorizontalAlignment(HAlign_Left);
+        LeftLayout->SetVerticalAlignment(VAlign_Fill);
+        LeftLayout->SetPadding(FMargin(40,26,0,10));
+    }
     auto* Branding=WidgetTree->ConstructWidget<UVerticalBox>();
     auto* Name = DirectText(WidgetTree,TEXT("PAX\nAETERNA"),44,TEXT("TitleName"));
     FSlateFontInfo TitleFont = FPaxUiTheme::Font(44,false,true);
+    // The wordmark is a fixed logo: it keeps its footprint when UI text grows.
+    TitleFont.Size = 44.f;
     TitleFont.LetterSpacing = 80;
     Name->SetFont(TitleFont);
     Name->SetShadowOffset(FVector2D(0,2));
     Name->SetShadowColorAndOpacity(FLinearColor(0,0,0,.85f));
     Branding->AddChildToVerticalBox(Name);
-    Branding->AddChildToVerticalBox(DirectText(WidgetTree,Credit(),12,TEXT("TitleStudio")))->SetPadding(FMargin(3,12,0,0));
-    auto* BrandLayout=Canvas->AddChildToCanvas(Branding);BrandLayout->SetPosition(FVector2D(40,34));BrandLayout->SetAutoSize(true);
+    Branding->AddChildToVerticalBox(DirectText(WidgetTree,Credit(),12,TEXT("TitleStudio")))->SetPadding(FMargin(3,8,0,0));
+    LeftColumn->AddChildToVerticalBox(Branding);
     auto* Frame=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("TitleMenu"));
     FPaxUiTheme::ApplyPanel(Frame);
     Frame->SetBrushColor(FLinearColor(1.f,1.f,1.f,.82f));
     Frame->SetPadding(FMargin(12));
-    auto* Menu=WidgetTree->ConstructWidget<UVerticalBox>();Frame->SetContent(Menu);auto* Size=WidgetTree->ConstructWidget<USizeBox>();Size->SetWidthOverride(280);Size->SetContent(Frame);
-    auto* MenuLayout=Canvas->AddChildToCanvas(Size);MenuLayout->SetAnchors(FAnchors(0,.53f));MenuLayout->SetAlignment(FVector2D(0,.30));MenuLayout->SetPosition(FVector2D(40,0));MenuLayout->SetAutoSize(true);
+    auto* Menu=WidgetTree->ConstructWidget<UVerticalBox>();Frame->SetContent(Menu);auto* Size=WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(),TEXT("TitleMenuSize"));Size->SetWidthOverride(280);Size->SetContent(Frame);
+    if (auto* MenuLayout=LeftColumn->AddChildToVerticalBox(Size))
+    {
+        MenuLayout->SetHorizontalAlignment(HAlign_Left);
+        MenuLayout->SetPadding(FMargin(0,6,0,0));
+    }
     TitleResume=Button(Menu,TEXT("Fortsetzen"),TEXT("Resume"),0,0,TEXT("TitleResume"));
     Button(Menu,TEXT("Neues Spiel"),TEXT("Route"),static_cast<int32>(EPaxAppScreen::NewGame),0,TEXT("TitleNew"));
     Button(Menu,TEXT("Sector Survival"),TEXT("SurvivalMenu"),0,0,TEXT("TitleSurvival"));
@@ -354,8 +447,11 @@ void UPaxAppShellWidget::BuildTitle()
     TitleSave=Button(Menu,TEXT("Spiel speichern"),TEXT("Route"),static_cast<int32>(EPaxAppScreen::Save),0,TEXT("TitleSave"),false);
     Button(Menu,TEXT("Mehrspieler · LAN"),TEXT("Route"),static_cast<int32>(EPaxAppScreen::Multiplayer));Button(Menu,TEXT("Optionen"),TEXT("Route"),static_cast<int32>(EPaxAppScreen::Options));Button(Menu,TEXT("Beenden"),TEXT("AskQuit"),0,0,TEXT("TitleQuit"));
     for(UWidget* Child:Menu->GetAllChildren())
-    {if(auto* SizeBox=Cast<USizeBox>(Child)){if(auto* Action=Cast<UButton>(SizeBox->GetContent())){SizeBox->SetMinDesiredHeight(PLATFORM_ANDROID ? FPaxUiTheme::AndroidTouchTarget : 40.f);StyleTitleAction(Action);}}}
-    auto* Release=DirectText(WidgetTree,TEXT("Version ")+Version(),12,TEXT("TitleVersion"));auto* ReleaseLayout=Canvas->AddChildToCanvas(Release);ReleaseLayout->SetAnchors(FAnchors(0,1));ReleaseLayout->SetAlignment(FVector2D(0,1));ReleaseLayout->SetPosition(FVector2D(42,-18));ReleaseLayout->SetAutoSize(true);
+    {if(auto* SizeBox=Cast<USizeBox>(Child)){if(auto* Action=Cast<UButton>(SizeBox->GetContent())){SizeBox->SetMinDesiredHeight(PLATFORM_ANDROID ? FPaxUiTheme::AndroidTouchTarget : 40.f);StyleTitleAction(Action);if(auto* Content=Action->GetContent()){if(auto* ContentLayout=Cast<UButtonSlot>(Content->Slot)){ContentLayout->SetPadding(FMargin(7,0));}}}}}
+    auto* Spacer=WidgetTree->ConstructWidget<UVerticalBox>();
+    if(auto* SpacerSlot=LeftColumn->AddChildToVerticalBox(Spacer)){SpacerSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));}
+    auto* Release=DirectText(WidgetTree,TEXT("Version ")+Version(),12,TEXT("TitleVersion"));
+    if(auto* ReleaseLayout=LeftColumn->AddChildToVerticalBox(Release)){ReleaseLayout->SetHorizontalAlignment(HAlign_Left);ReleaseLayout->SetPadding(FMargin(2,0,0,0));}
 
     // Update panel: always visible on the title screen so a newer GitHub release is one action away.
     auto* UpdateFrame=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("TitleUpdatePanel"));
@@ -375,16 +471,51 @@ void UPaxAppShellWidget::BuildTitle()
     UpdatePrimaryButton=Button(UpdateBox,TEXT("Update herunterladen"),TEXT("UpdatePrimary"),0,0,TEXT("UpdatePrimary"),true);
     StyleTitleAction(UpdateCheckButton);
     StyleTitleAction(UpdatePrimaryButton);
+    for(UButton* Action : {UpdateCheckButton.Get(), UpdatePrimaryButton.Get()})
+    {
+        if(Action && Action->GetContent())
+        {
+            if(auto* ContentLayout=Cast<UButtonSlot>(Action->GetContent()->Slot)){ContentLayout->SetPadding(FMargin(7,0));}
+        }
+    }
     UpdatePrimaryButton->SetVisibility(ESlateVisibility::Collapsed);
     if(UWidget* PrimaryCell=UpdatePrimaryButton->GetParent()){PrimaryCell->SetVisibility(ESlateVisibility::Collapsed);}
-    auto* UpdateSize=WidgetTree->ConstructWidget<USizeBox>();
+    auto* UpdateSize=WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(),TEXT("TitleUpdateSize"));
     UpdateSize->SetWidthOverride(320);
     UpdateSize->SetContent(UpdateFrame);
-    auto* UpdateLayout=Canvas->AddChildToCanvas(UpdateSize);
-    UpdateLayout->SetAnchors(FAnchors(1,1));
-    UpdateLayout->SetAlignment(FVector2D(1,1));
-    UpdateLayout->SetPosition(FVector2D(-40,-24));
-    UpdateLayout->SetAutoSize(true);
+    if(auto* UpdateLayout=Canvas->AddChildToOverlay(UpdateSize))
+    {
+        UpdateLayout->SetHorizontalAlignment(HAlign_Right);
+        UpdateLayout->SetVerticalAlignment(VAlign_Bottom);
+        UpdateLayout->SetPadding(FMargin(0,0,40,24));
+    }
+    if (FPaxStartupGuard::HasPendingIncident())
+    {
+        auto* GuardFrame=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("StartupGuardPanel"));
+        FPaxUiTheme::ApplyPanel(GuardFrame);
+        GuardFrame->SetBrushColor(FLinearColor(1.f,1.f,1.f,.90f));
+        GuardFrame->SetPadding(FMargin(14,12));
+        auto* GuardBox=WidgetTree->ConstructWidget<UVerticalBox>();
+        GuardFrame->SetContent(GuardBox);
+        auto* GuardTitle=DirectText(WidgetTree,TEXT("Startwächter · Sicherer Grafikmodus"),16,TEXT("StartupGuardTitle"));
+        GuardTitle->SetFont(FPaxUiTheme::Font(16,true,true));
+        GuardBox->AddChildToVerticalBox(GuardTitle)->SetPadding(FMargin(0,0,0,6));
+        auto* GuardBody=DirectText(WidgetTree,StartupGuardDiagnosisText(FPaxStartupGuard::GetDiagnosis()),12,TEXT("StartupGuardDiagnosis"));
+        GuardBody->SetAutoWrapText(true);
+        GuardBody->SetWrapTextAt(400);
+        GuardBox->AddChildToVerticalBox(GuardBody)->SetPadding(FMargin(0,0,0,8));
+        Button(GuardBox,TEXT("Sicheren Grafikmodus starten"),TEXT("StartupSafeGraphics"),0,0,TEXT("StartupSafeGraphics"));
+        Button(GuardBox,TEXT("Normal starten"),TEXT("StartupDismiss"),0,0,TEXT("StartupDismiss"));
+        auto* GuardSize=WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(),TEXT("TitleStartupGuardSize"));
+        GuardSize->SetWidthOverride(420);
+        GuardSize->SetContent(GuardFrame);
+        if(auto* GuardLayout=Canvas->AddChildToOverlay(GuardSize))
+        {
+            GuardLayout->SetHorizontalAlignment(HAlign_Right);
+            GuardLayout->SetVerticalAlignment(VAlign_Top);
+            GuardLayout->SetPadding(FMargin(0,22,40,0));
+        }
+    }
 }
 
 void UPaxAppShellWidget::UpdateCompactLayout(const FVector2D& Size)
@@ -392,9 +523,47 @@ void UPaxAppShellWidget::UpdateCompactLayout(const FVector2D& Size)
     // Reflow can change which scroll boxes overflow; refresh the observed set too.
     bScrollAreasDirty = true;
     LastLayoutSize=Size;const bool Small=Size.X<1550.;
-    if(NavigationSize){NavigationSize->SetWidthOverride(Small?64:88);}if(InspectorSize){InspectorSize->SetWidthOverride(Small?264:300);}
+    if(NavigationSize){NavigationSize->SetWidthOverride(Small?64:88);}
+    const float Scale = GEngine && UPaxGameUserSettings::GetPaxSettings() ? UPaxGameUserSettings::GetPaxSettings()->GetTextScale() : 1.f;
+        if (InspectorSize){InspectorSize->SetWidthOverride(FMath::RoundToFloat((Small?264.f:300.f)*Scale));}
+    if (auto* Tactical = Cast<UPaxTacticalHudWidget>(WidgetTree ? WidgetTree->FindWidget(TEXT("CampaignTacticalHud")) : nullptr))
+    { Tactical->ApplyOverlayLayout(Size.X, Size.Y, Scale); }
+    if (auto* HeaderFlow = Cast<UWrapBox>(WidgetTree ? WidgetTree->FindWidget(TEXT("ShellHeaderFlow")) : nullptr))
+    { HeaderFlow->SetWrapSize(MenuWrapWidth()); }
+    if (auto* MenuSize = Cast<USizeBox>(WidgetTree ? WidgetTree->FindWidget(TEXT("TitleMenuSize")) : nullptr))
+    { MenuSize->SetWidthOverride(FMath::Clamp(FMath::RoundToFloat(280.f * Scale), 280.f, FMath::Max(280.f, static_cast<float>(Size.X) - 120.f))); }
+    if (auto* UpdateSize = Cast<USizeBox>(WidgetTree ? WidgetTree->FindWidget(TEXT("TitleUpdateSize")) : nullptr))
+    { UpdateSize->SetWidthOverride(FMath::Clamp(FMath::RoundToFloat(320.f * Scale), 320.f, FMath::Max(300.f, static_cast<float>(Size.X) - 200.f))); }
+    if (auto* GuardSize = Cast<USizeBox>(WidgetTree ? WidgetTree->FindWidget(TEXT("TitleStartupGuardSize")) : nullptr))
+    {
+        const float GuardWidth = FMath::Clamp(FMath::RoundToFloat(420.f * Scale), 300.f, FMath::Max(300.f, static_cast<float>(Size.X) - 80.f));
+        GuardSize->SetWidthOverride(GuardWidth);
+        if (auto* GuardBody = Cast<UTextBlock>(WidgetTree->FindWidget(TEXT("StartupGuardDiagnosis"))))
+        { GuardBody->SetWrapTextAt(FMath::Max(240.f, GuardWidth - 28.f)); }
+    }
+    if (CurrentResearchTitle) { CurrentResearchTitle->SetWrapTextAt(FMath::Max(240.f, static_cast<float>(Size.X) - 120.f)); }
+    if (CurrentResearchMeta) { CurrentResearchMeta->SetWrapTextAt(FMath::Max(200.f, static_cast<float>(Size.X) - 160.f)); }
+    for (const auto& Pair : FleetGroupButtons)
+    {
+        if (UButton* Group = Pair.Value.Get())
+        {
+            if (UWidget* Cell = Group->GetParent(); Cell && Cell->GetParent())
+            {
+                if (auto* Box = Cast<USizeBox>(Cell->GetParent()))
+                { Box->SetWidthOverride(FMath::Clamp(FMath::RoundToFloat(34.f * Scale), 34.f, 44.f)); }
+            }
+        }
+    }
     if (NewGameMenuDeck) { NewGameMenuDeck->SetWrapSize(MenuWrapWidth()); }
-    if (OptionsMenuDeck) { OptionsMenuDeck->SetWrapSize(MenuWrapWidth()); }
+    if (OptionsMenuDeck)
+    {
+        OptionsMenuDeck->SetWrapSize(MenuWrapWidth());
+        if (OptionsMenuDeck->GetChildrenCount() > 0)
+        {
+            if (auto* Card = Cast<USizeBox>(OptionsMenuDeck->GetChildAt(0)))
+            { Card->SetWidthOverride(MenuWrapWidth()); }
+        }
+    }
     for (const auto& Deck : {SaveMenuDeck, LoadMenuDeck, LanMenuDeck})
     { if (auto* Visible = Deck.Get()) { Visible->SetWrapSize(MenuWrapWidth()); } }
     if (ModalWidth) { ModalWidth->SetWidthOverride(FMath::Clamp(static_cast<float>(Size.X) - 40.f, 236.f, 440.f)); }
@@ -402,7 +571,7 @@ void UPaxAppShellWidget::UpdateCompactLayout(const FVector2D& Size)
     {
         bCompactViewport=Small;
         ApplyCompactMenuDensity();
-        if(CurrentScreen==EPaxAppScreen::Research||CurrentScreen==EPaxAppScreen::Shipyard||CurrentScreen==EPaxAppScreen::Planet||CurrentScreen==EPaxAppScreen::Battle){RefreshPage();}
+        if(CurrentScreen==EPaxAppScreen::Research||CurrentScreen==EPaxAppScreen::Shipyard||CurrentScreen==EPaxAppScreen::Planet||CurrentScreen==EPaxAppScreen::Battle||CurrentScreen==EPaxAppScreen::Fleet||CurrentScreen==EPaxAppScreen::Empire){RefreshPage();}
     }
     RefreshFeedbackRail();
 }
@@ -435,7 +604,8 @@ void UPaxAppShellWidget::BuildGalaxy()
         auto* Scroll=WidgetTree->ConstructWidget<UScrollBox>();Scroll->SetConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible);
         Scrolls.Add(EPaxAppScreen::Galaxy, Scroll);
         GalaxyStandardContent=WidgetTree->ConstructWidget<UVerticalBox>();Scroll->AddChild(GalaxyStandardContent);InspectorFrame->SetContent(Scroll);
-        InspectorSize=WidgetTree->ConstructWidget<USizeBox>();InspectorSize->SetWidthOverride(bCompactViewport?264:300);InspectorSize->SetContent(InspectorFrame);
+        const float InspectorScale = GEngine && UPaxGameUserSettings::GetPaxSettings() ? UPaxGameUserSettings::GetPaxSettings()->GetTextScale() : 1.f;
+        InspectorSize=WidgetTree->ConstructWidget<USizeBox>();InspectorSize->SetWidthOverride(FMath::RoundToFloat((bCompactViewport?264.f:300.f)*InspectorScale));InspectorSize->SetContent(InspectorFrame);
         auto* InspectorLayout=GalaxyView->AddChildToOverlay(InspectorSize);InspectorLayout->SetHorizontalAlignment(HAlign_Right);InspectorLayout->SetVerticalAlignment(VAlign_Fill);
         OpeningGoalsFrame = nullptr;
         OpeningGoalsToggle = nullptr;
@@ -481,7 +651,7 @@ void UPaxAppShellWidget::BuildGalaxy()
     if (bShowShip)
     {
         const auto* Design=Domain->FindDesign(Ship->DesignId,Ship->DesignRevision);ShipInspectorTitle=Text(Content,Design?UTF8_TO_TCHAR(Design->Name.c_str()):TEXT("Schiff"),20);
-        ShipInspectorStatus=Text(Content,FString::Printf(TEXT("Hülle %d/%d · Schirm %d/%d"),Ship->Hull,Ship->MaxHull,Ship->Shield,Ship->MaxShield),13);
+        ShipInspectorStatus=Text(Content,FPaxLocalization::Format(TEXT("Hülle %d/%d · Schirm %d/%d"),Ship->Hull,Ship->MaxHull,Ship->Shield,Ship->MaxShield),13);
         ShipInspectorOrderText=Text(Content,DescribeShipOrder(*Ship)+TEXT("\n")+DescribeTactic(Ship->Tactic),13,true);
         Button(Content,TEXT("Flotteninspektor öffnen"),TEXT("Route"),static_cast<int32>(EPaxAppScreen::Fleet));
         if (SelectedFleetNumber > 0)
@@ -493,7 +663,7 @@ void UPaxAppShellWidget::BuildGalaxy()
         for (const auto& Planet : State.Planets)
         {
             if (Planet.OwnerEmpireId != Player || Planet.bDestroyed) { continue; }
-            GalaxyDefenseButtons.Add(Planet.Id, Button(Content, FString::Printf(TEXT("Orbit %d verteidigen"), Planet.OrbitIndex + 1),
+            GalaxyDefenseButtons.Add(Planet.Id, Button(Content, FPaxLocalization::Format(TEXT("Orbit %d verteidigen"), Planet.OrbitIndex + 1),
                 TEXT("DefendOrbit"), Planet.Id));
         }
         if (SelectedFleetNumber > 0) { BuildRoutePanel(Content); }

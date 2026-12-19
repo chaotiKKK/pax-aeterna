@@ -103,6 +103,8 @@ public:
     int32 GetSelectedSystemId() const { return SelectedSystemId; }
     int32 GetSelectedPlanetId() const { return SelectedPlanetId; }
     int32 GetSelectedShipId() const { return SelectedShipId; }
+    // Live text of the galaxy inspector title for capture evidence (empty when no ship is shown).
+    FString GetShipInspectorTitleText() const;
     int32 GetSelectedBattleId() const { return SelectedBattleId; }
     // Presentation-only evidence for the real after-action-report interaction path.
     int32 GetReportAudioTriggerCountForTesting() const { return ReportAudioTriggerCount; }
@@ -394,6 +396,7 @@ protected:
     UPROPERTY() TObjectPtr<UTextBlock> ResearchProgress;
     UPROPERTY() TObjectPtr<UProgressBar> ResearchProgressBar;
     UPROPERTY() TObjectPtr<UTextBlock> ResearchEta;
+    UPROPERTY() TObjectPtr<UTextBlock> ResearchQueueEta;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> ResearchStart;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> ResearchControl;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> ResearchGoal;
@@ -476,6 +479,8 @@ private:
     std::vector<FPaxResearchViewState> ResearchStates;
     std::vector<int32_t> ResearchVisibleIds;
     uint64 ResearchSignature = 0;
+    int32 LastResearchGoalQueueSize = 0;
+    bool bResearchGoalCompletionSuggestion = false;
     bool bResearchBuilt = false;
     bool bResearchExpanded = false;
     bool bUpdatingResearchControls = false;
@@ -498,6 +503,9 @@ private:
     TWeakObjectPtr<UWrapBox> SaveMenuDeck;
     TWeakObjectPtr<UWrapBox> LoadMenuDeck;
     TWeakObjectPtr<UWrapBox> LanMenuDeck;
+    TWeakObjectPtr<UEditableTextBox> TransferPathInput;
+    FString SaveTransferPath;
+    FString PendingImportPath;
     UVerticalBox* MenuSection(UWrapBox* Deck, bool bScrollable = false);
     UVerticalBox* MenuActionCell(UHorizontalBox* Row);
     void AddMenuField(UVerticalBox* Parent, UWidget* Field, const FMargin& Margin);
@@ -526,7 +534,9 @@ private:
     void BuildOpeningGoals(UOverlay* View);
     bool HandleOpeningAction(FName Action,int32 Id);
     bool bOpeningGoalsCollapsed=false;
+    bool bOpeningGoalsChainFinished=false;
     UPROPERTY() TObjectPtr<USizeBox> OpeningGoalsFrame;
+    UPROPERTY() TObjectPtr<USizeBox> OpeningGoalsDetailsSize;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> OpeningGoalsToggle;
     UPROPERTY() TObjectPtr<UVerticalBox> OpeningGoalsDetails;
     UPROPERTY() TArray<TObjectPtr<UPaxShellActionButton>> OpeningGoalButtons;
@@ -574,6 +584,7 @@ private:
     void RefreshResearchGraph();
     void SelectResearchProject(int32 TechId);
     void RefreshResearchDetails();
+    void BuildResearchQueuePanel();
     void RefreshResearchProgress();
     void SelectResearch(int32 TechId);
     bool HandleResearchAction(UPaxShellActionButton* Button);
@@ -798,6 +809,8 @@ private:
     UPaxShellActionButton* Button(UVerticalBox* Parent, const FString& Label,
         FName Action, int32 Id = 0, int32 Aux = 0, FName Name = NAME_None,
         bool bEnabled = true, const FString& Reason = FString());
+    void ApplyActionHint(UPaxShellActionButton* Control, bool bEnabled, const FString& Hint,
+        UTextBlock* VisibleHint = nullptr, const FString& TooltipCaption = FString());
     void Heading(UVerticalBox* Parent, const FString& Title, const FString& Description);
     UHorizontalBox* Columns(UVerticalBox* Parent);
     UVerticalBox* Column(UHorizontalBox* Parent, float Width = 0.f, UVerticalBox** FixedHeader = nullptr);

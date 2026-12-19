@@ -1,5 +1,6 @@
 Binaries/
-Build/
+Build/*
+!Build/Android/
 DerivedDataCache/
 Intermediate/
 Saved/

@@ -13,6 +13,8 @@ class PAXGAME_API UPaxGameUserSettings : public UGameUserSettings
     GENERATED_BODY()
 public:
     static UPaxGameUserSettings* GetPaxSettings();
+    /** Applies a low-risk windowed graphics mode for the current run without saving it. */
+    virtual void ApplySafeGraphicsMode();
     virtual void SetToDefaults() override;
     virtual void ValidateSettings() override;
     int32 GetInterfaceTheme() const { return FMath::Clamp(InterfaceTheme,0,1); }

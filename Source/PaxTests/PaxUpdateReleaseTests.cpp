@@ -86,3 +86,43 @@ bool FPaxUpdateReleaseTest::RunTest(const FString&)
     }
     return true;
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxUpdateDownloadResumeTest, "Pax.Update.DownloadResume",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxUpdateDownloadResumeTest::RunTest(const FString&)
+{
+    int64 Offset = -1;
+    TestEqual(TEXT("An empty partial starts a fresh download"),
+        static_cast<int32>(PaxUpdate::PlanDownloadResume(0, 1000, Offset)), static_cast<int32>(EPaxUpdatePartialPlan::StartFresh));
+    TestEqual(TEXT("A fresh download has no resume offset"), Offset, int64(0));
+    TestEqual(TEXT("A partial file resumes from its exact size"),
+        static_cast<int32>(PaxUpdate::PlanDownloadResume(250, 1000, Offset)), static_cast<int32>(EPaxUpdatePartialPlan::Resume));
+    TestEqual(TEXT("The resume offset equals the existing partial bytes"), Offset, int64(250));
+    TestEqual(TEXT("A complete partial is verified before use"),
+        static_cast<int32>(PaxUpdate::PlanDownloadResume(1000, 1000, Offset)), static_cast<int32>(EPaxUpdatePartialPlan::VerifyComplete));
+    TestEqual(TEXT("An oversized partial is rejected"),
+        static_cast<int32>(PaxUpdate::PlanDownloadResume(1001, 1000, Offset)), static_cast<int32>(EPaxUpdatePartialPlan::DiscardStale));
+    TestEqual(TEXT("An empty expected size never resumes"),
+        static_cast<int32>(PaxUpdate::PlanDownloadResume(10, 0, Offset)), static_cast<int32>(EPaxUpdatePartialPlan::DiscardStale));
+    TestEqual(TEXT("No Range header is made for offset zero"), PaxUpdate::MakeDownloadRangeHeader(0), FString());
+    TestEqual(TEXT("The Range header requests the existing prefix offset"),
+        PaxUpdate::MakeDownloadRangeHeader(250), FString(TEXT("bytes=250-")));
+    TestTrue(TEXT("A fresh 200 response is accepted"),
+        PaxUpdate::IsAcceptedDownloadResponse(200, 0, 1000, FString()));
+    TestFalse(TEXT("A full response is not accepted as a resume response"),
+        PaxUpdate::IsAcceptedDownloadResponse(200, 250, 1000, TEXT("bytes 250-999/1000")));
+    TestTrue(TEXT("A valid 206 response for the requested prefix is accepted"),
+        PaxUpdate::IsAcceptedDownloadResponse(206, 250, 1000, TEXT("bytes 250-999/1000")));
+    TestFalse(TEXT("A partial response without a Range request is rejected"),
+        PaxUpdate::IsAcceptedDownloadResponse(206, 0, 1000, TEXT("bytes 0-999/1000")));
+    for (const TCHAR* InvalidRange : {TEXT(""), TEXT("bytes 0-999/1000"), TEXT("bytes 250-999/999"),
+        TEXT("bytes 250-1000/1000"), TEXT("bytes 999-250/1000"), TEXT("bytes 250-999"), TEXT("bytes 250-999/1000x")})
+    {
+        TestFalse(FString::Printf(TEXT("Reject invalid Content-Range '%s'"), InvalidRange),
+            PaxUpdate::IsAcceptedDownloadResponse(206, 250, 1000, InvalidRange));
+    }
+    TestFalse(TEXT("A failed HTTP status never resumes"),
+        PaxUpdate::IsAcceptedDownloadResponse(416, 250, 1000, TEXT("bytes 250-999/1000")));
+    return true;
+}

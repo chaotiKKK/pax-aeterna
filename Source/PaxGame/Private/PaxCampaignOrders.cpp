@@ -1,4 +1,5 @@
 #include "PaxGalaxyPlayerController.h"
+#include "PaxUiTheme.h"
 #include "PaxAppShellWidget.h"
 #include "PaxCampaignSelection.h"
 #include "PaxCampaignContext.h"
@@ -49,10 +50,18 @@ int32 APaxGalaxyPlayerController::FindCampaignShipNearCursor() const
     return GetMousePosition(MouseX,MouseY) ? FindCampaignShipNearScreenPosition(FVector2D(MouseX,MouseY)) : 0;
 }
 
+int32 APaxGalaxyPlayerController::FindCampaignShipCalloutAtScreenPosition(const FVector2D& Position) const
+{
+    if(ActiveBattleViewId>0||!AppShell||AppShell->GetScreen()!=EPaxAppScreen::Galaxy)return 0;
+    const auto* Holo=AppShell->GetHoloSystemWidget();
+    return Holo?Holo->PickShipCallout(Position):0;
+}
+
 int32 APaxGalaxyPlayerController::FindCampaignShipNearScreenPosition(const FVector2D& Position) const
 {
     const auto* Session=CampaignSession();
     if(!CampaignVisuals || !Session || !Session->HasActiveGame() || !Session->GetCampaign()->GetState().Setup.bExpandedCatalog) { return 0; }
+    if(const int32 Card=FindCampaignShipCalloutAtScreenPosition(Position);Card>0)return Card;
     double Best=14.*14.;int32 BestId=0;
     for(const auto& Ship:Session->GetCampaign()->GetState().Ships)
     {
@@ -269,6 +278,12 @@ void APaxGalaxyPlayerController::EndCampaignSelectionAt(const FVector2D& Positio
         return;
     }
     if (OverUi) { return; }
+    if(const int32 Card=FindCampaignShipCalloutAtScreenPosition(Position);Card>0)
+    {
+        if(const auto* Ship=Session->GetCampaign()->FindShip(Card);Ship&&Ship->OwnerEmpireId==Session->GetPlayerEmpireId())
+            SelectCampaignShips({Card},Additive);
+        return;
+    }
     if(ActiveBattleViewId<=0&&AppShell->GetScreen()==EPaxAppScreen::Galaxy)
     {
         const auto* Holo=AppShell->GetHoloSystemWidget();
@@ -374,14 +389,14 @@ void APaxGalaxyPlayerController::SelectCampaignStar(int32 SystemId, bool bAllowI
         for (const auto& System : Session->GetCampaign()->GetState().Systems)
         { if (System.Id == SystemId) { Name = UTF8_TO_TCHAR(System.Name.c_str()); break; } }
     }
-    CampaignOrderFeedback(Name.IsEmpty() ? FString(TEXT("System ausgewählt · Doppelklick oder F fokussiert"))
-        : FString::Printf(TEXT("%s ausgewählt · Doppelklick oder F fokussiert"), *Name));
+    CampaignOrderFeedback(Name.IsEmpty() ? FPaxLocalization::Translate(TEXT("System ausgewählt · Doppelklick oder F fokussiert"))
+        : FPaxLocalization::Format(TEXT("%s ausgewählt · Doppelklick oder F fokussiert"), *Name));
     if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifySelection(); }
 }
 
 void APaxGalaxyPlayerController::CampaignOrderFeedback(const FString& Message)
 {
-    LastCampaignOrderFeedback = Message;
+    LastCampaignOrderFeedback = FPaxLocalization::Translate(Message);
     CampaignFeedbackUntil = FPlatformTime::Seconds() + 8.;
     UpdateCampaignSelectionDisplay();
 }
@@ -569,7 +584,7 @@ void APaxGalaxyPlayerController::IssueCampaignContextOrder(const FVector2D* Touc
     {PublishOrderResult(Accepted);}
     FString Destination;
     if (const auto* System=Domain->FindSystem(Command.DestinationSystemId)) {Destination=UTF8_TO_TCHAR(System->Name.c_str());}
-    CampaignOrderFeedback(Accepted ? (Session->IsCommandPending() ? TEXT("Befehl gesendet · wartet auf Host.")
-        : Destination.IsEmpty()?FString::Printf(TEXT("Befehl für %d Schiffe angenommen."), ActingShips.Num())
-        : FString::Printf(TEXT("Kurs auf %s · %d Schiffe"), *Destination, ActingShips.Num())) : Session->GetLastError());
+    CampaignOrderFeedback(Accepted ? (Session->IsCommandPending() ? FPaxLocalization::Translate(TEXT("Befehl gesendet · wartet auf Host."))
+        : Destination.IsEmpty()?FPaxLocalization::Format(TEXT("Befehl für %d Schiffe angenommen."), ActingShips.Num())
+        : FPaxLocalization::Format(TEXT("Kurs auf %s · %d Schiffe"), *Destination, ActingShips.Num())) : Session->GetLastError());
 }

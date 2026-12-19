@@ -17,6 +17,7 @@
 #include "PaxAppShellWidget.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxHullPanel.h"
+#include "PaxGameUserSettings.h"
 #include "PaxShellActionButton.h"
 #include "PaxUiTestSettings.h"
 #include "PaxUiTheme.h"
@@ -695,7 +696,7 @@ bool FPaxOpeningShipyardProgressTest::RunTest(const FString& Parameters)
     for (int32 Step=0;Step<2048&&FindYardJob();++Step) {Session->AdvanceForTesting(FPaxCampaign::TickSeconds);}
     if (!TestTrue(TEXT("The paid job genuinely completes into a working shipyard"),!FindYardJob()&&Domain->HasShipyard(Player,HomeId))) {return false;}
     Galaxy();
-    auto* Ready=CompactAction(Shell.Get(),TEXT("OpeningYard"),HomeId,true);
+    auto* Ready=CompactAction(Shell.Get(),TEXT("OpeningYard"),INDEX_NONE);
     if (!TestTrue(TEXT("The completed yard goal offers its enabled real build-workspace command"),Ready&&Ready->GetIsEnabled())) {return false;}
     Ready->OnClicked.Broadcast();
     TestEqual(TEXT("The completed-yard goal opens ship construction"),Shell->GetScreen(),EPaxAppScreen::Shipyard);
@@ -846,6 +847,336 @@ bool FPaxOpeningShipyardJobRevealTest::RunTest(const FString&)
         JobId,PlanetId,Scroll->GetScrollOffset(),RetainedOffset,Top,Bottom,ViewHeight));
     TestTrue(TEXT("Clicking the running opening goal reveals that job's name, countdown and bar inside the viewport"),JobIsInsideViewport());
     TestTrue(TEXT("The targeted navigation leaves the authoritative paid job and campaign untouched"),Domain->StateHash()==StateBefore);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxOpeningGoalChainTest,"Pax.Campaign.UI.OpeningGoalChain",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxOpeningGoalChainTest::RunTest(const FString& Parameters)
+{
+    FEditorScriptExecutionGuard ScriptExecution;
+    TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GetTransientPackage()));
+    TStrongObjectPtr<UPaxCampaignSubsystem> Session(NewObject<UPaxCampaignSubsystem>(Instance.Get()));
+    TStrongObjectPtr<UPaxAppShellWidget> Shell(CreateWidget<UPaxAppShellWidget>(Instance.Get(),UPaxAppShellWidget::StaticClass()));
+    if (!TestNotNull(TEXT("Opening-goal chain shell"),Shell.Get())) {return false;}
+    const TSharedRef<SWidget> SlateRoot=Shell->TakeWidget();
+    Shell->BindCampaign(Session.Get());Shell->SkipStudioIntro();
+    FPaxCampaignSetup Setup;
+    Setup.bExpandedCatalog=true;Setup.PhysicalWorldVersion=1;Setup.CombatFeedbackVersion=1;Setup.ResearchPacingVersion=1;
+    Setup.PlayerRace=*FPaxCampaignCatalog::RacePreset(2);
+    if (!TestTrue(TEXT("A real opening campaign is created"),Session->NewCampaign(Setup))) {return false;}
+    Session->SetAutoPauseMaskForTesting(0);
+    Session->SetEmpireAIForTesting(1,false);
+    auto* Domain=Session->GetCampaign();
+    const int32 Player=Session->GetPlayerEmpireId();
+    const auto* Yard=FPaxResearchCatalog::BuildingByKey("pb_werft_1");
+    if (!TestNotNull(TEXT("Actual planetary shipyard definition"),Yard)) {return false;}
+    const FVector2D LayoutSize(1280,720);
+    const FGeometry Geometry=FGeometry::MakeRoot(LayoutSize,FSlateLayoutTransform());
+    const auto Galaxy=[&]() {Shell->ShowScreen(EPaxAppScreen::Galaxy);Shell->NativeTick(Geometry,.6f);};
+    const auto HasArrangedText=[&](const FString& Caption)
+    {
+        SlateRoot->SlatePrepass(1.f);
+        TArray<UWidget*> Widgets;Shell->WidgetTree->GetAllWidgets(Widgets);
+        for (UWidget* Widget:Widgets)
+        {
+            const auto* Label=Cast<UTextBlock>(Widget);FBox2D Bounds;
+            if (Label&&Label->GetText().ToString()==Caption&&CompactWidgetBounds(Shell.Get(),Widget,LayoutSize,Bounds)
+                &&Bounds.GetSize().X>0.&&Bounds.GetSize().Y>0.) {return true;}
+        }
+        return false;
+    };
+    const auto ToggleCaption=[&](UPaxAppShellWidget* Target)
+    {
+        const auto* Toggle=CompactAction(Target,TEXT("OpeningToggle"));
+        const auto* Caption=Toggle?Cast<UTextBlock>(Toggle->GetContent()):nullptr;
+        return Caption?Caption->GetText().ToString():FString();
+    };
+    Galaxy();
+    auto* Colony=CompactAction(Shell.Get(),TEXT("OpeningColony"),INDEX_NONE);
+    auto* Research=CompactAction(Shell.Get(),TEXT("OpeningResearch"),INDEX_NONE);
+    auto* Ship=CompactAction(Shell.Get(),TEXT("OpeningBuildYard"),INDEX_NONE);
+    if (!TestNotNull(TEXT("Fresh colony goal exists"),Colony)||!TestNotNull(TEXT("Fresh research goal exists"),Research)
+        ||!TestNotNull(TEXT("Fresh ship goal exists"),Ship)) {return false;}
+    if (!TestTrue(TEXT("The first executable colony goal is recommended as Now with its visible destination"),
+        Colony->GetIsEnabled()&&Colony->IsSelectionMarked()&&Colony->Id>0
+        &&Colony->GetToolTipText().ToString().StartsWith(TEXT("Jetzt · "))
+        &&Colony->GetToolTipText().ToString().Contains(TEXT("eigene Arche einsetzen"))
+        &&HasArrangedText(Colony->GetToolTipText().ToString()))) {return false;}
+    TestTrue(TEXT("The following research goal is available and visibly marked as Next"),
+        Research->GetIsEnabled()&&!Research->IsSelectionMarked()
+        &&Research->GetToolTipText().ToString().StartsWith(TEXT("Danach · "))
+        &&HasArrangedText(Research->GetToolTipText().ToString()));
+    TestTrue(TEXT("The following ship goal is available and visibly marked as Next"),
+        Ship->GetIsEnabled()&&!Ship->IsSelectionMarked()
+        &&Ship->GetToolTipText().ToString().StartsWith(TEXT("Danach · "))
+        &&HasArrangedText(Ship->GetToolTipText().ToString()));
+    TestTrue(TEXT("Fresh opening goals recommend exactly one step"),
+        Colony->IsSelectionMarked()&&!Research->IsSelectionMarked()&&!Ship->IsSelectionMarked());
+    TestTrue(TEXT("The fresh chain starts at zero of three"),ToggleCaption(Shell.Get()).Contains(TEXT("Startziele · 0/3")));
+
+    const int32 ColonyPlanet=Colony->Id;
+    Colony->OnClicked.Broadcast();
+    TestEqual(TEXT("Clicking the recommended colony goal opens its planet"),Shell->GetScreen(),EPaxAppScreen::Planet);
+    TestEqual(TEXT("The colony goal selects the exact colonizable planet"),Shell->GetSelectedPlanetId(),ColonyPlanet);
+    int32 ArkId=0;
+    for (const auto& ShipState:Domain->GetState().Ships)
+    {
+        if (ShipState.OwnerEmpireId==Player&&Domain->CanColonize(Player,ColonyPlanet,ShipState.Id).Ok()) {ArkId=ShipState.Id;break;}
+    }
+    if (!TestTrue(TEXT("A real ready ark can colonize the recommended planet"),ArkId>0)) {return false;}
+    FPaxCampaignCommand ColonyCmd;ColonyCmd.Kind=EPaxCampaignCommandKind::Colonize;ColonyCmd.EmpireId=Player;
+    ColonyCmd.PlanetId=ColonyPlanet;ColonyCmd.ShipId=ArkId;
+    if (!TestTrue(TEXT("The real colonization command completes the first opening goal"),
+        Session->ApplyAuthorityCommand(ColonyCmd,0).Ok()&&(Domain->FindEmpire(Player)->OpeningMilestones&OpeningColony)!=0)) {return false;}
+    Galaxy();
+    Colony=CompactAction(Shell.Get(),TEXT("OpeningColony"),INDEX_NONE);
+    Research=CompactAction(Shell.Get(),TEXT("OpeningResearch"),INDEX_NONE);
+    Ship=CompactAction(Shell.Get(),TEXT("OpeningBuildYard"),INDEX_NONE);
+    if (!TestTrue(TEXT("Completed colony becomes a disabled Completed goal"),
+        Colony&&!Colony->GetIsEnabled()&&!Colony->IsSelectionMarked()&&Colony->GetToolTipText().ToString()==TEXT("Erreicht"))) {return false;}
+    TestTrue(TEXT("The completed colony status is visible"),HasArrangedText(TEXT("Erreicht")));
+    if (!TestTrue(TEXT("The follow-up research goal advances to Now"),
+        Research&&Research->GetIsEnabled()&&Research->IsSelectionMarked()
+        &&Research->GetToolTipText().ToString().StartsWith(TEXT("Jetzt · "))
+        &&HasArrangedText(Research->GetToolTipText().ToString()))) {return false;}
+    TestTrue(TEXT("The ship goal stays available as Next while research is Now"),
+        Ship&&Ship->GetIsEnabled()&&!Ship->IsSelectionMarked()&&Ship->GetToolTipText().ToString().StartsWith(TEXT("Danach · ")));
+    TestTrue(TEXT("Progress updates the chain to one of three"),ToggleCaption(Shell.Get()).Contains(TEXT("Startziele · 1/3")));
+
+    const int32 ResearchId=Research->Id;
+    if (!TestTrue(TEXT("The recommended research goal carries a real project"),ResearchId>0)) {return false;}
+    Research->OnClicked.Broadcast();
+    TestEqual(TEXT("Clicking the recommended research goal opens research"),Shell->GetScreen(),EPaxAppScreen::Research);
+    FPaxCampaignCommand ResearchCmd;ResearchCmd.Kind=EPaxCampaignCommandKind::Research;ResearchCmd.EmpireId=Player;ResearchCmd.DefinitionId=ResearchId;
+    if (!TestTrue(TEXT("The recommended project starts through the real research command"),Session->ApplyAuthorityCommand(ResearchCmd,0).Ok())) {return false;}
+    for (int32 Guard=0;Guard<4&&!(Domain->FindEmpire(Player)->OpeningMilestones&OpeningResearch);++Guard)
+    {
+        const int64 Eta=Domain->GetResearchEtaTicks(Player);
+        if (Eta<=0) {break;}
+        Session->AdvanceForTesting((Eta+1)*FPaxCampaign::TickSeconds);
+    }
+    if (!TestTrue(TEXT("Research completes through the real clock"),(Domain->FindEmpire(Player)->OpeningMilestones&OpeningResearch)!=0)) {return false;}
+    Galaxy();
+    Colony=CompactAction(Shell.Get(),TEXT("OpeningColony"),INDEX_NONE);
+    Research=CompactAction(Shell.Get(),TEXT("OpeningResearch"),INDEX_NONE);
+    Ship=CompactAction(Shell.Get(),TEXT("OpeningBuildYard"),INDEX_NONE);
+    if (!TestTrue(TEXT("Completed research becomes a disabled Completed goal"),
+        Research&&!Research->GetIsEnabled()&&!Research->IsSelectionMarked()&&Research->GetToolTipText().ToString()==TEXT("Erreicht"))) {return false;}
+    if (!TestTrue(TEXT("The follow-up ship goal advances to Now"),
+        Ship&&Ship->GetIsEnabled()&&Ship->IsSelectionMarked()
+        &&Ship->GetToolTipText().ToString().StartsWith(TEXT("Jetzt · "))
+        &&HasArrangedText(Ship->GetToolTipText().ToString()))) {return false;}
+    TestTrue(TEXT("Completed goals stay visible while ship is Now"),
+        Colony&&Colony->GetToolTipText().ToString()==TEXT("Erreicht")&&HasArrangedText(TEXT("Erreicht")));
+    TestTrue(TEXT("Progress updates the chain to two of three"),ToggleCaption(Shell.Get()).Contains(TEXT("Startziele · 2/3   −")));
+
+    const int32 HomeId=Ship->Id;
+    FPaxCampaignCommand BuildCmd;BuildCmd.Kind=EPaxCampaignCommandKind::Building;BuildCmd.EmpireId=Player;BuildCmd.PlanetId=HomeId;BuildCmd.DefinitionId=Yard->Id;
+    if (!TestTrue(TEXT("The real shipyard job is accepted for the goal planet"),HomeId>0&&Session->ApplyAuthorityCommand(BuildCmd,0).Ok())) {return false;}
+    for (int32 Step=0;Step<2048&&!Domain->HasShipyard(Player,HomeId);++Step) {Session->AdvanceForTesting(FPaxCampaign::TickSeconds);}
+    if (!TestTrue(TEXT("The real shipyard completes on the goal planet"),Domain->HasShipyard(Player,HomeId))) {return false;}
+    const FPaxCampaignDesign* Chosen=nullptr;
+    for (const auto& Design:Domain->GetState().Designs)
+    {
+        if (Design.OwnerEmpireId==Player&&Domain->CanShip(Player,HomeId,Design.Id,Design.Revision).Ok()) {Chosen=&Design;break;}
+    }
+    if (!TestNotNull(TEXT("A real starter design can be built in the completed yard"),Chosen)) {return false;}
+    FPaxCampaignCommand ShipCmd;ShipCmd.Kind=EPaxCampaignCommandKind::Ship;ShipCmd.EmpireId=Player;ShipCmd.PlanetId=HomeId;
+    ShipCmd.DesignId=Chosen->Id;ShipCmd.Revision=Chosen->Revision;
+    if (!TestTrue(TEXT("The real ship build order is accepted"),Session->ApplyAuthorityCommand(ShipCmd,0).Ok())) {return false;}
+    for (int32 Step=0;Step<4096&&!(Domain->FindEmpire(Player)->OpeningMilestones&OpeningShip);++Step) {Session->AdvanceForTesting(FPaxCampaign::TickSeconds);}
+    if (!TestTrue(TEXT("The ship completes through the real clock"),(Domain->FindEmpire(Player)->OpeningMilestones&OpeningShip)!=0)) {return false;}
+    Galaxy();
+    auto* Toggle=CompactAction(Shell.Get(),TEXT("OpeningToggle"),INDEX_NONE);
+    if (!TestTrue(TEXT("The completed opening chain collapses once into the completion header"),
+        Toggle&&!Toggle->IsSelectionMarked()&&ToggleCaption(Shell.Get()).Contains(TEXT("Startphase abgeschlossen · 3/3   +")))) {return false;}
+    TestFalse(TEXT("Collapsed completed goals do not occupy arranged galaxy space"),HasArrangedText(TEXT("Erreicht")));
+    Toggle->OnClicked.Broadcast();Shell->NativeTick(Geometry,.6f);
+    auto* ColonyFinal=CompactAction(Shell.Get(),TEXT("OpeningColony"),INDEX_NONE);
+    auto* ResearchFinal=CompactAction(Shell.Get(),TEXT("OpeningResearch"),INDEX_NONE);
+    auto* ShipFinal=CompactAction(Shell.Get(),TEXT("OpeningBuildYard"),INDEX_NONE);
+    if (!TestTrue(TEXT("Reopening completed goals shows all three as Completed without another automatic collapse"),
+        ToggleCaption(Shell.Get()).Contains(TEXT("Startphase abgeschlossen · 3/3   −"))
+        &&ColonyFinal&&!ColonyFinal->GetIsEnabled()&&ColonyFinal->GetToolTipText().ToString()==TEXT("Erreicht")
+        &&ResearchFinal&&!ResearchFinal->GetIsEnabled()&&ResearchFinal->GetToolTipText().ToString()==TEXT("Erreicht")
+        &&ShipFinal&&!ShipFinal->GetIsEnabled()&&ShipFinal->GetToolTipText().ToString()==TEXT("Erreicht")
+        &&!ColonyFinal->IsSelectionMarked()&&!ResearchFinal->IsSelectionMarked()&&!ShipFinal->IsSelectionMarked()
+        &&HasArrangedText(TEXT("Erreicht")))) {return false;}
+    Shell->NativeTick(Geometry,.6f);
+    TestTrue(TEXT("The reopened completion list stays open on later refreshes"),
+        ToggleCaption(Shell.Get()).Contains(TEXT("Startphase abgeschlossen · 3/3   −"))&&HasArrangedText(TEXT("Erreicht")));
+
+    const FString Directory=FPaths::ProjectSavedDir()/TEXT("QualityUpgrade/OpeningGoalChain")/FGuid::NewGuid().ToString(EGuidFormats::Digits);
+    ON_SCOPE_EXIT {IFileManager::Get().DeleteDirectory(*Directory,false,true);};
+    Session->SetSaveDirectoryForTesting(Directory);
+    if (!TestTrue(TEXT("The completed opening chain saves"),Session->SaveSlot(2))) {AddError(Session->GetLastError());return false;}
+    UGameInstance* RestartInstance=NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Loaded=NewObject<UPaxCampaignSubsystem>(RestartInstance);
+    UPaxAppShellWidget* LoadedShell=CreateWidget<UPaxAppShellWidget>(RestartInstance,UPaxAppShellWidget::StaticClass());
+    Loaded->SetSaveDirectoryForTesting(Directory);
+    if (!TestNotNull(TEXT("Loaded shell for the completed opening chain"),LoadedShell)
+        ||!TestTrue(TEXT("The saved opening chain loads on a fresh start"),Loaded->LoadSlot(2))) {if (Loaded) {AddError(Loaded->GetLastError());}return false;}
+    Loaded->SetAutoPauseMaskForTesting(0);Loaded->SetEmpireAIForTesting(1,false);
+    LoadedShell->TakeWidget();LoadedShell->BindCampaign(Loaded);LoadedShell->SkipStudioIntro();
+    const FGeometry LoadedGeometry=FGeometry::MakeRoot(LayoutSize,FSlateLayoutTransform());
+    LoadedShell->ShowScreen(EPaxAppScreen::Galaxy);LoadedShell->NativeTick(LoadedGeometry,.6f);
+    TestTrue(TEXT("A loaded completed chain opens collapsed with the completion header"),
+        ToggleCaption(LoadedShell).Contains(TEXT("Startphase abgeschlossen · 3/3   +")));
+    auto* LoadedToggle=CompactAction(LoadedShell,TEXT("OpeningToggle"),INDEX_NONE);
+    if (!TestNotNull(TEXT("Loaded completion header remains clickable"),LoadedToggle)) {return false;}
+    LoadedToggle->OnClicked.Broadcast();LoadedShell->NativeTick(LoadedGeometry,.6f);
+    TestTrue(TEXT("The loaded completed chain reopens with all goals Completed"),
+        ToggleCaption(LoadedShell).Contains(TEXT("Startphase abgeschlossen · 3/3   −"))
+        &&CompactAction(LoadedShell,TEXT("OpeningColony"),INDEX_NONE)
+        &&CompactAction(LoadedShell,TEXT("OpeningResearch"),INDEX_NONE)
+        &&CompactAction(LoadedShell,TEXT("OpeningBuildYard"),INDEX_NONE));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxOpeningGoalBlockedHintsTest,"Pax.Campaign.UI.OpeningGoalBlockedHints",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxOpeningGoalBlockedHintsTest::RunTest(const FString& Parameters)
+{
+    FEditorScriptExecutionGuard ScriptExecution;
+    TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GetTransientPackage()));
+    TStrongObjectPtr<UPaxCampaignSubsystem> Session(NewObject<UPaxCampaignSubsystem>(Instance.Get()));
+    TStrongObjectPtr<UPaxAppShellWidget> Shell(CreateWidget<UPaxAppShellWidget>(Instance.Get(),UPaxAppShellWidget::StaticClass()));
+    if (!TestNotNull(TEXT("Opening-goal blocked-hint shell"),Shell.Get())) {return false;}
+    const TSharedRef<SWidget> SlateRoot=Shell->TakeWidget();
+    Shell->BindCampaign(Session.Get());Shell->SkipStudioIntro();
+    FPaxCampaignSetup Setup;
+    Setup.bExpandedCatalog=true;Setup.PhysicalWorldVersion=1;Setup.CombatFeedbackVersion=1;Setup.ResearchPacingVersion=1;
+    Setup.PlayerRace=*FPaxCampaignCatalog::RacePreset(2);
+    if (!TestTrue(TEXT("A real opening campaign is created"),Session->NewCampaign(Setup))) {return false;}
+    Session->SetAutoPauseMaskForTesting(0);
+    Session->SetEmpireAIForTesting(1,false);
+    auto* Domain=Session->GetCampaign();
+    const int32 Player=Session->GetPlayerEmpireId();
+    auto* Empire=Domain->FindEmpire(Player);
+    if (!TestNotNull(TEXT("Player empire exists"),Empire)) {return false;}
+    const auto* Yard=FPaxResearchCatalog::BuildingByKey("pb_werft_1");
+    if (!TestNotNull(TEXT("Actual planetary shipyard definition"),Yard)) {return false;}
+    const FVector2D LayoutSize(1280,720);
+    const FGeometry Geometry=FGeometry::MakeRoot(LayoutSize,FSlateLayoutTransform());
+    const auto Galaxy=[&]() {Shell->ShowScreen(EPaxAppScreen::Galaxy);Shell->NativeTick(Geometry,.6f);};
+    const auto HasArrangedText=[&](const FString& Caption)
+    {
+        SlateRoot->SlatePrepass(1.f);
+        TArray<UWidget*> Widgets;Shell->WidgetTree->GetAllWidgets(Widgets);
+        for (UWidget* Widget:Widgets)
+        {
+            const auto* Label=Cast<UTextBlock>(Widget);FBox2D Bounds;
+            if (Label&&Label->GetText().ToString()==Caption&&CompactWidgetBounds(Shell.Get(),Widget,LayoutSize,Bounds)
+                &&Bounds.GetSize().X>0.&&Bounds.GetSize().Y>0.) {return true;}
+        }
+        return false;
+    };
+    Galaxy();
+    auto* Colony=CompactAction(Shell.Get(),TEXT("OpeningColony"),INDEX_NONE);
+    auto* Research=CompactAction(Shell.Get(),TEXT("OpeningResearch"),INDEX_NONE);
+    auto* Ship=CompactAction(Shell.Get(),TEXT("OpeningBuildYard"),INDEX_NONE);
+    if (!TestNotNull(TEXT("Colony goal exists"),Colony)||!TestNotNull(TEXT("Research goal exists"),Research)
+        ||!TestNotNull(TEXT("Ship goal exists"),Ship)) {return false;}
+    if (!TestTrue(TEXT("The fresh executable colony goal is recommended as Now with a visible destination"),
+        Colony->GetIsEnabled()&&Colony->IsSelectionMarked()&&Colony->Id>0
+        &&Colony->GetToolTipText().ToString().StartsWith(TEXT("Jetzt · "))
+        &&Colony->GetToolTipText().ToString().Contains(TEXT("eigene Arche einsetzen"))
+        &&HasArrangedText(Colony->GetToolTipText().ToString()))) {return false;}
+    TestTrue(TEXT("Research and ship start as visible Next goals"),
+        Research->GetIsEnabled()&&!Research->IsSelectionMarked()
+        &&Research->GetToolTipText().ToString().StartsWith(TEXT("Danach · "))
+        &&Ship->GetIsEnabled()&&!Ship->IsSelectionMarked()
+        &&Ship->GetToolTipText().ToString().StartsWith(TEXT("Danach · ")));
+
+    const int32 HomeId=Ship->Id;
+    int32 FillerId=0;
+    for (const auto& Building:FPaxResearchCatalog::Buildings())
+    {
+        if (Building.Id==Yard->Id||!Domain->CanBuilding(Player,HomeId,Building.Id).Ok()) {continue;}
+        FillerId=Building.Id;break;
+    }
+    if (!TestTrue(TEXT("A real starter building can occupy the home planet"),FillerId>0&&HomeId>0)) {return false;}
+    FPaxCampaignCommand FillerCmd;FillerCmd.Kind=EPaxCampaignCommandKind::Building;FillerCmd.EmpireId=Player;
+    FillerCmd.PlanetId=HomeId;FillerCmd.DefinitionId=FillerId;
+    if (!TestTrue(TEXT("A real building job blocks the home construction queue"),
+        Session->ApplyAuthorityCommand(FillerCmd,0).Ok())) {return false;}
+    Galaxy();
+    Ship=CompactAction(Shell.Get(),TEXT("OpeningBuildYard"),INDEX_NONE);
+    const FString BusyReason=Ship?Ship->GetToolTipText().ToString():FString();
+    if (!TestTrue(TEXT("A blocked shipyard goal states its concrete building-queue reason visibly"),
+        Ship&&!Ship->GetIsEnabled()&&!Ship->IsSelectionMarked()
+        &&BusyReason==TEXT("Gesperrt · Der Planet bearbeitet bereits einen anderen Auftrag.")
+        &&HasArrangedText(BusyReason))) {return false;}
+    Colony=CompactAction(Shell.Get(),TEXT("OpeningColony"),INDEX_NONE);
+    TestTrue(TEXT("The colony goal remains the recommended step while the ship goal is locked"),
+        Colony&&Colony->GetIsEnabled()&&Colony->IsSelectionMarked());
+
+    const auto HasBuildingJob=[&]()
+    {
+        for (const auto& Job:Domain->GetState().Jobs)
+        {if (Job.OwnerEmpireId==Player&&Job.PlanetId==HomeId&&Job.Kind==EPaxCampaignJobKind::Building) {return true;}}
+        return false;
+    };
+    for (int32 Step=0;Step<2048&&HasBuildingJob();++Step) {Session->AdvanceForTesting(FPaxCampaign::TickSeconds);}
+    if (!TestTrue(TEXT("The real blocking job finishes on the clock and frees the planet"),!HasBuildingJob())) {return false;}
+    Galaxy();
+    Ship=CompactAction(Shell.Get(),TEXT("OpeningBuildYard"),INDEX_NONE);
+    TestTrue(TEXT("Finishing the blocking job unlocks the same ship goal again"),
+        Ship&&Ship->GetIsEnabled()&&Ship->GetToolTipText().ToString().StartsWith(TEXT("Danach · "))
+        &&HasArrangedText(Ship->GetToolTipText().ToString()));
+
+    Colony=CompactAction(Shell.Get(),TEXT("OpeningColony"),INDEX_NONE);
+    const int32 ColonyPlanet=Colony?Colony->Id:0;
+    int32 ArkId=0;
+    for (const auto& ShipState:Domain->GetState().Ships)
+    {
+        if (ShipState.OwnerEmpireId==Player&&Domain->CanColonize(Player,ColonyPlanet,ShipState.Id).Ok()) {ArkId=ShipState.Id;break;}
+    }
+    if (!TestTrue(TEXT("A real ready ark is available for the colony goal"),ArkId>0)) {return false;}
+    int32 Destination=0;
+    for (int32 SystemId:Domain->GetReachableSystemIds(Player,1))
+    {
+        if (SystemId==1||SystemId==Setup.SystemCount) {continue;}
+        bool bHasClassOneWorld=false;
+        for (const auto& Planet:Domain->GetState().Planets)
+        {
+            if (Planet.SystemId==SystemId&&Planet.OwnerEmpireId==-1&&!Planet.bDestroyed
+                &&Domain->GetColonyClassRequirement(Planet.Id)<=1) {bHasClassOneWorld=true;break;}
+        }
+        if (bHasClassOneWorld&&Domain->CanMove(Player,ArkId,SystemId).Ok()) {Destination=SystemId;break;}
+    }
+    if (!TestTrue(TEXT("A reachable neighboring system with a class-1 world exists for the ark"),Destination>0)) {return false;}
+    FPaxCampaignCommand MoveCmd;MoveCmd.Kind=EPaxCampaignCommandKind::Move;MoveCmd.EmpireId=Player;
+    MoveCmd.ShipId=ArkId;MoveCmd.DestinationSystemId=Destination;
+    if (!TestTrue(TEXT("The real ark move order is accepted"),Session->ApplyAuthorityCommand(MoveCmd,0).Ok())) {return false;}
+    if (!TestTrue(TEXT("The real ark is in transit"),Domain->FindShip(ArkId)&&Domain->FindShip(ArkId)->TransitTicks>0)) {return false;}
+    Galaxy();
+    Colony=CompactAction(Shell.Get(),TEXT("OpeningColony"),INDEX_NONE);
+    Research=CompactAction(Shell.Get(),TEXT("OpeningResearch"),INDEX_NONE);
+    if (!TestTrue(TEXT("A moving ark locks the colony goal with a visible concrete reason"),
+        Colony&&!Colony->GetIsEnabled()&&!Colony->IsSelectionMarked()
+        &&Colony->GetToolTipText().ToString().StartsWith(TEXT("Gesperrt · "))
+        &&Colony->GetToolTipText().ToString().Contains(TEXT("nicht einsatzbereit"))
+        &&HasArrangedText(Colony->GetToolTipText().ToString()))) {return false;}
+    TestTrue(TEXT("Research becomes the recommended executable goal while the colony is locked"),
+        Research&&Research->GetIsEnabled()&&Research->IsSelectionMarked()
+        &&Research->GetToolTipText().ToString().StartsWith(TEXT("Jetzt · ")));
+
+    for (int32 Step=0;Step<4096&&Domain->FindShip(ArkId)&&Domain->FindShip(ArkId)->TransitTicks>0;++Step)
+    {Session->AdvanceForTesting(FPaxCampaign::TickSeconds);}
+    if (!TestTrue(TEXT("The ark arrives in the reachable neighboring system"),
+        Domain->FindShip(ArkId)&&Domain->FindShip(ArkId)->TransitTicks==0)) {return false;}
+    Galaxy();
+    Colony=CompactAction(Shell.Get(),TEXT("OpeningColony"),INDEX_NONE);
+    if (!TestTrue(TEXT("The arrived ark unlocks and recommends the colony goal again"),
+        Colony&&Colony->GetIsEnabled()&&Colony->IsSelectionMarked()&&Colony->Id>0
+        &&Colony->GetToolTipText().ToString().StartsWith(TEXT("Jetzt · "))
+        &&HasArrangedText(Colony->GetToolTipText().ToString()))) {return false;}
+    const int32 TargetPlanet=Colony->Id;
+    Colony->OnClicked.Broadcast();
+    TestEqual(TEXT("The unlocked colony goal opens its real target planet"),Shell->GetScreen(),EPaxAppScreen::Planet);
+    TestEqual(TEXT("The colony goal selects the exact colonizable planet"),Shell->GetSelectedPlanetId(),TargetPlanet);
     return true;
 }
 
@@ -1259,6 +1590,55 @@ bool FPaxOptionsRetainTogglesTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("The real action disables the preference again"),Session->GetAutoPause(Kind));
     TestFalse(TEXT("Disabled preference clears the selected state"),Disable->IsSelectionMarked());
     TestFalse(TEXT("Changing a preference cannot create a campaign"),Session->HasActiveGame());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxFrameRateOptionTest,"Pax.Campaign.UI.FrameRateOption",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxFrameRateOptionTest::RunTest(const FString& Parameters)
+{
+    FEditorScriptExecutionGuard ScriptExecution;
+    UPaxGameUserSettings* Settings=UPaxGameUserSettings::GetPaxSettings();
+    if(!TestNotNull(TEXT("Options uses the real Pax game user settings"),Settings)){return false;}
+    const float OriginalLimit=Settings->GetFrameRateLimit();
+    const bool bOriginalVSync=Settings->IsVSyncEnabled();
+    ON_SCOPE_EXIT
+    {
+        Settings->SetFrameRateLimit(OriginalLimit);
+        Settings->SetVSyncEnabled(bOriginalVSync);
+        Settings->ValidateSettings();
+        Settings->SaveSettings();
+    };
+    Settings->SetFrameRateLimit(60.f);Settings->SetVSyncEnabled(true);Settings->ValidateSettings();
+    TestEqual(TEXT("Default frame rate is 60 fps"),FMath::RoundToInt(Settings->GetFrameRateLimit()),60);
+    TestTrue(TEXT("VSync stays enabled with the default limit"),Settings->IsVSyncEnabled());
+    TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GetTransientPackage()));
+    TStrongObjectPtr<UPaxCampaignSubsystem> Session(NewObject<UPaxCampaignSubsystem>(Instance.Get()));
+    TStrongObjectPtr<UPaxAppShellWidget> Shell(CreateWidget<UPaxAppShellWidget>(Instance.Get(),UPaxAppShellWidget::StaticClass()));
+    if(!TestNotNull(TEXT("Actual options shell"),Shell.Get())){return false;}
+    Shell->BindCampaign(Session.Get());Shell->SkipStudioIntro();Shell->ShowScreen(EPaxAppScreen::Options);
+    const TSharedRef<SWidget> SlateRoot=Shell->TakeWidget();
+    auto* FrameRate=CompactAction(Shell.Get(),TEXT("FrameRate"));
+    auto* FrameRateLabel=FrameRate?Cast<UTextBlock>(FrameRate->GetContent()):nullptr;
+    if(!TestNotNull(TEXT("Options exposes the frame rate action"),FrameRate)
+        ||!TestNotNull(TEXT("Frame rate action has a live label"),FrameRateLabel)){return false;}
+    const FString Prefix=FPaxLocalization::CurrentLanguage()==1?TEXT("Frame rate · "):TEXT("Bildrate · ");
+    TestEqual(TEXT("Frame rate option starts at 60 fps"),FrameRateLabel->GetText().ToString(),Prefix+TEXT("60 fps"));
+    const TSharedRef<SWidget> FocusTarget=FrameRate->TakeWidget();
+    const int32 Expected[]={120,144,30,60};
+    for(int32 Value:Expected)
+    {
+        FrameRate->OnClicked.Broadcast();
+        TestEqual(TEXT("Frame rate option cycles through the allowed limits"),FMath::RoundToInt(Settings->GetFrameRateLimit()),Value);
+        TestTrue(TEXT("Frame rate keeps the same interactive control"),CompactAction(Shell.Get(),TEXT("FrameRate"))==FrameRate&&FrameRate->TakeWidget()==FocusTarget);
+        TestEqual(TEXT("Frame rate label updates immediately"),FrameRateLabel->GetText().ToString(),Prefix+FString::Printf(TEXT("%d fps"),Value));
+        TestTrue(TEXT("VSync remains enabled after a frame rate change"),Settings->IsVSyncEnabled());
+    }
+    TestTrue(TEXT("30 fps is supported"),UPaxGameUserSettings::IsAllowedFrameRateLimit(30.f));
+    TestTrue(TEXT("60 fps is supported"),UPaxGameUserSettings::IsAllowedFrameRateLimit(60.f));
+    TestTrue(TEXT("120 fps is supported"),UPaxGameUserSettings::IsAllowedFrameRateLimit(120.f));
+    TestTrue(TEXT("144 fps is supported"),UPaxGameUserSettings::IsAllowedFrameRateLimit(144.f));
+    TestFalse(TEXT("Unsupported limits are rejected"),UPaxGameUserSettings::IsAllowedFrameRateLimit(75.f));
     return true;
 }
 
@@ -1781,5 +2161,82 @@ bool FPaxCombatImpactOptionsTest::RunTest(const FString&)
         Cast<UTextBlock>(Mono->GetContent())->GetText().ToString().EndsWith(TEXT("an")));
     TestTrue(TEXT("Each explicit haptic action persists immediately"),Settings->SaveCount>=7);
     TestTrue(TEXT("Impact preference changes never create a campaign"),!Session->HasActiveGame());
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxDynamicEnglishCoreUiTest,"Pax.Campaign.UI.DynamicEnglishLocalization",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxDynamicEnglishCoreUiTest::RunTest(const FString&)
+{
+    FEditorScriptExecutionGuard ScriptExecution;
+    TStrongObjectPtr<UGameUserSettings> PreviousSettings(GEngine ? UGameUserSettings::GetGameUserSettings() : nullptr);
+    TStrongObjectPtr<UPaxUiTestSettings> Settings(NewObject<UPaxUiTestSettings>());
+    Settings->SetToDefaults();Settings->SetLanguage(1);
+    if (GEngine) {GEngine->GameUserSettings=Settings.Get();}
+    ON_SCOPE_EXIT {if (GEngine) {GEngine->GameUserSettings=PreviousSettings.Get();}};
+    TestEqual(TEXT("English format template applies"),FPaxLocalization::Format(TEXT("Hülle %d/%d · Schirm %d/%d"),4,5,1,2),FString(TEXT("Hull 4/5 · Shield 1/2")));
+    Settings->SetLanguage(0);
+    TestEqual(TEXT("German format output stays unchanged"),FPaxLocalization::Format(TEXT("Hülle %d/%d · Schirm %d/%d"),4,5,1,2),FString(TEXT("Hülle 4/5 · Schirm 1/2")));
+    Settings->SetLanguage(1);
+    TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GetTransientPackage()));
+    TStrongObjectPtr<UPaxCampaignSubsystem> Session(NewObject<UPaxCampaignSubsystem>(Instance.Get()));
+    TStrongObjectPtr<UPaxAppShellWidget> Shell(CreateWidget<UPaxAppShellWidget>(Instance.Get(),UPaxAppShellWidget::StaticClass()));
+    if (!TestNotNull(TEXT("English core shell"),Shell.Get())) {return false;}
+    Shell->BindCampaign(Session.Get());Shell->SkipStudioIntro();Shell->TakeWidget();
+    FPaxCampaignSetup Setup;Setup.bExpandedCatalog=true;Setup.PhysicalWorldVersion=1;Setup.CombatFeedbackVersion=1;Setup.ResearchPacingVersion=1;
+    Setup.PlayerRace=*FPaxCampaignCatalog::RacePreset(2);
+    if (!TestTrue(*Session->GetLastError(),Session->NewCampaign(Setup))) {return false;}
+    Session->SetAutoPauseMaskForTesting(0);Session->SetEmpireAIForTesting(1,false);Session->SetUserPaused(true);
+    const FGeometry Geometry=FGeometry::MakeRoot(FVector2D(1280,720),FSlateLayoutTransform());
+    Shell->ShowScreen(EPaxAppScreen::Research);Shell->Refresh();Shell->NativeTick(Geometry,.6f);
+    const auto Collect=[&]()
+    {
+        TArray<FString> Texts;TArray<UWidget*> Widgets;Shell->WidgetTree->GetAllWidgets(Widgets);
+        for (UWidget* Widget:Widgets) {if (const auto* Label=Cast<UTextBlock>(Widget)) {Texts.Add(Label->GetText().ToString());}}
+        return Texts;
+    };
+    const auto HasContaining=[](const TArray<FString>& Texts,const TCHAR* Needle)
+    {
+        return Texts.ContainsByPredicate([Needle](const FString& Value){return Value.Contains(Needle);});
+    };
+    auto ResearchTexts=Collect();
+    TestTrue(TEXT("Research cost row uses the English tier and RP template"),HasContaining(ResearchTexts,TEXT("Tier ")));
+    TestTrue(TEXT("Research rate uses the English RP per minute template"),HasContaining(ResearchTexts,TEXT("RP/game min")));
+    TestTrue(TEXT("Research progress uses the English progress label"),HasContaining(ResearchTexts,TEXT("Progress:")));
+    UPaxShellActionButton* GoalButton=nullptr;
+    TArray<UWidget*> ResearchWidgets;Shell->WidgetTree->GetAllWidgets(ResearchWidgets);
+    for (UWidget* Widget:ResearchWidgets)
+    {
+        auto* Button=Cast<UPaxShellActionButton>(Widget);
+        if (Button&&Button->Action==TEXT("ResearchGoal")&&Button->Id>0&&Button->GetIsEnabled()) {GoalButton=Button;break;}
+    }
+    if (TestNotNull(TEXT("Research goal action exists in the English research view"),GoalButton))
+    {
+        GoalButton->OnClicked.Broadcast();Shell->Refresh();Shell->NativeTick(Geometry,.6f);
+        ResearchTexts=Collect();
+        TestTrue(TEXT("Research goal summary uses the English template"),HasContaining(ResearchTexts,TEXT("Research goal:")));
+    }
+    auto* Title=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchTitle")));
+    auto* Meta=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchMeta")));
+    if (TestNotNull(TEXT("English research banner title"),Title)&&TestNotNull(TEXT("English research banner meta"),Meta))
+    {
+        TestFalse(TEXT("Banner title contains no German research label"),Title->GetText().ToString().Contains(TEXT("Forschung")));
+        TestFalse(TEXT("Banner meta contains no German goal label"),Meta->GetText().ToString().Contains(TEXT("Ziel:")));
+        if (Session->GetCampaign()->FindEmpire(Session->GetPlayerEmpireId())->ResearchGoalTechId)
+        {
+            TestTrue(TEXT("Banner meta names the goal in English"),Meta->GetText().ToString().Contains(TEXT("Goal:")));
+        }
+    }
+    for (const auto& Ship:Session->GetCampaign()->GetState().Ships)
+    {
+        if (Ship.OwnerEmpireId==Session->GetPlayerEmpireId()&&Ship.Hull>0) {Shell->SetSelectedShipContext(Ship.Id);break;}
+    }
+    Shell->ShowScreen(EPaxAppScreen::Galaxy);Shell->Refresh();Shell->NativeTick(Geometry,.6f);
+    const auto GalaxyTexts=Collect();
+    TestTrue(TEXT("Opening goals toggle is translated"),HasContaining(GalaxyTexts,TEXT("Opening goals ·")));
+    TestTrue(TEXT("Opening research goal is translated"),HasContaining(GalaxyTexts,TEXT("Research a technology")));
+    TestTrue(TEXT("Opening research summary uses the English RP unit"),HasContaining(GalaxyTexts,TEXT(" RP · ")));
+    TestTrue(TEXT("Ship inspector status uses the English hull template"),HasContaining(GalaxyTexts,TEXT("Hull ")));
+    TestTrue(TEXT("Ship inspector status uses the English shield template"),HasContaining(GalaxyTexts,TEXT("Shield ")));
     return true;
 }

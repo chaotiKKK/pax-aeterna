@@ -47,7 +47,8 @@ public:
     bool IsActiveSystem() const;
     int32 GetContextSystemId() const;
     bool IsPointerOverControls(const FVector2D& AbsolutePosition) const;
-    /** Ship name cards are painted labels only and never own input hit geometry. */
+    /** Viewport-pixel target for the same visible name card drawn by this HUD. */
+    int32 PickShipCallout(const FVector2D& ScreenPosition) const;
     int32 PickPlanetCallout(const FVector2D& ScreenPosition) const;
     int32 GetDetailPlanetId() const;
     bool GetPlanetDetails(int32 PlanetId,FPaxHoloPlanetDetails& Out) const;

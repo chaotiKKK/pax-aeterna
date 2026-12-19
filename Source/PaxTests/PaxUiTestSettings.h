@@ -11,7 +11,9 @@ class UPaxUiTestSettings : public UPaxGameUserSettings
 public:
     FString IsolatedFile;
     int32 SaveCount=0;
+    int32 SafeGraphicsApplyCount=0;
     virtual void SaveSettings() override;
+    virtual void ApplySafeGraphicsMode() override;
 };
 
 class UPaxAppShellWidget;

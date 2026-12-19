@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)][string]$Output,
-    [ValidateSet('Intro','Title','Options','NewGame','Galaxy','System','Planet','Research','Shipyard','Fleet','Salvage','Battle','Report','Save','Load','Multiplayer','Empire','Confirm','Keyboard','Dropdown','ShipyardBuild','Outcome')][string]$Mode='Title',
+    [ValidateSet('Intro','Title','Options','NewGame','Galaxy','Inspector','System','Planet','Research','Shipyard','Fleet','Salvage','Battle','Report','Save','Load','Multiplayer','Empire','Confirm','Keyboard','Dropdown','ShipyardBuild','Outcome')][string]$Mode='Title',
     [ValidateSet(0,1)][int]$Theme=0,
     [ValidateRange(960,3840)][int]$Width=1920,
     [ValidateRange(540,2160)][int]$Height=1080,
@@ -14,6 +14,8 @@ param(
     [switch]$ReadoutSafeArea,
     [switch]$ReadoutAggregation,
     [switch]$DamageDirection,
+    # Observer lens -> adaptive player lens in one real battle (ObserverPerspectiveFraming).
+    [switch]$ObserverProof,
     [ValidateSet('','Entry','Target')][string]$CameraTravel='',
     [ValidateRange(1,20)][int]$Frames=1,
     [ValidateRange(0.05,1.0)][double]$FrameInterval=0.12,
@@ -49,6 +51,10 @@ if ($DamageDirection -and ($Mode -ne 'Battle' -or $Frames -ne 1 -or $CameraTrave
     $ReadoutSafeArea -or $ReadoutAggregation -or $KillFamily -or $FXOnly)) {
     throw 'DamageDirection captures one real battle frame with two incoming direction markers.'
 }
+if ($ObserverProof -and ($Mode -ne 'Battle' -or $Frames -ne 1 -or $CombatKill -or $CameraTravel -or $DamageDirection -or
+    $ReadoutSafeArea -or $ReadoutAggregation -or $KillFamily -or $FXOnly -or $BattleDistance)) {
+    throw 'ObserverProof captures one real battle frame in the observer lens and one after returning to the player lens.'
+}
 if ($BattleDistance -and $Mode -notin @('Battle','Report')) {throw 'BattleDistance requires Battle or Report mode.'}
 if ($PSBoundParameters.ContainsKey('BattleTactic') -and $Mode -ne 'Battle') {throw 'BattleTactic requires Battle mode.'}
 if ($StudioWordmark -and $Mode -ne 'Intro') {throw 'StudioWordmark requires Intro mode.'}
@@ -64,7 +70,7 @@ $Output=[IO.Path]::GetFullPath($Output)
 $launchInput = if ($Executable) { $Executable } else { $Project }
 $launchInput = (Resolve-Path -LiteralPath $launchInput).Path
 $captureUser=Join-Path (Split-Path -Parent $Output) 'isolated-capture-user'
-foreach ($extension in @('.png','-intro.png','.json','.PSScriptRunner.log','-save-fixtures')) {
+foreach ($extension in @('.png','-intro.png','-b.png','-refit.png','-return.png','.json','.PSScriptRunner.log','-save-fixtures')) {
     if (Test-Path -LiteralPath ($Output+$extension)) {throw 'Capture evidence exists; choose a new prefix'}
 }
 $program='C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
@@ -81,6 +87,7 @@ if ($ReadoutSafeArea) {$arguments+='-PaxCaptureReadoutSafeArea=1'}
 if ($ReadoutAggregation) {$arguments+='-PaxCaptureReadoutAggregation=1'}
 if ($CameraTravel) {$arguments+="-PaxCaptureCameraTravel=$CameraTravel"}
 if ($DamageDirection) {$arguments+='-PaxCaptureDamageDirection=1'}
+if ($ObserverProof) {$arguments+='-PaxCaptureObserverProof=1'}
 if ($Frames -gt 1) {
     $arguments+=@("-PaxCaptureCombatFrames=$Frames","-PaxCaptureFrameInterval=$($FrameInterval.ToString([cultureinfo]::InvariantCulture))")
     if ($BattleDistance) {$arguments+="-PaxCaptureBattleDistance=$BattleDistance"}
@@ -206,7 +213,41 @@ if ($DamageDirection) {
         throw 'Direction capture did not hold two off-screen incoming markers over a real battle camera.'
     }
 }
-if ($Mode -in @('Battle','Report') -and -not $CameraTravel -and -not $DamageDirection) {
+if ($ObserverProof) {
+    if ($Executable -and (-not $result.shipping -or -not $result.requiresCookedData -or
+        [IO.Path]::GetFullPath($result.executable) -ne [IO.Path]::GetFullPath($program))) {throw 'Observer capture did not run the requested cooked Shipping executable'}
+    if (-not $result.valid -or -not $result.observerCapture -or -not $result.observerValid -or $result.observerFailure -ne '' -or
+        -not $result.actualBattleActive -or -not $result.actualBattleScreen -or -not $result.actualBattleCamera -or
+        -not $result.actualBattleViewTarget -or -not $result.actualPaused -or $result.observerEmpireId -le 0 -or
+        -not $result.observerFrameAutomatic -or [double]$result.observerFrameDistance -le 0 -or
+        -not $result.observerReturnFramingAutomatic -or $result.observerReturnTargetShipId -le 0 -or
+        -not $result.observerReturnTargetHostile -or $result.observerReturnThreatShipIds -gt 3 -or
+        [double]$result.observerReturnDistance -le 0) {
+        throw 'Observer capture did not hold the observer lens and the restored adaptive player lens over a real battle.'
+    }
+    if (-not (Test-Path -LiteralPath ($Output+'-return.png'))) {throw 'The observer return frame was not written'}
+}
+if ($Mode -ceq 'Inspector') {
+    if ($Executable -and (-not $result.shipping -or -not $result.requiresCookedData -or
+        [IO.Path]::GetFullPath($result.executable) -ne [IO.Path]::GetFullPath($program))) {throw 'Inspector capture did not run the requested cooked Shipping executable'}
+    if (-not $result.valid -or -not $result.inspectorCapture -or -not $result.inspectorValid -or
+        $result.inspectorFailure -ne '' -or $result.actualScreen -cne 'Galaxy' -or
+        [string]::IsNullOrWhiteSpace($result.inspectorNameA) -or [string]::IsNullOrWhiteSpace($result.inspectorNameB) -or
+        $result.inspectorNameA -ceq $result.inspectorNameB -or
+        $result.inspectorTitleA -cne $result.inspectorNameA -or
+        $result.inspectorTitleB -cne $result.inspectorNameB -or
+        $result.inspectorTitleAfterRefit -cne $result.inspectorNameA -or
+        [int]$result.inspectorSelectionShipId -le 0 -or [int]$result.inspectorSwitchShipId -le 0 -or
+        [int]$result.inspectorSelectionShipId -eq [int]$result.inspectorSwitchShipId -or
+        [int]$result.inspectorSwitchShipId -ne [int]$result.inspectorRefitShipId -or
+        -not $result.inspectorInspectorVisible) {
+        throw 'Inspector capture did not show the title switching from ship A to ship B and back to the refitted design A.'
+    }
+    foreach ($suffix in @('-b.png','-refit.png')) {
+        if (-not (Test-Path -LiteralPath ($Output+$suffix))) {throw "Inspector evidence $suffix was not written"}
+    }
+}
+if ($Mode -in @('Battle','Report') -and -not $CameraTravel -and -not $DamageDirection -and -not $ObserverProof) {
     if ($Executable -and (-not $result.shipping -or -not $result.requiresCookedData -or
         [IO.Path]::GetFullPath($result.executable) -ne [IO.Path]::GetFullPath($program))) {throw 'Combat capture did not run the requested cooked Shipping executable'}
     if ($result.combatScenario -ne 'Pax.Campaign.CombatFeedback.v1' -or -not $result.combatValid -or

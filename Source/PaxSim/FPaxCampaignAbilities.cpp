@@ -226,7 +226,13 @@ FPaxCampaignResult FPaxCampaign::ExecuteAbility(const FPaxCampaignCommand& C,boo
     {
         const int32_t Tech=ChooseStolenTech(*this,C.EmpireId,C.X);
         Empire->CompletedTechIds.push_back(Tech);
-        if(Empire->ResearchGoalTechId==Tech)Empire->ResearchGoalTechId=0;
+        if(Empire->ResearchGoalTechId || !Empire->ResearchGoalQueue.empty())
+        {
+            if(Empire->ResearchGoalQueue.empty() && Empire->ResearchGoalTechId)Empire->ResearchGoalQueue.push_back(Empire->ResearchGoalTechId);
+            Empire->ResearchGoalQueue.erase(std::remove(Empire->ResearchGoalQueue.begin(),Empire->ResearchGoalQueue.end(),Tech),Empire->ResearchGoalQueue.end());
+            while(!Empire->ResearchGoalQueue.empty() && HasTech(Empire->Id,Empire->ResearchGoalQueue.front()))Empire->ResearchGoalQueue.erase(Empire->ResearchGoalQueue.begin());
+            Empire->ResearchGoalTechId=Empire->ResearchGoalQueue.empty()?0:Empire->ResearchGoalQueue.front();
+        }
         if(Empire->ResearchTechId==Tech) {Empire->ResearchTechId=Empire->ResearchProgress=0; Empire->bResearchPaused=false;}
         Empire->ResearchProjects.erase(std::remove_if(Empire->ResearchProjects.begin(),Empire->ResearchProjects.end(),[&](const auto& P){return P.TechId==Tech;}),Empire->ResearchProjects.end());
         Emit(EPaxCampaignEventKind::ResearchCompleted,C.EmpireId,Tech); break;
@@ -290,7 +296,13 @@ FPaxCampaignResult FPaxCampaign::ExecuteAbility(const FPaxCampaignCommand& C,boo
     case EPaxCampaignAbility::ShareTechnology:
     {
         auto* Other=Find(State.Empires,C.X); Other->CompletedTechIds.push_back(C.Y);
-        if(Other->ResearchGoalTechId==C.Y)Other->ResearchGoalTechId=0;
+        if(Other->ResearchGoalTechId || !Other->ResearchGoalQueue.empty())
+        {
+            if(Other->ResearchGoalQueue.empty() && Other->ResearchGoalTechId)Other->ResearchGoalQueue.push_back(Other->ResearchGoalTechId);
+            Other->ResearchGoalQueue.erase(std::remove(Other->ResearchGoalQueue.begin(),Other->ResearchGoalQueue.end(),C.Y),Other->ResearchGoalQueue.end());
+            while(!Other->ResearchGoalQueue.empty() && HasTech(Other->Id,Other->ResearchGoalQueue.front()))Other->ResearchGoalQueue.erase(Other->ResearchGoalQueue.begin());
+            Other->ResearchGoalTechId=Other->ResearchGoalQueue.empty()?0:Other->ResearchGoalQueue.front();
+        }
         if(Other->ResearchTechId==C.Y) {Other->ResearchTechId=Other->ResearchProgress=0;Other->bResearchPaused=false;}
         Other->ResearchProjects.erase(std::remove_if(Other->ResearchProjects.begin(),Other->ResearchProjects.end(),[&](const auto& P){return P.TechId==C.Y;}),Other->ResearchProjects.end());
         Emit(EPaxCampaignEventKind::ResearchCompleted,C.X,C.Y); break;

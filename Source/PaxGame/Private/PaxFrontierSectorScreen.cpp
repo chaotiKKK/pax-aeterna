@@ -141,16 +141,16 @@ void UPaxAppShellWidget::RefreshFrontierPanel()
     FLinearColor Tint = FPaxUiTheme::Secondary();
     if (Site.State == EPaxFrontierSectorState::Pending)
     {
-        Status = FString::Printf(TEXT("%s · Krise öffnet in %s"), *FrontierSystemName(*Domain, Site.SystemId),
+        Status = FPaxLocalization::Format(TEXT("%s · Krise öffnet in %s"), *FrontierSystemName(*Domain, Site.SystemId),
             *FrontierTimeText(Site.OpenedTick - Domain->GetState().Tick));
-        Detail = TEXT("Noch keine Entscheidung möglich. Ein Schiff kann bereits in den Sektor fliegen.");
+        Detail = FPaxLocalization::Translate(TEXT("Noch keine Entscheidung möglich. Ein Schiff kann bereits in den Sektor fliegen."));
         Tint = FPaxUiTheme::Amber();
     }
     else if (Site.State == EPaxFrontierSectorState::Open)
     {
-        Status = FString::Printf(TEXT("%s · Krise offen · %s"), *FrontierSystemName(*Domain, Site.SystemId),
+        Status = FPaxLocalization::Format(TEXT("%s · Krise offen · %s"), *FrontierSystemName(*Domain, Site.SystemId),
             *FrontierTimeText(Remaining));
-        Detail = FString::Printf(TEXT("Zivilbevölkerung %d · Heimatverbindung %s · Frist %s\nEin eigenes Schiff im Sektor wählen; die Aktion prüft Erreichbarkeit und Schiffstyp."),
+        Detail = FPaxLocalization::Format(TEXT("Zivilbevölkerung %d · Heimatverbindung %s · Frist %s\nEin eigenes Schiff im Sektor wählen; die Aktion prüft Erreichbarkeit und Schiffstyp."),
             Site.CivilianPopulation, *FrontierSystemName(*Domain, Site.HomeSystemId), *FrontierTimeText(Remaining));
         Tint = FPaxUiTheme::Coral();
     }
@@ -158,29 +158,29 @@ void UPaxAppShellWidget::RefreshFrontierPanel()
     {
         if (Site.Choice == EPaxFrontierSectorChoice::TradeRoute)
         {
-            Status = FString::Printf(TEXT("Handelsroute läuft · Konvoi #%d kehrt zurück"), Site.ConvoyShipId);
-            Detail = FString::Printf(TEXT("Ankunft in %s bringt Rohstoffe und Einfluss. Bleibt der Konvoi aus, läuft die Frist ab."),
+            Status = FPaxLocalization::Format(TEXT("Handelsroute läuft · Konvoi #%d kehrt zurück"), Site.ConvoyShipId);
+            Detail = FPaxLocalization::Format(TEXT("Ankunft in %s bringt Rohstoffe und Einfluss. Bleibt der Konvoi aus, läuft die Frist ab."),
                 *FrontierSystemName(*Domain, Site.HomeSystemId));
             Tint = FPaxUiTheme::Cyan();
         }
         else
         {
             const auto* Raider = Domain->FindShip(Site.RaiderShipId);
-            Status = TEXT("Sprungtor-Verteidigung läuft");
-            Detail = FString::Printf(TEXT("Feindlicher Räuber #%d im Sektor · Frist %s. Ein eigenes Kriegsschiff muss den Sektor halten."),
+            Status = FPaxLocalization::Translate(TEXT("Sprungtor-Verteidigung läuft"));
+            Detail = FPaxLocalization::Format(TEXT("Feindlicher Räuber #%d im Sektor · Frist %s. Ein eigenes Kriegsschiff muss den Sektor halten."),
                 Site.RaiderShipId, *FrontierTimeText(Remaining));
-            if (!Raider || Raider->Hull <= 0) { Detail += TEXT(" · Räuber besiegt, Abzug läuft."); }
+            if (!Raider || Raider->Hull <= 0) { Detail += FPaxLocalization::Translate(TEXT(" · Räuber besiegt, Abzug läuft.")); }
             Tint = FPaxUiTheme::Coral();
         }
     }
     else
     {
         Status = Site.bSuccess
-            ? FString::Printf(TEXT("Grenzsektor gesichert · %s"), *FrontierStars(Site.ResultStars))
-            : TEXT("Grenzsektor verloren · ☆☆☆");
+            ? FPaxLocalization::Format(TEXT("Grenzsektor gesichert · %s"), *FrontierStars(Site.ResultStars))
+            : FPaxLocalization::Translate(TEXT("Grenzsektor verloren · ☆☆☆"));
         Detail = Site.bSuccess
-            ? FString::Printf(TEXT("Abschlussbewertung %d/3. Die offene Kampagne läuft weiter; der Sektor bleibt Teil des Spiels."), Site.ResultStars)
-            : FString::Printf(TEXT("Die Frist ist verstrichen. Einflussverlust %d. Die offene Kampagne läuft weiter."), FPaxCampaign::FrontierFailureInfluenceLoss);
+            ? FPaxLocalization::Format(TEXT("Abschlussbewertung %d/3. Die offene Kampagne läuft weiter; der Sektor bleibt Teil des Spiels."), Site.ResultStars)
+            : FPaxLocalization::Format(TEXT("Die Frist ist verstrichen. Einflussverlust %d. Die offene Kampagne läuft weiter."), FPaxCampaign::FrontierFailureInfluenceLoss);
         Tint = Site.bSuccess ? FPaxUiTheme::Ready() : FPaxUiTheme::Secondary();
     }
     SetText(FrontierStatusText, Status);

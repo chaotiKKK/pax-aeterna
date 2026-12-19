@@ -571,6 +571,25 @@ void UPaxHoloSystemWidget::UpdateCallouts(const FGeometry& Geometry)
 }
 void UPaxHoloSystemWidget::NativeTick(const FGeometry& Geometry,float DeltaSeconds)
 {Super::NativeTick(Geometry,DeltaSeconds);RefreshContext(false);UpdateCallouts(Geometry);}
+int32 UPaxHoloSystemWidget::PickShipCallout(const FVector2D& ScreenPosition) const
+{
+    if(!IsActiveSystem()||!Displayed(this)||!Visuals||GetCachedGeometry().GetLocalSize().IsNearlyZero())return 0;
+    FVector2D Absolute;
+    USlateBlueprintLibrary::ScreenToWidgetAbsolute(this,ScreenPosition,Absolute);
+    const FVector2D Local=GetCachedGeometry().AbsoluteToLocal(Absolute);
+    const auto& Domain=*Campaign->GetCampaign();
+    for(const auto& Card:Callouts)
+    {
+        if(Card.ShipId<=0||!FBox2D(Card.Position,Card.Position+Card.Size).IsInsideOrOn(Local))continue;
+        const auto* Ship=Domain.FindShip(Card.ShipId);FVector World;
+        // A painted card may outlive a simulation or screen transition by one
+        // frame. Revalidate its identity and visibility before routing input.
+        if(Ship&&Ship->Hull>0&&Ship->SystemId==GetContextSystemId()&&!Ship->TransitTicks&&!Ship->BattleId
+            &&Domain.CanDetectGalaxyShip(Campaign->GetPlayerEmpireId(),*Ship)
+            &&Visuals->GetShipWorldPosition(Ship->Id,World))return Ship->Id;
+    }
+    return 0;
+}
 int32 UPaxHoloSystemWidget::PickPlanetCallout(const FVector2D& ScreenPosition) const
 {
     if(!IsActiveSystem()||!Displayed(this)||GetCachedGeometry().GetLocalSize().IsNearlyZero())return 0;

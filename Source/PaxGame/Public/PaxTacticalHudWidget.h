@@ -60,6 +60,7 @@ public:
     void SetContext(UPaxAppShellWidget* Shell,UPaxCampaignSubsystem* Session);
     void Refresh();
     bool IsPointerOverControls(const FVector2D& AbsolutePosition) const;
+    void ApplyOverlayLayout(float ViewportWidth, float ViewportHeight, float TextScale);
     void CollectVisibleHudBounds(TArray<FBox2D>& OutBounds) const;
     bool HasEditingInteraction() const;
     bool DismissTargetPicker();
@@ -89,6 +90,8 @@ private:
     EPaxTacticalOrder Order=EPaxTacticalOrder::None;
     float RefreshSeconds=0.f;
     int32 RadarZoom=0;
+    bool bRadarSuppressed=false;
+    void UpdateControlVisibility();
     void Activate(UPaxShellActionButton* Button);
     void OpenTargets(EPaxTacticalOrder Kind);
     void ConfirmTarget();

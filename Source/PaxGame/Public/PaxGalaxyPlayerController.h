@@ -265,6 +265,7 @@ private:
 	bool ProcessCampaignOrbitCursor();
 	int32 FindCampaignShipNearCursor() const;
 	int32 FindCampaignShipNearScreenPosition(const FVector2D& Position) const;
+	int32 FindCampaignShipCalloutAtScreenPosition(const FVector2D& Position) const;
 	bool HasEditableKeyboardFocus() const;
 	void NudgeKeyboardPan(const FVector2D& Direction);
 	void NudgeKeyboardZoom(float Direction);

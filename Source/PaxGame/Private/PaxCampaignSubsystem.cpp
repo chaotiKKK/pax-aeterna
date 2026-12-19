@@ -1,10 +1,12 @@
 #include "PaxCampaignSubsystem.h"
+#include "PaxUiTheme.h"
 
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Misc/ConfigCacheIni.h"
 #include "PaxGalaxyPlayerController.h"
 #include "PaxGameUserSettings.h"
+#include "PaxStartupGuard.h"
 #include "PaxCampaignFlow.h"
 #include "PaxSectorSurvivalGameState.h"
 #include "Misc/App.h"
@@ -52,6 +54,17 @@ void UPaxCampaignSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		FFileHelper::SaveStringToFile(Line, *(FPaths::ProjectSavedDir() / TEXT("Logs/PaxStartup.txt")),
 			FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
 	}
+	FPaxStartupGuard::UpdateCurrentGraphics();
+	if (FPaxStartupGuard::HasPendingIncident())
+	{
+		const FPaxStartupDiagnosis& Diagnosis = FPaxStartupGuard::GetDiagnosis();
+		const FString Line = FString::Printf(TEXT("PaxStartupGuard previous-start-aborted phase='%s' resolution='%s' window='%s' quality=%d consecutive=%d safeMode=%d\n"),
+			*Diagnosis.Previous.Phase, *Diagnosis.Previous.Resolution, *Diagnosis.Previous.WindowMode,
+			Diagnosis.Previous.Quality, Diagnosis.ConsecutiveAborts, Diagnosis.Previous.bSafeMode ? 1 : 0);
+		UE_LOG(LogTemp, Warning, TEXT("%s"), *Line.TrimEnd());
+		FFileHelper::SaveStringToFile(Line, *(FPaths::ProjectSavedDir() / TEXT("Logs/PaxStartup.txt")),
+			FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+	}
 	int32 SavedMask = static_cast<int32>(AutoPauseMask);
 	if (GConfig && GConfig->GetInt(TEXT("PaxAeterna.Campaign"), TEXT("AutoPauseMask"), SavedMask, GGameUserSettingsIni))
 	{
@@ -86,6 +99,8 @@ void UPaxCampaignSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 void UPaxCampaignSubsystem::Deinitialize()
 {
+	if (HasActiveGame() && !IsNetworkClient()) { SaveAutosave(); }
+	FPaxStartupGuard::MarkCleanExit();
 	if (TickHandle.IsValid()) { FTSTicker::GetCoreTicker().RemoveTicker(TickHandle); TickHandle.Reset(); }
 	if (GEngine && NetworkFailureHandle.IsValid()) { GEngine->OnNetworkFailure().Remove(NetworkFailureHandle); }
 	OnCampaignChanged.Clear(); OnCampaignReplaced.Clear(); OnClockChanged.Clear();
@@ -173,13 +188,13 @@ bool UPaxCampaignSubsystem::IsNetworkClient() const
 
 FString UPaxCampaignSubsystem::GetPauseReason() const
 {
-	if (bConnectionLost) { return TEXT("Verbindung unterbrochen"); }
-	if (HasEnded()) { return TEXT("Kampagne beendet"); }
-	if (bHostTravelPending) { return TEXT("LAN-Partie wird gestartet"); }
-	if (bMenuPaused) { return IsNetworkClient() ? TEXT("Menü geöffnet (lokal)") : TEXT("Menü geöffnet"); }
-	if (bUserPaused) { return TEXT("Manuell pausiert"); }
-	if (bEventPaused || bRemotePaused) { return EventPauseReason.IsEmpty() ? TEXT("Vom Host pausiert") : EventPauseReason; }
-	return TEXT("Echtzeit");
+	if (bConnectionLost) { return FPaxLocalization::Translate(TEXT("Verbindung unterbrochen")); }
+	if (HasEnded()) { return FPaxLocalization::Translate(TEXT("Kampagne beendet")); }
+	if (bHostTravelPending) { return FPaxLocalization::Translate(TEXT("LAN-Partie wird gestartet")); }
+	if (bMenuPaused) { return FPaxLocalization::Translate(IsNetworkClient() ? TEXT("Menü geöffnet (lokal)") : TEXT("Menü geöffnet")); }
+	if (bUserPaused) { return FPaxLocalization::Translate(TEXT("Manuell pausiert")); }
+	if (bEventPaused || bRemotePaused) { return EventPauseReason.IsEmpty() ? FPaxLocalization::Translate(TEXT("Vom Host pausiert")) : FPaxLocalization::Translate(EventPauseReason); }
+	return FPaxLocalization::Translate(TEXT("Echtzeit"));
 }
 
 void UPaxCampaignSubsystem::SetUserPaused(bool bPaused)
@@ -246,10 +261,10 @@ FString UPaxCampaignSubsystem::FormatCampaignClock(const FPaxCampaign& Domain, d
 	{
 		const double Fraction = FMath::Clamp(Remainder / FPaxCampaign::TickSeconds, 0.0, 1.0);
 		const uint64 Minutes = static_cast<uint64>(FMath::Max(0.0, Domain.GetAstronomicalDays(Fraction)) * 1440.0);
-		return FString::Printf(TEXT("Tag %llu · %02llu:%02llu"), Minutes / 1440 + 1, (Minutes / 60) % 24, Minutes % 60);
+		return FPaxLocalization::Format(TEXT("Tag %llu · %02llu:%02llu"), Minutes / 1440 + 1, (Minutes / 60) % 24, Minutes % 60);
 	}
 	const uint64 Seconds = static_cast<uint64>(Domain.GetState().Tick * FPaxCampaign::TickSeconds);
-	return FString::Printf(TEXT("Spielzeit %02llu:%02llu"), Seconds / 60, Seconds % 60);
+	return FPaxLocalization::Format(TEXT("Spielzeit %02llu:%02llu"), Seconds / 60, Seconds % 60);
 }
 
 bool UPaxCampaignSubsystem::GetAutoPause(int32 Kind) const
@@ -340,7 +355,7 @@ void UPaxCampaignSubsystem::AccumulateAutosave(double RealSeconds)
 	if (AutosaveElapsed >= AutosaveIntervalSeconds)
 	{
 		AutosaveElapsed = 0.0;
-		SaveSlot(AutosaveSlot);
+		SaveAutosave();
 	}
 }
 

@@ -70,7 +70,7 @@ void UPaxAppShellWidget::BuildCampaignOutcomeOverlay(UOverlay* Root)
         FPaxUiTheme::ApplyButton(Control, Tone);
         UTextBlock* Label = WidgetTree->ConstructWidget<UPaxTextBlock>();
         FPaxUiTheme::ApplyText(Label, 13, false, true);
-        Label->SetText(FText::FromString(Caption));
+        Label->SetText(FText::FromString(FPaxLocalization::Translate(Caption)));
         Label->SetJustification(ETextJustify::Center);
         Label->SetColorAndOpacity(FSlateColor::UseForeground());
         Label->SetVisibility(ESlateVisibility::HitTestInvisible);
@@ -102,10 +102,10 @@ void UPaxAppShellWidget::RefreshCampaignOutcomeOverlay()
             const int32 Player = Campaign->GetPlayerEmpireId();
             const bool bVictory = Outcome == EPaxCampaignOutcome::Victory;
             const bool bDraw = Outcome == EPaxCampaignOutcome::Draw;
-            OutcomeTitle->SetText(FText::FromString(bVictory ? TEXT("Sieg") : bDraw ? TEXT("Unentschieden") : TEXT("Niederlage")));
-            OutcomeSummary->SetText(FText::FromString(bVictory ? TEXT("Du hast das gegnerische Reich ausgeschaltet.")
+            OutcomeTitle->SetText(FText::FromString(FPaxLocalization::Translate(bVictory ? TEXT("Sieg") : bDraw ? TEXT("Unentschieden") : TEXT("Niederlage"))));
+            OutcomeSummary->SetText(FText::FromString(FPaxLocalization::Translate(bVictory ? TEXT("Du hast das gegnerische Reich ausgeschaltet.")
                 : bDraw ? TEXT("Beide Reiche wurden ausgeschaltet.")
-                : TEXT("Dein Reich hat seine letzte Kolonie und sein letztes Schiff verloren.")));
+                : TEXT("Dein Reich hat seine letzte Kolonie und sein letztes Schiff verloren."))));
 
             int32 Colonies = 0;
             int32 Ships = 0;
@@ -117,7 +117,7 @@ void UPaxAppShellWidget::RefreshCampaignOutcomeOverlay()
             {
                 if (Ship.OwnerEmpireId == Player && Ship.Hull > 0) { ++Ships; }
             }
-            OutcomeStatistics->SetText(FText::FromString(FString::Printf(
+            OutcomeStatistics->SetText(FText::FromString(FPaxLocalization::Format(
                 TEXT("%s   ·   Kolonien %d   ·   Schiffe %d"), *Campaign->GetTimeText(), Colonies, Ships)));
         }
     }

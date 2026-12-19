@@ -1,5 +1,79 @@
 # Changelog
 
+## [1.0.8] – 2026-12-19
+
+### Forschung und Bedienung
+
+- Forschungsziele lassen sich auch für noch nicht erforschte Projekte setzen.
+  Eine geordnete Warteschlange arbeitet bis zu 16 Ziele nacheinander ab und
+  erforscht alle nötigen Vorarbeiten automatisch.
+- Das aktuell erforschte Projekt bleibt groß oben in der Mitte sichtbar; die
+  Anzeige nennt Ziel und Warteschlange. Gesperrte Projekte zeigen den konkreten
+  fehlenden Grund statt einer allgemeinen Zeile.
+- Die Startziele führen mit sichtbarem nächsten Schritt, Fortschritt und
+  blockierten Hinweisen durch die erste Kolonie und den ersten Schiffsbau.
+- Die Oberfläche zeigt Flugkurs und Ziel einer ausgewählten Einheit, korrigiert
+  Schiffsinspektor und Kamera und führt durch Speicherstände und Optionen.
+
+### Stabilität und Start
+
+- Neuer Startwächter: Nach einem abgebrochenen Start erkennt das Spiel die
+  vorige Startphase und bietet beim nächsten Start einen sicheren Grafikmodus
+  (Fenster 1280×720, DirectX 11, reduzierte Qualität) an. Die Diagnose steht in
+  `Saved/Logs/PaxStartup.txt`.
+- Die Startdiagnose bleibt bei automatischen Testläufen und Aufnahmen inaktiv.
+
+### Update und Release-Sicherheit
+
+- Das Android-Update fordert die Berechtigung `REQUEST_INSTALL_PACKAGES` an und
+  führt zu „Unbekannte Apps installieren“, wenn sie fehlt.
+- Unterbrochene Update-Downloads werden per HTTP Range ab der vorhandenen
+  `.part`-Datei fortgesetzt; vollständige Teile und bereits geladene Pakete
+  werden vor der Nutzung per SHA-256 geprüft und übernommen.
+- Die HTTPS-Prüfung des Updates nutzt die mitgelieferten Wurzelzertifikate.
+
+### Kompatibilität
+
+- Bestehende Spielstände bleiben lesbar. Die Forschungsziel-Warteschlange nutzt
+  Save-Format 18; ältere Stände behalten ihr bisheriges Verhalten.
+- Windows- und Android-Paket entstehen aus demselben Quellstand; das Update im
+  Spiel erkennt 1.0.8 von 1.0.7 aus dem GitHub-Release-Feed.
+
+## [1.0.7] – 2026-12-18
+
+### Forschung und Bedienung
+
+- Die Forschungsziel-Vorschau zeigt den vollständigen Weg zum Ziel mit allen
+  Schritten und der geschätzten Dauer je Schritt sowie der Gesamtzeit.
+- Ohne aktives Forschungsziel erscheinen drei bis vier empfohlene Startziele.
+  Ein Klick setzt das Ziel und arbeitet alle nötigen Vorarbeiten automatisch ab.
+- Das aktuelle Forschungsthema bleibt groß oben in der Mitte sichtbar; die
+  Anzeige ist anklickbar und öffnet die Forschung.
+- Bildrate wählbar: 30, 60, 120 oder 144 fps (Standard 60, VSync bleibt aktiv).
+- Sprache (Deutsch/Englisch), Textgröße (100/125/150 %), KI-Verhalten und
+  weitere Optionen wirken direkt; die Auswahl bleibt beim Wechsel erhalten.
+- Autosave alle 3 Minuten in einen eigenen automatischen Speicherstand (Slot 6).
+- Plaketten und Banner sind auf Android mindestens 48 dp groß; Android nutzt
+  das halbe Effektbudget (100 statt 200 Effekte).
+
+### Stabilität, Start und Gefecht
+
+- Neues sicheres Startskript `Start-PaxAeterna-Sicher.cmd`: Fenster, 1280×720
+  und DirectX 11 für Probleme mit Grafiktreiber oder Start.
+- Kurze Startdiagnose mit Grafikkarte, Treiber und Startdauer in
+  `Saved/Logs/PaxStartup.txt`.
+- Schiffsplaketten bleiben reine Beschriftungen ohne Klickfang; der Titel im
+  Schiffsinspektor folgt Auswahl und Umbenennung sofort, die Kamera kehrt nach
+  dem Zuschauerwechsel zurück und Explosionen werden ohne Überstrahlen
+  dargestellt.
+
+### Kompatibilität
+
+- Keine neue Save-Formatversion; bestehende Spielstände, Profile und Berichte
+  bleiben lesbar.
+- Windows- und Android-Paket entstehen aus demselben Quellstand; das Update im
+  Spiel erkennt 1.0.7 von 1.0.6 aus dem GitHub-Release-Feed.
+
 ## [1.0.6] – 2026-12-17
 
 ### Spielgefühl und Bedienung

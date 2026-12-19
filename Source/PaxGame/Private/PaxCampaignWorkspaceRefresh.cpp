@@ -166,8 +166,8 @@ bool UPaxAppShellWidget::RefreshLiveWorkspace()
             const bool bMarked=Source&&FleetSelection.Contains(SelectedShipId)&&Source->TargetShipId==Control->Id;
             if (Control->IsSelectionMarked()!=bMarked) { FPaxUiTheme::ApplyButton(Control,EPaxUiTone::Danger,bMarked); }
         }
-        const FString Reason = bPending ? FString(TEXT("Warte auf den Host.")) :
-            (Result.Ok() && !Gate.AvailableHint.IsEmpty() ? Gate.AvailableHint : Availability(Result));
+        const FString Reason = bPending ? FPaxLocalization::Translate(TEXT("Warte auf den Host.")) :
+            (Result.Ok() && !Gate.AvailableHint.IsEmpty() ? FPaxLocalization::Translate(Gate.AvailableHint) : Availability(Result));
         const FText Hint = FText::FromString(Reason);
         if (!Control->GetToolTipText().EqualTo(Hint)) { FPaxUiTheme::SetToolTipText(Control, Hint); }
         if (auto* Readout = Gate.Readout.Get())
@@ -187,7 +187,7 @@ bool UPaxAppShellWidget::RefreshLiveWorkspace()
         {
             if (auto* TextWidget = FleetVitals.Get())
             {
-                const auto Text = FText::FromString(FString::Printf(TEXT("Hülle %d/%d · Schild %d/%d"),
+                const auto Text = FText::FromString(FPaxLocalization::Format(TEXT("Hülle %d/%d · Schild %d/%d"),
                     Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield));
                 if (!TextWidget->GetText().EqualTo(Text)) { TextWidget->SetText(Text); }
             }

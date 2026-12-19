@@ -20,42 +20,46 @@ namespace
 {
     FString FeedbackUi(const std::string& Value) {return UTF8_TO_TCHAR(Value.c_str());}
     FString FeedbackSystem(const FPaxCampaign& Domain,int32 SystemId)
-    {const auto* System=Domain.FindSystem(SystemId);return System?FeedbackUi(System->Name):TEXT("Unbekannter Ort");}
+    {const auto* System=Domain.FindSystem(SystemId);return System?FeedbackUi(System->Name):FPaxLocalization::Translate(TEXT("Unbekannter Ort"));}
     FString FeedbackPlanet(const FPaxCampaign& Domain,int32 PlanetId)
-    {const auto* Planet=Domain.FindPlanet(PlanetId);return Planet?FString::Printf(TEXT("%s %d"),*FeedbackSystem(Domain,Planet->SystemId),Planet->OrbitIndex+1):TEXT("Früherer Standort");}
+    {const auto* Planet=Domain.FindPlanet(PlanetId);return Planet?FString::Printf(TEXT("%s %d"),*FeedbackSystem(Domain,Planet->SystemId),Planet->OrbitIndex+1):FPaxLocalization::Translate(TEXT("Früherer Standort"));}
     FString FeedbackShip(const FPaxCampaign& Domain,int32 ShipId)
     {
         const auto* Ship=Domain.FindShip(ShipId);const auto* Design=Ship?Domain.FindDesign(Ship->DesignId,Ship->DesignRevision):nullptr;
-        return Design?FString::Printf(TEXT("%s #%d"),*FeedbackUi(Design->Name),ShipId):FString::Printf(TEXT("Schiff #%d"),ShipId);
+        return Design?FString::Printf(TEXT("%s #%d"),*FeedbackUi(Design->Name),ShipId):FPaxLocalization::Format(TEXT("Schiff #%d"),ShipId);
     }
-    const TCHAR* FeedbackKind(EPaxCampaignEventKind Kind)
+    FString FeedbackKind(EPaxCampaignEventKind Kind)
     {
+        const TCHAR* Key=TEXT("Neues Ereignis");
         switch(Kind)
         {
-        case EPaxCampaignEventKind::ResearchCompleted:return TEXT("Forschung abgeschlossen");
-        case EPaxCampaignEventKind::BuildingCompleted:return TEXT("Ausbau fertig");
-        case EPaxCampaignEventKind::ShipCompleted:return TEXT("Schiff einsatzbereit");
-        case EPaxCampaignEventKind::RefitCompleted:return TEXT("Umrüstung abgeschlossen");
-        case EPaxCampaignEventKind::Colonized:return TEXT("Kolonie gegründet");
-        case EPaxCampaignEventKind::Arrived:return TEXT("Flotte angekommen");
-        case EPaxCampaignEventKind::BattleStarted:return TEXT("Gefecht begonnen");
-        case EPaxCampaignEventKind::BattleEnded:return TEXT("Gefechtsbericht bereit");
-        case EPaxCampaignEventKind::ShipDestroyed:return TEXT("Schiff verloren");
-        case EPaxCampaignEventKind::FlagshipLost:return TEXT("Kommandoschiff verloren");
-        default:return TEXT("Neues Ereignis");
+        case EPaxCampaignEventKind::ResearchCompleted:Key=TEXT("Forschung abgeschlossen");break;
+        case EPaxCampaignEventKind::BuildingCompleted:Key=TEXT("Ausbau fertig");break;
+        case EPaxCampaignEventKind::ShipCompleted:Key=TEXT("Schiff einsatzbereit");break;
+        case EPaxCampaignEventKind::RefitCompleted:Key=TEXT("Umrüstung abgeschlossen");break;
+        case EPaxCampaignEventKind::Colonized:Key=TEXT("Kolonie gegründet");break;
+        case EPaxCampaignEventKind::Arrived:Key=TEXT("Flotte angekommen");break;
+        case EPaxCampaignEventKind::BattleStarted:Key=TEXT("Gefecht begonnen");break;
+        case EPaxCampaignEventKind::BattleEnded:Key=TEXT("Gefechtsbericht bereit");break;
+        case EPaxCampaignEventKind::ShipDestroyed:Key=TEXT("Schiff verloren");break;
+        case EPaxCampaignEventKind::FlagshipLost:Key=TEXT("Kommandoschiff verloren");break;
+        default:break;
         }
+        return FPaxLocalization::Translate(Key);
     }
-    const TCHAR* FeedbackEndReason(EPaxCampaignBattleEndReason Reason)
+    FString FeedbackEndReason(EPaxCampaignBattleEndReason Reason)
     {
+        const TCHAR* Key=TEXT("Nicht aufgezeichnet");
         switch(Reason)
         {
-        case EPaxCampaignBattleEndReason::Destruction:return TEXT("Gegenseite ausgeschaltet");
-        case EPaxCampaignBattleEndReason::MutualDestruction:return TEXT("Gegenseitige Vernichtung");
-        case EPaxCampaignBattleEndReason::Retreat:return TEXT("Rückzug");
-        case EPaxCampaignBattleEndReason::Diplomacy:return TEXT("Diplomatisches Ende");
-        case EPaxCampaignBattleEndReason::Capture:return TEXT("Übernahme");
-        default:return TEXT("Nicht aufgezeichnet");
+        case EPaxCampaignBattleEndReason::Destruction:Key=TEXT("Gegenseite ausgeschaltet");break;
+        case EPaxCampaignBattleEndReason::MutualDestruction:Key=TEXT("Gegenseitige Vernichtung");break;
+        case EPaxCampaignBattleEndReason::Retreat:Key=TEXT("Rückzug");break;
+        case EPaxCampaignBattleEndReason::Diplomacy:Key=TEXT("Diplomatisches Ende");break;
+        case EPaxCampaignBattleEndReason::Capture:Key=TEXT("Übernahme");break;
+        default:break;
         }
+        return FPaxLocalization::Translate(Key);
     }
 
     struct FPaxReportWeaponLine
@@ -375,23 +379,23 @@ void UPaxAppShellWidget::RefreshFeedbackRail()
         auto* Card=WidgetTree->ConstructWidget<UVerticalBox>();
         auto* CardSlot=EventRail->AddChildToHorizontalBox(Card);CardSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));CardSlot->SetPadding(FMargin(4,1,4,1));
         const FString Kind=FeedbackKind(Event.Kind);
-        FString Detail=FeedbackSystem(Domain,Event.SystemId),Action=TEXT("Ort ansehen");
+        FString Detail=FeedbackSystem(Domain,Event.SystemId),Action=FPaxLocalization::Translate(TEXT("Ort ansehen"));
         if(Event.Kind==EPaxCampaignEventKind::ResearchCompleted)
         {
-            const auto* Tech=FPaxCampaignCatalog::Tech(Event.EntityId);Detail=Tech?FeedbackUi(Tech->Name):TEXT("Forschung abgeschlossen");Action=TEXT("Freischaltung ansehen");
+            const auto* Tech=FPaxCampaignCatalog::Tech(Event.EntityId);Detail=Tech?FeedbackUi(Tech->Name):FPaxLocalization::Translate(TEXT("Forschung abgeschlossen"));Action=FPaxLocalization::Translate(TEXT("Freischaltung ansehen"));
         }
         else if(Event.Kind==EPaxCampaignEventKind::BuildingCompleted)
         {
             const auto* Building=FPaxCampaignCatalog::Building(Event.EntityId);
-            Detail=(Building?CatalogDisplayName(*Building):TEXT("Ausbau"))+TEXT(" · ")+(Event.PlanetId?FeedbackPlanet(Domain,Event.PlanetId):Detail+TEXT(" · Ort nicht aufgezeichnet"));
-            Action=Event.PlanetId?TEXT("Standort öffnen"):TEXT("System ansehen");
+            Detail=(Building?CatalogDisplayName(*Building):FPaxLocalization::Translate(TEXT("Ausbau")))+TEXT(" · ")+(Event.PlanetId?FeedbackPlanet(Domain,Event.PlanetId):Detail+TEXT(" · ")+FPaxLocalization::Translate(TEXT("Ort nicht aufgezeichnet")));
+            Action=FPaxLocalization::Translate(Event.PlanetId?TEXT("Standort öffnen"):TEXT("System ansehen"));
         }
         else if(Event.Kind==EPaxCampaignEventKind::ShipCompleted||Event.Kind==EPaxCampaignEventKind::RefitCompleted||Event.Kind==EPaxCampaignEventKind::Arrived)
-        {Detail=FeedbackShip(Domain,Event.EntityId)+TEXT(" · ")+Detail;Action=TEXT("Schiff auswählen");}
-        else if(Event.Kind==EPaxCampaignEventKind::Colonized) {Detail=FeedbackPlanet(Domain,Event.EntityId);Action=TEXT("Kolonie öffnen");}
+        {Detail=FeedbackShip(Domain,Event.EntityId)+TEXT(" · ")+Detail;Action=FPaxLocalization::Translate(TEXT("Schiff auswählen"));}
+        else if(Event.Kind==EPaxCampaignEventKind::Colonized) {Detail=FeedbackPlanet(Domain,Event.EntityId);Action=FPaxLocalization::Translate(TEXT("Kolonie öffnen"));}
         else if(Event.Kind==EPaxCampaignEventKind::BattleStarted)
-        {const auto* Battle=Domain.FindBattle(Event.EntityId);Action=Battle&&Battle->bActive?TEXT("Zum Gefecht"):TEXT("Bericht öffnen");}
-        else if(Event.Kind==EPaxCampaignEventKind::BattleEnded) {Action=TEXT("Bericht öffnen");}
+        {const auto* Battle=Domain.FindBattle(Event.EntityId);Action=FPaxLocalization::Translate(Battle&&Battle->bActive?TEXT("Zum Gefecht"):TEXT("Bericht öffnen"));}
+        else if(Event.Kind==EPaxCampaignEventKind::BattleEnded) {Action=FPaxLocalization::Translate(TEXT("Bericht öffnen"));}
         // Opaque handles are never reused across a campaign replacement. A stale
         // Slate button cannot accidentally target a new event with the same sequence.
         if(NextFeedbackAction<MAX_int32)
@@ -399,7 +403,7 @@ void UPaxAppShellWidget::RefreshFeedbackRail()
             const int32 Handle=NextFeedbackAction++;FeedbackActions.Add(Handle,Event);
             FName WidgetName(*FString::Printf(TEXT("FeedbackEvent_%llu"),static_cast<unsigned long long>(Event.Sequence)));
             if(FindObjectFast<UObject>(WidgetTree.Get(),WidgetName)) {WidgetName=MakeUniqueObjectName(WidgetTree.Get(),UPaxShellActionButton::StaticClass(),WidgetName);}
-            auto* Open=Button(Card,FString(FeedbackCaption(Event.Kind))+TEXT(" · ")+Detail,TEXT("FeedbackEvent"),Handle,0,WidgetName);
+            auto* Open=Button(Card,FPaxLocalization::Translate(FString(FeedbackCaption(Event.Kind)))+TEXT(" · ")+Detail,TEXT("FeedbackEvent"),Handle,0,WidgetName);
             FPaxUiTheme::SetToolTipText(Open, FText::FromString(Kind+TEXT(" · ")+Detail+TEXT("\n")+Action));
             if(Event.Kind==EPaxCampaignEventKind::BattleStarted||Event.Kind==EPaxCampaignEventKind::ShipDestroyed||Event.Kind==EPaxCampaignEventKind::FlagshipLost)
             {FPaxUiTheme::ApplyButton(Open,EPaxUiTone::Danger);}
@@ -408,7 +412,7 @@ void UPaxAppShellWidget::RefreshFeedbackRail()
     if(FeedbackEvents.Num()>Capacity)
     {
         auto* More=WidgetTree->ConstructWidget<UVerticalBox>();EventRail->AddChildToHorizontalBox(More)->SetPadding(FMargin(2,1));
-        Button(More,FString::Printf(TEXT("Weitere · %d/%d"),FeedbackPage+1,(FeedbackEvents.Num()+Capacity-1)/Capacity),TEXT("FeedbackMore"));
+        Button(More,FPaxLocalization::Format(TEXT("Weitere · %d/%d"),FeedbackPage+1,(FeedbackEvents.Num()+Capacity-1)/Capacity),TEXT("FeedbackMore"));
     }
     auto* Dismiss=WidgetTree->ConstructWidget<UVerticalBox>();EventRail->AddChildToHorizontalBox(Dismiss)->SetPadding(FMargin(2,1));
     Button(Dismiss,TEXT("Ausblenden"),TEXT("FeedbackClear"));
@@ -656,7 +660,7 @@ void UPaxAppShellWidget::BuildBattleReport(UVerticalBox* Parent,int32 BattleId)
     if(const auto* Empire=Domain.FindEmpire(Report->WinnerEmpireId)) {Winner=FeedbackUi(Empire->Race.Name);}
     const int32 Player=Campaign->GetPlayerEmpireId();
     const FPaxReportScore Score=ScoreReport(Domain,*Report,Player);
-    FString Summary=FString::Printf(TEXT("%s · %s\nSieger: %s\nDauer %.1f s"),*FeedbackSystem(Domain,Report->SystemId),FeedbackEndReason(Report->EndReason),*Winner,(Report->EndedTick-Report->StartedTick)*FPaxCampaign::TickSeconds);
+    FString Summary=FString::Printf(TEXT("%s · %s\nSieger: %s\nDauer %.1f s"),*FeedbackSystem(Domain,Report->SystemId),*FeedbackEndReason(Report->EndReason),*Winner,(Report->EndedTick-Report->StartedTick)*FPaxCampaign::TickSeconds);
     Summary+=FString::Printf(TEXT("\nGEFECHTSURTEIL %d/100 (%s)"),Score.Value,Score.Grade);
     auto* OverviewTab=Button(Parent,TEXT("Übersicht"),TEXT("ReportPage"),0);
     FPaxUiTheme::ApplyButton(OverviewTab,EPaxUiTone::Navigation,BattleReportPage==0);
@@ -800,57 +804,57 @@ void UPaxAppShellWidget::BuildBattleReport(UVerticalBox* Parent,int32 BattleId)
 FString UPaxAppShellWidget::DescribeShipOrder(const FPaxCampaignShip& Ship) const
 {
     const auto& Domain=*Campaign->GetCampaign();
-    if(Ship.bRetreating) {return FString::Printf(TEXT("Rückzug · %.1f s"),Ship.RetreatTicks*FPaxCampaign::TickSeconds);}
-    if(Ship.TransitTicks>0) {return FString::Printf(TEXT("Unterwegs nach %s · %.1f s"),*FeedbackSystem(Domain,Ship.DestinationSystemId),Ship.TransitTicks*FPaxCampaign::TickSeconds);}
+    if(Ship.bRetreating) {return FPaxLocalization::Format(TEXT("Rückzug · %.1f s"),Ship.RetreatTicks*FPaxCampaign::TickSeconds);}
+    if(Ship.TransitTicks>0) {return FPaxLocalization::Format(TEXT("Unterwegs nach %s · %.1f s"),*FeedbackSystem(Domain,Ship.DestinationSystemId),Ship.TransitTicks*FPaxCampaign::TickSeconds);}
     if(Ship.BattleId)
     {
-        const FString Battle=Ship.TargetShipId?TEXT("Gefecht · Ziel ")+FeedbackShip(Domain,Ship.TargetShipId):TEXT("Gefecht · Zielsuche");
-        return Battle+(Ship.DefensePlanetId?TEXT(" · schützt ")+FeedbackPlanet(Domain,Ship.DefensePlanetId):FString());
+        const FString Battle=Ship.TargetShipId?FPaxLocalization::Format(TEXT("Gefecht · Ziel %s"),*FeedbackShip(Domain,Ship.TargetShipId)):FPaxLocalization::Translate(TEXT("Gefecht · Zielsuche"));
+        return Ship.DefensePlanetId?FPaxLocalization::Format(TEXT("%s · schützt %s"),*Battle,*FeedbackPlanet(Domain,Ship.DefensePlanetId)):Battle;
     }
     const uint64 Tick=Domain.GetState().Tick;
     if(Ship.NavigationPlanetId && Ship.PlanetLandingCompleteTick>Tick)
     {
-        return FString::Printf(TEXT("Landung · %s · %.1f s"),
+        return FPaxLocalization::Format(TEXT("Landung · %s · %.1f s"),
             *FeedbackPlanet(Domain,Ship.NavigationPlanetId),(Ship.PlanetLandingCompleteTick-Tick)*FPaxCampaign::TickSeconds);
     }
-    if(Ship.DefensePlanetId) {return TEXT("Verteidigt Orbit von ")+FeedbackPlanet(Domain,Ship.DefensePlanetId);}
-    if(Ship.OrderKind==EPaxCampaignOrderKind::Attack) {return TEXT("Angriff auf ")+FeedbackShip(Domain,Ship.AttackTargetShipId);}
+    if(Ship.DefensePlanetId) {return FPaxLocalization::Format(TEXT("Verteidigt Orbit von %s"),*FeedbackPlanet(Domain,Ship.DefensePlanetId));}
+    if(Ship.OrderKind==EPaxCampaignOrderKind::Attack) {return FPaxLocalization::Format(TEXT("Angriff auf %s"),*FeedbackShip(Domain,Ship.AttackTargetShipId));}
     if(Ship.OrderKind==EPaxCampaignOrderKind::Navigate)
     {
         const FString Target=Ship.NavigationPlanetId?FeedbackPlanet(Domain,Ship.NavigationPlanetId):FeedbackSystem(Domain,Ship.SystemId);
         if(Ship.bNavigationArrived && Ship.NavigationPlanetId)
         {
-            const FString Status=(Ship.bSiegeOrder ? TEXT("Orbitalangriff · ") : TEXT("Orbit · "))+Target;
+            const FString Status=FPaxLocalization::Format(Ship.bSiegeOrder ? TEXT("Orbitalangriff · %s") : TEXT("Orbit · %s"),*Target);
             if(Ship.PlanetFireReadyTick>Tick)
             {
-                return Status+FString::Printf(TEXT(" · Nachladen %.1f s"),(Ship.PlanetFireReadyTick-Tick)*FPaxCampaign::TickSeconds);
+                return FPaxLocalization::Format(TEXT("%s · Nachladen %.1f s"),*Status,(Ship.PlanetFireReadyTick-Tick)*FPaxCampaign::TickSeconds);
             }
             return Status;
         }
-        if(Ship.bSiegeOrder){return TEXT("Angriffsanflug · ")+Target;}
-        return (Ship.bNavigationArrived?TEXT("Position erreicht · "):TEXT("Anflug · "))+Target;
+        if(Ship.bSiegeOrder){return FPaxLocalization::Format(TEXT("Angriffsanflug · %s"),*Target);}
+        return FPaxLocalization::Format(Ship.bNavigationArrived?TEXT("Position erreicht · %s"):TEXT("Anflug · %s"),*Target);
     }
-    return TEXT("Bereit in ")+FeedbackSystem(Domain,Ship.SystemId);
+    return FPaxLocalization::Format(TEXT("Bereit in %s"),*FeedbackSystem(Domain,Ship.SystemId));
 }
 
 FString UPaxAppShellWidget::DescribeTactic(EPaxCampaignTactic Tactic) const
 {
-    return TacticCopy(Tactic).Hint;
+    return FPaxLocalization::Translate(TacticCopy(Tactic).Hint);
 }
 
 FString UPaxAppShellWidget::DescribeTacticTitle(EPaxCampaignTactic Tactic) const
 {
-    return TacticCopy(Tactic).Title;
+    return FPaxLocalization::Translate(TacticCopy(Tactic).Title);
 }
 
 FString UPaxAppShellWidget::DescribeTacticDoctrine(EPaxCampaignTactic Tactic) const
 {
-    return TacticCopy(Tactic).Doctrine;
+    return FPaxLocalization::Translate(TacticCopy(Tactic).Doctrine);
 }
 
 FString UPaxAppShellWidget::DescribeTacticMeta(EPaxCampaignTactic Tactic) const
 {
-    return TacticCopy(Tactic).Meta;
+    return FPaxLocalization::Translate(TacticCopy(Tactic).Meta);
 }
 
 FString UPaxAppShellWidget::GetBattleTacticTitle() const
@@ -882,6 +886,7 @@ FString UPaxAppShellWidget::GetBattleTacticColorHex() const
 
 void UPaxAppShellWidget::ShowUiFeedback(const FString& Message)
 {
-    LastShellFeedback=Message;
-    if(StatusText) {StatusText->SetText(FText::FromString(Message));FPaxUiTheme::SetToolTipText(StatusText, FText::FromString(Message));}
+    const FString Localized = FPaxLocalization::Translate(Message);
+    LastShellFeedback=Localized;
+    if(StatusText) {StatusText->SetText(FText::FromString(Localized));FPaxUiTheme::SetToolTipText(StatusText, FText::FromString(Localized));}
 }

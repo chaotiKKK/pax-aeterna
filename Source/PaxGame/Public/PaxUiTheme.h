@@ -79,4 +79,11 @@ struct PAXGAME_API FPaxLocalization
     static const TCHAR* LanguageLabel(int32 Language);
     static FString Translate(const FString& Text, int32 Language = -1);
     static FText Translate(const FText& Text, int32 Language = -1);
+    static FString FormatArgs(const TCHAR* Format, ...);
+    template <typename... ArgTypes>
+    static FString Format(const TCHAR* GermanFormat, ArgTypes... Args)
+    {
+        const FString Localized = Translate(FString(GermanFormat));
+        return FormatArgs(*Localized, Args...);
+    }
 };

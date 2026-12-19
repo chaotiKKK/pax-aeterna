@@ -17,6 +17,7 @@
 #include "PaxChoiceRowWidget.h"
 #include "PaxAstrolabeWidget.h"
 #include "PaxGameUserSettings.h"
+#include "PaxStartupGuard.h"
 #include "PaxGameAudioSubsystem.h"
 #include "FPaxCampaignAbilities.h"
 #include "Blueprint/WidgetTree.h"
@@ -442,6 +443,11 @@ void UPaxAppShellWidget::BindCampaign(UPaxCampaignSubsystem* InCampaign)
         WorkspaceHistory.Reset();
         bPlanetDirectoryOpen = false;
         PlanetDirectoryKey.Reset();
+        LastResearchGoalQueueSize = 0;
+        bResearchGoalCompletionSuggestion = false;
+        TransferPathInput.Reset();
+        SaveTransferPath.Empty();
+        PendingImportPath.Empty();
     }
     if (Campaign)
     {
@@ -504,6 +510,7 @@ void UPaxAppShellWidget::ResolveHostLayout()
 void UPaxAppShellWidget::NativeTick(const FGeometry& Geometry, float DeltaTime)
 {
     Super::NativeTick(Geometry, DeltaTime);
+    FPaxStartupGuard::MarkReady();
     LastTickGeometry = Geometry;
     if (bMenuNavigationDirty) { ConfigureMenuNavigation(); bMenuNavigationDirty = false; }
     TickFocusLanguage();
@@ -524,6 +531,12 @@ void UPaxAppShellWidget::NativeTick(const FGeometry& Geometry, float DeltaTime)
         }
     }
     if(Geometry.GetLocalSize().X>100&&!Geometry.GetLocalSize().Equals(LastLayoutSize,1.f)){UpdateCompactLayout(Geometry.GetLocalSize());}
+    if (auto* Tactical = Cast<UPaxTacticalHudWidget>(WidgetTree ? WidgetTree->FindWidget(TEXT("CampaignTacticalHud")) : nullptr))
+    {
+        const float Scale = GEngine && UPaxGameUserSettings::GetPaxSettings() ? UPaxGameUserSettings::GetPaxSettings()->GetTextScale() : 1.f;
+        const FVector2D Size = Geometry.GetLocalSize();
+        Tactical->ApplyOverlayLayout(Size.X, Size.Y, Scale);
+    }
     RefreshMenuCardBounds();
     if (CurrentScreen == EPaxAppScreen::Title)
     {
@@ -591,7 +604,7 @@ void UPaxAppShellWidget::HandleClockChanged()
     {
         RefreshGalaxyOrderActions();
         RefreshRoutePanel();
-        if (GalaxyView && OpeningGoalsFrame && OpeningGoalsFrame->IsVisible() && !bOpeningGoalsCollapsed)
+        if (GalaxyView && OpeningGoalsFrame && OpeningGoalsFrame->IsVisible())
         { BuildOpeningGoals(GalaxyView); }
     }
     if (CurrentScreen == EPaxAppScreen::Empire) { RefreshFrontierPanel(); RefreshFreePortPanel(); RefreshAiBorderPanel(); }
@@ -617,6 +630,7 @@ void UPaxAppShellWidget::HandleCampaignReplaced()
     SetPlanetDirectoryOpen(false);
     PlanetDirectoryKey.Reset();
     bOpeningGoalsCollapsed=false;
+    bOpeningGoalsChainFinished=false;
     bShipInspector=false;bInspectorExpanded=false;
     SelectedPlanetId = SelectedSystemId = SelectedShipId = SelectedDesignId = SelectedBattleId = 0;
     SelectedDesignRevision = 0;
@@ -751,6 +765,13 @@ void UPaxAppShellWidget::ShowScreen(EPaxAppScreen Screen)
     {
         Screen = EPaxAppScreen::Title;
         YardJobToReveal.Reset();
+    }
+    // Leaving a running campaign for a menu keeps the current state in the
+    // rotating automatic saves, so quitting or reloading never loses progress.
+    if (CurrentScreen != Screen && CurrentScreen >= EPaxAppScreen::Galaxy && Screen < EPaxAppScreen::Galaxy
+        && Campaign && Campaign->HasActiveGame() && !Campaign->IsNetworkClient())
+    {
+        Campaign->SaveAutosave();
     }
     if (Screen >= EPaxAppScreen::Galaxy)
     {
@@ -896,6 +917,11 @@ void UPaxAppShellWidget::SetSelectedShipContext(int32 ShipId)
     if (Changed&&(CurrentScreen == EPaxAppScreen::Galaxy||CurrentScreen == EPaxAppScreen::Fleet || CurrentScreen == EPaxAppScreen::Battle)) { RefreshPage(); }
     else { RefreshHeader(); }
     SetInspectorExpanded(true);
+}
+
+FString UPaxAppShellWidget::GetShipInspectorTitleText() const
+{
+    return ShipInspectorTitle ? ShipInspectorTitle->GetText().ToString() : FString();
 }
 
 void UPaxAppShellWidget::SetShipPreview(UTextureRenderTarget2D* Texture)
@@ -1047,6 +1073,22 @@ void UPaxAppShellWidget::AddCostReadout(UVerticalBox* Parent, const FPaxCampaign
     if (!bAny) { Line->AddChildToHorizontalBox(Text(nullptr, TEXT("Kostenfrei"), 12, true)); }
 }
 
+void UPaxAppShellWidget::ApplyActionHint(UPaxShellActionButton* Control, bool bEnabled, const FString& Hint,
+    UTextBlock* VisibleHint, const FString& TooltipCaption)
+{
+    if (!Control) { return; }
+    if (Control->GetIsEnabled() != bEnabled) { Control->SetIsEnabled(bEnabled); }
+    const FString Message = FPaxLocalization::Translate(Hint);
+    const FString Caption = FPaxLocalization::Translate(TooltipCaption);
+    const FText Tip = FText::FromString(Caption.IsEmpty() ? Message : Caption + TEXT("\n") + Message);
+    if (!Control->GetToolTipText().EqualTo(Tip)) { FPaxUiTheme::SetToolTipText(Control, Tip); }
+    if (VisibleHint)
+    {
+        const FText Visible = FText::FromString(Message);
+        if (!VisibleHint->GetText().EqualTo(Visible)) { VisibleHint->SetText(Visible); }
+    }
+}
+
 UPaxShellActionButton* UPaxAppShellWidget::Button(UVerticalBox* Parent, const FString& Label,
     FName Action, int32 Id, int32 Aux, FName Name, bool bEnabled, const FString& Reason)
 {
@@ -1085,6 +1127,7 @@ UPaxShellActionButton* UPaxAppShellWidget::Button(UVerticalBox* Parent, const FS
     else if (Action==TEXT("Resume") || Action==TEXT("StartNow")) { Glyph=EPaxUiGlyph::Play; }
     else if (Action==TEXT("AskQuit") || Action==TEXT("Quit")) { Glyph=EPaxUiGlyph::Exit; }
     else if (Action==TEXT("SurvivalMenu")) { Glyph=EPaxUiGlyph::Battle; }
+    else if (Action==TEXT("StartupSafeGraphics")) { Glyph=EPaxUiGlyph::Play; }
     else if (Action==TEXT("AskSave") || Action==TEXT("SaveNow")) { Glyph=EPaxUiGlyph::Save; }
     else if (Action==TEXT("AskLoad") || Action==TEXT("LoadNow")) { Glyph=EPaxUiGlyph::Load; }
     else if (Action==TEXT("AskHost") || Action==TEXT("Join")) { Glyph=EPaxUiGlyph::Multiplayer; }
@@ -1106,10 +1149,8 @@ UPaxShellActionButton* UPaxAppShellWidget::Button(UVerticalBox* Parent, const FS
         LabelLayout->SetVerticalAlignment(VAlign_Center);
         LabelLayout->SetPadding(FMargin(7, 4));
     }
-    Control->SetIsEnabled(bEnabled);
-    const FString Tip = Reason.IsEmpty() ? FPaxLocalization::Translate(Label)
-        : FPaxLocalization::Translate(Label) + TEXT("\n") + FPaxLocalization::Translate(Reason);
-    FPaxUiTheme::SetToolTipText(Control, FText::FromString(Tip));
+    ApplyActionHint(Control, bEnabled, Reason.IsEmpty() ? Label : Reason, nullptr,
+        Reason.IsEmpty() ? FString() : Label);
     auto* Size = WidgetTree->ConstructWidget<USizeBox>();
     Size->SetMinDesiredHeight(PLATFORM_ANDROID ? FPaxUiTheme::AndroidTouchTarget : 32.f);
     Size->SetContent(Control);
@@ -1146,7 +1187,9 @@ UEditableTextBox* UPaxAppShellWidget::Input(UVerticalBox* Parent, const FString&
 void UPaxAppShellWidget::Heading(UVerticalBox* Parent, const FString& Title, const FString& Description)
 {
     UTextBlock* TitleBlock = Text(Parent, Title.ToUpper(), 24);
-    FPaxUiTheme::ApplyText(TitleBlock, 21, false, true);
+    const bool bCompactGameHeading = bCompactViewport && CurrentScreen >= EPaxAppScreen::Galaxy
+        && CurrentScreen != EPaxAppScreen::Battle;
+    FPaxUiTheme::ApplyText(TitleBlock, bCompactGameHeading ? 13 : 21, false, true);
     if (CurrentScreen < EPaxAppScreen::Galaxy)
     {
         MenuHeadingTitles.Add(TitleBlock);
@@ -1155,6 +1198,7 @@ void UPaxAppShellWidget::Heading(UVerticalBox* Parent, const FString& Title, con
     if (!Description.IsEmpty())
     {
         UTextBlock* DetailBlock = Text(Parent, Description, 14, true);
+        if (bCompactGameHeading) { DetailBlock->SetVisibility(ESlateVisibility::Collapsed); }
         if (CurrentScreen < EPaxAppScreen::Galaxy) { MenuHeadingDescriptions.Add(DetailBlock); }
     }
 }
@@ -1251,7 +1295,7 @@ void UPaxAppShellWidget::StyleChoice(UComboBoxString* Choice)
 UWidget* UPaxAppShellWidget::CreateChoiceEntry(FString Item)
 {
     auto* Row=CreateWidget<UPaxChoiceRowWidget>(this,UPaxChoiceRowWidget::StaticClass());
-    if(Row){Row->Configure(Item,false);}
+    if(Row){Row->Configure(FPaxLocalization::Translate(Item),false);}
     return Row;
 }
 
@@ -1350,7 +1394,9 @@ UVerticalBox* UPaxAppShellWidget::MenuSection(UWrapBox* Deck, bool bScrollable)
         Viewport->SetScrollBarVisibility(ESlateVisibility::Visible);
         Viewport->AddChild(Content);
         auto* Overlay = WidgetTree->ConstructWidget<UOverlay>();
-        Overlay->AddChildToOverlay(Viewport);
+        auto* ViewportLayout = Overlay->AddChildToOverlay(Viewport);
+        ViewportLayout->SetHorizontalAlignment(HAlign_Fill);
+        ViewportLayout->SetVerticalAlignment(VAlign_Fill);
         auto* Fade = WidgetTree->ConstructWidget<UVerticalBox>();
         Fade->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
         // The gradient itself is painted by the shell-wide scroll fade overlay, which
@@ -1418,10 +1464,10 @@ UVerticalBox* UPaxAppShellWidget::NewPage(EPaxAppScreen Screen, FName Name)
     {
         FPaxUiTheme::ApplyPanel(Frame, true);
         Frame->SetPadding(FMargin(16, 12));
-        Frame->SetClipping(EWidgetClipping::ClipToBounds);
     }
     else if(Screen==EPaxAppScreen::Research||Screen==EPaxAppScreen::Shipyard||Screen==EPaxAppScreen::Empire)
     {FPaxUiTheme::ApplyPanel(Frame,true);Frame->SetPadding(FMargin(8));}
+    Frame->SetClipping(EWidgetClipping::ClipToBounds);
     Frame->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
     auto* Body = WidgetTree->ConstructWidget<UVerticalBox>();
     Body->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
@@ -1616,7 +1662,7 @@ void UPaxAppShellWidget::RefreshUpdateUi()
             UpdateProgress->SetPercent(Update->GetProgress());
             const double ReceivedMb = static_cast<double>(Update->GetReceivedBytes()) / (1024.0 * 1024.0);
             const double ExpectedMb = static_cast<double>(Update->GetExpectedBytes()) / (1024.0 * 1024.0);
-            FPaxUiTheme::SetToolTipText(UpdateProgress, FText::FromString(FString::Printf(TEXT("%.1f von %.1f MB geladen"), ReceivedMb, ExpectedMb)));
+            FPaxUiTheme::SetToolTipText(UpdateProgress, FText::FromString(FPaxLocalization::Format(TEXT("%.1f von %.1f MB geladen"), ReceivedMb, ExpectedMb)));
         }
     }
     else
@@ -1632,7 +1678,7 @@ void UPaxAppShellWidget::RefreshUpdateUi()
     UpdateCheckButton->SetIsEnabled(bCheckEnabled);
     if (auto* Caption = Cast<UTextBlock>(UpdateCheckButton->GetContent()))
     {
-        SetTextIfChanged(Caption, State == EPaxUpdateState::Idle ? TEXT("NACH UPDATES SUCHEN") : TEXT("ERNEUT NACH UPDATES SUCHEN"));
+        SetTextIfChanged(Caption, State == EPaxUpdateState::Idle ? TEXT("NACH UPDATES SUCHEN") : TEXT("ERNEUT SUCHEN"));
     }
 
     FString PrimaryLabel;
@@ -1662,9 +1708,10 @@ void UPaxAppShellWidget::RefreshUpdateUi()
     default:
         bPrimaryVisible = false; break;
     }
+    const ESlateVisibility NextVisibility = bPrimaryVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
+    if (UpdatePrimaryButton->GetVisibility() != NextVisibility) { UpdatePrimaryButton->SetVisibility(NextVisibility); }
     if (UWidget* Parent = UpdatePrimaryButton->GetParent())
     {
-        const ESlateVisibility NextVisibility = bPrimaryVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
         if (Parent->GetVisibility() != NextVisibility) { Parent->SetVisibility(NextVisibility); }
     }
     UpdatePrimaryButton->SetIsEnabled(bPrimaryEnabled);
@@ -1751,9 +1798,9 @@ void UPaxAppShellWidget::RefreshHeader()
             if (ShipInspectorTitle)
             {
                 const auto* Design = Domain->FindDesign(Ship->DesignId, Ship->DesignRevision);
-                SetTextIfChanged(ShipInspectorTitle.Get(), Design ? Ui(Design->Name) : FString(TEXT("Schiff")));
+                SetTextIfChanged(ShipInspectorTitle.Get(), Design ? Ui(Design->Name) : FPaxLocalization::Translate(TEXT("Schiff")));
             }
-            SetTextIfChanged(ShipInspectorStatus, FString::Printf(TEXT("Hülle %d/%d · Schirm %d/%d"), Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield));
+            SetTextIfChanged(ShipInspectorStatus, FPaxLocalization::Format(TEXT("Hülle %d/%d · Schirm %d/%d"), Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield));
             SetTextIfChanged(ShipInspectorOrderText, DescribeShipOrder(*Ship) + TEXT("\n") + DescribeTactic(Ship->Tactic));
         }
     }
@@ -1761,7 +1808,7 @@ void UPaxAppShellWidget::RefreshHeader()
     {
         const bool bExpanded = Domain->GetState().Setup.bExpandedCatalog;
         const FString Research = bExpanded
-            ? FString::SanitizeFloat(Domain->GetResearchRateFPPerMinute(Empire->Id) / 100.0, 0) + TEXT(" FP/Spielmin")
+            ? FPaxLocalization::Format(TEXT("%s FP/Spielmin"), *FString::SanitizeFloat(Domain->GetResearchRateFPPerMinute(Empire->Id) / 100.0, 0))
             : FString::FromInt(Empire->Stock.Research) + TEXT(" FP");
         const FText Captions[] = {FText::AsNumber(Empire->Stock.Energy), FText::AsNumber(Empire->Stock.Alloys),
             FText::AsNumber(Empire->Stock.Influence), FText::FromString(Research)};
@@ -1770,22 +1817,24 @@ void UPaxAppShellWidget::RefreshHeader()
             if (!ResourceValues[Index]->GetText().EqualTo(Captions[Index])) { ResourceValues[Index]->SetText(Captions[Index]); }
         }
         const TCHAR* ResearchHint = bExpanded ? TEXT("Forschung pro Simulationsminute") : TEXT("Forschungsvorrat");
-        const FText ResourceHint=FText::FromString(Ui(Empire->Race.Name)+TEXT(" · Energie / Legierungen / ")+CampaignCurrencyCaption()+TEXT(" / ")+ResearchHint);
+        const FText ResourceHint=FText::FromString(Ui(Empire->Race.Name)+FPaxLocalization::Format(TEXT(" · Energie / Legierungen / %s / %s"),
+            *FPaxLocalization::Translate(FString(CampaignCurrencyCaption())), *FPaxLocalization::Translate(FString(ResearchHint))));
         if(!ResourceBand->GetToolTipText().EqualTo(ResourceHint))FPaxUiTheme::SetToolTipText(ResourceBand, ResourceHint);
         const auto* ActiveCanon=FPaxResearchCatalog::Tech(Empire->ResearchTechId);
         const auto* ActiveLegacy=FPaxCampaignCatalog::Tech(Empire->ResearchTechId);
         const FString ActiveName=ActiveCanon?Ui(ActiveCanon->Name):ActiveLegacy?Ui(ActiveLegacy->Name):FString();
         const auto* GoalTech=FPaxResearchCatalog::Tech(Empire->ResearchGoalTechId);
-        const FString BannerTitle=ActiveName.IsEmpty()?FString(TEXT("Keine Forschung aktiv")):TEXT("Forschung: ")+ActiveName;
+        const FString BannerTitle=ActiveName.IsEmpty()?FPaxLocalization::Translate(TEXT("Keine Forschung aktiv")):FPaxLocalization::Format(TEXT("Forschung: %s"),*ActiveName);
         FString BannerMeta;
         if(!ActiveName.IsEmpty())
         {
             const int32 Cost=bExpanded&&ActiveCanon?Domain->GetResearchCostFP(Empire->Id,ActiveCanon->Id):ActiveLegacy?ActiveLegacy->ResearchCost:0;
             const int64 Work=Domain->GetResearchWork(Empire->Id,Empire->ResearchTechId);
             const int32 Percent=Cost>0?FMath::Clamp(static_cast<int32>((Work/24000.0)/Cost*100.0),0,100):0;
-            BannerMeta=(Domain->IsResearchPaused(Empire->Id)?TEXT("Pausiert"):TEXT("Forschung"))+FString::Printf(TEXT(" · %d %%"),Percent);
+            BannerMeta=FPaxLocalization::Translate(Domain->IsResearchPaused(Empire->Id)?TEXT("Pausiert"):TEXT("Forschung"))+FString::Printf(TEXT(" · %d %%"),Percent);
         }
-        if(GoalTech) {BannerMeta+=(BannerMeta.IsEmpty()?FString():TEXT(" · "))+TEXT("Ziel: ")+Ui(GoalTech->Name);}
+        if(GoalTech) {BannerMeta+=(BannerMeta.IsEmpty()?FString():TEXT(" · "))+FPaxLocalization::Format(TEXT("Ziel: %s"),*Ui(GoalTech->Name));}
+        if(Empire&&Empire->ResearchGoalQueue.size()>1) {BannerMeta+=(BannerMeta.IsEmpty()?FString():TEXT(" · "))+FPaxLocalization::Format(TEXT("Warteschlange: %d"),static_cast<int32>(Empire->ResearchGoalQueue.size()));}
         SetTextIfChanged(CurrentResearchTitle,BannerTitle);
         SetTextIfChanged(CurrentResearchMeta,BannerMeta);
         if(CurrentResearchTitle) {CurrentResearchTitle->SetColorAndOpacity(FSlateColor(ActiveName.IsEmpty()?FPaxUiTheme::Secondary():FPaxUiTheme::MetricColor(EPaxUiMetric::Research)));}
@@ -1793,23 +1842,23 @@ void UPaxAppShellWidget::RefreshHeader()
     else
     {
         for (UTextBlock* Value : ResourceValues) { Value->SetText(FText::FromString(TEXT("—"))); }
-        const FText ResourceHint=FText::FromString(TEXT("Warte auf Reichsdaten"));
+        const FText ResourceHint=FText::FromString(FPaxLocalization::Translate(TEXT("Warte auf Reichsdaten")));
         if(!ResourceBand->GetToolTipText().EqualTo(ResourceHint))FPaxUiTheme::SetToolTipText(ResourceBand, ResourceHint);
     }
     SetTextIfChanged(ClockText, Campaign->GetTimeText());
     const bool bPhysicalCalendar = Domain && Domain->GetState().Setup.PhysicalWorldVersion == 1;
-    const FString ClockStatus = Campaign->IsPaused() ? Campaign->GetPauseReason() : TEXT("Simulation läuft");
-    const FString OrbitStatus = FString::Printf(TEXT("Orbit-Zeitraffer: %d× (nur Darstellung, jede Bahn bleibt sichtbar%s)"),
-        Campaign->GetPresentationOrbitScale(), Campaign->IsPaused() ? TEXT(", angehalten") : TEXT(""));
+    const FString ClockStatus = Campaign->IsPaused() ? Campaign->GetPauseReason() : FPaxLocalization::Translate(TEXT("Simulation läuft"));
+    const FString OrbitStatus = FPaxLocalization::Format(TEXT("Orbit-Zeitraffer: %d× (nur Darstellung, jede Bahn bleibt sichtbar%s)"),
+        Campaign->GetPresentationOrbitScale(), Campaign->IsPaused() ? *FPaxLocalization::Translate(TEXT(", angehalten")) : TEXT(""));
     const FString ClockHint = bPhysicalCalendar
-        ? FString::Printf(TEXT("Astronomischer Kalender\n1 Spielsekunde entspricht %.2f Tagen\nTempo skaliert Forschung, Bau, Bewegung und Kampf gemeinsam.\n%s\n%s"),
+        ? FPaxLocalization::Format(TEXT("Astronomischer Kalender\n1 Spielsekunde entspricht %.2f Tagen\nTempo skaliert Forschung, Bau, Bewegung und Kampf gemeinsam.\n%s\n%s"),
             Domain->GetState().Setup.AstronomicalDaysPerSimSecondMillionths / 1000000., *OrbitStatus, *ClockStatus) : ClockStatus;
     const FText ClockTooltip = FText::FromString(ClockHint);
     if (!ClockText->GetToolTipText().EqualTo(ClockTooltip)) { FPaxUiTheme::SetToolTipText(ClockText, ClockTooltip); }
     if (auto* Label = Cast<UTextBlock>(PauseButton->GetContent()))
     {
-        const FText Caption = FText::FromString(Campaign->HasEnded() ? TEXT("Ergebnis")
-            : Campaign->IsPaused() ? TEXT("Fortsetzen") : TEXT("Pause"));
+        const FText Caption = FText::FromString(FPaxLocalization::Translate(Campaign->HasEnded() ? TEXT("Ergebnis")
+            : Campaign->IsPaused() ? TEXT("Fortsetzen") : TEXT("Pause")));
         if (!Label->GetText().EqualTo(Caption))
         {
             Label->SetText(Caption);
@@ -1832,7 +1881,7 @@ void UPaxAppShellWidget::RefreshHeader()
                 ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
         }
         SetTextIfChanged(Cast<UTextBlock>(OrbitButton->GetContent()),
-            FString::Printf(TEXT("Bahn %d×"), Campaign->GetPresentationOrbitScale()));
+            FPaxLocalization::Format(TEXT("Bahn %d×"), Campaign->GetPresentationOrbitScale()));
     }
 }
 
@@ -1929,14 +1978,14 @@ void UPaxAppShellWidget::RefreshJumpPreview()
         const FPaxCampaignTravelPreview Preview = Domain->PreviewTravel(Command);
         if (!Preview.Result)
         {
-            JumpPreviewShort = FString::Printf(TEXT("Flugziel %s · gesperrt"), *Name);
-            JumpPreviewDetails = JumpPreviewShort + TEXT("\n") + Ui(Preview.Result.Message);
+            JumpPreviewShort = FPaxLocalization::Format(TEXT("Flugziel %s · gesperrt"), *Name);
+            JumpPreviewDetails = JumpPreviewShort + TEXT("\n") + FPaxLocalization::Translate(Ui(Preview.Result.Message));
         }
         else
         {
             const int32 Seconds = FMath::RoundToInt(Preview.SlowestTransitTicks * FPaxCampaign::TickSeconds);
-            JumpPreviewShort = FString::Printf(TEXT("Flugziel %s · %d s"), *Name, Seconds);
-            JumpPreviewDetails = FString::Printf(TEXT("Direktflug nach %s\nAnkunft in %d s · %d Schiffe"),
+            JumpPreviewShort = FPaxLocalization::Format(TEXT("Flugziel %s · %d s"), *Name, Seconds);
+            JumpPreviewDetails = FPaxLocalization::Format(TEXT("Direktflug nach %s\nAnkunft in %d s · %d Schiffe"),
                 *Name, Seconds, static_cast<int32>(Preview.Ships.size()));
         }
     }
@@ -1966,7 +2015,7 @@ void UPaxAppShellWidget::RefreshFleetTray()
     {
         FleetGroupAssignMode->GetParent()->SetVisibility(bCanAssign ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
         FleetGroupAssignMode->SetIsEnabled(bCanAssign);
-        const FText Caption = FText::FromString(bFleetGroupAssignmentArmed ? TEXT("Zuweisung abbrechen") : TEXT("Gruppe belegen"));
+        const FText Caption = FText::FromString(FPaxLocalization::Translate(bFleetGroupAssignmentArmed ? TEXT("Zuweisung abbrechen") : TEXT("Gruppe belegen")));
         auto* Label = CastChecked<UTextBlock>(FleetGroupAssignMode->GetContent());
         if (!Label->GetText().EqualTo(Caption)) { Label->SetText(Caption); }
     }
@@ -1992,13 +2041,13 @@ void UPaxAppShellWidget::RefreshFleetTray()
         for(int32 Id:FleetSelection)
         {const auto* Ship=Domain->FindShip(Id);if(Ship&&Ship->Hull>0) {Orders.AddUnique(DescribeShipOrder(*Ship));}}
         if(Orders.Num()==1) {CachedSelectionOrder=Orders[0];}
-        else if(Orders.Num()>1) {CachedSelectionOrder=FString::Printf(TEXT("%d verschiedene Aufträge"),Orders.Num());}
+        else if(Orders.Num()>1) {CachedSelectionOrder=FPaxLocalization::Format(TEXT("%d verschiedene Aufträge"),Orders.Num());}
     }
     if (FleetSelectionText)
     {
         const bool bPreview = CurrentScreen == EPaxAppScreen::Galaxy && JumpPreviewTarget > 0 && !JumpPreviewShort.IsEmpty();
-        const FString SelectionText = (bFleetGroupAssignmentArmed ? FString(TEXT("Gruppe belegen · unten 1–9 antippen"))
-            : FString::Printf(TEXT("%d / %d Schiffe ausgewählt"), Living, FPaxCampaign::MaxCommandShips)
+        const FString SelectionText = (bFleetGroupAssignmentArmed ? FPaxLocalization::Translate(TEXT("Gruppe belegen · unten 1–9 antippen"))
+            : FPaxLocalization::Format(TEXT("%d / %d Schiffe ausgewählt"), Living, FPaxCampaign::MaxCommandShips)
                 + (CachedSelectionOrder.IsEmpty() ? FString() : TEXT(" · ") + CachedSelectionOrder))
             + (bPreview ? TEXT(" · ") + JumpPreviewShort : FString());
         SetTextIfChanged(FleetSelectionText, SelectionText);
@@ -2159,16 +2208,16 @@ FPaxCampaignCommand UPaxAppShellWidget::MakeOrbitDefenseCommand(int32 PlanetId) 
 
 FString UPaxAppShellWidget::Availability(const FPaxCampaignResult& Result) const
 {
-    return Result.Ok() ? TEXT("Bereit") : Ui(Result.Message);
+    return Result.Ok() ? FPaxLocalization::Translate(TEXT("Bereit")) : FPaxLocalization::Translate(Ui(Result.Message));
 }
 
 FString UPaxAppShellWidget::TechRequirement(int32 TechId) const
 {
-    if (TechId == 0) { return TEXT("Grundausstattung"); }
+    if (TechId == 0) { return FPaxLocalization::Translate(TEXT("Grundausstattung")); }
     const auto* Tech = FPaxCampaignCatalog::Tech(TechId);
     const FString Name = Tech ? Ui(Tech->Name) : FString::FromInt(TechId);
     const bool Known = Campaign && Campaign->GetCampaign() && Campaign->GetCampaign()->HasTech(Campaign->GetPlayerEmpireId(), TechId);
-    return (Known ? TEXT("Erforscht: ") : TEXT("Benötigt: ")) + Name;
+    return FPaxLocalization::Format(Known ? TEXT("Erforscht: %s") : TEXT("Benötigt: %s"), *Name);
 }
 
 bool UPaxAppShellWidget::Submit(FPaxCampaignCommand Cmd)
@@ -2195,7 +2244,7 @@ bool UPaxAppShellWidget::Submit(FPaxCampaignCommand Cmd)
 
 void UPaxAppShellWidget::NotifyResult(bool bSuccess, const FString& SuccessText)
 {
-    LastShellFeedback = bSuccess ? SuccessText : Campaign ? Campaign->GetLastError() : TEXT("Keine Kampagne gebunden.");
+    LastShellFeedback = FPaxLocalization::Translate(bSuccess ? SuccessText : Campaign ? Campaign->GetLastError() : FString(TEXT("Keine Kampagne gebunden.")));
     if (StatusText) { StatusText->SetText(FText::FromString(LastShellFeedback)); FPaxUiTheme::SetToolTipText(StatusText, FText::FromString(LastShellFeedback)); }
     // Command rejection already owns its contextual SFX cue. This layer is the
     // menu/error acknowledgement for every other result, including save/load/join.
@@ -2206,7 +2255,7 @@ void UPaxAppShellWidget::SetOrderFeedback(const FString& Feedback)
 {
     if (LastOrderFeedback == Feedback) { return; }
     LastOrderFeedback = Feedback;
-    const FString Message = Feedback.IsEmpty() ? (LastShellFeedback.IsEmpty() ? TEXT("Bereit.") : LastShellFeedback) : Feedback;
+    const FString Message = FPaxLocalization::Translate(Feedback.IsEmpty() ? (LastShellFeedback.IsEmpty() ? FString(TEXT("Bereit.")) : LastShellFeedback) : Feedback);
     if (StatusText) { StatusText->SetText(FText::FromString(Message)); FPaxUiTheme::SetToolTipText(StatusText, FText::FromString(Message)); }
 }
 
@@ -2356,7 +2405,7 @@ void UPaxAppShellWidget::BuildNewGame()
             FPaxUiTheme::SetToolTipText(TraitButton, FText::FromString(TraitLabel + TEXT("\n") + Ui(Trait.Description)));
             CompactHiddenTexts.Add(Text(Custom, Ui(Trait.Description), 14, true));
         }
-        NewGameTraitBudget = Text(Custom, FString::Printf(TEXT("Merkmalspunkte · %d / %d"), Spent, FPaxCampaignCatalog::CustomTraitBudget));
+        NewGameTraitBudget = Text(Custom, FPaxLocalization::Format(TEXT("Merkmalspunkte · %d / %d"), Spent, FPaxCampaignCatalog::CustomTraitBudget));
     }
     else
     {
@@ -2405,18 +2454,25 @@ void UPaxAppShellWidget::BuildSlots(bool bSave)
     auto* Body = Bodies[bSave ? EPaxAppScreen::Save : EPaxAppScreen::Load].Get();
     ResetMenuDensityTracking();
     Heading(Body, bSave ? TEXT("Spiel speichern") : TEXT("Spiel laden"),
-        TEXT("Fünf Speicherplätze und ein automatischer Speicherstand."));
+        TEXT("Fünf Speicherplätze und die letzten drei automatischen Speicherstände."));
     if (!Campaign) { Text(Body, TEXT("Keine Kampagnenverwaltung verfügbar.")); return; }
     auto* Deck = MenuDeck(Body, bSave ? EPaxAppScreen::Save : EPaxAppScreen::Load,
         bSave ? TEXT("SaveSlotList") : TEXT("LoadSlotList"));
     if (bSave) { SaveMenuDeck = Deck; } else { LoadMenuDeck = Deck; }
+    {
+        auto* TransferCard = MenuSection(Deck);
+        Heading(TransferCard, TEXT("Export und Import"), TEXT("Sicherungsdatei für Spielstände. Leer lassen für den Standardordner."));
+        TransferPathInput = Input(TransferCard, SaveTransferPath, TEXT("Dateipfad (leer = Standardordner)"), TEXT("SaveTransferPath"));
+    }
     for (const auto& SaveInfo : Campaign->GetSaveSlots())
     {
-        // The automatic save is loaded from the load page, never overwritten by the manual save page.
-        if (bSave && SaveInfo.Slot == UPaxCampaignSubsystem::AutosaveSlot) { continue; }
+        // The automatic saves are loaded from the load page, never overwritten by the manual save page.
+        if (bSave && SaveInfo.Slot >= UPaxCampaignSubsystem::AutosaveSlot) { continue; }
         auto* SlotCard = MenuSection(Deck);
-        Heading(SlotCard, FString::Printf(TEXT("Slot %d · %s"), SaveInfo.Slot, SaveInfo.bExists ? *SaveInfo.Title : TEXT("Leer")), SaveInfo.Detail);
+        if (auto* CardFrame = Cast<UPaxHullPanel>(SlotCard->GetParent())) { CardFrame->SetPadding(FMargin(12, 5)); }
+        Heading(SlotCard, FString::Printf(TEXT("Slot %d · %s"), SaveInfo.Slot, SaveInfo.bExists ? *SaveInfo.Title : *FPaxLocalization::Translate(TEXT("Leer"))), SaveInfo.Detail);
         const bool bClient = Campaign->IsNetworkClient();
+        const bool bManual = SaveInfo.Slot >= 1 && SaveInfo.Slot < UPaxCampaignSubsystem::AutosaveSlot;
         const bool Allowed = !bClient && (bSave ? Campaign->HasActiveGame() : SaveInfo.bExists && SaveInfo.bValid);
         const FString Reason = bClient ? FString(TEXT("Der Host verwaltet lokale Spielstände."))
             : !bSave && !SaveInfo.bExists ? FString(TEXT("Dieser Speicherplatz ist leer."))
@@ -2424,6 +2480,29 @@ void UPaxAppShellWidget::BuildSlots(bool bSave)
         Button(SlotCard, bSave ? TEXT("Hier speichern") : TEXT("Spielstand laden"), bSave ? TEXT("AskSave") : TEXT("AskLoad"),
             SaveInfo.Slot, 0, NAME_None, Allowed, Reason);
         if (!Reason.IsEmpty()) { Text(SlotCard, Reason, 12, true); }
+        auto* TransferRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+        SlotCard->AddChildToVerticalBox(TransferRow);
+        auto AddTransferButton = [&](const FString& Label, FName Action, bool bEnabled, const FString& Tip)
+        {
+            auto* TransferButton = Button(nullptr, Label, Action, SaveInfo.Slot, 0, NAME_None, bEnabled, Tip);
+            auto* TransferSize = WidgetTree->ConstructWidget<USizeBox>();
+            TransferSize->SetMinDesiredHeight(PLATFORM_ANDROID ? FPaxUiTheme::AndroidTouchTarget : 32.f);
+            TransferSize->SetContent(TransferButton);
+            auto* Layout = TransferRow->AddChildToHorizontalBox(TransferSize);
+            Layout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+            Layout->SetPadding(FMargin(2, 0, 2, 0));
+        };
+        const bool bExportAllowed = !bClient && SaveInfo.bExists && SaveInfo.bValid;
+        const FString ExportTip = bClient ? FString(TEXT("Der Host verwaltet lokale Spielstände."))
+            : !SaveInfo.bExists ? FString(TEXT("Dieser Speicherplatz ist leer."))
+            : !SaveInfo.bValid ? FString(TEXT("Der Spielstand kann nicht geladen werden.")) : FString();
+        AddTransferButton(TEXT("Export"), TEXT("ExportSlot"), bExportAllowed, ExportTip);
+        if (bManual)
+        {
+            const FString ImportTip = bClient ? FString(TEXT("Der Host verwaltet lokale Spielstände.")) : FString();
+            const FName ImportAction = SaveInfo.bExists ? FName(TEXT("AskImport")) : FName(TEXT("ImportSlot"));
+            AddTransferButton(TEXT("Import"), ImportAction, !bClient, ImportTip);
+        }
     }
     Button(Body, TEXT("Zurück"), TEXT("Route"), static_cast<int32>(EPaxAppScreen::Title));
     ApplyCompactMenuDensity();
@@ -2439,7 +2518,7 @@ void UPaxAppShellWidget::BuildMultiplayer()
     LanMenuDeck = Deck;
     auto* Host = MenuSection(Deck);
     Heading(Host, TEXT("Kampagne hosten"), TEXT("Die unter Neues Spiel gewählte Spezies und Galaxie werden verwendet."));
-    Text(Host, FString::Printf(TEXT("Seed %s · %d Systeme · %s"), *SeedDraft, Setup.SystemCount, *Ui(Setup.PlayerRace.Name)));
+    Text(Host, FPaxLocalization::Format(TEXT("Seed %s · %d Systeme · %s"), *SeedDraft, Setup.SystemCount, *Ui(Setup.PlayerRace.Name)));
     Button(Host, TEXT("Startauswahl bearbeiten"), TEXT("Route"), static_cast<int32>(EPaxAppScreen::NewGame));
     Button(Host, TEXT("LAN-Partie hosten"), TEXT("AskHost"), 0, 0, NAME_None, Campaign != nullptr && !Campaign->IsNetworkClient());
     auto* Join = MenuSection(Deck);
@@ -2457,9 +2536,18 @@ void UPaxAppShellWidget::BuildOptions()
     ResetMenuDensityTracking();
     Heading(Body, TEXT("Optionen"), TEXT("Audio, Oberfläche, Gefechtsfeedback und Ereignispause wirken sofort. Anzeigeänderungen übernimmst du unten."));
     OptionsMenuDeck = MenuDeck(Body, EPaxAppScreen::Options, TEXT("OptionsMenuScroll"));
-    auto* Display = MenuSection(OptionsMenuDeck);
-    Heading(Display, TEXT("Anzeige"), FString());
-    // Several short choices share one row so the 960x540 menu stays above the fold.
+    // One full-width scrollable settings card keeps every option readable at
+    // 960x540 and at large text sizes without clipping labels in narrow columns.
+    auto* OptionsCard = MenuSection(OptionsMenuDeck, true);
+    for (UWidget* CardWidget = OptionsCard; CardWidget; CardWidget = CardWidget->GetParent())
+    {
+        if (auto* CardSize = Cast<USizeBox>(CardWidget))
+        {
+            CardSize->SetWidthOverride(MenuWrapWidth());
+            break;
+        }
+    }
+    Heading(OptionsCard, TEXT("Anzeige"), FString());
     const auto AddOptionRow = [this](UVerticalBox* Section,
         const TArray<TPair<FString, FName>>& Choices)
     {
@@ -2479,13 +2567,12 @@ void UPaxAppShellWidget::BuildOptions()
         }
         return Controls;
     };
-    OptionValues.Add(TEXT("Resolution"), Button(Display, TEXT("Auflösung"), TEXT("Resolution")));
-    OptionValues.Add(TEXT("WindowMode"), Button(Display, TEXT("Fenstermodus"), TEXT("WindowMode")));
-    OptionValues.Add(TEXT("Quality"), Button(Display, TEXT("Grafikqualität"), TEXT("Quality")));
-    Button(Display, TEXT("Aktive Anzeige laden"), TEXT("ResetOptions"));
-    auto* Interface = MenuSection(OptionsMenuDeck);
-    Heading(Interface, TEXT("Oberfläche"), FString());
-    const auto ThemeRow = AddOptionRow(Interface, {
+    OptionValues.Add(TEXT("Resolution"), Button(OptionsCard, TEXT("Auflösung"), TEXT("Resolution")));
+    OptionValues.Add(TEXT("WindowMode"), Button(OptionsCard, TEXT("Fenstermodus"), TEXT("WindowMode")));
+    OptionValues.Add(TEXT("Quality"), Button(OptionsCard, TEXT("Grafikqualität"), TEXT("Quality")));
+    Button(OptionsCard, TEXT("Aktive Anzeige laden"), TEXT("ResetOptions"));
+    Heading(OptionsCard, TEXT("Oberfläche"), FString());
+    const auto ThemeRow = AddOptionRow(OptionsCard, {
         {TEXT("Neon-Konsole"), TEXT("InterfaceTheme")}, {TEXT("Retro-Sonnenuntergang"), TEXT("InterfaceTheme")}});
     for (int32 Id = 0; Id < 2; ++Id)
     {
@@ -2494,39 +2581,36 @@ void UPaxAppShellWidget::BuildOptions()
         FPaxUiTheme::SetToolTipText(Choice, FText::FromString(Id ? TEXT("Koralle · Violett · Gold") : TEXT("Cyan · Violett · Eis")));
         OptionThemes.Add(Choice);
     }
-    OptionValues.Add(TEXT("ReducedMotion"), Button(Interface, TEXT("Menüanimation reduzieren"), TEXT("ReducedMotion")));
+    OptionValues.Add(TEXT("ReducedMotion"), Button(OptionsCard, TEXT("Menüanimation reduzieren"), TEXT("ReducedMotion")));
 #if !PLATFORM_ANDROID
-    OptionValues.Add(TEXT("EdgeScroll"), Button(Interface, TEXT("Kanten-Scrollen"), TEXT("EdgeScroll")));
+    OptionValues.Add(TEXT("EdgeScroll"), Button(OptionsCard, TEXT("Kanten-Scrollen"), TEXT("EdgeScroll")));
 #endif
-    const auto InterfaceRow = AddOptionRow(Interface, {
+    const auto InterfaceRow = AddOptionRow(OptionsCard, {
         {TEXT("Sprache"), TEXT("Language")}, {TEXT("Textgröße"), TEXT("TextScale")},
         {TEXT("Bildrate"), TEXT("FrameRate")}});
     OptionValues.Add(TEXT("Language"), InterfaceRow[0]);
     OptionValues.Add(TEXT("TextScale"), InterfaceRow[1]);
     OptionValues.Add(TEXT("FrameRate"), InterfaceRow[2]);
-    Heading(Interface, TEXT("Audio"), FString());
+    Heading(OptionsCard, TEXT("Audio"), FString());
     for (int32 Bus = 0; Bus < static_cast<int32>(EPaxAudioBus::Count); ++Bus)
     {
-        auto* Audio = Button(Interface, FString(), TEXT("AudioVolume"), Bus);
+        auto* Audio = Button(OptionsCard, FString(), TEXT("AudioVolume"), Bus);
         FPaxUiTheme::SetToolTipText(Audio, FText::FromString(TEXT("Zum nächsten Pegel wechseln. Aus, −36, −24, −18, −12, −6 oder 0 dB.")));
         OptionAudio.Add(Audio);
     }
-    auto* Pauses = MenuSection(OptionsMenuDeck, true);
-    // One line by design: the section heading is measured without its final width by the
-    // wrapping menu deck, so a wrapping subtitle would paint over the first row.
-    Heading(Pauses, TEXT("Ereignispause"), TEXT("Markierte Ereignisse pausieren."));
-    Heading(Pauses, TEXT("Gefechtsfeedback"), TEXT("Shake, Hitstop und Pad-Puls; Audio und Zahlen bleiben sichtbar."));
-    OptionValues.Add(TEXT("CombatImpact"), Button(Pauses, TEXT("Gefechts-Impact"), TEXT("CombatImpact")));
-    OptionValues.Add(TEXT("CombatShake"), Button(Pauses, TEXT("Kamera-Shake"), TEXT("CombatShake")));
-    OptionValues.Add(TEXT("CombatHitstop"), Button(Pauses, TEXT("Treffer-Hitstop"), TEXT("CombatHitstop")));
-    OptionValues.Add(TEXT("HapticStrength"), Button(Pauses, TEXT("Haptik-Stärke"), TEXT("HapticStrength")));
-    const auto FeedbackRow = AddOptionRow(Pauses, {
+    Heading(OptionsCard, TEXT("Ereignispause"), TEXT("Markierte Ereignisse pausieren."));
+    Heading(OptionsCard, TEXT("Gefechtsfeedback"), TEXT("Shake, Hitstop und Pad-Puls; Audio und Zahlen bleiben sichtbar."));
+    OptionValues.Add(TEXT("CombatImpact"), Button(OptionsCard, TEXT("Gefechts-Impact"), TEXT("CombatImpact")));
+    OptionValues.Add(TEXT("CombatShake"), Button(OptionsCard, TEXT("Kamera-Shake"), TEXT("CombatShake")));
+    OptionValues.Add(TEXT("CombatHitstop"), Button(OptionsCard, TEXT("Treffer-Hitstop"), TEXT("CombatHitstop")));
+    OptionValues.Add(TEXT("HapticStrength"), Button(OptionsCard, TEXT("Haptik-Stärke"), TEXT("HapticStrength")));
+    const auto FeedbackRow = AddOptionRow(OptionsCard, {
         {TEXT("Haptik-Mono"), TEXT("HapticMono")}, {TEXT("KI-Verhalten"), TEXT("AiAggression")}});
     OptionValues.Add(TEXT("HapticMono"), FeedbackRow[0]);
     OptionValues.Add(TEXT("AiAggression"), FeedbackRow[1]);
     for (int32 Kind = 0; Kind <= static_cast<int32>(EPaxCampaignEventKind::JumpDetected); ++Kind)
     {
-        OptionPauses.Add(Button(Pauses, EventName(static_cast<EPaxCampaignEventKind>(Kind)), TEXT("AutoPause"), Kind));
+        OptionPauses.Add(Button(OptionsCard, EventName(static_cast<EPaxCampaignEventKind>(Kind)), TEXT("AutoPause"), Kind));
     }
     auto* Footer = WidgetTree->ConstructWidget<UHorizontalBox>();
     Body->AddChildToVerticalBox(Footer);
@@ -2553,15 +2637,16 @@ void UPaxAppShellWidget::RefreshOptionsControls()
     {
         if (auto* Control = OptionValues.FindRef(Key).Get())
         {
-            SetTextIfChanged(Cast<UTextBlock>(Control->GetContent()), Value);
-            if (Control->GetToolTipText().ToString() != Value) { FPaxUiTheme::SetToolTipText(Control, FText::FromString(Value)); }
+            const FString Localized = FPaxLocalization::Translate(Value);
+            SetTextIfChanged(Cast<UTextBlock>(Control->GetContent()), Localized);
+            if (Control->GetToolTipText().ToString() != Localized) { FPaxUiTheme::SetToolTipText(Control, FText::FromString(Localized)); }
         }
     };
     const TCHAR* Modes[] = {TEXT("Vollbild"), TEXT("Randlos"), TEXT("Fenster")};
     const TCHAR* Quality[] = {TEXT("Niedrig"), TEXT("Mittel"), TEXT("Hoch"), TEXT("Episch")};
-    SetValue(TEXT("Resolution"), TEXT("Auflösung · ") + PendingResolution);
-    SetValue(TEXT("WindowMode"), FString(TEXT("Fenstermodus · ")) + Modes[FMath::Clamp(PendingWindowMode, 0, 2)]);
-    SetValue(TEXT("Quality"), FString(TEXT("Grafikqualität · ")) + Quality[FMath::Clamp(PendingQuality, 0, 3)]);
+    SetValue(TEXT("Resolution"), FPaxLocalization::Format(TEXT("Auflösung · %s"), *PendingResolution));
+    SetValue(TEXT("WindowMode"), FPaxLocalization::Format(TEXT("Fenstermodus · %s"), *FPaxLocalization::Translate(FString(Modes[FMath::Clamp(PendingWindowMode, 0, 2)]))));
+    SetValue(TEXT("Quality"), FPaxLocalization::Format(TEXT("Grafikqualität · %s"), *FPaxLocalization::Translate(FString(Quality[FMath::Clamp(PendingQuality, 0, 3)]))));
 
     const auto* Preferences = UPaxGameUserSettings::GetPaxSettings();
     const bool bEnglish = FPaxLocalization::CurrentLanguage()==1;
@@ -2592,7 +2677,7 @@ void UPaxAppShellWidget::RefreshOptionsControls()
     SetNavigationStyle(OptionValues.FindRef(TEXT("CombatHitstop")), ImpactHitstop);
     const float HapticGain = Preferences ? Preferences->GetHapticGain() : 1.f;
     const bool HapticMono = Preferences && Preferences->GetHapticMono();
-    SetValue(TEXT("HapticStrength"), FString::Printf(TEXT("Haptik-Stärke · %.0f %%"), HapticGain * 100.f));
+    SetValue(TEXT("HapticStrength"), FPaxLocalization::Format(TEXT("Haptik-Stärke · %.0f %%"), HapticGain * 100.f));
     SetValue(TEXT("HapticMono"), FString(TEXT("Haptik-Mono · ")) + (HapticMono ? TEXT("an") : TEXT("aus")));
     SetNavigationStyle(OptionValues.FindRef(TEXT("AiAggression")), (Preferences ? Preferences->GetAiAggression() : 1) != 1);
     SetNavigationStyle(OptionValues.FindRef(TEXT("HapticStrength")), HapticGain > 0.f);
@@ -2605,8 +2690,8 @@ void UPaxAppShellWidget::RefreshOptionsControls()
     for (int32 Bus = 0; Bus < OptionAudio.Num(); ++Bus)
     {
         const float Db = Preferences ? Preferences->GetAudioGainDb(static_cast<EPaxAudioBus>(Bus)) : (Bus == 0 ? -6.f : -12.f);
-        const FString Level = Db <= -60.f ? FString(TEXT("aus")) : FString::Printf(TEXT("%.0f dB"), Db);
-        SetTextIfChanged(Cast<UTextBlock>(OptionAudio[Bus]->GetContent()), FString::Printf(TEXT("%s · %s"), AudioNames[Bus], *Level));
+        const FString Level = Db <= -60.f ? FPaxLocalization::Translate(TEXT("aus")) : FString::Printf(TEXT("%.0f dB"), Db);
+        SetTextIfChanged(Cast<UTextBlock>(OptionAudio[Bus]->GetContent()), FString::Printf(TEXT("%s · %s"), *FPaxLocalization::Translate(FString(AudioNames[Bus])), *Level));
     }
     const bool CanSetPause = Campaign && !Campaign->IsNetworkClient();
     for (int32 Kind = 0; Kind < OptionPauses.Num(); ++Kind)
@@ -2615,8 +2700,8 @@ void UPaxAppShellWidget::RefreshOptionsControls()
         if (Button->GetIsEnabled() != CanSetPause) { Button->SetIsEnabled(CanSetPause); }
         const bool Marked = Campaign && Campaign->GetAutoPause(Kind);
         SetNavigationStyle(Button, Marked);
-        const FString Status = !CanSetPause ? TEXT("Die Ereignispause stellt der Host ein.")
-            : Marked ? TEXT("Ereignispause an") : TEXT("Ereignispause aus");
+        const FString Status = !CanSetPause ? FPaxLocalization::Translate(TEXT("Die Ereignispause stellt der Host ein."))
+            : FPaxLocalization::Translate(Marked ? TEXT("Ereignispause an") : TEXT("Ereignispause aus"));
         if (Button->GetToolTipText().ToString() != Status) { FPaxUiTheme::SetToolTipText(Button, FText::FromString(Status)); }
     }
 }
@@ -2759,7 +2844,7 @@ void UPaxAppShellWidget::RefreshPlanetInspector()
     {
         const auto* Ship = Domain->FindShip(ShipId);
         const auto* Design = Ship ? Domain->FindDesign(Ship->DesignId, Ship->DesignRevision) : nullptr;
-        return Design ? FString::Printf(TEXT("#%d · %s"), ShipId, *Ui(Design->Name)) : FString::Printf(TEXT("Schiff #%d"), ShipId);
+        return Design ? FString::Printf(TEXT("#%d · %s"), ShipId, *Ui(Design->Name)) : FPaxLocalization::Format(TEXT("Schiff #%d"), ShipId);
     };
     const int32 Values[] = {Planet->Population, Planet->Climate, Planet->Defense, Planet->Unrest,
         Planet->Ecology, Planet->FoodStore, Planet->WaterStore};
@@ -2807,10 +2892,10 @@ void UPaxAppShellWidget::RefreshPlanetInspector()
                 else { ++Approaching; }
             }
             const FString Readout = InOrbit || Approaching
-                ? FString::Printf(TEXT("Angriffe · %d im Orbit · %d im Anflug"), InOrbit, Approaching) : FString();
+                ? FPaxLocalization::Format(TEXT("Angriffe · %d im Orbit · %d im Anflug"), InOrbit, Approaching) : FString();
             SetReadout(PlanetSiegeReadout.Get(), Readout);
-            if (Allowed) { Feedback = TEXT("Der Angriff beginnt im Zielorbit."); }
-            if (NextTransit != MAX_int32) { Feedback += TEXT("\nSystemankunft in ") + Seconds(NextTransit); }
+            if (Allowed) { Feedback = FPaxLocalization::Translate(TEXT("Der Angriff beginnt im Zielorbit.")); }
+            if (NextTransit != MAX_int32) { Feedback = FPaxLocalization::Format(TEXT("%s\nSystemankunft in %s"), *Feedback, *Seconds(NextTransit)); }
         }
         else if (bBombard)
         {
@@ -2820,9 +2905,9 @@ void UPaxAppShellWidget::RefreshPlanetInspector()
                 FString StateCaption;
                 if (Ship->PlanetFireReadyTick > State.Tick && Ship->NavigationPlanetId == Planet->Id)
                 {
-                    StateCaption = TEXT("Nachladen · ") + Seconds(static_cast<int32>(Ship->PlanetFireReadyTick - State.Tick));
+                    StateCaption = FPaxLocalization::Format(TEXT("Nachladen · %s"), *Seconds(static_cast<int32>(Ship->PlanetFireReadyTick - State.Tick)));
                 }
-                else if (Allowed) { StateCaption = TEXT("Einzelsalve bereit"); }
+                else if (Allowed) { StateCaption = FPaxLocalization::Translate(TEXT("Einzelsalve bereit")); }
                 if (!StateCaption.IsEmpty()) { Readout = FString::Printf(TEXT("#%d · %s"), Ship->Id, *StateCaption); }
                 Feedback = ShipLabel(Ship->Id) + TEXT(" · ") + (StateCaption.IsEmpty() ? Feedback : StateCaption);
             }
@@ -2843,21 +2928,21 @@ void UPaxAppShellWidget::RefreshPlanetInspector()
             if (Allowed)
             {
                 const bool bAnalyzed = HasPlanetTelemetry(*Planet, Cmd.EmpireId);
-                const TCHAR* StateCaption = bAnalyzed ? TEXT("Landung bereit") : TEXT("Verteidigung unbekannt");
+                const FString StateCaption = FPaxLocalization::Translate(bAnalyzed ? TEXT("Landung bereit") : TEXT("Verteidigung unbekannt"));
                 Feedback = ShipLabel(Cmd.ShipId) + TEXT(" · ") + StateCaption;
-                Readout = FString::Printf(TEXT("#%d · %s"), Cmd.ShipId, StateCaption);
+                Readout = FString::Printf(TEXT("#%d · %s"), Cmd.ShipId, *StateCaption);
             }
             if (NextLanding)
             {
                 const FString Remaining = Seconds(static_cast<int32>(NextLanding->PlanetLandingCompleteTick - State.Tick));
-                Readout = FString::Printf(TEXT("#%d · Landung · %s"), NextLanding->Id, *Remaining);
+                Readout = FPaxLocalization::Format(TEXT("#%d · Landung · %s"), NextLanding->Id, *Remaining);
                 if (ActiveLandings > 1) { Readout += FString::Printf(TEXT(" · +%d"), ActiveLandings - 1); }
-                Feedback = ShipLabel(NextLanding->Id) + TEXT(" · Landung · ") + Remaining + TEXT("\n") + Feedback;
+                Feedback = ShipLabel(NextLanding->Id) + TEXT(" · ") + FPaxLocalization::Translate(TEXT("Landung · ")) + Remaining + TEXT("\n") + Feedback;
             }
             if (const auto* Ability = FPaxCampaignAbilityCatalog::Find(static_cast<int32>(EPaxCampaignAbility::InvadePlanet)))
             {
-                Feedback += FString::Printf(TEXT("\nLandekosten · %d Energie · %d Legierungen · %d %s"),
-                    Ability->EnergyCost, Ability->AlloyCost, Ability->InfluenceCost, CampaignCurrencyCaption());
+                Feedback += FPaxLocalization::Format(TEXT("\nLandekosten · %d Energie · %d Legierungen · %d %s"),
+                    Ability->EnergyCost, Ability->AlloyCost, Ability->InfluenceCost, *FPaxLocalization::Translate(FString(CampaignCurrencyCaption())));
             }
             SetReadout(PlanetLandingReadout.Get(), Readout);
         }
@@ -2889,7 +2974,7 @@ void UPaxAppShellWidget::RefreshPlanetJobs(const FPaxCampaign& Domain, int32 Pla
         {
             const auto* Building = Job->Kind == EPaxCampaignJobKind::Building ? FPaxCampaignCatalog::Building(Job->DefinitionId) : nullptr;
             const auto* Design = Building ? nullptr : Domain.FindDesign(Job->DesignId, Job->DesignRevision);
-            auto* Name = Text(Panel, Building ? CatalogDisplayName(*Building) : Design ? Ui(Design->Name) : FString(TEXT("Werftauftrag")), 14);
+            auto* Name = Text(Panel, Building ? CatalogDisplayName(*Building) : Design ? Ui(Design->Name) : FPaxLocalization::Translate(TEXT("Werftauftrag")), 14);
             FPaxUiTheme::ApplyText(Name, 14, false, true);
             auto* Remaining = Text(Panel, TEXT(""), 12, true);
             FPaxUiTheme::ApplyMetric(Remaining, EPaxUiMetric::Work, 12);
@@ -2906,7 +2991,7 @@ void UPaxAppShellWidget::RefreshPlanetJobs(const FPaxCampaign& Domain, int32 Pla
     {
         const FPaxCampaignJob& Job = *Jobs[Index];
         const auto& Readout = PlanetJobReadouts[Index];
-        const FString Caption = Seconds(Job.RemainingTicks) + TEXT(" verbleibend");
+        const FString Caption = FPaxLocalization::Format(TEXT("%s verbleibend"), *Seconds(Job.RemainingTicks));
         if (auto* Remaining = Readout.Remaining.Get(); Remaining && Remaining->GetText().ToString() != Caption)
         {
             Remaining->SetText(FText::FromString(Caption));
@@ -2941,7 +3026,8 @@ void UPaxAppShellWidget::BuildPlanet()
     auto* MapSpace = WidgetTree->ConstructWidget<USpacer>();
     MapSpace->SetVisibility(ESlateVisibility::HitTestInvisible);
     Row->AddChildToHorizontalBox(MapSpace)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-    const float DetailWidth = bCompactViewport ? 302.f : 352.f;
+    const float UiScale = GEngine && UPaxGameUserSettings::GetPaxSettings() ? UPaxGameUserSettings::GetPaxSettings()->GetTextScale() : 1.f;
+    const float DetailWidth = (bCompactViewport ? 336.f : 380.f) * UiScale;
     auto* Detail = Column(Row, DetailWidth);
     Button(Detail, TEXT("Zur Galaxie"), TEXT("Route"), static_cast<int32>(EPaxAppScreen::Galaxy));
     auto* System = Text(Detail, SystemName(State, SelectedSystemId).ToUpper(), 11, true);
@@ -2955,7 +3041,7 @@ void UPaxAppShellWidget::BuildPlanet()
     {
         if (P.SystemId != SelectedSystemId || P.bDestroyed) { continue; }
         auto* World = Button(nullptr, FString::FromInt(P.OrbitIndex + 1), TEXT("Planet"), P.Id);
-        FPaxUiTheme::SetToolTipText(World, FText::FromString(PlanetName(State, P) + TEXT(" · ") + Types[FMath::Clamp(P.TypeId, 0, 2)]));
+        FPaxUiTheme::SetToolTipText(World, FText::FromString(PlanetName(State, P) + TEXT(" · ") + FPaxLocalization::Translate(FString(Types[FMath::Clamp(P.TypeId, 0, 2)]))));
         FPaxUiTheme::ApplyButton(World, EPaxUiTone::Navigation, P.Id == Planet->Id);
         if (auto* Orbit = Cast<UTextBlock>(World->GetContent()))
         {
@@ -2982,7 +3068,7 @@ void UPaxAppShellWidget::BuildPlanet()
         auto* Physical = Text(Detail, FString::Printf(TEXT("%.3f AU  ·  %lld km  ·  %.3f M⊕"),
             Planet->Physical.Orbit.SemiMajorAxisAuMillionths / 1'000'000.,
             static_cast<long long>(Planet->Physical.RadiusKm), Planet->Physical.MassEarthMillionths / 1'000'000.), 12, true);
-        FPaxUiTheme::SetToolTipText(Physical, FText::FromString(FString::Printf(TEXT("Umlaufbahn · Radius · Masse\nMittlere Dichte: %d kg/m³\nRotationsperiode: %lld s"),
+        FPaxUiTheme::SetToolTipText(Physical, FText::FromString(FPaxLocalization::Format(TEXT("Umlaufbahn · Radius · Masse\nMittlere Dichte: %d kg/m³\nRotationsperiode: %lld s"),
             Planet->Physical.BulkDensityKgPerCubicMeter, static_cast<long long>(Planet->Physical.SpinPeriodSeconds))));
     }
     auto* Population = WidgetTree->ConstructWidget<UHorizontalBox>();
@@ -3022,7 +3108,7 @@ void UPaxAppShellWidget::BuildPlanet()
         for (const auto& Ship : State.Ships)
         {
             if (Ship.OwnerEmpireId != Campaign->GetPlayerEmpireId() || Ship.SystemId != Planet->SystemId || Ship.Hull <= 0) { continue; }
-            PlanetCommands.Add(Button(Detail, FString::Printf(TEXT("Mit Schiff #%d kolonisieren"), Ship.Id), TEXT("Colonize"), Ship.Id));
+            PlanetCommands.Add(Button(Detail, FPaxLocalization::Format(TEXT("Mit Schiff #%d kolonisieren"), Ship.Id), TEXT("Colonize"), Ship.Id));
         }
         RefreshPlanetInspector();
         return;
@@ -3098,7 +3184,7 @@ void UPaxAppShellWidget::BuildPlanet()
     for (const auto& Building : Planet->Buildings)
     {
         const auto* Definition = FPaxCampaignCatalog::Building(Building.TypeId);
-        Text(Detail, FString::Printf(TEXT("%s · Stufe %d"), Definition ? *CatalogDisplayName(*Definition) : TEXT("Unbekannt"), Building.Level));
+        Text(Detail, FPaxLocalization::Format(TEXT("%s · Stufe %d"), Definition ? *CatalogDisplayName(*Definition) : *FPaxLocalization::Translate(TEXT("Unbekannt")), Building.Level));
         FString BuildingEffects;
         if (const auto* ExpandedBuilding = FPaxResearchCatalog::Building(Building.TypeId)) { BuildingEffects = BuildingEffectText(*ExpandedBuilding); }
         else if (Definition) { BuildingEffects = BuildingEffectText(*Definition); }
@@ -3107,7 +3193,7 @@ void UPaxAppShellWidget::BuildPlanet()
     Heading(Detail, TEXT("Ausbau"), TEXT(""));
     if (State.Setup.bExpandedCatalog)
     {
-        const TCHAR* Scopes[]={TEXT("Oberfläche"),TEXT("Orbit"),TEXT("System")};
+        const FString Scopes[]={FPaxLocalization::CurrentLanguage()==1?FString(TEXT("Surface")):FString(TEXT("Oberfläche")),FPaxLocalization::Translate(TEXT("Orbit")),FPaxLocalization::Translate(TEXT("System"))};
         auto* Tabs = WidgetTree->ConstructWidget<UHorizontalBox>();
         Detail->AddChildToVerticalBox(Tabs)->SetPadding(FMargin(0,0,0,4));
         for (int32 Scope=0;Scope<3;++Scope)
@@ -3136,7 +3222,7 @@ void UPaxAppShellWidget::BuildPlanet()
         PlanetCommands.Add(Offer);
         if (InspectedBuildingId==Building.Id) {FPaxUiTheme::ApplyButton(Offer,EPaxUiTone::Navigation,true);}
         AddCostReadout(Detail, Domain->GetBuildingCost(Campaign->GetPlayerEmpireId(), Planet->Id, Building.Id));
-        Text(Detail, TEXT("Basisbauzeit ") + Seconds(Building.BuildTicks), 12, true);
+        Text(Detail, FPaxLocalization::Format(TEXT("Basisbauzeit %s"), *Seconds(Building.BuildTicks)), 12, true);
         FString BuildingEffects;
         if (State.Setup.bExpandedCatalog)
         {
@@ -3148,7 +3234,7 @@ void UPaxAppShellWidget::BuildPlanet()
     if (Offers.empty()) {Text(Detail,TEXT("Keine erforschten Bauangebote in diesem Bereich. Forschung öffnen oder gesperrte Angebote einblenden."),14,true);}
     if (Offers.size()>PageSize)
     {
-        Text(Detail,FString::Printf(TEXT("Angebote %d–%d von %d"),BuildingPage*PageSize+1,FMath::Min((BuildingPage+1)*PageSize,static_cast<int32>(Offers.size())),static_cast<int32>(Offers.size())),14,true);
+        Text(Detail,FPaxLocalization::Format(TEXT("Angebote %d–%d von %d"),BuildingPage*PageSize+1,FMath::Min((BuildingPage+1)*PageSize,static_cast<int32>(Offers.size())),static_cast<int32>(Offers.size())),14,true);
         Button(Detail,TEXT("Vorherige Angebote"),TEXT("BuildingPage"),-1,0,NAME_None,BuildingPage>0);
         Button(Detail,TEXT("Weitere Angebote"),TEXT("BuildingPage"),1,0,NAME_None,(BuildingPage+1)*PageSize<static_cast<int32>(Offers.size()));
     }
@@ -3169,7 +3255,7 @@ void UPaxAppShellWidget::RefreshDraftSummary()
     const auto* Domain = Campaign->GetCampaign();
     const auto* Hull = FPaxCampaignCatalog::Hull(Draft.HullId);
     const auto Result = Domain->CanDesign(Campaign->GetPlayerEmpireId(), Draft.Name, Draft.HullId, Draft.CoreId, Draft.ModuleIds, Draft.Id);
-    SetTextIfChanged(DesignSummary, FString::Printf(TEXT("Slots %d / %d · %d Module\nMasse %d / %d\nEnergie %d / %d\nHülle %d · Schild %d\n%s"),
+    SetTextIfChanged(DesignSummary, FPaxLocalization::Format(TEXT("Slots %d / %d · %d Module\nMasse %d / %d\nEnergie %d / %d\nHülle %d · Schild %d\n%s"),
         Domain->GetDesignUsedSlots(Draft), Domain->GetDesignModuleSlots(Draft), static_cast<int32>(Draft.ModuleIds.size()),
         Domain->GetDesignMass(Draft), Hull ? Hull->Mass : 0, Domain->DesignPowerDraw(Draft),
         Domain->GetDesignPowerOutput(Draft), Domain->GetDesignHull(Draft), Domain->GetDesignShield(Draft), *Availability(Result)));
@@ -3202,7 +3288,8 @@ void UPaxAppShellWidget::BuildFleet()
     auto* Row = Columns(Body);
     auto* MapSpace=WidgetTree->ConstructWidget<USpacer>();MapSpace->SetVisibility(ESlateVisibility::HitTestInvisible);
     Row->AddChildToHorizontalBox(MapSpace)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-    const float ColumnWidth = bCompactViewport ? 264.f : 300.f;
+    const float FleetScale = GEngine && UPaxGameUserSettings::GetPaxSettings() ? UPaxGameUserSettings::GetPaxSettings()->GetTextScale() : 1.f;
+    const float ColumnWidth = (bCompactViewport ? 264.f : 300.f) * FleetScale;
     auto* Detail = Column(Row, ColumnWidth);
     // Allow for the column frame's horizontal padding and the scrollbar gutter.
     const float WrapWidth = ColumnWidth - 42.f;
@@ -3229,16 +3316,16 @@ void UPaxAppShellWidget::BuildFleet()
         const auto* Design = Domain->FindDesign(Ship.DesignId, Ship.DesignRevision);
         const bool bSelected = FleetSelection.Contains(Ship.Id);
         auto* Entry = Button(Detail, FString::Printf(TEXT("%s#%d · %s"), bSelected ? TEXT("✓ ") : TEXT(""),
-            Ship.Id, Design ? *Ui(Design->Name) : TEXT("Schiff")), TEXT("SelectShip"), Ship.Id);
+            Ship.Id, Design ? *Ui(Design->Name) : *FPaxLocalization::Translate(TEXT("Schiff"))), TEXT("SelectShip"), Ship.Id);
         if (bSelected) { FPaxUiTheme::ApplyButton(Entry, EPaxUiTone::Navigation, true); }
         FleetText(FString::Printf(TEXT("%s · R%d"), *SystemName(State, Ship.SystemId), Ship.DesignRevision), 12);
     }
     if (SelectedFleetNumber>0)
     {
         const auto* Fleet=Domain->GetFleet(Player,SelectedFleetNumber);
-        FleetHeading(FString::Printf(TEXT("Flotte %d"), SelectedFleetNumber));
-        FleetText(Fleet ? FString::Printf(TEXT("%d zugewiesene Schiffe"), static_cast<int32>(Fleet->ShipIds.size()))
-            : TEXT("Noch keine Schiffe zugewiesen."));
+        FleetHeading(FPaxLocalization::Format(TEXT("Flotte %d"), SelectedFleetNumber));
+        FleetText(Fleet ? FPaxLocalization::Format(TEXT("%d zugewiesene Schiffe"), static_cast<int32>(Fleet->ShipIds.size()))
+            : FPaxLocalization::Translate(TEXT("Noch keine Schiffe zugewiesen.")));
         const TCHAR* Tactics[]={TEXT("Halten"),TEXT("Durchbruch"),TEXT("Schirm")};
         for (int32 Index=0;Index<3;++Index)
         {
@@ -3258,9 +3345,9 @@ void UPaxAppShellWidget::BuildFleet()
     }
     const auto* Design = Domain->FindDesign(Ship->DesignId, Ship->DesignRevision);
     const auto* Hull = Design ? FPaxCampaignCatalog::Hull(Design->HullId) : nullptr;
-    FleetHeading(FString::Printf(TEXT("#%d · %s"), Ship->Id, Design ? *Ui(Design->Name) : TEXT("Schiff")));
+    FleetHeading(FString::Printf(TEXT("#%d · %s"), Ship->Id, Design ? *Ui(Design->Name) : *FPaxLocalization::Translate(TEXT("Schiff"))));
     if (Hull) { FleetText(CatalogDisplayName(*Hull), 12); }
-    FleetVitals = FleetText(FString::Printf(TEXT("Hülle %d/%d · Schild %d/%d"), Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield));
+    FleetVitals = FleetText(FPaxLocalization::Format(TEXT("Hülle %d/%d · Schild %d/%d"), Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield));
     FleetOrderReadout = FleetText(DescribeShipOrder(*Ship), 14, false);
     FleetText(DescribeTactic(Ship->Tactic), 12);
     if (Ship->BattleId)
@@ -3293,7 +3380,7 @@ void UPaxAppShellWidget::BuildFleet()
         auto Cmd = Command(EPaxCampaignCommandKind::Colonize);
         Cmd.PlanetId = Planet.Id;
         const auto Result = Domain->CanCommand(Cmd);
-        auto* Control = Button(Detail, PlanetName(State, Planet) + TEXT(" kolonisieren"), TEXT("ColonizePlanet"),
+        auto* Control = Button(Detail, FPaxLocalization::Format(TEXT("%s kolonisieren"), *PlanetName(State, Planet)), TEXT("ColonizePlanet"),
             Planet.Id, 0, NAME_None, Result.Ok(), Availability(Result));
         auto* Reason = FleetText(Availability(Result), 11);
         BindWorkspaceGate(Control, Cmd, Reason);
@@ -3391,7 +3478,7 @@ void UPaxAppShellWidget::BuildBattle()
     }
     SelectedBattleId = Battle->Id;
     if (!Battle->bActive) { BuildBattleReport(List,Battle->Id); AddBattleLog(); return; }
-    auto* Live = Text(Orders, FString::Printf(TEXT("ECHTZEITGEFECHT   /   #%d"), Battle->Id), 11, true);
+    auto* Live = Text(Orders, FPaxLocalization::Format(TEXT("ECHTZEITGEFECHT   /   #%d"), Battle->Id), 11, true);
     FPaxUiTheme::ApplyMetric(Live, EPaxUiMetric::Defense, 11);
     Text(Orders, SystemName(State, Battle->SystemId), 23);
 #if PLATFORM_ANDROID || PLATFORM_IOS
@@ -3421,7 +3508,7 @@ void UPaxAppShellWidget::BuildBattle()
         BattleConditionCard->SetPadding(FMargin(7, 5, 7, 6));
         BattleConditionCard->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
         FPaxUiTheme::SetToolTipText(BattleConditionCard.Get(), FText::FromString(
-            TEXT("Hülle und Schild des ausgewählten Schiffs. Ab 34 % Hülle wird der Zustand angeschlagen, ab 67 % wieder stabil; ein offline geschalteter Schild bleibt als kritisch markiert.")));
+            FPaxLocalization::Translate(TEXT("Hülle und Schild des ausgewählten Schiffs. Ab 34 % Hülle wird der Zustand angeschlagen, ab 67 % wieder stabil; ein offline geschalteter Schild bleibt als kritisch markiert."))));
         auto* Condition = WidgetTree->ConstructWidget<UVerticalBox>();
         BattleConditionCard->SetContent(Condition);
         BattleConditionState = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("BattleConditionState"));
@@ -3491,7 +3578,7 @@ void UPaxAppShellWidget::BuildBattle()
             Button(Orders, TEXT("Geleit lösen"), TEXT("EscortShip"), 0, Selected->Id, NAME_None, Result.Ok(),
                 Result.Ok() ? FString(TEXT("Hebt den Geleitbefehl für dieses Schiff auf.")) : Availability(Result));
         }
-        const TCHAR* Tactics[] = {TEXT("Halten"),TEXT("Vorstoß"),TEXT("Schirm"),TEXT("Distanz")};
+        const FString Tactics[] = {FPaxLocalization::Translate(TEXT("Halten")),FPaxLocalization::Translate(TEXT("Vorstoß")),FPaxLocalization::Translate(TEXT("Schirm")),FPaxLocalization::Translate(TEXT("Distanz"))};
         const int32 Count=State.Setup.RangeTacticsVersion==1 ? UE_ARRAY_COUNT(Tactics) : 3;
         UHorizontalBox* Stances=nullptr;
         for (int32 Id = 0; Id < Count; ++Id)
@@ -3508,7 +3595,7 @@ void UPaxAppShellWidget::BuildBattle()
             if (Result.Ok())
             {
                 const bool bHoldPosition = Cmd.Tactic==EPaxCampaignTactic::Hold && State.Setup.FreeTravelVersion==1;
-                Tooltip = bHoldPosition ? FString(TEXT("Hält die aktuelle Position und feuert auf Ziele in Waffenreichweite."))
+                Tooltip = bHoldPosition ? FPaxLocalization::Translate(TEXT("Hält die aktuelle Position und feuert auf Ziele in Waffenreichweite."))
                     : DescribeTactic(Cmd.Tactic);
             }
             auto* TacticButton=Button(nullptr, Tactics[Id], TEXT("Tactic"), Id, 0, NAME_None, Result.Ok(), Tooltip);
@@ -3551,7 +3638,7 @@ void UPaxAppShellWidget::BuildBattle()
         const auto* Design = Domain->FindDesign(Ship->DesignId, Ship->DesignRevision);
         const bool bCanGiveEscort = bIndividualEscort && Ship->Id != Selected->EscortTargetShipId
             && Domain->CanCommand(MakeEscortCommand(Ship->Id)).Ok();
-        auto* Pick = Button(bCanGiveEscort ? nullptr : List, FString::Printf(TEXT("#%d · %s"), Ship->Id, Design ? *Ui(Design->Name) : TEXT("Schiff")),
+        auto* Pick = Button(bCanGiveEscort ? nullptr : List, FString::Printf(TEXT("#%d · %s"), Ship->Id, Design ? *Ui(Design->Name) : *FPaxLocalization::Translate(TEXT("Schiff"))),
             TEXT("BattleShip"), Ship->Id);
         FPaxUiTheme::ApplyButton(Pick, EPaxUiTone::Navigation, Selected && Ship->Id==Selected->Id);
         if (bCanGiveEscort)
@@ -3566,7 +3653,7 @@ void UPaxAppShellWidget::BuildBattle()
             FPaxUiTheme::ApplyButton(Give, EPaxUiTone::Action);
             Row->AddChildToHorizontalBox(Give->GetParent());
         }
-        auto* Readout = Text(List, FString::Printf(TEXT("Hülle %d/%d · Schild %d/%d"),
+        auto* Readout = Text(List, FPaxLocalization::Format(TEXT("Hülle %d/%d · Schild %d/%d"),
             Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield), 10, true,
             FName(*FString::Printf(TEXT("BattleVitalReadout_%d"), Ship->Id)));
         BattleVitals.Add(Ship->Id, Readout);
@@ -3581,17 +3668,17 @@ void UPaxAppShellWidget::BuildBattle()
         Cmd.TargetShipId = Id;
         const auto Result = Domain->CanCommand(Cmd);
         const auto* Design = Domain->FindDesign(Ship->DesignId, Ship->DesignRevision);
-        auto* Target = Button(Targets, FString::Printf(TEXT("#%d · %s"), Id, Design ? *Ui(Design->Name) : TEXT("Schiff")),
+        auto* Target = Button(Targets, FString::Printf(TEXT("#%d · %s"), Id, Design ? *Ui(Design->Name) : *FPaxLocalization::Translate(TEXT("Schiff"))),
             TEXT("Target"), Id, 0, NAME_None, Result.Ok(), Availability(Result));
         FPaxUiTheme::ApplyButton(Target, EPaxUiTone::Danger, Selected && Selected->TargetShipId==Id);
         BindWorkspaceGate(Target, Cmd);
-        auto* Readout = Text(Targets, FString::Printf(TEXT("Hülle %d/%d · Schild %d/%d"),
+        auto* Readout = Text(Targets, FPaxLocalization::Format(TEXT("Hülle %d/%d · Schild %d/%d"),
             Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield), 10, true,
             FName(*FString::Printf(TEXT("BattleVitalReadout_%d"), Ship->Id)));
         BattleVitals.Add(Ship->Id, Readout);
     }
     const int32 CommandBonus = Domain->CommandBonusPercent(Player, Battle->Id);
-    if (CommandBonus>0) { Text(Targets, FString::Printf(TEXT("Flaggschiff · +%d %% Feuerkraft"), CommandBonus), 12, true); }
+    if (CommandBonus>0) { Text(Targets, FPaxLocalization::Format(TEXT("Flaggschiff · +%d %% Feuerkraft"), CommandBonus), 12, true); }
     AddBattleLog();
     RefreshBattleReadouts(*Domain);
 }
@@ -3620,11 +3707,11 @@ FString UPaxAppShellWidget::DescribeTacticClash(EPaxTacticClashResult Result)
 {
     switch (Result)
     {
-    case EPaxTacticClashResult::Counter: return TEXT("GEGENSCHLAG · Deckung kontert den Vorstoß");
-    case EPaxTacticClashResult::Breakthrough: return TEXT("DURCHBRUCH · Vorstoß bricht die Linie");
-    case EPaxTacticClashResult::Stalemate: return TEXT("PATT · Kräfte binden sich");
-    case EPaxTacticClashResult::Distance: return TEXT("DISTANZSPIEL · Reichweite gehalten");
-    default: return TEXT("TAKTIK UNKLAR");
+    case EPaxTacticClashResult::Counter: return FPaxLocalization::Translate(TEXT("GEGENSCHLAG · Deckung kontert den Vorstoß"));
+    case EPaxTacticClashResult::Breakthrough: return FPaxLocalization::Translate(TEXT("DURCHBRUCH · Vorstoß bricht die Linie"));
+    case EPaxTacticClashResult::Stalemate: return FPaxLocalization::Translate(TEXT("PATT · Kräfte binden sich"));
+    case EPaxTacticClashResult::Distance: return FPaxLocalization::Translate(TEXT("DISTANZSPIEL · Reichweite gehalten"));
+    default: return FPaxLocalization::Translate(TEXT("TAKTIK UNKLAR"));
     }
 }
 
@@ -3638,7 +3725,7 @@ void UPaxAppShellWidget::RefreshBattleReadouts(const FPaxCampaign& Domain)
         const bool bHullCritical = Ship->MaxHull > 0 && Ship->Hull * 3 <= Ship->MaxHull;
         if (auto* Readout = Entry.Value.Get())
         {
-            SetTextIfChanged(Readout, FString::Printf(TEXT("Hülle %d/%d · Schild %d/%d"),
+            SetTextIfChanged(Readout, FPaxLocalization::Format(TEXT("Hülle %d/%d · Schild %d/%d"),
                 Ship->Hull, Ship->MaxHull, Ship->Shield, Ship->MaxShield));
             const FSlateColor Tone(bHullCritical ? FPaxUiTheme::Coral() : FPaxUiTheme::Secondary());
             if (Readout->GetColorAndOpacity() != Tone) { Readout->SetColorAndOpacity(Tone); }
@@ -3661,11 +3748,11 @@ void UPaxAppShellWidget::RefreshBattleReadouts(const FPaxCampaign& Domain)
     const bool bWarning = !bCritical && (bHullWorn || Selected->Shield <= 0);
     const FLinearColor StateTone = Selected->bRetreating ? FPaxUiTheme::Amber()
         : bCritical ? FPaxUiTheme::Coral() : bWarning ? FPaxUiTheme::Amber() : FPaxUiTheme::Ready();
-    const TCHAR* StateText = Selected->bRetreating ? TEXT("RÜCKZUG")
+    const FString StateText = FPaxLocalization::Translate(Selected->bRetreating ? TEXT("RÜCKZUG")
         : bShieldOffline ? TEXT("SCHILD OFFLINE")
         : bHullCritical ? TEXT("KRITISCH")
         : bHullWorn ? TEXT("ANGESCHLAGEN")
-        : Selected->Shield <= 0 ? TEXT("SCHILD LEER") : TEXT("STABIL");
+        : Selected->Shield <= 0 ? TEXT("SCHILD LEER") : TEXT("STABIL"));
     if (auto* Bar = BattleConditionHullBar.Get())
     {
         ShowProgress(Bar, HullPercent);
@@ -3678,12 +3765,12 @@ void UPaxAppShellWidget::RefreshBattleReadouts(const FPaxCampaign& Domain)
     }
     if (auto* Value = BattleConditionHullValue.Get())
     {
-        SetTextIfChanged(Value, FString::Printf(TEXT("HÜLLE %d/%d"), Selected->Hull, Selected->MaxHull));
+        SetTextIfChanged(Value, FPaxLocalization::Format(TEXT("HÜLLE %d/%d"), Selected->Hull, Selected->MaxHull));
         Value->SetColorAndOpacity(FSlateColor(HullTone));
     }
     if (auto* Value = BattleConditionShieldValue.Get())
     {
-        SetTextIfChanged(Value, FString::Printf(TEXT("SCHILD %d/%d"), Selected->Shield, Selected->MaxShield));
+        SetTextIfChanged(Value, FPaxLocalization::Format(TEXT("SCHILD %d/%d"), Selected->Shield, Selected->MaxShield));
         Value->SetColorAndOpacity(FSlateColor(ShieldTone));
     }
     if (auto* Status = BattleConditionState.Get())
@@ -3692,14 +3779,15 @@ void UPaxAppShellWidget::RefreshBattleReadouts(const FPaxCampaign& Domain)
         Status->SetColorAndOpacity(FSlateColor(StateTone));
     }
     const bool bAtWaypoint = Selected->BattleX==Selected->MoveTargetX && Selected->BattleY==Selected->MoveTargetY;
-    const TCHAR* Name = Selected->bRetreating ? TEXT("Rückzug") : Selected->bManualBattleMove
-        ? (bAtWaypoint ? TEXT("Hält Position") : TEXT("Manövriert")) : Selected->TargetShipId>0
-            ? (Selected->Tactic==EPaxCampaignTactic::KeepRange ? TEXT("Hält Distanz") : TEXT("Greift an")) : TEXT("Bereit");
+    const FString Name = Selected->bRetreating ? FPaxLocalization::Translate(TEXT("Rückzug")) : Selected->bManualBattleMove
+        ? FPaxLocalization::Translate(bAtWaypoint ? TEXT("Hält Position") : TEXT("Manövriert")) : Selected->TargetShipId>0
+            ? FPaxLocalization::Translate(Selected->Tactic==EPaxCampaignTactic::KeepRange ? TEXT("Hält Distanz") : TEXT("Greift an"))
+            : (FPaxLocalization::CurrentLanguage()==1 ? FString(TEXT("Ready")) : FString(TEXT("Bereit")));
     const FString Order = Selected->bRetreating
-        ? FString::Printf(TEXT("%s · %s"), Name, *Seconds(Selected->RetreatTicks)) : FString(Name);
+        ? FString::Printf(TEXT("%s · %s"), *Name, *Seconds(Selected->RetreatTicks)) : Name;
     SetTextIfChanged(BattleOrderState.Get(), FString::Printf(TEXT("#%d · %s"), Selected->Id, *Order));
     SetTextIfChanged(BattleWeaponState.Get(), Selected->CooldownTicks>0
-        ? FString::Printf(TEXT("Waffen laden · %s"), *Seconds(Selected->CooldownTicks)) : FString(TEXT("Waffen bereit")));
+        ? FPaxLocalization::Format(TEXT("Waffen laden · %s"), *Seconds(Selected->CooldownTicks)) : FPaxLocalization::Translate(TEXT("Waffen bereit")));
     if (auto* Doctrine = BattleTacticReadout.Get())
     {
         const FSlateColor Tone = Selected->Tactic==EPaxCampaignTactic::Breakthrough ? FPaxUiTheme::Coral()
@@ -3731,7 +3819,7 @@ void UPaxAppShellWidget::RefreshBattleReadouts(const FPaxCampaign& Domain)
             {
                 const EPaxTacticClashResult Result = UPaxGameAudioSubsystem::ClassifyTacticClash(
                     Selected->Tactic, Target->Tactic);
-                const FString Readout = FString::Printf(TEXT("TAKTIKDUELL · %s"), *DescribeTacticClash(Result));
+                const FString Readout = FPaxLocalization::Format(TEXT("TAKTIKDUELL · %s"), *DescribeTacticClash(Result));
                 SetTextIfChanged(Clash, Readout);
                 const FSlateColor ClashTone = Result==EPaxTacticClashResult::Counter ? FPaxUiTheme::Coral()
                     : Result==EPaxTacticClashResult::Breakthrough ? FPaxUiTheme::Amber()
@@ -3759,7 +3847,7 @@ void UPaxAppShellWidget::RefreshBattleReadouts(const FPaxCampaign& Domain)
         SetVisibilityIfChanged(Target, bValid ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
         if (bValid)
         {
-            SetTextIfChanged(Target, FString::Printf(TEXT("%s · #%d"), bAcquired?TEXT("Ziel erfasst"):TEXT("Zielsuche"), Ordered->Id));
+            SetTextIfChanged(Target, FString::Printf(TEXT("%s · #%d"), bAcquired?*FPaxLocalization::Translate(TEXT("Ziel erfasst")):*FPaxLocalization::Translate(TEXT("Zielsuche")), Ordered->Id));
             const FSlateColor Tone(bAcquired?FPaxUiTheme::Coral():FPaxUiTheme::Amber());
             if (Target->GetColorAndOpacity()!=Tone) { Target->SetColorAndOpacity(Tone); }
         }
@@ -3772,7 +3860,7 @@ void UPaxAppShellWidget::RefreshBattleReadouts(const FPaxCampaign& Domain)
         if (bValid)
         {
             const bool bInCoverage=Domain.GetEscortProtectionPercent(*Selected,*Protected)>0;
-            SetTextIfChanged(Escort, FString::Printf(TEXT("%s · #%d"), bInCoverage?TEXT("Deckung aktiv"):TEXT("Anschließen"),Protected->Id));
+            SetTextIfChanged(Escort, FString::Printf(TEXT("%s · #%d"), bInCoverage?*FPaxLocalization::Translate(TEXT("Deckung aktiv")):*FPaxLocalization::Translate(TEXT("Anschließen")),Protected->Id));
             const FSlateColor Tone(bInCoverage?FPaxUiTheme::Cyan():FPaxUiTheme::Amber());
             if (Escort->GetColorAndOpacity()!=Tone) { Escort->SetColorAndOpacity(Tone); }
         }
@@ -3787,6 +3875,27 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
     const int32 Id = Control->Id;
     const int32 Aux = Control->Aux;
     if(Action==TEXT("SurvivalMenu")){OpenSectorSurvivalMenu(Control);return;}
+    if (Action == TEXT("StartupSafeGraphics"))
+    {
+        FString Error;
+        if (FPaxStartupGuard::AcceptSafeGraphicsMode(&Error))
+        {
+            NotifyResult(true, TEXT("Sicherer Grafikmodus aktiv: 1280×720 im Fenster, Qualitätsstufe 0, VSync, 60 FPS."));
+            if (CurrentScreen == EPaxAppScreen::Title) { BuildTitle(); RefreshHeader(); }
+        }
+        else
+        {
+            SetOrderFeedback(Error);
+            if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyError(TEXT("Result")); }
+        }
+        return;
+    }
+    if (Action == TEXT("StartupDismiss"))
+    {
+        FPaxStartupGuard::DismissIncident();
+        if (CurrentScreen == EPaxAppScreen::Title) { BuildTitle(); RefreshHeader(); }
+        return;
+    }
     if (Action == TEXT("UpdateCheck"))
     {
         if (UPaxUpdateSubsystem* Update = GetUpdateSubsystem()) { Update->CheckNow(); RefreshUpdateUi(); }
@@ -4106,9 +4215,10 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyCancel(TEXT("CloseModal")); }
         CloseModal(); return;
     }
-    if (Action == TEXT("AskQuit")) { Confirm(TEXT("Pax Aeterna beenden? Ungespeicherte Änderungen gehen verloren."), TEXT("Quit"), 0, Control); return; }
+    if (Action == TEXT("AskQuit")) { Confirm(TEXT("Pax Aeterna beenden? Der aktuelle Spielstand wird automatisch gespeichert."), TEXT("Quit"), 0, Control); return; }
     if (Action == TEXT("Quit"))
     {
+        if (Campaign && Campaign->HasActiveGame()) { Campaign->SaveBeforeExit(); }
         if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("Quit")); }
         UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false); return;
     }
@@ -4166,7 +4276,7 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         {
             if (const auto* Trait = FPaxCampaignCatalog::Trait(TraitId)) { Spent += Trait->Points; }
         }
-        SetTextIfChanged(NewGameTraitBudget, FString::Printf(TEXT("Merkmalspunkte · %d / %d"), Spent, FPaxCampaignCatalog::CustomTraitBudget));
+        SetTextIfChanged(NewGameTraitBudget, FPaxLocalization::Format(TEXT("Merkmalspunkte · %d / %d"), Spent, FPaxCampaignCatalog::CustomTraitBudget));
         const auto ValidRace = FPaxCampaignCatalog::ValidateRace(Setup.PlayerRace);
         SetNewGameFeedback(ValidRace.Ok() ? FString() : Availability(ValidRace));
         return;
@@ -4189,7 +4299,7 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         CaptureSetupForm();
         if (!LexTryParseString(Setup.Seed, *SeedDraft))
         {
-            const FString Message(TEXT("Der Seed muss eine gültige ganze Zahl sein."));
+            const FString Message = FPaxLocalization::Translate(TEXT("Der Seed muss eine gültige ganze Zahl sein."));
             SetNewGameFeedback(Message);
             StatusText->SetText(FText::FromString(Message));
             if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyWarning(TEXT("Seed")); }
@@ -4221,13 +4331,48 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         else { CloseModal(); SetNewGameFeedback(Campaign->GetLastError()); }
         return;
     }
+    if (Action == TEXT("ExportSlot"))
+    {
+        FString Path = SaveTransferPath;
+        if (auto* Edit = TransferPathInput.Get()) { Path = Edit->GetText().ToString().TrimStartAndEnd(); }
+        SaveTransferPath = Path;
+        const FString Resolved = Path.IsEmpty() ? Campaign->GetDefaultExportPath(Id) : Path;
+        const bool Exported = Campaign->ExportSlot(Id, Resolved);
+        if (Exported) { SaveTransferPath = Resolved; }
+        NotifyResult(Exported, FPaxLocalization::Format(TEXT("Spielstand exportiert nach %s."), *Resolved));
+        if (Exported) { if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("Save")); } }
+        Refresh(); return;
+    }
+    if (Action == TEXT("ImportSlot") || Action == TEXT("AskImport") || Action == TEXT("ImportNow"))
+    {
+        FString Path;
+        if (Action == TEXT("ImportNow")) { Path = PendingImportPath; PendingImportPath.Empty(); }
+        else
+        {
+            Path = SaveTransferPath;
+            if (auto* Edit = TransferPathInput.Get()) { Path = Edit->GetText().ToString().TrimStartAndEnd(); }
+            SaveTransferPath = Path;
+        }
+        const FString Resolved = Path.IsEmpty() ? Campaign->GetDefaultExportPath(Id) : Path;
+        if (Action == TEXT("AskImport"))
+        {
+            PendingImportPath = Resolved;
+            Confirm(FPaxLocalization::Format(TEXT("Spielstand in Slot %d aus Datei überschreiben?"), Id), TEXT("ImportNow"), Id, Control);
+            return;
+        }
+        const bool Imported = Campaign->ImportSlot(Resolved, Id);
+        if (Imported) { SaveTransferPath = Resolved; }
+        NotifyResult(Imported, TEXT("Spielstand importiert."));
+        if (Imported) { if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("Load")); } }
+        CloseModal(); Refresh(); return;
+    }
     if (Action == TEXT("AskSave") || Action == TEXT("SaveNow"))
     {
         bool Exists = false;
         for (const auto& SaveInfo : Campaign->GetSaveSlots()) { if (SaveInfo.Slot == Id) { Exists = SaveInfo.bExists; break; } }
-        if (Action == TEXT("AskSave") && Exists) { Confirm(FString::Printf(TEXT("Spielstand in Slot %d überschreiben?"), Id), TEXT("SaveNow"), Id, Control); return; }
+        if (Action == TEXT("AskSave") && Exists) { Confirm(FPaxLocalization::Format(TEXT("Spielstand in Slot %d überschreiben?"), Id), TEXT("SaveNow"), Id, Control); return; }
         const bool Saved = Campaign->SaveSlot(Id);
-        NotifyResult(Saved, FString::Printf(TEXT("Kampagne in Slot %d gespeichert."), Id));
+        NotifyResult(Saved, FPaxLocalization::Format(TEXT("Kampagne in Slot %d gespeichert."), Id));
         if (Saved) { if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("Save")); } }
         CloseModal(); Refresh(); return;
     }
@@ -4344,7 +4489,7 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         }
         const auto* Battle = Domain->FindBattle(Id);
         const FString Where = Battle ? SystemName(Domain->GetState(), Battle->SystemId) : FString::Printf(TEXT("#%d"), Id);
-        Confirm(FString::Printf(TEXT("Gefecht in %s automatisch auflösen? Die Schlacht wird sofort mit denselben Kampfformeln berechnet; die Ansicht wechselt nicht in den taktischen Modus."), *Where),
+        Confirm(FPaxLocalization::Format(TEXT("Gefecht in %s automatisch auflösen? Die Schlacht wird sofort mit denselben Kampfformeln berechnet; die Ansicht wechselt nicht in den taktischen Modus."), *Where),
             TEXT("AutoResolveBattle"), Id, Control);
         return;
     }
@@ -4361,10 +4506,10 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
                 const auto* Domain = Campaign->GetCampaign();
                 const auto* Report = Domain ? Domain->GetBattleReport(Id) : nullptr;
                 const int32 Player = Campaign->GetPlayerEmpireId();
-                const TCHAR* Outcome = !Report ? TEXT("abgeschlossen.") :
+                const FString Outcome = FPaxLocalization::Translate(!Report ? TEXT("abgeschlossen.") :
                     Report->WinnerEmpireId == Player ? TEXT("Sieg.") :
-                    Report->WinnerEmpireId >= 0 ? TEXT("Niederlage.") : TEXT("Unentschieden.");
-                NotifyResult(true, FString::Printf(TEXT("Gefecht #%d automatisch aufgelöst: %s Bericht im Ereignisstreifen."), Id, Outcome));
+                    Report->WinnerEmpireId >= 0 ? TEXT("Niederlage.") : TEXT("Unentschieden."));
+                NotifyResult(true, FPaxLocalization::Format(TEXT("Gefecht #%d automatisch aufgelöst: %s Bericht im Ereignisstreifen."), Id, *Outcome));
                 if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("AutoResolveBattle")); }
             }
             ReturnScreen = EPaxAppScreen::Galaxy;

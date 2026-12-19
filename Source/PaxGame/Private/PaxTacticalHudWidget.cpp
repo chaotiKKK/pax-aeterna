@@ -8,6 +8,8 @@
 #include "PaxTacticalContacts.h"
 #include "PaxUiTheme.h"
 #include "PaxUiGlyph.h"
+#include "PaxGameUserSettings.h"
+#include "Engine/Engine.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
 #include "Components/ButtonSlot.h"
@@ -190,9 +192,91 @@ void UPaxTacticalHudWidget::SetContext(UPaxAppShellWidget* InShell,UPaxCampaignS
 void UPaxTacticalHudWidget::NativeDestruct()
 {if(Shell)Shell->OnScreenChanged.RemoveAll(this);Super::NativeDestruct();}
 void UPaxTacticalHudWidget::ScreenChanged(EPaxAppScreen){DismissTargetPicker();Refresh();}
+void UPaxTacticalHudWidget::UpdateControlVisibility()
+{
+    if (!Shell || !RadarPanel) { return; }
+    const auto Screen = Shell->GetScreen();
+    const bool bMap = Screen == EPaxAppScreen::Galaxy || Screen == EPaxAppScreen::Battle;
+    const bool bVisible = bMap && Campaign && Campaign->GetCampaign() && Campaign->HasActiveGame();
+    const auto* Holo = Shell->WidgetTree ? Cast<UPaxHoloSystemWidget>(Shell->WidgetTree->FindWidget(TEXT("SystemHoloHud"))) : nullptr;
+    const bool bSystem = Screen == EPaxAppScreen::Galaxy && Holo && Holo->IsActiveSystem();
+    const auto CommandVisibility = bVisible && !bSystem ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
+    const auto RadarVisibility = bVisible && !bSystem && !bRadarSuppressed ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
+    if (CommandPanel && CommandPanel->GetVisibility() != CommandVisibility) { CommandPanel->SetVisibility(CommandVisibility); }
+    if (RadarPanel->GetVisibility() != RadarVisibility) { RadarPanel->SetVisibility(RadarVisibility); }
+}
+void UPaxTacticalHudWidget::ApplyOverlayLayout(float ViewportWidth, float ViewportHeight, float TextScale)
+{
+    const bool bTight = ViewportWidth < 1400.f || ViewportHeight < 760.f || TextScale > 1.1f;
+    const bool bInspectorOpen = Shell && Shell->IsInspectorExpanded();
+    bool bCenterAboveDock = false;
+    bRadarSuppressed = false;
+    if (bTight && bInspectorOpen)
+    {
+        // Keep the radar between the start goals and the open inspector.
+        // Hide it when that gap or the height above the dock is too small.
+        const float ScaleDelta = FMath::Max(0.f, TextScale - 1.f);
+        const float Gap = ViewportWidth - 94.f - 512.f * TextScale;
+        const float RadarWidthEstimate = 192.f + 174.f * ScaleDelta;
+        const bool bFitsHorizontally = Gap >= RadarWidthEstimate + 12.f;
+        const bool bFitsVertically = ViewportHeight >= 518.f + 208.f * ScaleDelta;
+        bCenterAboveDock = bFitsHorizontally && bFitsVertically;
+        bRadarSuppressed = !bCenterAboveDock;
+    }
+    if (RadarPanel && RadarPanel->Slot)
+    {
+        if (auto* RadarOverlaySlot = Cast<UOverlaySlot>(RadarPanel->Slot))
+        {
+            if (bCenterAboveDock)
+            {
+                float CommandHeight = CommandPanel ? static_cast<float>(CommandPanel->GetCachedGeometry().GetLocalSize().Y) : 0.f;
+                if (CommandHeight < 20.f) { CommandHeight = 88.f + 18.f * FMath::Max(0.f, TextScale - 1.f); }
+                const float Bottom = 58.f + CommandHeight + 6.f;
+                if (RadarOverlaySlot->GetHorizontalAlignment() != HAlign_Center || RadarOverlaySlot->GetVerticalAlignment() != VAlign_Bottom)
+                {
+                    RadarOverlaySlot->SetHorizontalAlignment(HAlign_Center);
+                    RadarOverlaySlot->SetVerticalAlignment(VAlign_Bottom);
+                }
+                if (!FMath::IsNearlyEqual(static_cast<float>(RadarOverlaySlot->GetPadding().Bottom), Bottom, .5f)
+                    || RadarOverlaySlot->GetPadding().Left > .5f || RadarOverlaySlot->GetPadding().Right > .5f)
+                { RadarOverlaySlot->SetPadding(FMargin(0.f, 0.f, 0.f, Bottom)); }
+            }
+            else if (bTight)
+            {
+                // Bottom-right keeps the center caption and the start-goal column free.
+                if (RadarOverlaySlot->GetHorizontalAlignment() != HAlign_Right || RadarOverlaySlot->GetVerticalAlignment() != VAlign_Bottom)
+                {
+                    RadarOverlaySlot->SetHorizontalAlignment(HAlign_Right);
+                    RadarOverlaySlot->SetVerticalAlignment(VAlign_Bottom);
+                }
+                if (!FMath::IsNearlyEqual(static_cast<float>(RadarOverlaySlot->GetPadding().Right), 8.f, .5f)
+                    || !FMath::IsNearlyEqual(static_cast<float>(RadarOverlaySlot->GetPadding().Bottom), 48.f, .5f)
+                    || RadarOverlaySlot->GetPadding().Left > .5f)
+                { RadarOverlaySlot->SetPadding(FMargin(0.f, 0.f, 8.f, 48.f)); }
+            }
+            else
+            {
+                if (RadarOverlaySlot->GetHorizontalAlignment() != HAlign_Left || RadarOverlaySlot->GetVerticalAlignment() != VAlign_Bottom)
+                {
+                    RadarOverlaySlot->SetHorizontalAlignment(HAlign_Left);
+                    RadarOverlaySlot->SetVerticalAlignment(VAlign_Bottom);
+                }
+                if (!FMath::IsNearlyEqual(static_cast<float>(RadarOverlaySlot->GetPadding().Left), 104.f, .5f)
+                    || !FMath::IsNearlyEqual(static_cast<float>(RadarOverlaySlot->GetPadding().Bottom), 48.f, .5f))
+                { RadarOverlaySlot->SetPadding(FMargin(104.f, 0.f, 0.f, 48.f)); }
+            }
+        }
+    }
+    UpdateControlVisibility();
+}
 void UPaxTacticalHudWidget::NativeTick(const FGeometry& Geometry,float Delta)
 {
     Super::NativeTick(Geometry,Delta);
+    {
+        const float Scale = GEngine && UPaxGameUserSettings::GetPaxSettings() ? UPaxGameUserSettings::GetPaxSettings()->GetTextScale() : 1.f;
+        const FVector2D Size = Geometry.GetLocalSize();
+        ApplyOverlayLayout(static_cast<float>(Size.X), static_cast<float>(Size.Y), Scale);
+    }
     if (TargetCardSize)
     {
         const float Width = FMath::Clamp(static_cast<float>(Geometry.GetLocalSize().X) * .38f, 264.f, 384.f);
@@ -303,9 +387,7 @@ void UPaxTacticalHudWidget::Refresh()
     if(!bVisible)return;
     const auto* Holo=Shell->WidgetTree?Cast<UPaxHoloSystemWidget>(Shell->WidgetTree->FindWidget(TEXT("SystemHoloHud"))):nullptr;
     const bool bSystem=Screen==EPaxAppScreen::Galaxy&&Holo&&Holo->IsActiveSystem();
-    const auto ControlsVisibility=bSystem?ESlateVisibility::Collapsed:ESlateVisibility::Visible;
-    if(RadarPanel->GetVisibility()!=ControlsVisibility)RadarPanel->SetVisibility(ControlsVisibility);
-    if(CommandPanel->GetVisibility()!=ControlsVisibility)CommandPanel->SetVisibility(ControlsVisibility);
+    UpdateControlVisibility();
     if(bSystem){DismissTargetPicker();return;}
     Radar->Refresh();const auto Sources=SelectedShips();const bool bCanOrder=!Sources.IsEmpty()&&!Campaign->HasEnded()&&Campaign->IsNetworkSynchronized()&&!Campaign->IsCommandPending();
     const auto* Battle=Screen==EPaxAppScreen::Battle?Campaign->GetCampaign()->FindBattle(Shell->GetSelectedBattleId()):nullptr;

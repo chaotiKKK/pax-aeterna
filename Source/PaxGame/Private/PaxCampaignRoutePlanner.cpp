@@ -1,4 +1,5 @@
 #include "PaxGalaxyPlayerController.h"
+#include "PaxUiTheme.h"
 
 #include <algorithm>
 
@@ -111,7 +112,7 @@ bool APaxGalaxyPlayerController::AddCampaignRouteWaypoint(int32 SystemId)
     }
     if (CampaignRouteWaypoints.Num() >= FPaxCampaign::MaxFleetRouteWaypoints)
     {
-        CampaignOrderFeedback(FString::Printf(TEXT("Höchstens %d Etappen pro Route."), FPaxCampaign::MaxFleetRouteWaypoints));
+        CampaignOrderFeedback(FPaxLocalization::Format(TEXT("Höchstens %d Etappen pro Route."), FPaxCampaign::MaxFleetRouteWaypoints));
         return false;
     }
     if (!CampaignRouteWaypoints.IsEmpty() && CampaignRouteWaypoints.Last() == SystemId) { return false; }
@@ -127,7 +128,7 @@ bool APaxGalaxyPlayerController::AddCampaignRouteWaypoint(int32 SystemId)
     CampaignRouteWaypoints.Add(SystemId);
     if (AppShell) { AppShell->RefreshFleetRoutePanel(); }
     RefreshCampaignRouteVisuals();
-    CampaignOrderFeedback(FString::Printf(TEXT("Etappe %d · %s"), CampaignRouteWaypoints.Num(), *SystemName(*Domain, SystemId)));
+    CampaignOrderFeedback(FPaxLocalization::Format(TEXT("Etappe %d · %s"), CampaignRouteWaypoints.Num(), *SystemName(*Domain, SystemId)));
     if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifySelection(); }
     return true;
 }
@@ -178,15 +179,15 @@ bool APaxGalaxyPlayerController::ConfirmCampaignRoutePlan()
     FString StopHint;
     switch (Preview.StopReason)
     {
-    case EPaxFleetRouteStopReason::InsufficientFuel: StopHint = TEXT(" · Pause: Treibstoff"); break;
-    case EPaxFleetRouteStopReason::EnemyContact: StopHint = TEXT(" · Pause: Feindkontakt"); break;
-    case EPaxFleetRouteStopReason::Interrupted: StopHint = TEXT(" · Pause: unterbrochen"); break;
-    case EPaxFleetRouteStopReason::Blocked: StopHint = TEXT(" · Pause: blockiert"); break;
+    case EPaxFleetRouteStopReason::InsufficientFuel: StopHint = FPaxLocalization::Translate(TEXT(" · Pause: Treibstoff")); break;
+    case EPaxFleetRouteStopReason::EnemyContact: StopHint = FPaxLocalization::Translate(TEXT(" · Pause: Feindkontakt")); break;
+    case EPaxFleetRouteStopReason::Interrupted: StopHint = FPaxLocalization::Translate(TEXT(" · Pause: unterbrochen")); break;
+    case EPaxFleetRouteStopReason::Blocked: StopHint = FPaxLocalization::Translate(TEXT(" · Pause: blockiert")); break;
     default: break;
     }
     CampaignOrderFeedback(Stops > 0
-        ? FString::Printf(TEXT("Route gestartet · %d Etappen · Pause nach Etappe %d%s"), Command.WaypointSystemIds.size(), Stops, *StopHint)
-        : FString::Printf(TEXT("Route gestartet · %d Etappen · %d s"), Command.WaypointSystemIds.size(), Seconds));
+        ? FPaxLocalization::Format(TEXT("Route gestartet · %d Etappen · Pause nach Etappe %d%s"), Command.WaypointSystemIds.size(), Stops, *StopHint)
+        : FPaxLocalization::Format(TEXT("Route gestartet · %d Etappen · %d s"), Command.WaypointSystemIds.size(), Seconds));
     return true;
 }
 

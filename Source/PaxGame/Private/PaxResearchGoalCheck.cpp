@@ -497,13 +497,16 @@ struct FResearchGoalCheck
         }
         case EStage::OpenResearch:
         {
-            auto* Route = FindActionButton(ShellPtr, *World, Viewport, TEXT("Route"), static_cast<int32>(EPaxAppScreen::Research), true);
-            if (!Route) { return true; }
+            // The large top-center research banner is an actual button. Click it
+            // in the running game to prove that it routes to the research page.
+            auto* Banner = FindNamedButton(ShellPtr, TEXT("CurrentResearchBanner"), *World, Viewport);
+            if (!Banner) { return true; }
             FBox2D Rect;
-            WidgetViewportRect(*World, Route, Rect);
+            WidgetViewportRect(*World, Banner, Rect);
             ++UiClicks;
-            UE_LOG(LogTemp, Display, TEXT("PaxResearchGoalCheck click Route Research rect=%s"), *BoxJSON(Rect));
-            Route->OnClicked.Broadcast();
+            UE_LOG(LogTemp, Display, TEXT("PaxResearchGoalCheck click CurrentResearchBanner rect=%s action=%s id=%d"),
+                *BoxJSON(Rect), *Banner->Action.ToString(), Banner->Id);
+            Banner->OnClicked.Broadcast();
             SetStage(EStage::WaitResearch, 3);
             return true;
         }

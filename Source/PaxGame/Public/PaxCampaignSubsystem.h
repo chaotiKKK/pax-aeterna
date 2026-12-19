@@ -33,11 +33,20 @@ public:
 	FString GetLastError() const { return LastError; }
 	bool NewCampaign(const FPaxCampaignSetup& Setup);
 	bool SubmitCommand(const FPaxCampaignCommand& Command);
-	/** Fixed automatic save slot. Manual slots remain 1..5. */
+	/** Manual slots remain 1..5. The newest automatic save is slot 6, followed by the two previous copies 7 and 8. */
 	static constexpr int32 AutosaveSlot = 6;
+	static constexpr int32 AutosaveSlotCount = 3;
+	static constexpr int32 LastAutosaveSlot = AutosaveSlot + AutosaveSlotCount - 1;
 	static constexpr double AutosaveIntervalSeconds = 180.0;
 	bool SaveSlot(int32 Slot);
+	/** Writes the newest automatic save and rotates the two previous ones. */
+	bool SaveAutosave();
+	/** Automatic save used when the game is closed. */
+	bool SaveBeforeExit();
 	bool LoadSlot(int32 Slot, bool bUpgradeForPlay = false);
+	bool ExportSlot(int32 Slot, const FString& DestinationPath);
+	bool ImportSlot(const FString& SourcePath, int32 Slot);
+	FString GetDefaultExportPath(int32 Slot) const;
 	TArray<FPaxCampaignSaveSlotInfo> GetSaveSlots() const;
 	/** Deterministic autosave clock used by tests; the normal ticker feeds the same counter. */
 	void AdvanceAutosaveForTesting(double RealSeconds) { AccumulateAutosave(RealSeconds); }
@@ -144,6 +153,10 @@ private:
 	void NotifyReplaced();
 	FString SaveDirectory() const;
 	FString SavePath(int32 Slot) const;
+	TArray<FString> SaveCandidatePaths(int32 Slot) const;
+	bool ReadReadableSave(int32 Slot, FPaxCampaign& OutCampaign, double& OutRemainder,
+		int32& OutSpeed, bool& OutUserPause, bool& OutEventPause, uint32& OutMask, FString& OutReason,
+		FString* OutPath = nullptr, bool* OutUsedBackup = nullptr, TArray<uint8>* OutBytes = nullptr) const;
 	TArray<uint8> EncodeEnvelope(bool bForNetwork) const;
 	bool DecodeEnvelope(const TArray<uint8>& Bytes, FPaxCampaign& OutCampaign, double& OutRemainder,
 		int32& OutSpeed, bool& OutUserPause, bool& OutEventPause, uint32& OutMask, FString& OutReason,

@@ -1,4 +1,5 @@
 #include "PaxUpdateSubsystem.h"
+#include "PaxUiTheme.h"
 
 #include "PaxUpdateArchive.h"
 #include "Async/Async.h"
@@ -65,6 +66,49 @@ namespace
         }
     }
 
+#if PLATFORM_WINDOWS || PLATFORM_ANDROID
+    bool VerifyPackageFile(const FString& Path, const FPaxUpdatePackage& Package)
+    {
+        TUniquePtr<FArchive> Reader(IFileManager::Get().CreateFileReader(*Path));
+        EVP_MD_CTX* Context = EVP_MD_CTX_new();
+        if (!Reader.IsValid() || !Context || Reader->TotalSize() != Package.Size
+            || EVP_DigestInit_ex(Context, EVP_sha256(), nullptr) != 1)
+        {
+            EVP_MD_CTX_free(Context);
+            return false;
+        }
+        TArray<uint8> Buffer;
+        Buffer.SetNumUninitialized(1 << 20);
+        int64 ReadTotal = 0;
+        bool bOk = true;
+        while (ReadTotal < Package.Size && !Reader->IsError())
+        {
+            const int32 Count = static_cast<int32>(FMath::Min<int64>(Buffer.Num(), Package.Size - ReadTotal));
+            Reader->Serialize(Buffer.GetData(), Count);
+            if (Count <= 0 || Reader->IsError()
+                || EVP_DigestUpdate(Context, Buffer.GetData(), static_cast<size_t>(Count)) != 1)
+            {
+                bOk = false;
+                break;
+            }
+            ReadTotal += Count;
+        }
+        bOk = bOk && ReadTotal == Package.Size && !Reader->IsError();
+        unsigned char Digest[EVP_MAX_MD_SIZE]{};
+        unsigned int Length = 0;
+        if (bOk && EVP_DigestFinal_ex(Context, Digest, &Length) == 1)
+        {
+            bOk = BytesToHex(Digest, static_cast<int32>(Length)).Equals(Package.Sha256, ESearchCase::IgnoreCase);
+        }
+        else
+        {
+            bOk = false;
+        }
+        EVP_MD_CTX_free(Context);
+        return bOk;
+    }
+#endif
+
 #if PLATFORM_ANDROID
     FString AndroidInstallError(const FString& Code)
     {
@@ -72,6 +116,7 @@ namespace
         if (Code == TEXT("PACKAGE_MISMATCH")) { return TEXT("Das Update gehört zu einer anderen App."); }
         if (Code == TEXT("VERSION_MISMATCH")) { return TEXT("Das Update hat nicht die erwartete Buildnummer."); }
         if (Code == TEXT("SIGNATURE_MISMATCH")) { return TEXT("Die Signatur des Updates passt nicht zu dieser App."); }
+        if (Code == TEXT("PERMISSION_REQUIRED")) { return TEXT("Erlaube Pax Aeterna in den Android-Einstellungen die Installation unbekannter Apps und versuche es dann erneut."); }
         if (Code == TEXT("NO_PROVIDER")) { return TEXT("Der sichere Dateizugriff für das Update fehlt."); }
         return TEXT("Der Android-Installer konnte nicht geöffnet werden.");
     }
@@ -166,24 +211,46 @@ private:
 class FPaxUpdateDownloadArchive final : public FArchive
 {
 public:
-    FPaxUpdateDownloadArchive(const FString& InTemporaryPath, int64 InSize)
-        : TemporaryPath(InTemporaryPath), ExpectedSize(InSize)
+    FPaxUpdateDownloadArchive(const FString& InTemporaryPath, int64 InSize, int64 InResumeOffset)
+        : TemporaryPath(InTemporaryPath), ExpectedSize(InSize), StartOffset(InResumeOffset), Written(InResumeOffset)
     {
         SetIsSaving(true);
+        bOwnsTemporaryFile = IFileManager::Get().FileExists(*TemporaryPath);
 #if PLATFORM_WINDOWS || PLATFORM_ANDROID
         Digest = EVP_MD_CTX_new();
-        if (Digest && EVP_DigestInit_ex(Digest, EVP_sha256(), nullptr) == 1)
+        if (!Digest || EVP_DigestInit_ex(Digest, EVP_sha256(), nullptr) != 1) { return; }
+        if (StartOffset > 0)
         {
-            Writer.Reset(IFileManager::Get().CreateFileWriter(*TemporaryPath, FILEWRITE_NoReplaceExisting));
-            bOwnsTemporaryFile = Writer.IsValid();
+            TUniquePtr<FArchive> Reader(IFileManager::Get().CreateFileReader(*TemporaryPath));
+            if (!Reader.IsValid() || Reader->TotalSize() < StartOffset) { return; }
+            TArray<uint8> Buffer;
+            Buffer.SetNumUninitialized(1 << 20);
+            int64 Hashed = 0;
+            while (Hashed < StartOffset && !Reader->IsError())
+            {
+                const int32 Count = static_cast<int32>(FMath::Min<int64>(Buffer.Num(), StartOffset - Hashed));
+                Reader->Serialize(Buffer.GetData(), Count);
+                if (Count <= 0 || Reader->IsError()
+                    || EVP_DigestUpdate(Digest, Buffer.GetData(), static_cast<size_t>(Count)) != 1) { return; }
+                Hashed += Count;
+            }
+            if (Hashed != StartOffset || Reader->IsError()) { return; }
         }
+        Writer.Reset(IFileManager::Get().CreateFileWriter(*TemporaryPath,
+            StartOffset > 0 ? (FILEWRITE_Append | FILEWRITE_AllowRead) : FILEWRITE_NoReplaceExisting));
+        bOwnsTemporaryFile = bOwnsTemporaryFile || Writer.IsValid();
 #endif
     }
 
     ~FPaxUpdateDownloadArchive() override
     {
-        Writer.Reset();
-        if (bOwnsTemporaryFile)
+        bool bKeepPartial = false;
+        {
+            FScopeLock Guard(&Lock);
+            Writer.Reset();
+            bKeepPartial = bPreservePartial && bOwnsTemporaryFile && Written > 0 && Written < ExpectedSize;
+        }
+        if (bOwnsTemporaryFile && !bKeepPartial)
         {
             IFileManager::Get().Delete(*TemporaryPath, false, false, true);
         }
@@ -193,6 +260,22 @@ public:
     }
 
     bool IsReady() const { return Writer.IsValid(); }
+    int64 GetStartOffset() const { return StartOffset; }
+
+    int64 GetWrittenBytes()
+    {
+        FScopeLock Guard(&Lock);
+        return Written;
+    }
+
+    void PreservePartial()
+    {
+        FScopeLock Guard(&Lock);
+        if (Writer.IsValid() && Written > 0 && Written < ExpectedSize)
+        {
+            bPreservePartial = true;
+        }
+    }
 
     void Serialize(void* Data, int64 Size) override
     {
@@ -236,8 +319,10 @@ private:
     FCriticalSection Lock;
     FString TemporaryPath;
     int64 ExpectedSize;
+    int64 StartOffset = 0;
     int64 Written = 0;
     bool bOwnsTemporaryFile = false;
+    bool bPreservePartial = false;
     TUniquePtr<FArchive> Writer;
 #if PLATFORM_WINDOWS || PLATFORM_ANDROID
     EVP_MD_CTX* Digest = nullptr;
@@ -338,6 +423,7 @@ void UPaxUpdateSubsystem::StartDownload()
     DownloadedPath.Reset();
     ReceivedBytes = 0;
     InstallError.Reset();
+    FailedReason = FText::GetEmpty();
     const FString Folder = FPaths::ProjectPersistentDownloadDir() / TEXT("Updates");
     if (!IFileManager::Get().MakeDirectory(*Folder, true) || !FHttpModule::Get().IsHttpEnabled())
     {
@@ -346,18 +432,85 @@ void UPaxUpdateSubsystem::StartDownload()
     }
 
     DownloadDestination = Folder / Package->Name;
-    const FString TemporaryName = Package->Name + TEXT(".") + FGuid::NewGuid().ToString(EGuidFormats::Digits) + TEXT(".part");
-    DownloadArchive = MakeShared<FPaxUpdateDownloadArchive, ESPMode::ThreadSafe>(Folder / TemporaryName, Package->Size);
+    const FString PartialName = Package->Name + TEXT(".part");
+    const FString PartialPath = Folder / PartialName;
+    int64 ResumeOffset = 0;
+#if PLATFORM_WINDOWS || PLATFORM_ANDROID
+    // A package verified in an earlier session can be installed directly.
+    if (IFileManager::Get().FileExists(*DownloadDestination))
+    {
+        if (VerifyPackageFile(DownloadDestination, *Package))
+        {
+            IFileManager::Get().Delete(*PartialPath, false, false, true);
+            DownloadedPath = DownloadDestination;
+            ReceivedBytes = static_cast<uint64>(Package->Size);
+            State = EPaxUpdateState::Downloaded;
+            return;
+        }
+        IFileManager::Get().Delete(*DownloadDestination, false, false, true);
+    }
+    TArray<FString> OldPartials;
+    IFileManager::Get().FindFiles(OldPartials, *(Folder / TEXT("*.part")), true, false);
+    for (const FString& OldPartial : OldPartials)
+    {
+        if (OldPartial != PartialName)
+        {
+            IFileManager::Get().Delete(*(Folder / OldPartial), false, false, true);
+        }
+    }
+    int64 PartialSize = IFileManager::Get().FileSize(*PartialPath);
+    if (PartialSize < 0) { PartialSize = 0; }
+    const EPaxUpdatePartialPlan Plan = PaxUpdate::PlanDownloadResume(PartialSize, Package->Size, ResumeOffset);
+    if (Plan == EPaxUpdatePartialPlan::VerifyComplete)
+    {
+        if (VerifyPackageFile(PartialPath, *Package)
+            && IFileManager::Get().Move(*DownloadDestination, *PartialPath, true, false, false, true))
+        {
+            DownloadedPath = DownloadDestination;
+            ReceivedBytes = static_cast<uint64>(Package->Size);
+            State = EPaxUpdateState::Downloaded;
+            return;
+        }
+        IFileManager::Get().Delete(*PartialPath, false, false, true);
+        ResumeOffset = 0;
+    }
+    else if (Plan != EPaxUpdatePartialPlan::Resume)
+    {
+        if (IFileManager::Get().FileExists(*PartialPath))
+        {
+            IFileManager::Get().Delete(*PartialPath, false, false, true);
+        }
+        ResumeOffset = 0;
+    }
+#endif
+    DownloadArchive = MakeShared<FPaxUpdateDownloadArchive, ESPMode::ThreadSafe>(PartialPath, Package->Size, ResumeOffset);
+#if PLATFORM_WINDOWS || PLATFORM_ANDROID
+    if (!DownloadArchive->IsReady() && ResumeOffset > 0)
+    {
+        DownloadArchive.Reset();
+        IFileManager::Get().Delete(*PartialPath, false, false, true);
+        ResumeOffset = 0;
+        DownloadArchive = MakeShared<FPaxUpdateDownloadArchive, ESPMode::ThreadSafe>(PartialPath, Package->Size, 0);
+    }
+#endif
     State = EPaxUpdateState::Downloading;
+    ReceivedBytes = static_cast<uint64>(ResumeOffset);
     FHttpRequestPtr Request = MakeGetRequest(Package->Url);
+    if (ResumeOffset > 0)
+    {
+        Request->SetHeader(TEXT("Range"), PaxUpdate::MakeDownloadRangeHeader(ResumeOffset));
+    }
     Request->SetActivityTimeout(45.f);
     Request->SetTimeout(3600.f);
     DownloadRequest = Request;
-    Request->OnRequestProgress64().BindWeakLambda(this, [this](FHttpRequestPtr ProgressRequest, uint64, uint64 Received)
+    Request->OnRequestProgress64().BindWeakLambda(this, [this, ResumeOffset](FHttpRequestPtr ProgressRequest, uint64, uint64 Received)
     {
         if (ProgressRequest == DownloadRequest)
         {
-            ReceivedBytes = FMath::Min(Received, GetExpectedBytes());
+            const uint64 Expected = GetExpectedBytes();
+            const uint64 Base = static_cast<uint64>(ResumeOffset);
+            const uint64 Remaining = Expected > Base ? Expected - Base : 0;
+            ReceivedBytes = FMath::Min(Base + FMath::Min(Received, Remaining), Expected);
         }
     });
     Request->OnProcessRequestComplete().BindUObject(this, &UPaxUpdateSubsystem::FinishDownload);
@@ -366,6 +519,7 @@ void UPaxUpdateSubsystem::StartDownload()
         if (DownloadRequest == Request)
         {
             DownloadRequest.Reset();
+            if (ResumeOffset > 0 && DownloadArchive) { DownloadArchive->PreservePartial(); }
             DownloadArchive.Reset();
             DownloadDestination.Reset();
             Fail(LOCTEXT("DownloadStartFailure", "Das Update konnte nicht geladen werden. Bitte versuche es erneut."));
@@ -383,12 +537,32 @@ void UPaxUpdateSubsystem::FinishDownload(FHttpRequestPtr Request, FHttpResponseP
     const TSharedPtr<FPaxUpdateDownloadArchive, ESPMode::ThreadSafe> Archive = MoveTemp(DownloadArchive);
     const FString Destination = MoveTemp(DownloadDestination);
     const FPaxUpdatePackage* Package = GetPlatformPackage();
-    if (!Package || !bConnected || !Response || Response->GetResponseCode() != EHttpResponseCodes::Ok
-        || !IsReleaseAssetResponse(Response->GetEffectiveURL(), Package->Url)
-        || !Archive || !Archive->VerifyAndPublish(Package->Sha256, Destination))
+    const int64 StartOffset = Archive ? Archive->GetStartOffset() : 0;
+    const FString ContentRange = Response ? Response->GetHeader(TEXT("Content-Range")) : FString();
+    const bool bAcceptedStatus = Package && Response
+        && IsReleaseAssetResponse(Response->GetEffectiveURL(), Package->Url)
+        && PaxUpdate::IsAcceptedDownloadResponse(Response->GetResponseCode(), StartOffset, Package->Size, ContentRange);
+    const bool bDone = Package && bConnected && bAcceptedStatus && Archive
+        && Archive->VerifyAndPublish(Package->Sha256, Destination);
+    if (!bDone)
     {
+        if (Package && Archive)
+        {
+            const int64 Written = Archive->GetWrittenBytes();
+            const bool bPartialValid = Written > 0 && Written < Package->Size;
+            const bool bKeepResume = bPartialValid && (bAcceptedStatus || (!Response && !bConnected)
+                || (StartOffset > 0 && Written == StartOffset));
+            if (bKeepResume)
+            {
+                Archive->PreservePartial();
+            }
+        }
         ReceivedBytes = 0;
-        Fail(LOCTEXT("DownloadVerificationFailure", "Der Download war unvollständig oder konnte nicht geprüft werden. Bitte versuche es erneut."));
+        const bool bResumeRejected = Package && StartOffset > 0 && Response
+            && !PaxUpdate::IsAcceptedDownloadResponse(Response->GetResponseCode(), StartOffset, Package->Size, ContentRange);
+        Fail(bResumeRejected
+            ? LOCTEXT("ResumeRejected", "Der Download konnte nicht fortgesetzt werden. Bitte versuche es erneut.")
+            : LOCTEXT("DownloadVerificationFailure", "Der Download war unvollständig oder konnte nicht geprüft werden. Bitte versuche es erneut."));
         return;
     }
     DownloadedPath = Destination;
@@ -626,30 +800,30 @@ FText UPaxUpdateSubsystem::GetStatusText() const
     switch (State)
     {
     case EPaxUpdateState::Idle:
-        return LOCTEXT("Idle", "Nach Updates suchen");
+        return FText::FromString(FPaxLocalization::Translate(TEXT("Nach Updates suchen")));
     case EPaxUpdateState::Checking:
-        return LOCTEXT("Checking", "Suche nach Updates …");
+        return FText::FromString(FPaxLocalization::Translate(TEXT("Suche nach Updates …")));
     case EPaxUpdateState::Current:
-        return FText::Format(LOCTEXT("Current", "Version {0} ist aktuell."), FText::FromString(LocalVersionText));
+        return FText::FromString(FPaxLocalization::Format(TEXT("Version %s ist aktuell."), *LocalVersionText));
     case EPaxUpdateState::Available:
-        return FText::Format(LOCTEXT("Available", "Version {0} ist verfügbar."), FText::FromString(GetAvailableVersionText()));
+        return FText::FromString(FPaxLocalization::Format(TEXT("Version %s ist verfügbar."), *GetAvailableVersionText()));
     case EPaxUpdateState::Downloading:
-        return FText::Format(LOCTEXT("Downloading", "Update wird geladen … {0} %"),
-            FText::AsNumber(FMath::RoundToInt(GetProgress() * 100.f)));
+        return FText::FromString(FPaxLocalization::Format(TEXT("Update wird geladen … %d %%"),
+            FMath::RoundToInt(GetProgress() * 100.f)));
     case EPaxUpdateState::Downloaded:
-        return FText::Format(LOCTEXT("Downloaded", "Update {0} ist geprüft und bereit zur Installation."),
-            FText::FromString(GetAvailableVersionText()));
+        return FText::FromString(FPaxLocalization::Format(TEXT("Update %s ist geprüft und bereit zur Installation."),
+            *GetAvailableVersionText()));
     case EPaxUpdateState::Installing:
 #if PLATFORM_ANDROID
-        return LOCTEXT("InstallingAndroid", "Update wird geprüft und an Android übergeben …");
+        return FText::FromString(FPaxLocalization::Translate(TEXT("Update wird geprüft und an Android übergeben …")));
 #else
-        return LOCTEXT("Installing", "Update wird entpackt und geprüft …");
+        return FText::FromString(FPaxLocalization::Translate(TEXT("Update wird entpackt und geprüft …")));
 #endif
     case EPaxUpdateState::Installed:
 #if PLATFORM_ANDROID
-        return LOCTEXT("InstalledAndroid", "Android-Installer geöffnet. Bestätige die Installation im Systemdialog.");
+        return FText::FromString(FPaxLocalization::Translate(TEXT("Android-Installer geöffnet. Bestätige die Installation im Systemdialog.")));
 #else
-        return LOCTEXT("Installed", "Neue Version startet …");
+        return FText::FromString(FPaxLocalization::Translate(TEXT("Neue Version startet …")));
 #endif
     case EPaxUpdateState::Failed:
         return FailedReason;

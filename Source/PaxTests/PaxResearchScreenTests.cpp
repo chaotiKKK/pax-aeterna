@@ -17,6 +17,7 @@
 #include "Layout/Geometry.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
+#include <algorithm>
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxResearchDependencyGraphTest, "Pax.Campaign.UI.ResearchDependencyGraph",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -334,6 +335,160 @@ namespace
         }
         return true;
     }
+}
+
+// The preview must list the complete chain with every step and its duration
+// before the goal is set. Three to four starting goals are recommended while
+// none is active, and clicking the top-center banner opens the research page.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxResearchGoalPreviewTest, "Pax.Campaign.UI.ResearchGoalPreviewRecommendations",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxResearchGoalPreviewTest::RunTest(const FString& Parameters)
+{
+    UGameInstance* Instance = NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session = NewObject<UPaxCampaignSubsystem>(Instance);
+    FPaxCampaignSetup Setup; Setup.bExpandedCatalog = true; Setup.VisualStyle = 0;
+    if (!TestTrue(TEXT("Research preview fixture starts"), Session->NewCampaign(Setup))) { return false; }
+    Session->SetAutoPauseMaskForTesting(0); Session->SetEmpireAIForTesting(1, false);
+    auto* Shell = CreateWidget<UPaxAppShellWidget>(Instance, UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Research preview shell exists"), Shell)) { return false; }
+    Shell->BindCampaign(Session); Shell->SkipStudioIntro(); Shell->ShowScreen(EPaxAppScreen::Research);
+    const TSharedRef<SWidget> SlateRoot = Shell->TakeWidget();
+    const FVector2D Viewport(1280., 720.);
+    const FGeometry Geometry = FGeometry::MakeRoot(Viewport, FSlateLayoutTransform());
+    SlateRoot->SlatePrepass(1.f);
+    Shell->NativeTick(Geometry, .016f);
+    SlateRoot->SlatePrepass(1.f);
+
+    const auto* Domain = Session->GetCampaign();
+    const auto* Goal = FPaxResearchCatalog::TechByKey("ind_bergbau_3");
+    if (!TestNotNull(TEXT("Locked multi-step preview goal exists"), Goal)) { return false; }
+    const auto Path = Domain->GetResearchGoalPath(0, Goal->Id);
+    if (!TestTrue(TEXT("Preview goal has a complete multi-step chain"), Path.size() >= 4 && Path.back() == Goal->Id)) { return false; }
+    TestEqual(TEXT("The preview is shown before a goal is stored"), Domain->FindEmpire(0)->ResearchGoalTechId, 0);
+    auto* Graph = Cast<UPaxResearchGraphWidget>(Shell->WidgetTree->FindWidget(TEXT("ResearchTechTree")));
+    if (!TestNotNull(TEXT("Research graph selects the preview goal"), Graph)) { return false; }
+    Graph->OnProjectSelected.Execute(Goal->Id);
+    Shell->NativeTick(Geometry, .016f);
+    SlateRoot->SlatePrepass(1.f);
+
+    const int64 Rate = Domain->GetResearchRateFPPerMinute(0);
+    auto DurationText = [](int64 Seconds) -> FString
+    {
+        const int64 Value = FMath::Max<int64>(0, Seconds);
+        return FString::Printf(TEXT("%lld:%02lld"), static_cast<long long>(Value / 60), static_cast<long long>(Value % 60));
+    };
+    auto StepSeconds = [Domain, Rate](int32 TechId) -> int64
+    {
+        if (Rate <= 0) { return 0; }
+        const int64 Cost = static_cast<int64>(Domain->GetResearchCostFP(0, TechId)) * 24000;
+        const int64 Remaining = FMath::Max<int64>(0, Cost - Domain->GetResearchWork(0, TechId));
+        if (Remaining <= 0) { return 0; }
+        return FMath::CeilToInt64(static_cast<double>(Remaining) * 60.0 / (static_cast<double>(Rate) * 240.0));
+    };
+    int64 TotalRemaining = 0;
+    for (int32 TechId : Path)
+    {
+        const int64 Cost = static_cast<int64>(Domain->GetResearchCostFP(0, TechId)) * 24000;
+        TotalRemaining += FMath::Max<int64>(0, Cost - Domain->GetResearchWork(0, TechId));
+    }
+    const int64 TotalSeconds = Rate > 0
+        ? FMath::CeilToInt64(static_cast<double>(TotalRemaining) * 60.0 / (static_cast<double>(Rate) * 240.0)) : 0;
+
+    auto* Summary = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("ResearchGoalPreviewSummary")));
+    if (TestNotNull(TEXT("The route preview summary exists before setting the goal"), Summary))
+    {
+        const FString Text = Summary->GetText().ToString();
+        TestTrue(TEXT("The preview summary is displayed"), ChainDisplayed(Summary));
+        TestTrue(TEXT("The preview summary names the route and project count"),
+            Text.Contains(TEXT("Weg zum Ziel")) && Text.Contains(FString::FromInt(static_cast<int32>(Path.size()))));
+        TestTrue(TEXT("The preview summary includes the estimated total duration"),
+            Text.Contains(DurationText(TotalSeconds)) && Text.Contains(TEXT("Spielzeit")));
+        AddInfo(FString::Printf(TEXT("ResearchGoalPreview summary='%s'"), *Text));
+    }
+    for (int32 Index = 0; Index < static_cast<int32>(Path.size()); ++Index)
+    {
+        const auto* StepTech = FPaxResearchCatalog::Tech(Path[Index]);
+        if (!TestNotNull(TEXT("Every path step has a catalog entry"), StepTech)) { continue; }
+        auto* StepLine = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(
+            FName(*FString::Printf(TEXT("ResearchGoalPreviewStep%d"), Index + 1))));
+        if (!TestNotNull(TEXT("Every route step has its own preview line"), StepLine)) { continue; }
+        const FString Text = StepLine->GetText().ToString();
+        TestTrue(TEXT("The step preview is displayed"), ChainDisplayed(StepLine));
+        TestTrue(TEXT("Every preview step names the actual project"),
+            Text.Contains(UTF8_TO_TCHAR(StepTech->Name.c_str())));
+        TestTrue(TEXT("Every preview step shows its estimated duration"),
+            Text.Contains(DurationText(StepSeconds(Path[Index]))) && Text.Contains(TEXT("Spielzeit")));
+    }
+
+    TArray<UPaxShellActionButton*> Suggestions;
+    TArray<UWidget*> Widgets;
+    Shell->WidgetTree->GetAllWidgets(Widgets);
+    for (UWidget* Widget : Widgets)
+    {
+        auto* Button = Cast<UPaxShellActionButton>(Widget);
+        if (Button && Button->Action == TEXT("ResearchGoal")
+            && Button->GetFName().ToString().StartsWith(TEXT("ResearchGoalSuggestion")))
+        { Suggestions.Add(Button); }
+    }
+    TestTrue(TEXT("Three to four recommended starting goals are shown while no goal is active"),
+        Suggestions.Num() >= 3 && Suggestions.Num() <= 4);
+    for (UPaxShellActionButton* Suggestion : Suggestions)
+    {
+        TestTrue(TEXT("Each recommended starting goal is enabled and displayed"),
+            Suggestion->GetIsEnabled() && ChainDisplayed(Suggestion));
+        TestTrue(TEXT("Each recommended starting goal targets a real unresearched project"),
+            Suggestion->Id > 0 && !Domain->HasTech(0, Suggestion->Id)
+            && !Domain->GetResearchGoalPath(0, Suggestion->Id).empty());
+    }
+    if (!TestTrue(TEXT("At least one recommended starting goal can be clicked"), Suggestions.Num() > 0)) { return false; }
+    const int32 SuggestedId = Suggestions[0]->Id;
+    const auto SuggestedPath = Domain->GetResearchGoalPath(0, SuggestedId);
+    const auto* SuggestedTech = FPaxResearchCatalog::Tech(SuggestedId);
+    if (!TestTrue(TEXT("The recommended goal has a real path and name"), SuggestedTech && !SuggestedPath.empty())) { return false; }
+    Suggestions[0]->OnClicked.Broadcast();
+    Shell->Refresh();
+    Shell->NativeTick(Geometry, .016f);
+    SlateRoot->SlatePrepass(1.f);
+    const auto* Empire = Domain->FindEmpire(0);
+    TestEqual(TEXT("Clicking a recommended starting goal stores that goal"), Empire->ResearchGoalTechId, SuggestedId);
+    TestEqual(TEXT("Clicking a recommended starting goal starts its first step automatically"),
+        Empire->ResearchTechId, SuggestedPath.front());
+    auto* RecommendationTitle = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("ResearchGoalRecommendationsTitle")));
+    TestTrue(TEXT("Recommendations disappear after a goal is active"), !RecommendationTitle || !ChainDisplayed(RecommendationTitle));
+    auto* BannerMeta = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchMeta")));
+    if (TestNotNull(TEXT("The top-center banner meta exists"), BannerMeta))
+    {
+        TestTrue(TEXT("The banner names the chosen recommended goal"),
+            BannerMeta->GetText().ToString().Contains(TEXT("Ziel:"))
+            && BannerMeta->GetText().ToString().Contains(UTF8_TO_TCHAR(SuggestedTech->Name.c_str())));
+    }
+
+    Shell->ShowScreen(EPaxAppScreen::Galaxy);
+    Shell->Refresh();
+    Shell->NativeTick(Geometry, .016f);
+    SlateRoot->SlatePrepass(1.f);
+    auto* Banner = Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchBanner")));
+    if (!TestNotNull(TEXT("The current-research banner is a real action button"), Banner)) { return false; }
+    TestEqual(TEXT("The banner targets the research page"), Banner->Action, FName(TEXT("Route")));
+    TestEqual(TEXT("The banner route points to research"), Banner->Id, static_cast<int32>(EPaxAppScreen::Research));
+    TestTrue(TEXT("The banner is enabled"), Banner->GetIsEnabled());
+    auto* BannerTitle = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchTitle")));
+    if (TestNotNull(TEXT("The banner title exists"), BannerTitle))
+    {
+        TestEqual(TEXT("The banner title lets pointer input reach the button"),
+            BannerTitle->GetVisibility(), ESlateVisibility::HitTestInvisible);
+    }
+    if (TestNotNull(TEXT("The banner meta line exists on the galaxy page"), BannerMeta))
+    {
+        TestEqual(TEXT("The banner meta line lets pointer input reach the button"),
+            BannerMeta->GetVisibility(), ESlateVisibility::HitTestInvisible);
+    }
+    TestEqual(TEXT("The banner is shown on the galaxy page"), Shell->GetScreen(), EPaxAppScreen::Galaxy);
+    Banner->OnClicked.Broadcast();
+    Shell->NativeTick(Geometry, .016f);
+    TestEqual(TEXT("Clicking the banner opens the research page"), Shell->GetScreen(), EPaxAppScreen::Research);
+    return true;
 }
 
 // Plays the complete goal chain through the real campaign clock. One click on
@@ -680,5 +835,405 @@ bool FPaxResearchGoalSaveResumeTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("The finished goal is cleared after reload"), Empire->ResearchGoalTechId, 0);
         TestEqual(TEXT("No extra project runs after the loaded goal finished"), Empire->ResearchTechId, 0);
     }
+    return true;
+}
+
+namespace
+{
+    bool PickTwoQueueGoals(const FPaxCampaign* Domain, const FPaxResearchTechDefinition*& OutFirst,
+        const FPaxResearchTechDefinition*& OutSecond)
+    {
+        OutFirst = nullptr; OutSecond = nullptr;
+        for (const auto& Candidate : FPaxResearchCatalog::Technologies())
+        {
+            if (Candidate.Id < 1000 || Domain->HasTech(0, Candidate.Id)) { continue; }
+            if (!Domain->CanResearchGoal(0, Candidate.Id).Ok()) { continue; }
+            const auto CandidatePath = Domain->GetResearchGoalPath(0, Candidate.Id);
+            if (CandidatePath.size() < 2 || CandidatePath.back() != Candidate.Id) { continue; }
+            if (!OutFirst) { OutFirst = &Candidate; continue; }
+            if (Candidate.LineId == OutFirst->LineId) { continue; }
+            const auto FirstPath = Domain->GetResearchGoalPath(0, OutFirst->Id);
+            if (std::find(FirstPath.begin(), FirstPath.end(), Candidate.Id) != FirstPath.end()) { continue; }
+            if (std::find(CandidatePath.begin(), CandidatePath.end(), OutFirst->Id) != CandidatePath.end()) { continue; }
+            OutSecond = &Candidate; return true;
+        }
+        return false;
+    }
+}
+
+// Two queued goals must show every intermediate step and the combined remaining
+// time, allow moving and removing entries, and offer the next suggestion when
+// the last queued goal completes.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxResearchGoalQueueTest, "Pax.Campaign.UI.ResearchGoalQueue",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxResearchGoalQueueTest::RunTest(const FString& Parameters)
+{
+    UGameInstance* Instance = NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session = NewObject<UPaxCampaignSubsystem>(Instance);
+    FPaxCampaignSetup Setup; Setup.bExpandedCatalog = true; Setup.VisualStyle = 0;
+    if (!TestTrue(TEXT("Research queue fixture starts"), Session->NewCampaign(Setup))) { return false; }
+    Session->SetAutoPauseMaskForTesting(1u << static_cast<uint32>(EPaxCampaignEventKind::ResearchCompleted));
+    Session->SetEmpireAIForTesting(1, false);
+    auto* Shell = CreateWidget<UPaxAppShellWidget>(Instance, UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Research queue shell exists"), Shell)) { return false; }
+    Shell->BindCampaign(Session); Shell->SkipStudioIntro(); Shell->ShowScreen(EPaxAppScreen::Research);
+    const TSharedRef<SWidget> SlateRoot = Shell->TakeWidget();
+    const FVector2D Viewport(1280., 720.);
+    const FGeometry Geometry = FGeometry::MakeRoot(Viewport, FSlateLayoutTransform());
+    SlateRoot->SlatePrepass(1.f);
+    Shell->NativeTick(Geometry, .016f);
+    SlateRoot->SlatePrepass(1.f);
+
+    const auto* Domain = Session->GetCampaign();
+    const FPaxResearchTechDefinition* FirstGoal = nullptr;
+    const FPaxResearchTechDefinition* SecondGoal = nullptr;
+    if (!TestTrue(TEXT("Two independent multi-step queue goals exist"), PickTwoQueueGoals(Domain, FirstGoal, SecondGoal))) { return false; }
+    auto SelectProject = [&](int32 TechId)
+    {
+        auto* Graph = Cast<UPaxResearchGraphWidget>(Shell->WidgetTree->FindWidget(TEXT("ResearchTechTree")));
+        if (!Graph) { return false; }
+        Graph->OnProjectSelected.Execute(TechId);
+        Shell->NativeTick(Geometry, .016f);
+        SlateRoot->SlatePrepass(1.f);
+        return true;
+    };
+    auto FindAction = [&](FName Action, int32 Id)->UPaxShellActionButton*
+    {
+        TArray<UWidget*> Widgets;
+        Shell->WidgetTree->GetAllWidgets(Widgets);
+        for (UWidget* Widget : Widgets)
+        {
+            auto* Button = Cast<UPaxShellActionButton>(Widget);
+            if (Button && Button->Action == Action && Button->Id == Id) { return Button; }
+        }
+        return nullptr;
+    };
+    auto SymbolOf = [](int32 TechId)
+    {
+        const auto* Tech = FPaxResearchCatalog::Tech(TechId);
+        return Tech ? FString(UTF8_TO_TCHAR(Tech->Name.c_str())) : FString();
+    };
+    auto DurationText = [](int64 Seconds)
+    {
+        const int64 Value = FMath::Max<int64>(0, Seconds);
+        return FString::Printf(TEXT("%lld:%02lld"), static_cast<long long>(Value / 60), static_cast<long long>(Value % 60));
+    };
+    const int64 RatePerMinute = Domain->GetResearchRateFPPerMinute(0);
+    auto StepSeconds = [Domain, RatePerMinute](int32 TechId)
+    {
+        if (RatePerMinute <= 0) { return int64(0); }
+        const int64 Cost = static_cast<int64>(Domain->GetResearchCostFP(0, TechId)) * 24000;
+        const int64 Remaining = FMath::Max<int64>(0, Cost - Domain->GetResearchWork(0, TechId));
+        if (Remaining <= 0) { return int64(0); }
+        return FMath::CeilToInt64(static_cast<double>(Remaining) * 60.0 / (static_cast<double>(RatePerMinute) * 240.0));
+    };
+
+    if (!SelectProject(FirstGoal->Id)) { return false; }
+    auto* FirstButton = FindAction(TEXT("ResearchGoal"), FirstGoal->Id);
+    if (!TestNotNull(TEXT("First goal exposes its research goal action"), FirstButton)
+        || !TestTrue(TEXT("First goal action is enabled"), FirstButton->GetIsEnabled())) { return false; }
+    if (auto* Label = Cast<UTextBlock>(FirstButton->GetContent()))
+    { TestEqual(TEXT("First goal starts with the plain goal label"), Label->GetText().ToString(), FString(TEXT("Als Forschungsziel setzen"))); }
+    FirstButton->OnClicked.Broadcast();
+    auto* Empire = Domain->FindEmpire(0);
+    if (!TestTrue(TEXT("First goal is stored and starts its chain"),
+        Empire && Empire->ResearchGoalQueue.size() == 1 && Empire->ResearchGoalTechId == FirstGoal->Id
+        && Empire->ResearchTechId == Domain->GetResearchGoalPath(0, FirstGoal->Id).front())) { return false; }
+
+    if (!SelectProject(SecondGoal->Id)) { return false; }
+    auto* SecondButton = FindAction(TEXT("ResearchGoal"), SecondGoal->Id);
+    if (!TestNotNull(TEXT("Second goal exposes its queue action"), SecondButton)
+        || !TestTrue(TEXT("Second goal action is enabled"), SecondButton->GetIsEnabled())) { return false; }
+    if (auto* Label = Cast<UTextBlock>(SecondButton->GetContent()))
+    { TestEqual(TEXT("Second goal is added to the queue"), Label->GetText().ToString(), FString(TEXT("Zur Warteschlange hinzufügen"))); }
+    SecondButton->OnClicked.Broadcast();
+    Empire = Domain->FindEmpire(0);
+    if (!TestTrue(TEXT("Second goal is appended behind the running head"),
+        Empire && Empire->ResearchGoalQueue.size() == 2 && Empire->ResearchGoalQueue[0] == FirstGoal->Id
+        && Empire->ResearchGoalQueue[1] == SecondGoal->Id && Empire->ResearchGoalTechId == FirstGoal->Id)) { return false; }
+
+    Shell->Refresh(); Shell->NativeTick(Geometry, .016f); SlateRoot->SlatePrepass(1.f);
+    auto Plan = Domain->GetResearchGoalQueuePlan(0);
+    if (!TestEqual(TEXT("Queue plan contains both goals"), static_cast<int32>(Plan.size()), 2)
+        || !TestEqual(TEXT("Plan head matches the first goal"), Plan[0].GoalTechId, FirstGoal->Id)
+        || !TestEqual(TEXT("Plan tail matches the second goal"), Plan[1].GoalTechId, SecondGoal->Id)) { return false; }
+    int32 TotalSteps = 0;
+    int64 TotalWork = 0;
+    for (const auto& Entry : Plan)
+    {
+        TestTrue(TEXT("Each queued goal lists intermediate steps"), !Entry.Steps.empty());
+        for (int32 StepId : Entry.Steps)
+        {
+            ++TotalSteps;
+            const int64 Cost = static_cast<int64>(Domain->GetResearchCostFP(0, StepId)) * 24000;
+            TotalWork += FMath::Max<int64>(0, Cost - Domain->GetResearchWork(0, StepId));
+        }
+    }
+    const int64 TotalSeconds = RatePerMinute > 0
+        ? FMath::CeilToInt64(static_cast<double>(TotalWork) * 60.0 / (static_cast<double>(RatePerMinute) * 240.0)) : 0;
+    auto* Summary = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("ResearchQueueSummary")));
+    if (TestNotNull(TEXT("Queue total remaining time is displayed"), Summary))
+    {
+        const FString Text = Summary->GetText().ToString();
+        TestTrue(TEXT("Queue summary is visible"), ChainDisplayed(Summary));
+        TestTrue(TEXT("Queue summary names the combined remaining time"), Text.Contains(TEXT("Gesamtrestzeit")));
+        TestTrue(TEXT("Queue summary shows the computed total duration"), Text.Contains(DurationText(TotalSeconds)));
+        TestTrue(TEXT("Queue summary counts both goals and every step"),
+            Text.Contains(TEXT("Ziele: 2")) && Text.Contains(FString::Printf(TEXT("Schritte: %d"), TotalSteps)));
+        AddInfo(FString::Printf(TEXT("ResearchQueue summary='%s' steps=%d total=%lld"), *Text, TotalSteps, static_cast<long long>(TotalSeconds)));
+    }
+    auto* GoalOne = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("ResearchQueueGoal1")));
+    auto* GoalTwo = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("ResearchQueueGoal2")));
+    TestTrue(TEXT("Queue lists both goals in order"), GoalOne && GoalTwo
+        && GoalOne->GetText().ToString().Contains(SymbolOf(FirstGoal->Id))
+        && GoalTwo->GetText().ToString().Contains(SymbolOf(SecondGoal->Id))
+        && ChainDisplayed(GoalOne) && ChainDisplayed(GoalTwo));
+    int32 GlobalStep = 0;
+    for (const auto& Entry : Plan)
+    {
+        for (int32 StepId : Entry.Steps)
+        {
+            ++GlobalStep;
+            auto* StepLine = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(
+                FName(*FString::Printf(TEXT("ResearchQueueStep%d"), GlobalStep))));
+            if (!TestNotNull(TEXT("Every queue step has its own line"), StepLine)) { continue; }
+            const FString Text = StepLine->GetText().ToString();
+            TestTrue(TEXT("Queue step is displayed"), ChainDisplayed(StepLine));
+            TestTrue(TEXT("Queue step names its project"), Text.Contains(SymbolOf(StepId)));
+            TestTrue(TEXT("Queue step shows its estimated duration"), Text.Contains(DurationText(StepSeconds(StepId))));
+        }
+    }
+
+    auto* MoveUp = Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("ResearchQueueGoalUp2")));
+    if (!TestNotNull(TEXT("Second queued goal has a move-up action"), MoveUp)
+        || !TestTrue(TEXT("Move-up action is enabled"), MoveUp->GetIsEnabled())) { return false; }
+    MoveUp->OnClicked.Broadcast();
+    Empire = Domain->FindEmpire(0);
+    if (!TestTrue(TEXT("Moving the second goal up makes it the active head"),
+        Empire && Empire->ResearchGoalQueue.size() == 2 && Empire->ResearchGoalQueue[0] == SecondGoal->Id
+        && Empire->ResearchGoalQueue[1] == FirstGoal->Id && Empire->ResearchGoalTechId == SecondGoal->Id)) { return false; }
+    auto ReorderedPlan = Domain->GetResearchGoalQueuePlan(0);
+    TestTrue(TEXT("The active project belongs to the new head goal path"),
+        !ReorderedPlan.empty() && !ReorderedPlan[0].Steps.empty()
+        && std::find(ReorderedPlan[0].Steps.begin(), ReorderedPlan[0].Steps.end(), Empire->ResearchTechId) != ReorderedPlan[0].Steps.end());
+    Shell->Refresh(); Shell->NativeTick(Geometry, .016f); SlateRoot->SlatePrepass(1.f);
+    auto* ReorderedGoalOne = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("ResearchQueueGoal1")));
+    TestTrue(TEXT("Queue panel updates the new goal order"), ReorderedGoalOne && ReorderedGoalOne->GetText().ToString().Contains(SymbolOf(SecondGoal->Id)));
+
+    auto* MoveDown = Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("ResearchQueueGoalDown1")));
+    if (!TestNotNull(TEXT("New head has a move-down action"), MoveDown)
+        || !TestTrue(TEXT("Move-down action is enabled"), MoveDown->GetIsEnabled())) { return false; }
+    MoveDown->OnClicked.Broadcast();
+    Empire = Domain->FindEmpire(0);
+    TestTrue(TEXT("Moving the head down restores the original order"),
+        Empire && Empire->ResearchGoalQueue.size() == 2 && Empire->ResearchGoalQueue[0] == FirstGoal->Id
+        && Empire->ResearchGoalQueue[1] == SecondGoal->Id && Empire->ResearchGoalTechId == FirstGoal->Id);
+    Shell->Refresh(); Shell->NativeTick(Geometry, .016f); SlateRoot->SlatePrepass(1.f);
+
+    auto* RemoveSecond = Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("ResearchQueueGoalRemove2")));
+    if (!TestNotNull(TEXT("Second queued goal has a remove action"), RemoveSecond)
+        || !TestTrue(TEXT("Remove action is enabled"), RemoveSecond->GetIsEnabled())) { return false; }
+    RemoveSecond->OnClicked.Broadcast();
+    Empire = Domain->FindEmpire(0);
+    TestTrue(TEXT("Removing a queued goal leaves the active goal untouched"),
+        Empire && Empire->ResearchGoalQueue.size() == 1 && Empire->ResearchGoalQueue[0] == FirstGoal->Id
+        && Empire->ResearchGoalTechId == FirstGoal->Id);
+    Shell->Refresh(); Shell->NativeTick(Geometry, .016f); SlateRoot->SlatePrepass(1.f);
+    if (!SelectProject(SecondGoal->Id)) { return false; }
+    auto* ReAddButton = FindAction(TEXT("ResearchGoal"), SecondGoal->Id);
+    if (!TestNotNull(TEXT("Second goal can be queued again"), ReAddButton)
+        || !TestTrue(TEXT("Re-queue action is enabled"), ReAddButton->GetIsEnabled())) { return false; }
+    ReAddButton->OnClicked.Broadcast();
+    Empire = Domain->FindEmpire(0);
+    if (!TestTrue(TEXT("Second goal is queued again for the automatic chain"),
+        Empire && Empire->ResearchGoalQueue.size() == 2 && Empire->ResearchGoalQueue[0] == FirstGoal->Id
+        && Empire->ResearchGoalQueue[1] == SecondGoal->Id)) { return false; }
+
+    Plan = Domain->GetResearchGoalQueuePlan(0);
+    TArray<int32> FlatSteps;
+    for (const auto& Entry : Plan) { for (int32 StepId : Entry.Steps) { FlatSteps.Add(StepId); } }
+    if (!TestTrue(TEXT("The combined queue plan contains several steps"), FlatSteps.Num() >= 4)) { return false; }
+    int32 Completed = 0;
+    for (int32 Guard = 0; Guard <= FlatSteps.Num() && Empire && Empire->ResearchTechId != 0; ++Guard)
+    {
+        const int32 Active = Empire->ResearchTechId;
+        if (!TestTrue(TEXT("The active project belongs to the combined queue plan"), FlatSteps.Contains(Active))) { return false; }
+        const int64 Eta = Domain->GetResearchEtaTicks(0);
+        if (!TestTrue(TEXT("The active queue step has a finite duration"), Eta > 0)) { return false; }
+        Session->AdvanceForTesting((Eta + 1) * FPaxCampaign::TickSeconds);
+        if (!Domain->HasTech(0, Active)) { Session->AdvanceForTesting(FPaxCampaign::TickSeconds); }
+        if (!TestTrue(TEXT("The active queue step completes through the real clock"), Domain->HasTech(0, Active))) { return false; }
+        ++Completed;
+        Empire = Domain->FindEmpire(0);
+        if (Empire && Empire->ResearchTechId != 0)
+        {
+            TestFalse(TEXT("The research-completion auto-pause does not stop the queue chain"), Session->IsPaused());
+            if (Domain->HasTech(0, FirstGoal->Id))
+            {
+                TestEqual(TEXT("The second goal becomes the active head after the first goal completes"), Empire->ResearchGoalTechId, SecondGoal->Id);
+            }
+            else
+            {
+                TestEqual(TEXT("The first goal stays the head while its prerequisites finish"), Empire->ResearchGoalTechId, FirstGoal->Id);
+            }
+        }
+    }
+    TestEqual(TEXT("Every intermediate step of both queued goals completes"), Completed, FlatSteps.Num());
+    for (int32 StepId : FlatSteps) { TestTrue(TEXT("Every planned queue step was researched by the automatic chain"), Domain->HasTech(0, StepId)); }
+    Empire = Domain->FindEmpire(0);
+    if (!TestNotNull(TEXT("The empire exists after the queue chain"), Empire)) { return false; }
+    TestEqual(TEXT("Completing the final queued goal clears the stored goal"), Empire->ResearchGoalTechId, 0);
+    TestTrue(TEXT("Completing the final queued goal clears the queue"), Empire->ResearchGoalQueue.empty());
+    TestEqual(TEXT("No automatic follow-up project runs after the queue finishes"), Empire->ResearchTechId, 0);
+
+    Shell->Refresh(); Shell->NativeTick(Geometry, .016f); SlateRoot->SlatePrepass(1.f);
+    auto* NextSuggestion = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("ResearchGoalNextSuggestion")));
+    if (TestNotNull(TEXT("Queue completion offers the next suggestion"), NextSuggestion))
+    {
+        TestTrue(TEXT("The next-suggestion line is visible"), ChainDisplayed(NextSuggestion));
+        TestTrue(TEXT("The next-suggestion line reports the completed goal"), NextSuggestion->GetText().ToString().Contains(TEXT("abgeschlossen")));
+    }
+    auto* SuggestionTitle = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("ResearchGoalRecommendationsTitle")));
+    TestTrue(TEXT("After completion the recommendation list becomes the next suggestion"),
+        SuggestionTitle && ChainDisplayed(SuggestionTitle) && SuggestionTitle->GetText().ToString().Contains(TEXT("Nächster Vorschlag")));
+    TArray<UPaxShellActionButton*> SuggestionButtons;
+    TArray<UWidget*> Widgets;
+    Shell->WidgetTree->GetAllWidgets(Widgets);
+    for (UWidget* Widget : Widgets)
+    {
+        auto* Button = Cast<UPaxShellActionButton>(Widget);
+        if (Button && Button->Action == TEXT("ResearchGoal") && Button->GetFName().ToString().StartsWith(TEXT("ResearchGoalSuggestion")))
+        { SuggestionButtons.Add(Button); }
+    }
+    TestTrue(TEXT("Three to four next suggestions are offered after queue completion"),
+        SuggestionButtons.Num() >= 3 && SuggestionButtons.Num() <= 4);
+    if (SuggestionButtons.Num() > 0)
+    {
+        const int32 SuggestedId = SuggestionButtons[0]->Id;
+        const auto SuggestedPath = Domain->GetResearchGoalPath(0, SuggestedId);
+        SuggestionButtons[0]->OnClicked.Broadcast();
+        Shell->Refresh(); Shell->NativeTick(Geometry, .016f); SlateRoot->SlatePrepass(1.f);
+        Empire = Domain->FindEmpire(0);
+        TestTrue(TEXT("Clicking the next suggestion starts a new goal head"),
+            Empire && SuggestedId > 0 && !SuggestedPath.empty() && Empire->ResearchGoalTechId == SuggestedId
+            && Empire->ResearchGoalQueue.size() == 1 && Empire->ResearchTechId == SuggestedPath.front());
+        auto* RemovedSuggestionLine = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("ResearchGoalNextSuggestion")));
+        TestTrue(TEXT("The completion suggestion disappears after choosing the next goal"), !RemovedSuggestionLine || !ChainDisplayed(RemovedSuggestionLine));
+    }
+    return true;
+}
+
+// A saved queue must restore its order and continue across both goals on load.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxResearchGoalQueueSaveResumeTest, "Pax.Campaign.UI.ResearchGoalQueueSaveResume",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxResearchGoalQueueSaveResumeTest::RunTest(const FString& Parameters)
+{
+    UGameInstance* Instance = NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Source = NewObject<UPaxCampaignSubsystem>(Instance);
+    FPaxCampaignSetup Setup; Setup.bExpandedCatalog = true; Setup.VisualStyle = 0;
+    if (!TestTrue(TEXT("Queue resume fixture starts"), Source->NewCampaign(Setup))) { return false; }
+    Source->SetAutoPauseMaskForTesting(1u << static_cast<uint32>(EPaxCampaignEventKind::ResearchCompleted));
+    Source->SetEmpireAIForTesting(1, false);
+    const FPaxResearchTechDefinition* FirstGoal = nullptr;
+    const FPaxResearchTechDefinition* SecondGoal = nullptr;
+    if (!TestTrue(TEXT("Two queue goals exist for the save fixture"),
+        PickTwoQueueGoals(Source->GetCampaign(), FirstGoal, SecondGoal))) { return false; }
+    FPaxCampaignCommand GoalCommand;
+    GoalCommand.Kind = EPaxCampaignCommandKind::ResearchControl;
+    GoalCommand.EmpireId = 0;
+    GoalCommand.X = 3; GoalCommand.DefinitionId = FirstGoal->Id;
+    if (!TestTrue(TEXT("First queue goal starts before saving"), Source->ApplyAuthorityCommand(GoalCommand, 0).Ok())) { return false; }
+    GoalCommand.X = 5; GoalCommand.DefinitionId = SecondGoal->Id;
+    if (!TestTrue(TEXT("Second queue goal is appended before saving"), Source->ApplyAuthorityCommand(GoalCommand, 0).Ok())) { return false; }
+    const auto* SourceEmpire = Source->GetCampaign()->FindEmpire(0);
+    if (!TestTrue(TEXT("Source queue has both goals in order"),
+        SourceEmpire && SourceEmpire->ResearchGoalQueue.size() == 2 && SourceEmpire->ResearchGoalQueue[0] == FirstGoal->Id
+        && SourceEmpire->ResearchGoalQueue[1] == SecondGoal->Id)) { return false; }
+    const FString Directory = FPaths::ProjectSavedDir() / TEXT("QualityUpgrade/ResearchGoalQueueResume") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+    Source->SetSaveDirectoryForTesting(Directory);
+    if (!TestTrue(TEXT("A running goal queue can be saved"), Source->SaveSlot(1))) { AddError(Source->GetLastError()); return false; }
+
+    UGameInstance* RestartInstance = NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Loaded = NewObject<UPaxCampaignSubsystem>(RestartInstance);
+    Loaded->SetSaveDirectoryForTesting(Directory);
+    if (!TestTrue(TEXT("The saved goal queue loads on a fresh start"), Loaded->LoadSlot(1))) { AddError(Loaded->GetLastError()); return false; }
+    Loaded->SetAutoPauseMaskForTesting(1u << static_cast<uint32>(EPaxCampaignEventKind::ResearchCompleted));
+    Loaded->SetEmpireAIForTesting(1, false);
+    const auto* Domain = Loaded->GetCampaign();
+    const FPaxCampaignEmpire* Empire = Domain->FindEmpire(0);
+    if (!TestTrue(TEXT("Loading restores the complete goal queue order"),
+        Empire && Empire->ResearchGoalQueue.size() == 2 && Empire->ResearchGoalQueue[0] == FirstGoal->Id
+        && Empire->ResearchGoalQueue[1] == SecondGoal->Id && Empire->ResearchGoalTechId == FirstGoal->Id
+        && Domain->GetState().Setup.ResearchGoalVersion == 2)) { return false; }
+    const auto Plan = Domain->GetResearchGoalQueuePlan(0);
+    TArray<int32> FlatSteps;
+    for (const auto& Entry : Plan) { for (int32 StepId : Entry.Steps) { FlatSteps.Add(StepId); } }
+    if (!TestTrue(TEXT("Loaded queue plan contains steps for both goals"), FlatSteps.Num() >= 4)) { return false; }
+    int32 Completed = 0;
+    for (int32 Guard = 0; Guard <= FlatSteps.Num() && Empire && Empire->ResearchTechId != 0; ++Guard)
+    {
+        if (!TestEqual(TEXT("The loaded queue resumes at the expected step"), Empire->ResearchTechId, FlatSteps[Completed])) { return false; }
+        const int64 Eta = Domain->GetResearchEtaTicks(0);
+        if (!TestTrue(TEXT("The resumed queue step has a finite duration"), Eta > 0)) { return false; }
+        Loaded->AdvanceForTesting((Eta + 1) * FPaxCampaign::TickSeconds);
+        if (!Domain->HasTech(0, FlatSteps[Completed])) { Loaded->AdvanceForTesting(FPaxCampaign::TickSeconds); }
+        if (!TestTrue(TEXT("The resumed queue step completes through the real clock"), Domain->HasTech(0, FlatSteps[Completed]))) { return false; }
+        ++Completed;
+        Empire = Domain->FindEmpire(0);
+        if (Completed < FlatSteps.Num())
+        {
+            TestEqual(TEXT("The loaded queue advances automatically across goal boundaries"), Empire->ResearchTechId, FlatSteps[Completed]);
+            TestFalse(TEXT("The research-completion auto-pause does not stop the resumed queue"), Loaded->IsPaused());
+        }
+    }
+    TestEqual(TEXT("The loaded queue completes every step of both goals"), Completed, FlatSteps.Num());
+    if (TestNotNull(TEXT("The loaded empire still exists"), Empire))
+    {
+        TestEqual(TEXT("The finished queue clears the stored goal after reload"), Empire->ResearchGoalTechId, 0);
+        TestTrue(TEXT("The finished queue is empty after reload"), Empire->ResearchGoalQueue.empty());
+        TestEqual(TEXT("No extra project runs after the loaded queue finished"), Empire->ResearchTechId, 0);
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxResearchLockedReasonTest, "Pax.Campaign.UI.ResearchLockedReason",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxResearchLockedReasonTest::RunTest(const FString& Parameters)
+{
+    UGameInstance* Instance = NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session = NewObject<UPaxCampaignSubsystem>(Instance);
+    FPaxCampaignSetup Setup; Setup.bExpandedCatalog = true; Setup.VisualStyle = 0;
+    if (!TestTrue(TEXT("Locked research reason fixture starts"), Session->NewCampaign(Setup))) { return false; }
+    Session->SetAutoPauseMaskForTesting(0); Session->SetEmpireAIForTesting(1, false);
+    auto* Shell = CreateWidget<UPaxAppShellWidget>(Instance, UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Locked research reason shell exists"), Shell)) { return false; }
+    Shell->BindCampaign(Session); Shell->SkipStudioIntro(); Shell->ShowScreen(EPaxAppScreen::Research);
+    const TSharedRef<SWidget> SlateRoot = Shell->TakeWidget(); SlateRoot->SlatePrepass(1.f);
+    auto* Graph = Cast<UPaxResearchGraphWidget>(Shell->WidgetTree->FindWidget(TEXT("ResearchTechTree")));
+    const auto* Foundation = FPaxResearchCatalog::TechByKey("ind_bergbau_1");
+    const auto* Successor = FPaxResearchCatalog::TechByKey("ind_bergbau_2");
+    if (!TestNotNull(TEXT("Locked research graph exists"), Graph)
+        || !TestNotNull(TEXT("Prerequisite project exists"), Foundation)
+        || !TestNotNull(TEXT("Locked successor exists"), Successor)) { return false; }
+    Graph->OnProjectSelected.Execute(Successor->Id);
+    Shell->Refresh(); SlateRoot->SlatePrepass(1.f);
+    auto* Eta = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("ResearchEta")));
+    if (!TestNotNull(TEXT("The research detail shows the visible ETA line"), Eta)) { return false; }
+    const FString Reason = Eta->GetText().ToString();
+    TestTrue(TEXT("A locked research project shows the concrete missing prerequisite"),
+        ChainDisplayed(Eta) && Reason.Contains(TEXT("Gesperrt"))
+        && Reason.Contains(UTF8_TO_TCHAR(Foundation->Name.c_str())));
+    TArray<UWidget*> Widgets; Shell->WidgetTree->GetAllWidgets(Widgets);
+    UPaxShellActionButton* Start = nullptr;
+    for (UWidget* Widget : Widgets)
+    {
+        auto* Button = Cast<UPaxShellActionButton>(Widget);
+        if (Button && Button->Action == TEXT("Research") && Button->Id == Successor->Id) { Start = Button; break; }
+    }
+    if (!TestNotNull(TEXT("The locked project keeps its disabled start action"), Start)) { return false; }
+    TestFalse(TEXT("The locked start action stays disabled"), Start->GetIsEnabled());
     return true;
 }

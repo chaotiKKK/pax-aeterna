@@ -4,6 +4,8 @@
 #include "PaxCampaignSubsystem.h"
 #include "PaxShellActionButton.h"
 #include "PaxUiTheme.h"
+#include "PaxGameUserSettings.h"
+#include "Engine/Engine.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/EditableTextBox.h"
 #include "Components/HorizontalBox.h"
@@ -52,6 +54,28 @@ void UPaxAppShellWidget::BuildShipyard()
     const auto& State=Domain->GetState();const int32 Player=Campaign->GetPlayerEmpireId();
     DesignNameInput=nullptr;DesignSummary=nullptr;DesignSave=nullptr;PreviewImage=nullptr;
     DesignCostValues.Reset();
+    const float UiScale = GEngine && UPaxGameUserSettings::GetPaxSettings() ? UPaxGameUserSettings::GetPaxSettings()->GetTextScale() : 1.f;
+    const float LayoutW = LastLayoutSize.X > 400.f ? static_cast<float>(LastLayoutSize.X) : (bCompactViewport ? 1129.f : 1506.f);
+    const float BaseCol = bCompactViewport ? 270.f : 290.f;
+    const float PreviewNeed = 280.f * UiScale;
+    const float PairAvailable = FMath::Max(BaseCol * 1.8f, LayoutW - 105.f - PreviewNeed);
+    const float ColumnScale = UiScale > 1.f ? FMath::Clamp(FMath::Min(UiScale, (PairAvailable * .5f - 12.f) / BaseCol), .9f, UiScale) : 1.f;
+    const auto WrapButtonLabel = [](UPaxShellActionButton* Control, float WrapWidth)
+    {
+        if (!Control) { return; }
+        if (auto* Label = Cast<UTextBlock>(Control->GetContent()))
+        {
+            Label->SetAutoWrapText(false);
+            Label->SetWrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
+            Label->SetWrapTextAt(FMath::Max(120.f, WrapWidth));
+            Label->SetTextOverflowPolicy(ETextOverflowPolicy::Clip);
+        }
+    };
+    const float EditorWidth = (bCompactViewport ? 270.f : 290.f) * ColumnScale;
+    const float PartsWidth = (bCompactViewport ? 270.f : 290.f) * ColumnScale;
+    const float EditorWrapWidth = EditorWidth - 56.f;
+    const float PartsWrapWidth = PartsWidth - 56.f;
+    const float PreviewWrapWidth = FMath::Max(160.f, static_cast<float>(LastLayoutSize.X) - 190.f - EditorWidth - PartsWidth);
     Heading(Body,TEXT("Werft & Schiffsentwürfe"),TEXT("Entwurf und Auftragsverwaltung haben eigene Arbeitsflächen. Angenommene Bauaufträge behalten ihre gespeicherte Revision."));
     auto* Tabs=WidgetTree->ConstructWidget<UHorizontalBox>();
     Body->AddChildToVerticalBox(Tabs)->SetPadding(FMargin(0,0,0,4));
@@ -65,7 +89,7 @@ void UPaxAppShellWidget::BuildShipyard()
     if (bShipyardBuildView)
     {
         auto* BuildRow = Columns(Body);
-        auto* Yard = Column(BuildRow, bCompactViewport?230:270);
+        auto* Yard = Column(BuildRow, (bCompactViewport?250.f:270.f)*ColumnScale);
         Heading(Yard, TEXT("Standort"), TEXT("Der Auftrag gehört dem ausgewählten Planeten."));
         Text(Yard,FString::Printf(TEXT("Effektive Werftkapazität: %d Slots"),Domain->GetShipyardMaxHullSlots(Player,SelectedPlanetId)),16,true);
         for (const auto& Planet : State.Planets)
@@ -87,7 +111,7 @@ void UPaxAppShellWidget::BuildShipyard()
         }
         auto* Build = Button(Orders, TEXT("Schiff bauen"), TEXT("BuildShip"), 0, 0, NAME_None, BuildResult.Ok(), Availability(BuildResult));
         BindWorkspaceGate(Build, ShipCommand, Text(Orders, Availability(BuildResult), 14, true));
-        auto* Refit = Column(BuildRow, bCompactViewport?260:300);
+        auto* Refit = Column(BuildRow, (bCompactViewport?280.f:300.f)*ColumnScale);
         Heading(Refit, TEXT("Eigene Schiffe umrüsten"), TEXT("Nur eigene Schiffe am Standort mit passendem Rumpf."));
         for (const auto& Ship : State.Ships)
         {
@@ -107,16 +131,18 @@ void UPaxAppShellWidget::BuildShipyard()
     }
     auto* Row = Columns(Body);
     UVerticalBox* EditorHeader=nullptr;
-    auto* Editor = Column(Row, bCompactViewport?230:270, &EditorHeader);
+    auto* Editor = Column(Row, EditorWidth, &EditorHeader);
     Heading(EditorHeader, Draft.Id ? TEXT("Entwurfsrevision") : TEXT("Neuer Entwurf"), Draft.Id ? FString::Printf(TEXT("Entwurf #%d · bearbeitete Vorlage Revision %d"), Draft.Id, Draft.Revision) : TEXT("Eigener Name, Rumpf, separater Kern und Module."));
     DesignNameInput = Input(EditorHeader, Ui(Draft.Name), TEXT("Name des Entwurfs"), TEXT("CampaignDesignName"));
     DesignNameInput->OnTextCommitted.AddDynamic(this, &UPaxAppShellWidget::HandleDesignNameCommitted);
     DesignSave = Button(EditorHeader, Draft.Id ? TEXT("Neue Revision speichern") : TEXT("Entwurf speichern"), TEXT("SaveDesign"), 0, 0, TEXT("CampaignSaveDesign"));
+    WrapButtonLabel(DesignSave, EditorWrapWidth);
     Text(Editor, TEXT("Module im Entwurf"), 20);
     for (int32 Index = 0; Index < static_cast<int32>(Draft.ModuleIds.size()); ++Index)
     {
         const auto* Module = FPaxCampaignCatalog::Module(Draft.ModuleIds[Index]);
-        Button(Editor, FString::Printf(TEXT("%d · %s entfernen"), Index + 1, Module ? *Ui(Module->Name) : TEXT("Unbekannt")), TEXT("RemoveModule"), Index);
+        auto* RemoveButton = Button(Editor, FString::Printf(TEXT("%d · %s entfernen"), Index + 1, Module ? *Ui(Module->Name) : TEXT("Unbekannt")), TEXT("RemoveModule"), Index);
+        WrapButtonLabel(RemoveButton, EditorWrapWidth);
     }
     if (Draft.ModuleIds.empty()) { Text(Editor, TEXT("Noch keine Module ausgewählt."), 14, true); }
     DesignSummary = Text(Editor, TEXT(""));
@@ -132,8 +158,9 @@ void UPaxAppShellWidget::BuildShipyard()
     if(!DesignComparisonText)
     {DesignComparisonText=Text(Editor,TEXT(""),14,true);DesignComparisonText->Rename(TEXT("DesignComparison"),WidgetTree.Get());}
     else {DesignComparisonText->RemoveFromParent();Editor->AddChildToVerticalBox(DesignComparisonText);}
-    Button(Editor, TEXT("Leeren Entwurf beginnen"), TEXT("NewDesign"));
-    if(bHasPreservedWorkingDraft) {Button(Editor,TEXT("Vorherigen Entwurf wiederherstellen"),TEXT("RestoreWorkingDraft"));}
+    auto* NewDesignButton = Button(Editor, TEXT("Leeren Entwurf beginnen"), TEXT("NewDesign"));
+    WrapButtonLabel(NewDesignButton, EditorWrapWidth);
+    if(bHasPreservedWorkingDraft) {auto* RestoreButton = Button(Editor,TEXT("Vorherigen Entwurf wiederherstellen"),TEXT("RestoreWorkingDraft")); WrapButtonLabel(RestoreButton, EditorWrapWidth);}
     auto* Preview = Column(Row);
     Heading(Preview, TEXT("Schiffsvorschau"), TEXT("Vorschau drehen und zoomen. Die aktuelle Ausrüstung wird bei Änderungen neu dargestellt."));
     PreviewImage = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(), TEXT("CampaignShipPreview"));
@@ -150,27 +177,44 @@ void UPaxAppShellWidget::BuildShipyard()
     PreviewSize->SetContent(PreviewFrame);
     Preview->AddChildToVerticalBox(PreviewSize);
     SetShipPreview(PreviewTexture);
-    auto* PreviewControls=WidgetTree->ConstructWidget<UHorizontalBox>();
-    Preview->AddChildToVerticalBox(PreviewControls)->SetPadding(FMargin(-3,0,-3,0));
-    auto AddPreviewControl=[this,PreviewControls](const FString& Label,FName Action,int32 Value)
+    const auto AddPreviewControl=[this,Preview](const FString& Label,FName Action,int32 Value)
     {
-        auto* Cell=WidgetTree->ConstructWidget<UVerticalBox>();
-        auto* ControlLayout=PreviewControls->AddChildToHorizontalBox(Cell);
-        ControlLayout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));ControlLayout->SetPadding(FMargin(3,0));
-        Button(Cell,Label,Action,Value);
+        Button(Preview,Label,Action,Value);
     };
-    AddPreviewControl(TEXT("↶ Drehen"),TEXT("PreviewRotate"),-20);
-    AddPreviewControl(TEXT("Drehen ↷"),TEXT("PreviewRotate"),20);
-    AddPreviewControl(TEXT("Näher"),TEXT("PreviewZoom"),1);
-    AddPreviewControl(TEXT("Weiter"),TEXT("PreviewZoom"),-1);
+    if (UiScale > 1.1f)
+    {
+        // Large text stacks the orbit controls so every caption stays readable
+        // inside the remaining preview column.
+        AddPreviewControl(TEXT("↶ Drehen"),TEXT("PreviewRotate"),-20);
+        AddPreviewControl(TEXT("Drehen ↷"),TEXT("PreviewRotate"),20);
+        AddPreviewControl(TEXT("Näher"),TEXT("PreviewZoom"),1);
+        AddPreviewControl(TEXT("Weiter"),TEXT("PreviewZoom"),-1);
+    }
+    else
+    {
+        auto* PreviewControls=WidgetTree->ConstructWidget<UHorizontalBox>();
+        Preview->AddChildToVerticalBox(PreviewControls)->SetPadding(FMargin(-3,0,-3,0));
+        auto AddControl=[this,PreviewControls](const FString& Label,FName Action,int32 Value)
+        {
+            auto* Cell=WidgetTree->ConstructWidget<UVerticalBox>();
+            auto* ControlLayout=PreviewControls->AddChildToHorizontalBox(Cell);
+            ControlLayout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));ControlLayout->SetPadding(FMargin(3,0));
+            Button(Cell,Label,Action,Value);
+        };
+        AddControl(TEXT("↶ Drehen"),TEXT("PreviewRotate"),-20);
+        AddControl(TEXT("Drehen ↷"),TEXT("PreviewRotate"),20);
+        AddControl(TEXT("Näher"),TEXT("PreviewZoom"),1);
+        AddControl(TEXT("Weiter"),TEXT("PreviewZoom"),-1);
+    }
     Text(Preview, TEXT("Gespeicherte Entwürfe"), 21);
     for (const auto& Design : State.Designs)
     {
         if (Design.OwnerEmpireId != Player || Domain->FindDesign(Design.Id)->Revision != Design.Revision) { continue; }
-        Button(Preview, FString::Printf(TEXT("%s · #%d / R%d"), *Ui(Design.Name), Design.Id, Design.Revision), TEXT("EditDesign"), Design.Id, Design.Revision);
+        auto* EditButton = Button(Preview, FString::Printf(TEXT("%s · #%d / R%d"), *Ui(Design.Name), Design.Id, Design.Revision), TEXT("EditDesign"), Design.Id, Design.Revision);
+        WrapButtonLabel(EditButton, PreviewWrapWidth);
     }
     UVerticalBox* PartsHeader = nullptr;
-    auto* Parts = Column(Row, bCompactViewport?260:300, &PartsHeader);
+    auto* Parts = Column(Row, PartsWidth, &PartsHeader);
     Heading(PartsHeader, TEXT("Bauteile"), TEXT("Gesperrte Forschung bleibt sichtbar."));
     const auto MatchesFilter=[](EPaxCampaignModuleKind Kind,int32 Filter)
     {
@@ -208,6 +252,7 @@ void UPaxAppShellWidget::BuildShipyard()
             const FString Label=FString::Printf(TEXT("%s %d"),FilterLabels[Filter],FilterCounts[Filter]);
             const FString Hint=FString::Printf(TEXT("Filter: %s · %d Module im Katalog. Gesperrte Forschung bleibt sichtbar."),FilterLabels[Filter],FilterCounts[Filter]);
             auto* Choice=Button(Cell,Label,TEXT("PartsFilter"),Filter,0,NAME_None,true,Hint);
+            WrapButtonLabel(Choice, FMath::Max(80.f, (PartsWidth - 52.f) * .5f));
             FPaxUiTheme::ApplyButton(Choice,EPaxUiTone::Navigation,PartsFilter==Filter);
         }
     };
@@ -221,12 +266,12 @@ void UPaxAppShellWidget::BuildShipyard()
         else if (InspectedPartKind==EUnlockKind::Core) {if (const auto* Part=FPaxCampaignCatalog::Core(InspectedPartId)) {Name=Ui(Part->Name);}}
         else if (const auto* Part=FPaxCampaignCatalog::Module(InspectedPartId)) {Name=Ui(Part->Name);}
         Text(Parts,TEXT("Aus Forschung: ")+Name,17,true);
-        Button(Parts,TEXT("In Entwurf übernehmen"),TEXT("ApplyInspectedPart"),InspectedPartId);
+        WrapButtonLabel(Button(Parts,TEXT("In Entwurf übernehmen"),TEXT("ApplyInspectedPart"),InspectedPartId), PartsWrapWidth);
         if(InspectedPartKind==EUnlockKind::Hull)
         {
             const auto* TargetHull=FPaxCampaignCatalog::Hull(InspectedPartId);
             const bool Known=TargetHull&&Domain->HasTech(Player,TargetHull->RequiredTechId)&&!bHasPreservedWorkingDraft;
-            Button(Parts,TEXT("Neuen Entwurf mit diesem Rumpf"),TEXT("NewHullDraft"),InspectedPartId,0,NAME_None,Known,TargetHull?TechRequirement(TargetHull->RequiredTechId):TEXT("Rumpf fehlt"));
+            WrapButtonLabel(Button(Parts,TEXT("Neuen Entwurf mit diesem Rumpf"),TEXT("NewHullDraft"),InspectedPartId,0,NAME_None,Known,TargetHull?TechRequirement(TargetHull->RequiredTechId):TEXT("Rumpf fehlt")), PartsWrapWidth);
         }
         Text(Parts,TEXT("Bisherige Teile bleiben erhalten. Bei fehlender Forschung oder unpassender Ausstattung bleibt der Entwurf unverändert."),13,true);
     }
@@ -238,6 +283,7 @@ void UPaxAppShellWidget::BuildShipyard()
         if (State.Setup.bExpandedCatalog&&!Hull.RaceKey.empty()&&Hull.RaceKey!=PlayerRaceKey) {continue;}
         const auto HullGate=Domain->CanDesign(Player,Draft.Name,Hull.Id,Draft.CoreId,{},Draft.Id);
         auto* HullChoice=Button(Parts, (Draft.HullId == Hull.Id ? TEXT("✓ ") : TEXT("")) + CatalogDisplayName(Hull), TEXT("Hull"), Hull.Id, 0, NAME_None,HullGate.Ok(),Availability(HullGate));
+        WrapButtonLabel(HullChoice, PartsWrapWidth);
         if (InspectedPartKind==EUnlockKind::Hull&&InspectedPartId==Hull.Id) {FPaxUiTheme::ApplyButton(HullChoice,EPaxUiTone::Navigation,true);}
         FPaxUiTheme::SetToolTipText(HullChoice, FText::FromString(FString::Printf(TEXT("%s\n%d Modulplätze · Masse %d\n%s\n%s"),*CatalogDisplayDescription(Hull),Hull.ModuleSlots,Hull.Mass,*TechRequirement(Hull.RequiredTechId),*Availability(HullGate))));
     }
@@ -246,6 +292,7 @@ void UPaxAppShellWidget::BuildShipyard()
     {
         if ((Core.Id>=1000)!=State.Setup.bExpandedCatalog) {continue;}
         auto* CoreChoice=Button(Parts, (Draft.CoreId == Core.Id ? TEXT("✓ ") : TEXT("")) + Ui(Core.Name), TEXT("Core"), Core.Id, 0, NAME_None, Domain->HasTech(Player, Core.RequiredTechId), TechRequirement(Core.RequiredTechId));
+        WrapButtonLabel(CoreChoice, PartsWrapWidth);
         if (InspectedPartKind==EUnlockKind::Core&&InspectedPartId==Core.Id) {FPaxUiTheme::ApplyButton(CoreChoice,EPaxUiTone::Navigation,true);}
         Text(Parts, FString::Printf(TEXT("Leistung %d · %s"), Core.PowerOutput, *TechRequirement(Core.RequiredTechId)), 14, true);
     }
@@ -269,6 +316,7 @@ void UPaxAppShellWidget::BuildShipyard()
         Candidate.push_back(Module.Id);
         const auto Result = Domain->CanDesign(Player, Draft.Name, Draft.HullId, Draft.CoreId, Candidate, Draft.Id);
         auto* ModuleChoice=Button(Parts, TEXT("+ ") + Ui(Module.Name), TEXT("Module"), Module.Id, 0, NAME_None, Result.Ok(), Availability(Result));
+        WrapButtonLabel(ModuleChoice, PartsWrapWidth);
         if (InspectedPartKind==EUnlockKind::Module&&InspectedPartId==Module.Id) {FPaxUiTheme::ApplyButton(ModuleChoice,EPaxUiTone::Navigation,true);}
         Text(Parts, FString::Printf(TEXT("Verbrauch %d · %s"), Module.PowerDraw, *TechRequirement(Module.RequiredTechId)), 14, true);
         Text(Parts, CatalogDisplayDescription(Module) + TEXT(" · ") + Availability(Result), 14, true);

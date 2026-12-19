@@ -14,11 +14,11 @@ FString BorderPhaseLabel(EPaxAiBorderPhase Phase)
 {
     switch (Phase)
     {
-    case EPaxAiBorderPhase::Expanding: return TEXT("Ausbau");
-    case EPaxAiBorderPhase::Scouting: return TEXT("Aufklärung");
-    case EPaxAiBorderPhase::Massing: return TEXT("Grenzverband sammelt sich");
-    case EPaxAiBorderPhase::Attacking: return TEXT("Angriff");
-    default: return TEXT("Beobachtet");
+    case EPaxAiBorderPhase::Expanding: return FPaxLocalization::Translate(TEXT("Ausbau"));
+    case EPaxAiBorderPhase::Scouting: return FPaxLocalization::Translate(TEXT("Aufklärung"));
+    case EPaxAiBorderPhase::Massing: return FPaxLocalization::Translate(TEXT("Grenzverband sammelt sich"));
+    case EPaxAiBorderPhase::Attacking: return FPaxLocalization::Translate(TEXT("Angriff"));
+    default: return FPaxLocalization::Translate(TEXT("Beobachtet"));
     }
 }
 
@@ -81,7 +81,7 @@ void UPaxAppShellWidget::RefreshAiBorderPanel()
 
     const FString RaceName = UTF8_TO_TCHAR(AiEmpire->Race.Name.c_str());
     FString Status = FString::Printf(TEXT("%s · %s"), *RaceName, *BorderPhaseLabel(Report.Phase));
-    if (Report.Phase == EPaxAiBorderPhase::Attacking) { Status += TEXT(" · angriffsbereit"); }
+    if (Report.Phase == EPaxAiBorderPhase::Attacking) { Status += FPaxLocalization::Translate(TEXT(" · angriffsbereit")); }
     AiBorderStatusText->SetText(FText::FromString(Status));
     const FLinearColor Tint = Report.Phase == EPaxAiBorderPhase::Attacking ? FPaxUiTheme::Coral()
         : Report.Phase == EPaxAiBorderPhase::Massing ? FPaxUiTheme::Amber()
@@ -89,14 +89,14 @@ void UPaxAppShellWidget::RefreshAiBorderPanel()
         : FPaxUiTheme::Secondary();
     AiBorderStatusText->SetColorAndOpacity(FSlateColor(Tint));
 
-    FString ArkState = Report.bArkAvailable ? TEXT("verfügbar") : Report.bArkReplacementQueued ? TEXT("wird ersetzt") : TEXT("keine");
-    FString Reserve = Report.ReserveShipId ? FString::Printf(TEXT("Schiff %d"), Report.ReserveShipId) : TEXT("keine");
-    FString Detail = FString::Printf(
+    FString ArkState = FPaxLocalization::Translate(Report.bArkAvailable ? TEXT("verfügbar") : Report.bArkReplacementQueued ? TEXT("wird ersetzt") : TEXT("keine"));
+    FString Reserve = Report.ReserveShipId ? FPaxLocalization::Format(TEXT("Schiff %d"), Report.ReserveShipId) : FPaxLocalization::Translate(TEXT("keine"));
+    FString Detail = FPaxLocalization::Format(
         TEXT("Grenzsystem %s · Ziel %s\nAufklärung %d Sprünge · Grenzverband %d · Stärke %d:%d\nArche %s · Geleitschutz %s · Heimwache %s"),
         *BorderSystemName(*Domain, Report.BorderSystemId), *BorderSystemName(*Domain, Report.TargetSystemId),
         Report.ScoutDistance, Report.BorderFleetCount, Report.OwnStrength, Report.TargetStrength,
-        *ArkState, Report.bColonyEscort ? TEXT("aktiv") : TEXT("keine"), *Reserve);
-    if (Report.bHomeThreatened) { Detail += TEXT(" · Heimatschutz aktiv"); }
+        *ArkState, *FPaxLocalization::Translate(Report.bColonyEscort ? TEXT("aktiv") : TEXT("keine")), *Reserve);
+    if (Report.bHomeThreatened) { Detail += FPaxLocalization::Translate(TEXT(" · Heimatschutz aktiv")); }
     AiBorderDetailText->SetText(FText::FromString(Detail));
     if (AiBorderFocusButton) { AiBorderFocusButton->SetIsEnabled(Report.TargetSystemId > 0 && Report.BorderSystemId > 0); }
 }

@@ -31,14 +31,14 @@ THIRD_PARTY_INCLUDES_END
 #if PLATFORM_WINDOWS
 namespace
 {
-    const TCHAR* LiveWindowsName = TEXT("PaxAeterna-1.0.5-Windows.zip");
-    const TCHAR* LiveAndroidName = TEXT("PaxAeterna-1.0.5-Android.apk");
-    const TCHAR* LiveWindowsUrl = TEXT("https://github.com/chaotiKKK/pax-aeterna/releases/download/v1.0.5/PaxAeterna-1.0.5-Windows.zip");
-    const TCHAR* LiveAndroidUrl = TEXT("https://github.com/chaotiKKK/pax-aeterna/releases/download/v1.0.5/PaxAeterna-1.0.5-Android.apk");
-    const TCHAR* LiveWindowsSha = TEXT("5d6237bb5d6877eeb2ced965746239864f23b4ac52446e6ee6c797098c945c03");
-    const TCHAR* LiveAndroidSha = TEXT("dcc7ae9566994fcd5c839497d5c3d1b546aa2db96110fcb5ac7cd029753dc73b");
-    constexpr int64 LiveWindowsSize = 615467337;
-    constexpr int64 LiveAndroidSize = 399811590;
+    const TCHAR* LiveWindowsName = TEXT("PaxAeterna-1.0.8-Windows.zip");
+    const TCHAR* LiveAndroidName = TEXT("PaxAeterna-1.0.8-Android.apk");
+    const TCHAR* LiveWindowsUrl = TEXT("https://github.com/chaotiKKK/pax-aeterna/releases/download/v1.0.8/PaxAeterna-1.0.8-Windows.zip");
+    const TCHAR* LiveAndroidUrl = TEXT("https://github.com/chaotiKKK/pax-aeterna/releases/download/v1.0.8/PaxAeterna-1.0.8-Android.apk");
+    const TCHAR* LiveWindowsSha = TEXT("f9b889e391c99fb1301221c94b3fe56e37da45d9fb23c1a9e78faa0521704f94");
+    const TCHAR* LiveAndroidSha = TEXT("38b7fd748e4750fb2e546c4deadcc9c2e996c529d68648a6f6696e2e09ce0e13");
+    constexpr int64 LiveWindowsSize = 683646058;
+    constexpr int64 LiveAndroidSize = 467088390;
 
     FString HexBytes(const unsigned char* Bytes, int32 Length)
     {
@@ -257,7 +257,7 @@ bool FPaxUpdateLiveReleaseTest::RunTest(const FString&)
         return false;
     }
 
-    // Prove the deployed 1.0.4 update path: its only installed version is 1.0.4.
+    // Prove the deployed 1.0.7 update path: an installed 1.0.7 is offered 1.0.8.
     UGeneralProjectSettings* Settings = GetMutableDefault<UGeneralProjectSettings>();
     if (!TestNotNull(TEXT("Project settings expose the local version"), Settings))
     {
@@ -268,24 +268,24 @@ bool FPaxUpdateLiveReleaseTest::RunTest(const FString&)
     {
         Settings->ProjectVersion = PreviousVersion;
     };
-    Settings->ProjectVersion = TEXT("1.0.4");
+    Settings->ProjectVersion = TEXT("1.0.7");
 
     Update->CheckNow();
-    if (!TestTrue(TEXT("The game's update check finishes against the public GitHub API"),
+    if (!TestTrue(TEXT("The installed 1.0.7 update check finishes against the public GitHub API"),
         TickUntil([&Update]() { return !Update->IsBusy(); }, 45.0)))
     {
         return false;
     }
-    TestEqual(TEXT("An installed 1.0.4 is offered the published 1.0.5 update"),
+    TestEqual(TEXT("An installed 1.0.7 is offered the published 1.0.8 update"),
         static_cast<int32>(Update->GetState()), static_cast<int32>(EPaxUpdateState::Available));
     const FPaxUpdateRelease* Release = Update->GetAvailableRelease();
     if (!TestNotNull(TEXT("The published release is exposed to the update UI"), Release))
     {
         return false;
     }
-    TestEqual(TEXT("Latest published tag"), Release->Tag, FString(TEXT("v1.0.5")));
-    TestEqual(TEXT("Displayed update version"), Update->GetAvailableVersionText(), FString(TEXT("1.0.5")));
-    TestTrue(TEXT("Status text announces 1.0.5"), Update->GetStatusText().ToString().Contains(TEXT("1.0.5")));
+    TestEqual(TEXT("Latest published tag"), Release->Tag, FString(TEXT("v1.0.8")));
+    TestEqual(TEXT("Displayed update version"), Update->GetAvailableVersionText(), FString(TEXT("1.0.8")));
+    TestTrue(TEXT("Status text announces 1.0.8"), Update->GetStatusText().ToString().Contains(TEXT("1.0.8")));
 
     TestEqual(TEXT("Windows package name"), Release->Windows.Name, FString(LiveWindowsName));
     TestEqual(TEXT("Windows package URL"), Release->Windows.Url, FString(LiveWindowsUrl));
@@ -295,7 +295,7 @@ bool FPaxUpdateLiveReleaseTest::RunTest(const FString&)
     TestEqual(TEXT("Android package URL"), Release->Android.Url, FString(LiveAndroidUrl));
     TestEqual(TEXT("Android package size"), Release->Android.Size, LiveAndroidSize);
     TestEqual(TEXT("Android package SHA-256"), Release->Android.Sha256, FString(LiveAndroidSha));
-    TestEqual(TEXT("Android version code matches the release"), Release->Version.GetVersionCode(), 1000005);
+    TestEqual(TEXT("Android version code matches the release"), Release->Version.GetVersionCode(), 1000008);
     TestTrue(TEXT("This Windows build chooses the Windows asset"),
         Update->GetPlatformPackage() == &Release->Windows);
 
@@ -342,6 +342,129 @@ bool FPaxUpdateLiveReleaseTest::RunTest(const FString&)
     return bAndroid;
 #else
     AddInfo(TEXT("The live public release proof runs on the Windows editor target."));
+    return true;
+#endif
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxUpdateLiveResumeTest, "Pax.Update.LiveResumeDownload",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxUpdateLiveResumeTest::RunTest(const FString&)
+{
+#if PLATFORM_WINDOWS
+    if (!FPlatformMisc::GetEnvironmentVariable(TEXT("PAX_LIVE_UPDATE_TEST")).Equals(TEXT("1")))
+    {
+        AddInfo(TEXT("Skipped live resume proof. Set PAX_LIVE_UPDATE_TEST=1 to run it against GitHub."));
+        return true;
+    }
+    const FString Folder = FPaths::ProjectPersistentDownloadDir() / TEXT("Updates");
+    const FString Destination = Folder / LiveWindowsName;
+    const FString Partial = Destination + TEXT(".part");
+    if (!TestTrue(TEXT("The update folder can be created"), IFileManager::Get().MakeDirectory(*Folder, true)))
+    {
+        return false;
+    }
+    IFileManager::Get().Delete(*Destination, false, true, true);
+    IFileManager::Get().Delete(*Partial, false, true, true);
+    ON_SCOPE_EXIT
+    {
+        IFileManager::Get().Delete(*Destination, false, true, true);
+        IFileManager::Get().Delete(*Partial, false, true, true);
+    };
+
+    // Fetch a real prefix with Range and seed it as the partial download.
+    constexpr int64 PrefixBytes = 65536;
+    FHttpRequestPtr RangeRequest = FHttpModule::Get().CreateRequest();
+    RangeRequest->SetURL(LiveWindowsUrl);
+    RangeRequest->SetVerb(TEXT("GET"));
+    RangeRequest->SetHeader(TEXT("User-Agent"), TEXT("PaxAeterna"));
+    RangeRequest->SetHeader(TEXT("Range"), FString::Printf(TEXT("bytes=0-%lld"), PrefixBytes - 1));
+    RangeRequest->SetDelegateThreadPolicy(EHttpRequestDelegateThreadPolicy::CompleteOnGameThread);
+    RangeRequest->SetTimeout(60.f);
+    RangeRequest->SetActivityTimeout(30.f);
+    TSharedPtr<IHttpResponse, ESPMode::ThreadSafe> RangeResponse;
+    bool bRangeDone = false;
+    RangeRequest->OnProcessRequestComplete().BindLambda(
+        [&RangeResponse, &bRangeDone](FHttpRequestPtr, FHttpResponsePtr InResponse, bool)
+        {
+            RangeResponse = InResponse;
+            bRangeDone = true;
+        });
+    if (!TestTrue(TEXT("The Range seed request starts"), RangeRequest->ProcessRequest())
+        || !TestTrue(TEXT("The Range seed request finishes"), TickUntil([&bRangeDone]() { return bRangeDone; }, 60.0)))
+    {
+        return false;
+    }
+    const FString ContentRange = RangeResponse ? RangeResponse->GetHeader(TEXT("Content-Range")) : FString();
+    const FString ExpectedRange = FString::Printf(TEXT("bytes 0-%lld/%lld"), PrefixBytes - 1, LiveWindowsSize);
+    if (!TestTrue(TEXT("GitHub answers a Range request with 206 and the exact prefix"),
+        RangeResponse && RangeResponse->GetResponseCode() == 206
+        && RangeResponse->GetContent().Num() == PrefixBytes
+        && ContentRange.Equals(ExpectedRange, ESearchCase::IgnoreCase)))
+    {
+        AddError(FString::Printf(TEXT("Range seed response: HTTP %d, Content-Range '%s', bytes %d"),
+            RangeResponse ? RangeResponse->GetResponseCode() : 0, *ContentRange,
+            RangeResponse ? RangeResponse->GetContent().Num() : 0));
+        return false;
+    }
+    if (!TestTrue(TEXT("The Range prefix is saved as the partial download"),
+        FFileHelper::SaveArrayToFile(RangeResponse->GetContent(), *Partial)))
+    {
+        return false;
+    }
+
+    TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GetTransientPackage()));
+    TStrongObjectPtr<UPaxUpdateSubsystem> Update(NewObject<UPaxUpdateSubsystem>(Instance.Get()));
+    if (!TestNotNull(TEXT("The game's update subsystem can be created"), Update.Get()))
+    {
+        return false;
+    }
+    UGeneralProjectSettings* Settings = GetMutableDefault<UGeneralProjectSettings>();
+    if (!TestNotNull(TEXT("Project settings expose the local version"), Settings))
+    {
+        return false;
+    }
+    const FString PreviousVersion = Settings->ProjectVersion;
+    ON_SCOPE_EXIT
+    {
+        Settings->ProjectVersion = PreviousVersion;
+    };
+    Settings->ProjectVersion = TEXT("1.0.7");
+
+    Update->CheckNow();
+    if (!TestTrue(TEXT("The update check finishes"), TickUntil([&Update]() { return !Update->IsBusy(); }, 45.0)))
+    {
+        return false;
+    }
+    if (!TestEqual(TEXT("The installed 1.0.7 is offered the published 1.0.8 update"),
+        static_cast<int32>(Update->GetState()), static_cast<int32>(EPaxUpdateState::Available)))
+    {
+        return false;
+    }
+
+    Update->StartDownload();
+    TestEqual(TEXT("The seeded prefix is kept as the starting offset"),
+        Update->GetReceivedBytes(), static_cast<uint64>(PrefixBytes));
+    const bool bFinished = TickUntil([&Update]() { return !Update->IsBusy(); }, 900.0);
+    if (!bFinished) { Update->CancelDownload(); }
+    TestTrue(TEXT("The resumed in-game download finishes"), bFinished);
+    if (!TestEqual(TEXT("The resumed download passes the game's digest verification"),
+        static_cast<int32>(Update->GetState()), static_cast<int32>(EPaxUpdateState::Downloaded)))
+    {
+        AddError(Update->GetStatusText().ToString());
+        return false;
+    }
+    const FString Downloaded = Update->GetDownloadedPath();
+    FString LocalSha;
+    int64 LocalSize = 0;
+    TestTrue(TEXT("The resumed package is saved under the expected file name"),
+        IFileManager::Get().FileExists(*Downloaded) && Downloaded.EndsWith(LiveWindowsName));
+    TestTrue(TEXT("The resumed package can be read for an independent digest"), HashFile(Downloaded, LocalSha, LocalSize));
+    TestEqual(TEXT("The resumed package size matches the build"), LocalSize, LiveWindowsSize);
+    TestEqual(TEXT("The resumed package SHA-256 matches the build"), LocalSha, FString(LiveWindowsSha));
+    return LocalSha.Equals(LiveWindowsSha, ESearchCase::IgnoreCase) && LocalSize == LiveWindowsSize;
+#else
+    AddInfo(TEXT("The live resume proof runs on the Windows editor target."));
     return true;
 #endif
 }

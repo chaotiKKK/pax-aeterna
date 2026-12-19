@@ -2,6 +2,8 @@
 
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetTree.h"
+#include "Components/ComboBoxString.h"
+#include "Components/EditableTextBox.h"
 #include "Components/TextBlock.h"
 #include "Components/Overlay.h"
 #include "Components/PanelWidget.h"
@@ -14,9 +16,12 @@
 #include "Engine/GameInstance.h"
 #include "Engine/Engine.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "Engine/UserInterfaceSettings.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/FileManager.h"
 #include "ImageUtils.h"
+#include "Layout/ArrangedChildren.h"
+#include "Layout/Geometry.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
@@ -30,7 +35,9 @@
 #include "PaxGameAudioSubsystem.h"
 #include "PaxGameUserSettings.h"
 #include "PaxHullPanel.h"
+#include "PaxResearchGraphWidget.h"
 #include "PaxShellActionButton.h"
+#include "PaxUiMotion.h"
 #include "PaxUiTestSettings.h"
 #include "PaxUiTheme.h"
 
@@ -814,4 +821,364 @@ bool FPaxCompactMenuContractTest::RunTest(const FString&)
         }
     }
     return true;
+}
+
+namespace
+{
+    bool MatrixFindGeometry(const TSharedRef<SWidget>& Branch, const FGeometry& Geometry,
+        const SWidget* Target, FGeometry& Out, int32 Depth = 0)
+    {
+        if (&Branch.Get() == Target) { Out = Geometry; return true; }
+        if (Depth > 100) { return false; }
+        FArrangedChildren Children(EVisibility::Visible);
+        Branch->ArrangeChildren(Geometry, Children);
+        for (int32 Index = 0; Index < Children.Num(); ++Index)
+        {
+            const FArrangedWidget& Child = Children[Index];
+            if (MatrixFindGeometry(Child.Widget, Child.Geometry, Target, Out, Depth + 1)) { return true; }
+        }
+        return false;
+    }
+
+    bool MatrixBounds(const TSharedRef<SWidget>& Root, const FGeometry& Geometry, const UWidget* Widget, FBox2D& Out)
+    {
+        if (!Widget || !Widget->GetCachedWidget().IsValid()) { return false; }
+        FGeometry Arranged;
+        if (!MatrixFindGeometry(Root, Geometry, Widget->GetCachedWidget().Get(), Arranged)) { return false; }
+        if (Arranged.GetLocalSize().IsNearlyZero()) { return false; }
+        Out = FBox2D(Arranged.LocalToAbsolute(FVector2D::ZeroVector),
+            Arranged.LocalToAbsolute(FVector2D(Arranged.GetLocalSize())));
+        return true;
+    }
+
+    bool MatrixScrollAncestor(const UWidget* Widget)
+    {
+        for (const UWidget* Parent = Widget ? Widget->GetParent() : nullptr; Parent; Parent = Parent->GetParent())
+        {
+            if (Parent->IsA<UScrollBox>()) { return true; }
+        }
+        return false;
+    }
+
+    bool MatrixBoxesOverlap(const FBox2D& A, const FBox2D& B, double Tolerance = .5)
+    {
+        return A.Min.X < B.Max.X - Tolerance && A.Max.X > B.Min.X + Tolerance
+            && A.Min.Y < B.Max.Y - Tolerance && A.Max.Y > B.Min.Y + Tolerance;
+    }
+}
+
+/**
+ * 1.0.7 responsive layout coverage: 960x540 and 1280x720 in German and English
+ * at 100 %, 125 % and 150 % text size. Every screen is arranged at the real DPI
+ * logical size and measured against its actual widget bounds.
+ */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxLayoutMatrixTest, "Pax.Campaign.UI.LayoutMatrix",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxLayoutMatrixTest::RunTest(const FString&)
+{
+    if (!GEngine || !FSlateApplication::IsInitialized()) { return false; }
+    FScopedOptionsAudioSettings Environment;
+    Environment.Settings->SetReducedMenuMotion(true);
+    PaxUiMotion::SetIntensityOverrideForTesting(0.f);
+    PaxUiMotion::SetSurfaceMotionOverrideForTesting(0);
+    ON_SCOPE_EXIT
+    {
+        PaxUiMotion::SetIntensityOverrideForTesting(-1.f);
+        PaxUiMotion::SetSurfaceMotionOverrideForTesting(-1);
+    };
+    const bool bCapture = !FPlatformMisc::GetEnvironmentVariable(TEXT("PAX_LAYOUT_CAPTURES")).IsEmpty();
+    const FString CaptureDir = FPaths::ProjectSavedDir() / TEXT("Screenshots") / TEXT("LayoutMatrix");
+    const TCHAR* LangNames[] = {TEXT("DE"), TEXT("EN")};
+    const FIntPoint Sizes[] = {FIntPoint(960, 540), FIntPoint(1280, 720)};
+
+    struct FCaseStats { int32 Screens = 0; int32 TextChecks = 0; int32 ButtonChecks = 0; };
+    FCaseStats Stats;
+    int32 Failures = 0;
+
+    for (int32 Language = 0; Language <= 1; ++Language)
+    {
+        for (int32 ScaleIndex = 0; ScaleIndex <= 2; ++ScaleIndex)
+        {
+            Environment.Settings->SetLanguage(Language);
+            Environment.Settings->SetTextScaleIndex(ScaleIndex);
+            for (const FIntPoint Pixels : Sizes)
+            {
+                const float Dpi = GetDefault<UUserInterfaceSettings>()->GetDPIScaleBasedOnSize(Pixels);
+                const FVector2D Logical = FVector2D(Pixels.X, Pixels.Y) / Dpi;
+                const FGeometry RootGeometry = FGeometry::MakeRoot(Logical, FSlateLayoutTransform(Dpi));
+                const FBox2D Viewport(FVector2D::ZeroVector, FVector2D(Pixels));
+
+                TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GetTransientPackage()));
+                TStrongObjectPtr<UPaxCampaignSubsystem> Session(NewObject<UPaxCampaignSubsystem>(Instance.Get()));
+                TStrongObjectPtr<UPaxAppShellWidget> Shell(CreateWidget<UPaxAppShellWidget>(Instance.Get(), UPaxAppShellWidget::StaticClass()));
+                if (!TestNotNull(TEXT("Layout matrix shell"), Shell.Get())) { return false; }
+                Shell->BindCampaign(Session.Get());
+                Shell->SkipStudioIntro();
+                FPaxCampaignSetup Setup;
+                Setup.Seed = 42;
+                Setup.bExpandedCatalog = true;
+                Setup.PhysicalWorldVersion = 1;
+                Setup.CombatFeedbackVersion = 1;
+                Setup.ResearchPacingVersion = 1;
+                Setup.SalvageVersion = 1;
+                Setup.PlayerRace = *FPaxCampaignCatalog::RacePreset(2);
+                if (!TestTrue(*Session->GetLastError(), Session->NewCampaign(Setup))) { return false; }
+                Session->SetAutoPauseMaskForTesting(0);
+                Session->SetEmpireAIForTesting(1, false);
+                Session->SetUserPaused(true);
+                int32 HomePlanet = 0, PlayerShip = 0;
+                for (const auto& Planet : Session->GetCampaign()->GetState().Planets)
+                {
+                    if (HomePlanet == 0 && Planet.OwnerEmpireId == 0 && !Planet.bDestroyed) { HomePlanet = Planet.Id; }
+                }
+                for (const auto& Ship : Session->GetCampaign()->GetState().Ships)
+                {
+                    if (PlayerShip == 0 && Ship.OwnerEmpireId == 0 && Ship.Hull > 0) { PlayerShip = Ship.Id; }
+                }
+                const TSharedRef<SWidget> SlateRoot = Shell->TakeWidget();
+
+                const auto CheckScreen = [&](const TCHAR* ScreenLabel)
+                {
+                    ++Stats.Screens;
+                    Shell->NativeTick(RootGeometry, .6f);
+                    SlateRoot->SlatePrepass(Dpi);
+                    const FString Context = FString::Printf(TEXT("%s %dx%d %s scale%d"), ScreenLabel,
+                        Pixels.X, Pixels.Y, LangNames[Language], ScaleIndex);
+                    const auto Fail = [&](const FString& What)
+                    {
+                        ++Failures;
+                        AddError(FString::Printf(TEXT("%s: %s"), *Context, *What));
+                    };
+                    const auto Rect = [&](const TCHAR* Name, FBox2D& Out) -> bool
+                    {
+                        return MatrixBounds(SlateRoot, RootGeometry, Shell->WidgetTree->FindWidget(FName(Name)), Out);
+                    };
+                    FBox2D HeaderRect, BannerRect, PagesRect, FooterRect;
+                    const bool bHeader = Rect(TEXT("ShellHeader"), HeaderRect);
+                    const auto* BannerWidget = Shell->WidgetTree->FindWidget(TEXT("CurrentResearchBanner"));
+                    const bool bBanner = BannerWidget && ContractShown(BannerWidget) && Rect(TEXT("CurrentResearchBanner"), BannerRect);
+                    const bool bPages = Rect(TEXT("ShellPages"), PagesRect);
+                    const bool bFooter = Rect(TEXT("CampaignFooterRow"), FooterRect);
+                    if (bHeader && !Viewport.IsInside(HeaderRect)) { Fail(FString::Printf(TEXT("Header leaves the viewport (%.1f,%.1f)-(%.1f,%.1f)"), HeaderRect.Min.X, HeaderRect.Min.Y, HeaderRect.Max.X, HeaderRect.Max.Y)); }
+                    if (bBanner && (MatrixBoxesOverlap(HeaderRect, BannerRect) || !Viewport.IsInside(BannerRect)))
+                    { Fail(FString::Printf(TEXT("Banner overlaps the header or leaves the viewport (%.1f,%.1f)-(%.1f,%.1f) headerBottom %.1f)"), BannerRect.Min.X, BannerRect.Min.Y, BannerRect.Max.X, BannerRect.Max.Y, HeaderRect.Max.Y)); }
+                    if (bBanner && bPages && MatrixBoxesOverlap(BannerRect, PagesRect))
+                    { Fail(FString::Printf(TEXT("Banner overlaps the workspace pages (banner bottom %.1f pages top %.1f)"), BannerRect.Max.Y, PagesRect.Min.Y)); }
+                    if (bPages && bFooter && MatrixBoxesOverlap(PagesRect, FooterRect))
+                    { Fail(FString::Printf(TEXT("Pages overlap the footer (pages bottom %.1f footer top %.1f)"), PagesRect.Max.Y, FooterRect.Min.Y)); }
+                    if (bFooter && !Viewport.IsInside(FooterRect)) { Fail(TEXT("Footer leaves the viewport")); }
+
+                    if (const auto* Title = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchTitle"))); Title && ContractShown(Title))
+                    {
+                        if (Title->GetTextOverflowPolicy() == ETextOverflowPolicy::Ellipsis && !Title->GetAutoWrapText())
+                        { Fail(TEXT("Current research banner title is configured to ellipsize")); }
+                    }
+                    if (const auto* Meta = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchMeta"))); Meta && ContractShown(Meta))
+                    {
+                        if (Meta->GetTextOverflowPolicy() == ETextOverflowPolicy::Ellipsis && !Meta->GetAutoWrapText())
+                        { Fail(TEXT("Current research banner meta is configured to ellipsize")); }
+                    }
+
+                    if (FCString::Strcmp(ScreenLabel, TEXT("Title")) == 0)
+                    {
+                        FBox2D MenuRect, NameRect, StudioRect, VersionRect, UpdateRect;
+                        if (Rect(TEXT("TitleMenu"), MenuRect) && Rect(TEXT("TitleName"), NameRect) && Rect(TEXT("TitleStudio"), StudioRect)
+                            && Rect(TEXT("TitleVersion"), VersionRect) && Rect(TEXT("TitleUpdatePanel"), UpdateRect))
+                        {
+                            if (!Viewport.IsInside(MenuRect)) { Fail(FString::Printf(TEXT("Title menu leaves the viewport (%.1f,%.1f)-(%.1f,%.1f)"), MenuRect.Min.X, MenuRect.Min.Y, MenuRect.Max.X, MenuRect.Max.Y)); }
+                            if (MatrixBoxesOverlap(MenuRect, NameRect) || MatrixBoxesOverlap(MenuRect, StudioRect)) { Fail(TEXT("Title menu overlaps the studio branding")); }
+                            if (MatrixBoxesOverlap(MenuRect, VersionRect)) { Fail(TEXT("Title menu overlaps the version label")); }
+                            if (MatrixBoxesOverlap(MenuRect, UpdateRect)) { Fail(TEXT("Title menu overlaps the update panel")); }
+                        }
+                    }
+
+                    if (bHeader)
+                    {
+                        TArray<UWidget*> HeaderWidgets;
+                        UWidgetTree::ForWidgetAndChildren(Shell->WidgetTree->FindWidget(TEXT("ShellHeader")), [&](UWidget* Widget) { HeaderWidgets.Add(Widget); });
+                        for (UWidget* Widget : HeaderWidgets)
+                        {
+                            auto* Label = Cast<UTextBlock>(Widget);
+                            if (!Label || !ContractShown(Label) || Label->GetText().ToString().IsEmpty()) { continue; }
+                            FBox2D LabelRect;
+                            if (!MatrixBounds(SlateRoot, RootGeometry, Label, LabelRect)) { continue; }
+                            if (LabelRect.Min.X < HeaderRect.Min.X - 1. || LabelRect.Max.X > HeaderRect.Max.X + 1.
+                                || LabelRect.Min.Y < HeaderRect.Min.Y - 1. || LabelRect.Max.Y > HeaderRect.Max.Y + 1.)
+                            {
+                                Fail(FString::Printf(TEXT("Header text '%s' leaves the header frame"), *Label->GetText().ToString()));
+                            }
+                        }
+                    }
+
+                    if (FCString::Strcmp(ScreenLabel, TEXT("Research")) == 0)
+                    {
+                        FBox2D TitleRect, ToolbarRect;
+                        auto* ProjectTitle = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("ResearchProjectTitle")));
+                        if (ProjectTitle && ContractShown(ProjectTitle))
+                        {
+                            if (MatrixBounds(SlateRoot, RootGeometry, ProjectTitle, TitleRect) && !Viewport.IsInside(TitleRect.GetCenter()))
+                            { Fail(TEXT("Research project title is outside the viewport")); }
+                        }
+                        if (Rect(TEXT("ResearchFilterToolbar"), ToolbarRect) && !Viewport.IsInside(ToolbarRect))
+                        { Fail(FString::Printf(TEXT("Research filter toolbar leaves the viewport (maxX %.1f)"), ToolbarRect.Max.X)); }
+                        TArray<UWidget*> ResearchWidgets;
+                        Shell->WidgetTree->GetAllWidgets(ResearchWidgets);
+                        for (UWidget* Widget : ResearchWidgets)
+                        {
+                            auto* Choice = Cast<UComboBoxString>(Widget);
+                            auto* Search = Cast<UEditableTextBox>(Widget);
+                            if ((!Choice && !Search) || !ContractShown(Widget) || !Widget->GetCachedWidget().IsValid()) { continue; }
+                            if (Search && Search->GetName() != TEXT("ResearchSearch")) { continue; }
+                            FBox2D ControlRect;
+                            if (MatrixBounds(SlateRoot, RootGeometry, Widget, ControlRect)
+                                && MatrixBounds(SlateRoot, RootGeometry, Shell->WidgetTree->FindWidget(TEXT("ResearchFilterToolbar")), ToolbarRect))
+                            {
+                                if (ControlRect.Min.X < ToolbarRect.Min.X - 1. || ControlRect.Max.X > ToolbarRect.Max.X + 1.
+                                    || ControlRect.Min.Y < ToolbarRect.Min.Y - 1. || ControlRect.Max.Y > ToolbarRect.Max.Y + 1.)
+                                { Fail(FString::Printf(TEXT("Research filter '%s' leaves its toolbar"), *Widget->GetName())); }
+                            }
+                        }
+                    }
+
+                    TArray<UWidget*> Widgets;
+                    Shell->WidgetTree->GetAllWidgets(Widgets);
+                    for (UWidget* Widget : Widgets)
+                    {
+                        if (auto* Label = Cast<UTextBlock>(Widget))
+                        {
+                            if (!ContractShown(Label) || Label->GetText().ToString().IsEmpty()) { continue; }
+                            if (!Label->GetCachedWidget().IsValid()) { continue; }
+                            FGeometry LabelGeometry;
+                            if (!MatrixFindGeometry(SlateRoot, RootGeometry, Label->GetCachedWidget().Get(), LabelGeometry)) { continue; }
+                            ++Stats.TextChecks;
+                            const FVector2D Local = LabelGeometry.GetLocalSize();
+                            const FVector2D Desired = Label->GetCachedWidget()->GetDesiredSize();
+                            const FBox2D Absolute(LabelGeometry.LocalToAbsolute(FVector2D::ZeroVector),
+                                LabelGeometry.LocalToAbsolute(Local));
+                            const FString Name = Label->GetName();
+                            const bool bAutoWrap = Label->GetAutoWrapText() && Label->GetWrapTextAt() <= 0.f;
+                            if (!bAutoWrap && (Desired.X > Local.X + 1.5 || Desired.Y > Local.Y + 1.5))
+                            {
+                                Fail(FString::Printf(TEXT("Text '%s' (%s) is clipped: desired %.1fx%.1f in %.1fx%.1f"), *Label->GetText().ToString().Left(60), *Name, Desired.X, Desired.Y, Local.X, Local.Y));
+                            }
+                            if (Absolute.Min.X < -1. || Absolute.Max.X > Pixels.X + 1.)
+                            {
+                                Fail(FString::Printf(TEXT("Text '%s' (%s) leaves the viewport horizontally (%.1f..%.1f)"), *Label->GetText().ToString().Left(60), *Name, Absolute.Min.X, Absolute.Max.X));
+                            }
+                            if (!MatrixScrollAncestor(Label) && (Absolute.Min.Y < -1. || Absolute.Max.Y > Pixels.Y + 1.))
+                            {
+                                Fail(FString::Printf(TEXT("Text '%s' (%s) leaves the viewport vertically (%.1f..%.1f)"), *Label->GetText().ToString().Left(60), *Name, Absolute.Min.Y, Absolute.Max.Y));
+                            }
+                        }
+                        else if (auto* Action = Cast<UPaxShellActionButton>(Widget))
+                        {
+                            if (!ContractShown(Action) || !Action->GetCachedWidget().IsValid()) { continue; }
+                            FBox2D ActionRect;
+                            if (!MatrixBounds(SlateRoot, RootGeometry, Action, ActionRect)) { continue; }
+                            ++Stats.ButtonChecks;
+                            if (ActionRect.GetSize().X < 1. || ActionRect.GetSize().Y < 1.) { continue; }
+                            if (ActionRect.Min.X < -1. || ActionRect.Max.X > Pixels.X + 1.)
+                            {
+                                Fail(FString::Printf(TEXT("Action '%s' leaves the viewport horizontally (%.1f..%.1f)"), *Action->Action.ToString(), ActionRect.Min.X, ActionRect.Max.X));
+                            }
+                            if (!MatrixScrollAncestor(Action) && (ActionRect.Min.Y < -1. || ActionRect.Max.Y > Pixels.Y + 1.))
+                            {
+                                Fail(FString::Printf(TEXT("Action '%s' leaves the viewport vertically (%.1f..%.1f)"), *Action->Action.ToString(), ActionRect.Min.Y, ActionRect.Max.Y));
+                            }
+                            if (ActionRect.GetSize().Y / Dpi < 31.)
+                            {
+                                Fail(FString::Printf(TEXT("Action '%s' is only %.1f logical px high"), *Action->Action.ToString(), ActionRect.GetSize().Y / Dpi));
+                            }
+                        }
+                    }
+
+                    if (bCapture && (ScaleIndex == 0 || ScaleIndex == 2))
+                    {
+                        FString Error;
+                        const FString Path = CaptureDir / FString::Printf(TEXT("%dx%d-%s-S%d-%s.png"),
+                            Pixels.X, Pixels.Y, LangNames[Language], ScaleIndex, ScreenLabel);
+                        if (!SaveWidgetFrame(*Shell, FMath::RoundToInt(Logical.X), FMath::RoundToInt(Logical.Y), Path, Error))
+                        { AddInfo(FString::Printf(TEXT("CAPTURE FAILED %s: %s"), *Path, *Error)); }
+                    }
+                };
+
+                Shell->ShowScreen(EPaxAppScreen::Title);
+                CheckScreen(TEXT("Title"));
+
+                Shell->ShowScreen(EPaxAppScreen::NewGame);
+                {
+                    TArray<UWidget*> Widgets; Shell->WidgetTree->GetAllWidgets(Widgets);
+                    for (UWidget* Widget : Widgets)
+                    {
+                        auto* Action = Cast<UPaxShellActionButton>(Widget);
+                        if (Action && Action->Action == TEXT("Race") && Action->Id == -1) { Action->OnClicked.Broadcast(); break; }
+                    }
+                }
+                Shell->ShowScreen(EPaxAppScreen::NewGame);
+                CheckScreen(TEXT("NewGame"));
+
+                Shell->ShowScreen(EPaxAppScreen::Load);
+                CheckScreen(TEXT("Load"));
+                Shell->ShowScreen(EPaxAppScreen::Save);
+                CheckScreen(TEXT("Save"));
+                Shell->ShowScreen(EPaxAppScreen::Multiplayer);
+                CheckScreen(TEXT("Multiplayer"));
+                Shell->ShowScreen(EPaxAppScreen::Options);
+                CheckScreen(TEXT("Options"));
+
+                Shell->ShowScreen(EPaxAppScreen::Research);
+                Shell->NativeTick(RootGeometry, .6f);
+                SlateRoot->SlatePrepass(Dpi);
+                if (auto* Graph = Cast<UPaxResearchGraphWidget>(Shell->WidgetTree->FindWidget(TEXT("ResearchTechTree"))))
+                {
+                    const FPaxResearchTechDefinition* Compound = nullptr;
+                    for (const auto& Tech : FPaxResearchCatalog::Technologies())
+                    {
+                        if (Tech.Name.find(' ') == std::string::npos && (!Compound || Tech.Name.size() > Compound->Name.size()))
+                        { Compound = &Tech; }
+                    }
+                    if (Compound)
+                    {
+                        Graph->OnProjectSelected.ExecuteIfBound(Compound->Id);
+                        Shell->Refresh();
+                        Shell->NativeTick(RootGeometry, .6f);
+                        SlateRoot->SlatePrepass(Dpi);
+                        TArray<UWidget*> Widgets; Shell->WidgetTree->GetAllWidgets(Widgets);
+                        for (UWidget* Widget : Widgets)
+                        {
+                            auto* Action = Cast<UPaxShellActionButton>(Widget);
+                            if (Action && Action->Action == TEXT("ResearchGoal") && Action->Id == Compound->Id && Action->GetIsEnabled())
+                            {
+                                Action->OnClicked.Broadcast();
+                                Shell->Refresh();
+                                break;
+                            }
+                        }
+                    }
+                }
+                CheckScreen(TEXT("Research"));
+
+                if (HomePlanet > 0)
+                {
+                    Shell->ShowPlanet(HomePlanet);
+                    CheckScreen(TEXT("Planet"));
+                }
+                Shell->ShowScreen(EPaxAppScreen::Shipyard);
+                CheckScreen(TEXT("Shipyard"));
+                Shell->ShowScreen(EPaxAppScreen::Fleet);
+                CheckScreen(TEXT("Fleet"));
+                Shell->ShowScreen(EPaxAppScreen::Empire);
+                CheckScreen(TEXT("Empire"));
+                if (PlayerShip > 0) { Shell->SetSelectedShipContext(PlayerShip); }
+                Shell->ShowScreen(EPaxAppScreen::Galaxy);
+                CheckScreen(TEXT("Galaxy"));
+
+                AddInfo(FString::Printf(TEXT("LAYOUT_MATRIX %dx%d %s scale%d complete (total screens %d, labels %d, actions %d, failures so far %d)"),
+                    Pixels.X, Pixels.Y, LangNames[Language], ScaleIndex, Stats.Screens, Stats.TextChecks, Stats.ButtonChecks, Failures));
+            }
+        }
+    }
+    AddInfo(FString::Printf(TEXT("LAYOUT_MATRIX TOTAL screens=%d labels=%d actions=%d failures=%d"),
+        Stats.Screens, Stats.TextChecks, Stats.ButtonChecks, Failures));
+    return Failures == 0;
 }

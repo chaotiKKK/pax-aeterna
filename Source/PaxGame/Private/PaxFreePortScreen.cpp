@@ -140,43 +140,43 @@ void UPaxAppShellWidget::RefreshFreePortPanel()
     FLinearColor Tint = FPaxUiTheme::Secondary();
     if (Port.State == EPaxFreePortState::Hidden)
     {
-        Status = FString::Printf(TEXT("%s · Kontakt in %s"), *PortName, *FreePortTimeText(UntilContact));
-        Detail = TEXT("Der neutrale Hafen ist noch unbekannt. Die Simulationsuhr öffnet das Angebot nach 320 Ticks.");
+        Status = FPaxLocalization::Format(TEXT("%s · Kontakt in %s"), *PortName, *FreePortTimeText(UntilContact));
+        Detail = FPaxLocalization::Translate(TEXT("Der neutrale Hafen ist noch unbekannt. Die Simulationsuhr öffnet das Angebot nach 320 Ticks."));
         Tint = FPaxUiTheme::Amber();
     }
     else if (Port.State == EPaxFreePortState::Offered)
     {
-        Status = FString::Printf(TEXT("%s · Angebot · noch %s"), *PortName, *FreePortTimeText(UntilOfferEnd));
-        Detail = FString::Printf(TEXT("Handelsvolumen %d · Ruf %d · Vertragskosten %d Einfluss · Verbindung nach %s\nDer Vertrag startet regelmäßige Lieferungen; ein Geleitschiff kann den Korridor vor dem ersten Raid sichern."),
+        Status = FPaxLocalization::Format(TEXT("%s · Angebot · noch %s"), *PortName, *FreePortTimeText(UntilOfferEnd));
+        Detail = FPaxLocalization::Format(TEXT("Handelsvolumen %d · Ruf %d · Vertragskosten %d Einfluss · Verbindung nach %s\nDer Vertrag startet regelmäßige Lieferungen; ein Geleitschiff kann den Korridor vor dem ersten Raid sichern."),
             Port.TradeVolume, Port.Reputation, FPaxCampaign::FreePortContractInfluenceCost, *HomeName);
         Tint = FPaxUiTheme::Amber();
     }
     else if (Port.State == EPaxFreePortState::Contracted)
     {
-        Status = FString::Printf(TEXT("%s · Handelskorridor läuft · Vertrag %s"), *PortName, *FreePortTimeText(UntilContractEnd));
-        Detail = FString::Printf(TEXT("Handelsvolumen %d · Ruf %d · Lieferungen %d · Eskorte %s\nNächste Lieferung in %s. Ein Raid kündigt sich an; ohne Verteidigung bricht der Korridor ein."),
-            Port.TradeVolume, Port.Reputation, Port.Deliveries, Port.EscortShipId ? *FString::Printf(TEXT("#%d"), Port.EscortShipId) : TEXT("keine"),
+        Status = FPaxLocalization::Format(TEXT("%s · Handelskorridor läuft · Vertrag %s"), *PortName, *FreePortTimeText(UntilContractEnd));
+        Detail = FPaxLocalization::Format(TEXT("Handelsvolumen %d · Ruf %d · Lieferungen %d · Eskorte %s\nNächste Lieferung in %s. Ein Raid kündigt sich an; ohne Verteidigung bricht der Korridor ein."),
+            Port.TradeVolume, Port.Reputation, Port.Deliveries, *FPaxLocalization::Translate(Port.EscortShipId ? *FString::Printf(TEXT("#%d"), Port.EscortShipId) : TEXT("keine")),
             *FreePortTimeText(UntilDelivery));
         Tint = FPaxUiTheme::Cyan();
     }
     else if (Port.State == EPaxFreePortState::Contested)
     {
-        Status = FString::Printf(TEXT("%s · Korridor bedroht · Räuber #%d"), *PortName, Port.RaiderShipId);
-        Detail = FString::Printf(TEXT("Handelsvolumen %d · Ruf %d · Verteidigungsfrist %s\nEin eigenes Kriegsschiff im Hafensektor muss den Räuber besiegen. Ohne Sieg wird der Korridor gesperrt."),
+        Status = FPaxLocalization::Format(TEXT("%s · Korridor bedroht · Räuber #%d"), *PortName, Port.RaiderShipId);
+        Detail = FPaxLocalization::Format(TEXT("Handelsvolumen %d · Ruf %d · Verteidigungsfrist %s\nEin eigenes Kriegsschiff im Hafensektor muss den Räuber besiegen. Ohne Sieg wird der Korridor gesperrt."),
             Port.TradeVolume, Port.Reputation, *FreePortTimeText(UntilRaidDeadline));
         Tint = FPaxUiTheme::Coral();
     }
     else if (Port.State == EPaxFreePortState::Blockaded)
     {
-        Status = FString::Printf(TEXT("%s · Korridor gesperrt"), *PortName);
-        Detail = FString::Printf(TEXT("Handelsvolumen %d · Ruf %d · Abgeschlossene Lieferungen %d\nDie Sperre stoppt alle Lieferungen; ein neuer Vertrag kann den Hafen wieder öffnen."),
+        Status = FPaxLocalization::Format(TEXT("%s · Korridor gesperrt"), *PortName);
+        Detail = FPaxLocalization::Format(TEXT("Handelsvolumen %d · Ruf %d · Abgeschlossene Lieferungen %d\nDie Sperre stoppt alle Lieferungen; ein neuer Vertrag kann den Hafen wieder öffnen."),
             Port.TradeVolume, Port.Reputation, Port.Deliveries);
         Tint = FPaxUiTheme::Coral();
     }
     else
     {
-        Status = FString::Printf(TEXT("%s · Angebot abgelaufen"), *PortName);
-        Detail = TEXT("Der Hafen kann neu verhandelt werden; der Korridor bleibt bis zu einem neuen Vertrag geschlossen.");
+        Status = FPaxLocalization::Format(TEXT("%s · Angebot abgelaufen"), *PortName);
+        Detail = FPaxLocalization::Translate(TEXT("Der Hafen kann neu verhandelt werden; der Korridor bleibt bis zu einem neuen Vertrag geschlossen."));
         Tint = FPaxUiTheme::Secondary();
     }
     SetFreePortText(FreePortStatusText, Status);
@@ -195,20 +195,20 @@ void UPaxAppShellWidget::RefreshFreePortPanel()
     if (FreePortContractButton)
     {
         FPaxUiTheme::SetToolTipText(FreePortContractButton, FText::FromString(Can(EPaxFreePortChoice::Contract, 0)
-            ? FString::Printf(TEXT("Vertrag schließen: %d Einfluss."), FPaxCampaign::FreePortContractInfluenceCost)
-            : TEXT("Der Hafen verhandelt gerade nicht oder es fehlt Einfluss.")));
+            ? FPaxLocalization::Format(TEXT("Vertrag schließen: %d Einfluss."), FPaxCampaign::FreePortContractInfluenceCost)
+            : FPaxLocalization::Translate(TEXT("Der Hafen verhandelt gerade nicht oder es fehlt Einfluss."))));
     }
     if (FreePortEscortButton)
     {
         FPaxUiTheme::SetToolTipText(FreePortEscortButton, FText::FromString(Can(EPaxFreePortChoice::Escort, FindFreePortShip())
-            ? TEXT("Ein Kriegsschiff wird in den Hafensektor entsandt und verteidigt den Korridor.")
-            : TEXT("Ein eigenes, einsatzbereites Kriegsschiff muss erreichbar sein.")));
+            ? FPaxLocalization::Translate(TEXT("Ein Kriegsschiff wird in den Hafensektor entsandt und verteidigt den Korridor."))
+            : FPaxLocalization::Translate(TEXT("Ein eigenes, einsatzbereites Kriegsschiff muss erreichbar sein."))));
     }
     if (FreePortBlockadeButton)
     {
         FPaxUiTheme::SetToolTipText(FreePortBlockadeButton, FText::FromString(Can(EPaxFreePortChoice::Blockade, 0)
-            ? TEXT("Sperrt den Korridor sofort und hebt Einfluss; Volumen und Ruf fallen.")
-            : TEXT("Dieser Hafen kann derzeit nicht gesperrt werden.")));
+            ? FPaxLocalization::Translate(TEXT("Sperrt den Korridor sofort und hebt Einfluss; Volumen und Ruf fallen."))
+            : FPaxLocalization::Translate(TEXT("Dieser Hafen kann derzeit nicht gesperrt werden."))));
     }
 }
 

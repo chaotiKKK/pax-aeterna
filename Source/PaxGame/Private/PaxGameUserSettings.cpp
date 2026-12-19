@@ -9,6 +9,16 @@ UPaxGameUserSettings* UPaxGameUserSettings::GetPaxSettings()
 {
     return Cast<UPaxGameUserSettings>(UGameUserSettings::GetGameUserSettings());
 }
+void UPaxGameUserSettings::ApplySafeGraphicsMode()
+{
+    SetFullscreenMode(EWindowMode::Windowed);
+    SetScreenResolution(FIntPoint(1280, 720));
+    SetOverallScalabilityLevel(0);
+    SetVSyncEnabled(true);
+    SetFrameRateLimit(60.f);
+    // Keep command-line overrides from an explicit safe-start shortcut effective.
+    ApplySettings(true);
+}
 void UPaxGameUserSettings::SetToDefaults()
 {
     Super::SetToDefaults();InterfaceTheme=0;bReducedMenuMotion=false;bEdgeScrollEnabled=true;bPhysicalScaleView=false;

@@ -111,7 +111,8 @@ void UPaxAppShellWidget::RefreshGamepadHelp()
             : CurrentScreen>=EPaxAppScreen::Galaxy
                 ? TEXT("A Öffnen  ·  B Zurück  ·  LB/RB Bereiche  ·  X Texteingabe  ·  Menü Pause")
                 : TEXT("Steuerkreuz Navigation  ·  A Öffnen  ·  B Zurück  ·  X Texteingabe");
-    if (GamepadHelpText->GetText().ToString()!=Caption) { GamepadHelpText->SetText(FText::FromString(Caption)); }
+    const FString LocalizedCaption=FPaxLocalization::Translate(Caption);
+    if (GamepadHelpText->GetText().ToString()!=LocalizedCaption) { GamepadHelpText->SetText(FText::FromString(LocalizedCaption)); }
     if (GamepadHelpText->GetVisibility()!=ESlateVisibility::HitTestInvisible) { GamepadHelpText->SetVisibility(ESlateVisibility::HitTestInvisible); }
 }
 
