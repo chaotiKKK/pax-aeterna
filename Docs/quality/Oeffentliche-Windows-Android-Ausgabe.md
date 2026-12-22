@@ -32,7 +32,7 @@ Den vollständigen Windows-Build als ZIP und den signierten Android-Build mit `a
 Die Upload-APK lässt sich schon ohne Windows-Build und ohne GitHub-Zugang prüfen.
 
 ```powershell
-py -3 Tools/ci/verify_release_apk.py --version 1.0.9 --android "<Buildordner>/PaxAeterna-1.0.9-Android.apk"
+py -3 Tools/ci/verify_release_apk.py --version 1.0.10 --android "<Buildordner>/PaxAeterna-1.0.10-Android.apk"
 ```
 
 Die Prüfung verwendet `aapt` und `apksigner` aus dem Android SDK und Java. Bei mehreren SDKs lässt sich das Build-Tools-Verzeichnis per `--android-build-tools` angeben. Der Prüfer verlangt die veröffentlichte Paket-ID und das zugehörige Signierzertifikat, passende Versionsdaten, eine startbare Release-App, beide CPU-Architekturen und eingebettete Spieldaten. Der offizielle Publisher `publish_paired_release.py` führt diese Prüfung im Trockenlauf und vor einem Upload an der ausgewählten APK aus. Ein geplanter Signaturschlüsselwechsel braucht einen eigenen Update-Nachweis auf einem Gerät mit der installierten Vorgängerversion.

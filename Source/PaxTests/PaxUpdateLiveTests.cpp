@@ -295,7 +295,7 @@ bool FPaxUpdateLiveReleaseTest::RunTest(const FString&)
     TestEqual(TEXT("Android package URL"), Release->Android.Url, FString(LiveAndroidUrl));
     TestEqual(TEXT("Android package size"), Release->Android.Size, LiveAndroidSize);
     TestEqual(TEXT("Android package SHA-256"), Release->Android.Sha256, FString(LiveAndroidSha));
-    TestEqual(TEXT("Android version code matches the release"),         Release->Version.GetVersionCode(), 1000010);
+    TestEqual(TEXT("Android version code matches the release"), Release->Version.GetVersionCode(), 1000010);
     TestTrue(TEXT("This Windows build chooses the Windows asset"),
         Update->GetPlatformPackage() == &Release->Windows);
 
