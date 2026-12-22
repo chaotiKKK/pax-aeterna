@@ -41,6 +41,8 @@ public:
 	/** Development spectator lens. It changes only the rendered fog-of-war perspective. */
 	void SetObserverEmpireId(int32 EmpireId);
 	int32 GetObserverEmpireId() const;
+	/** Test seam: extra absolute-space obstacle rectangles, equivalent to an open tooltip window. */
+	void SetCaptionObstacleOverrideForTesting(const TArray<FBox2D>& InAbsoluteBounds);
 	int32 GetFocusedSystemId() const;
     void EnterSystemView(int32 SystemId);
     void LeaveSystemView();
@@ -157,6 +159,8 @@ protected:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     void MarkNavigationDirty();
+    /** Writes one system's caption, fog mark, relation colour, anchor and layout priority. */
+    void RefreshSystemLabel(int32 Index,const FString& Name,bool bKnown,uint8 Relation,int32 OwnCount,const FVector& Local);
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USceneComponent> MapRoot;
@@ -172,6 +176,8 @@ protected:
     TArray<uint8> CaptionSuppressed;
     TArray<FBox2D> CaptionScreenBounds;
     TArray<FBox2D> CaptionHudBounds;
+    TArray<uint8> SystemLabelRelations;
+    TArray<FBox2D> CaptionObstacleOverride;
     FMatrix CaptionViewRotation=FMatrix::Identity,CaptionProjection=FMatrix::Identity;
     FTransform CaptionMapTransform=FTransform::Identity;
     FVector CaptionViewOrigin=FVector::ZeroVector;

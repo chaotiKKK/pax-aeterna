@@ -35,6 +35,10 @@ public:
     /** 0 = defensive, 1 = balanced, 2 = aggressive. */
     int32 GetAiAggression() const { return FMath::Clamp(AiAggression,0,2); }
     void SetAiAggression(int32 Value) { AiAggression=FMath::Clamp(Value,0,2); }
+    /** New-campaign default: research. 0 = endless free play, 1 = supremacy, 2 = research, 3 = economy. */
+    static constexpr int32 DefaultCampaignGoal = 2;
+    int32 GetCampaignGoal() const { return FMath::Clamp(CampaignGoal,0,3); }
+    void SetCampaignGoal(int32 Value) { CampaignGoal=FMath::Clamp(Value,0,3); }
     static bool IsAllowedFrameRateLimit(float Limit) { return Limit==30.f||Limit==60.f||Limit==120.f||Limit==144.f; }
     static float NextFrameRateLimit(float Current)
     {
@@ -67,6 +71,9 @@ private:
     UPROPERTY(Config) int32 Language=0;
     UPROPERTY(Config) int32 TextScaleIndex=0;
     UPROPERTY(Config) int32 AiAggression=1;
+    UPROPERTY(Config) int32 CampaignGoal=2;
+    /** Version 1 moves old installs that still stored the former Free default (0) to research once. */
+    UPROPERTY(Config) int32 CampaignGoalDefaultVersion=0;
     UPROPERTY(Config) bool bCombatImpactEnabled=true;
     UPROPERTY(Config) bool bCombatShakeEnabled=true;
     UPROPERTY(Config) bool bCombatHitstopEnabled=true;

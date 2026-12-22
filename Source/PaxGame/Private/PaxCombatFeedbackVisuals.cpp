@@ -74,10 +74,10 @@ constexpr float InnerShockwaveSeconds=.30f;
 constexpr float OuterShockwaveSeconds=.52f;
 constexpr float DebrisSeconds=.40f;
 constexpr float DebrisSecondsPerVariant=.05f;
-constexpr float HitCoreSeconds=.08f;
-constexpr float HitShockwaveSeconds=.18f;
-constexpr float HitPieceSeconds=.19f;
-constexpr float ShieldPieceSeconds=.24f;
+constexpr float HitCoreSeconds=.12f;
+constexpr float HitShockwaveSeconds=.25f;
+constexpr float HitPieceSeconds=.27f;
+constexpr float ShieldPieceSeconds=.32f;
 constexpr float KillPunchDegrees=2.2f;
 constexpr float HitPunchDegrees=.5f;
 constexpr float CriticalHitPunchDegrees=.35f;
@@ -184,9 +184,11 @@ void APaxCampaignVisualsActor::SpawnCampaignBurst(TObjectPtr<UNiagaraSystem>& Sl
         // Ripples expand; the kill bloom must not creep over the near framing.
         const FString BurstPath(Path);
         const bool bShieldRipple=BurstPath.Contains(TEXT("ShieldImpact"));
-        Entry.Growth=bShieldRipple?.95f:(BurstPath.Contains(TEXT("Impact"))?.3f:0.f);
+        // The shield flare opens gently: a fast expansion made the hit read as a
+        // swelling blue ball instead of a crisp deflector pulse.
+        Entry.Growth=bShieldRipple?.50f:(BurstPath.Contains(TEXT("Impact"))?.3f:0.f);
         // The shield ring lives longer than the hull burst, so its expansion may too.
-        Entry.Duration=bShieldRipple?1.6f:.8f;
+        Entry.Duration=bShieldRipple?1.1f:.8f;
         Entry.SpawnSeconds=FPlatformTime::Seconds();
         Entry.HitTargetShipId=HitTargetShipId;
         BurstGrowth.Add(Entry);
@@ -803,9 +805,9 @@ void APaxCampaignVisualsActor::AdvanceCombatImpact(const float DeltaSeconds)
 
 namespace
 {
-    // A deflection reads as a scrape, not a burst: two opposite streaks are enough
-    // once the shield owns its own Niagara system.
-    constexpr int32 DeflectionStreaks=2;
+    // A deflection reads as a scrape, not a burst: three streaks spread around the
+    // contact point sell the spark spray while the shield owns its own Niagara burst.
+    constexpr int32 DeflectionStreaks=3;
 
     FLinearColor RingTintForFamily(EPaxSharedCombatKind Family)
     {
@@ -1194,8 +1196,12 @@ void APaxCampaignVisualsActor::PresentRecordedImpact(const FRecordedImpact& Impa
             : TotalDamage >= 30 ? EPaxCombatReadoutKind::HeavyHit
             : bShieldOnly ? EPaxCombatReadoutKind::ShieldHit
             : EPaxCombatReadoutKind::LightHit;
+        // Criticals stay gold and shield hits cold cyan. Hull damage dealt to enemies
+        // uses a warm fire-amber that matches the detonation palette instead of the
+        // danger pink; only damage on the player's own hull keeps the coral alert tone.
         const FLinearColor Color = Impact.bCritical ? FPaxUiTheme::Amber()
-            : Impact.bHullDamage ? FPaxUiTheme::Coral() : FPaxUiTheme::Cyan();
+            : Impact.bHullDamage ? (bPlayerTarget ? FPaxUiTheme::Coral()
+                : FLinearColor(1.f, .74f, .42f, 1.f)) : FPaxUiTheme::Cyan();
         FString Label = FString::Printf(TEXT("%d"), TotalDamage);
         if (Impact.bCritical) { Label += TEXT("!"); }
         // The fill colour stays cyan or coral, but it is no longer the only badge:
@@ -1395,7 +1401,7 @@ void APaxCampaignVisualsActor::PresentShieldBreakForTesting(const int32 ShipId)
     const FPaxCampaignShip* Ship=Campaign->GetCampaign()->FindShip(ShipId);
     if(Ship==nullptr) {return;}
     const FVector Position=Ship->BattleId>0
-        ?ShotWorldPosition(Ship->BattleId,Ship->BattleX,Ship->BattleY)
+        ?ShotWorldPosition(Ship->BattleId,Ship->BattleX,Ship->BattleY)+BattleVisualOffset(ShipId)
         :GetBattleFocusWorldPosition();
     PresentShieldBreak(*Ship,Position,Ship->ShieldOfflineUntilTick);
 }
@@ -1422,7 +1428,7 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
         if(SelectedBattleId>0&&SelectedParticipants.Contains(Ship.Id)&&Ship.Hull<=0&&Before&&Before->BattleId==SelectedBattleId&&Before->Hull>0&&!PresentedDeaths.Contains(Ship.Id))
         {
             FBox Bounds;const double Radius=GetShipWorldBounds(Ship.Id,Bounds)?Bounds.GetExtent().GetMax():90.;
-            AddFeedbackImpact({EEffectKind::Explosion,ShotWorldPosition(SelectedBattleId,Ship.BattleX,Ship.BattleY),
+            AddFeedbackImpact({EEffectKind::Explosion,ShotWorldPosition(SelectedBattleId,Ship.BattleX,Ship.BattleY)+BattleVisualOffset(Ship.Id),
                 Radius,KillingWeaponKind(Ship.Id),Ship.Id,Before->Shield>0});
             PresentedDeaths.Add(Ship.Id);
             if(Audio){Audio->SubmitCombatCue(UPaxGameAudioSubsystem::CueForCombatEvent(
@@ -1438,7 +1444,7 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
         if(Before==nullptr||Ship.Hull<=0||SelectedBattleId<=0||Ship.BattleId!=SelectedBattleId
             ||!SelectedParticipants.Contains(Ship.Id)) {continue;}
         if(!IsShieldBreakTransition(Before->ShieldOfflineUntilTick,Ship.ShieldOfflineUntilTick,State.Tick)) {continue;}
-        PresentShieldBreak(Ship,ShotWorldPosition(SelectedBattleId,Ship.BattleX,Ship.BattleY),
+        PresentShieldBreak(Ship,ShotWorldPosition(SelectedBattleId,Ship.BattleX,Ship.BattleY)+BattleVisualOffset(Ship.Id),
             Ship.ShieldOfflineUntilTick);
     }
     // The same authoritative snapshot owns the remaining combat telemetry. Every
@@ -1521,8 +1527,8 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
         const auto& Shot=*Fresh[Index];
         if(Shot.BattleId!=SelectedBattleId||SelectedBattleId<=0){continue;}
         const auto* Weapon=FPaxCampaignCatalog::Module(Shot.WeaponModuleId);if(!Weapon){continue;}
-        FVector From=ShotWorldPosition(Shot.BattleId,Shot.SourceX,Shot.SourceY);
-        FVector To=ShotWorldPosition(Shot.BattleId,Shot.TargetX,Shot.TargetY);
+        FVector From=ShotWorldPosition(Shot.BattleId,Shot.SourceX,Shot.SourceY)+BattleVisualOffset(Shot.SourceShipId);
+        FVector To=ShotWorldPosition(Shot.BattleId,Shot.TargetX,Shot.TargetY)+BattleVisualOffset(Shot.TargetShipId);
         if(const auto* Entry=ShipVisuals.Find(Shot.SourceShipId);Entry&&IsValid(Entry->Get()))
         {
             FTransform Muzzle;
@@ -1547,14 +1553,30 @@ void APaxCampaignVisualsActor::ObserveFeedbackEffects()
         const EPaxAudioCue Cue=UPaxGameAudioSubsystem::CueForCombatEvent(
             UPaxGameAudioSubsystem::WeaponFireEvent(WeaponKind));
         const double Distance=FVector::Dist(From,To);
+        // The instanced beam mesh is a 100 cm cube stretched along the shot. Its old
+        // 8 cm thickness was far below one pixel at the battle framing, so laser
+        // shots vanished between the ships. Scale thickness with the live framing:
+        // every beam keeps a readable two-to-three pixel core from 700 cm to 45 km.
+        const double Framing=CurrentFraming();
+        const double BeamCm=FMath::Clamp(Framing*.0072,12.,72.);
         FEffectSlot* Projectile=nullptr;
         if(Kind==EEffectKind::Energy)
-        {AddFeedbackEffect(Kind,From,To,FVector(Distance/100.,.08,.08),.16f);}
+        {
+            AddFeedbackEffect(Kind,From,To,FVector(Distance/100.,BeamCm/100.,BeamCm/100.),.18f);
+            // Bright muzzle flash at the emitter sells the shot origin and gives the
+            // laser a hot anchor at both ends of the beam.
+            AddFeedbackEffect(Kind,From,From,FVector(CmToInstances(FMath::Max(BeamCm*1.9,Framing*.010))),.09f);
+        }
         else if(Kind==EEffectKind::Plasma)
-        {Projectile=AddFeedbackEffect(Kind,From,To,FVector(.65),.26f,true,false,32.f);}
+        {Projectile=AddFeedbackEffect(Kind,From,To,FVector(.78),.26f,true,false,32.f);}
         else if(Kind==EEffectKind::Torpedo)
-        {Projectile=AddFeedbackEffect(Kind,From,To,FVector(.70,.12,.12),.38f,true,false,55.f);}
-        else{Projectile=AddFeedbackEffect(Kind,From,To,FVector(FMath::Clamp(Distance*.04,30.,150.)/100.,.09,.09),.14f,true);}
+        {Projectile=AddFeedbackEffect(Kind,From,To,FVector(.78,.13,.13),.38f,true,false,55.f);}
+        else
+        {
+            Projectile=AddFeedbackEffect(Kind,From,To,
+                FVector(FMath::Clamp(Distance*.04,30.,150.)/100.,FMath::Clamp(Framing*.0048,10.,44.)/100.,
+                    FMath::Clamp(Framing*.0048,10.,44.)/100.),.14f,true);
+        }
         if(Audio&&Shot.SalvoIndex==0){Audio->SubmitCombatCue(Cue,TEXT("CombatFire"),Shot.SourceShipId);}
         if(!Shot.bHit&&!Shot.bIntercepted)
         {

@@ -155,6 +155,12 @@ void FPaxCampaign::AdvanceExpandedEconomy()
             if(State.Tick%360000==0 && P.Population>1 && !Stat("unsterblich"))--P.Population;
         }
         for(const auto& S:State.Ships)if(S.OwnerEmpireId==E.Id&&S.Hull>0)if(const auto* D=FindDesign(S.DesignId,S.DesignRevision))Credits-=GetDesignUpkeepPerMinute(*D);
+        // The goal rival earns at its difficulty tempo; the player empire and Free play keep 100 %.
+        if(State.Setup.CampaignGoal!=0 && E.Id!=State.PlayerEmpireId)
+        {
+            const int64_t Tempo=AiGoalTempoPercentFor(GetAiDifficultyFor(E.Id));
+            Energy=Energy*Tempo/100;Alloys=Alloys*Tempo/100;Credits=Credits*Tempo/100;
+        }
         const int Capacity=GetStockCapacity(E.Id);
         Deposit(E.Stock.Energy,E.EnergyWork,Energy,Capacity);Deposit(E.Stock.Alloys,E.AlloyWork,Alloys,Capacity);Deposit(E.Stock.Influence,E.InfluenceWork,Credits);
     }
@@ -171,11 +177,52 @@ void FPaxCampaign::AdvanceExpandedEconomy()
         S.SupplyAmmoWork+=4000;const int Ammo=static_cast<int>(S.SupplyAmmoWork/24000);S.SupplyAmmoWork%=24000;S.Ammo=std::min(100,S.Ammo+Ammo);
     }
 }
+namespace
+{
+bool IsGoalArkDesign(const FPaxCampaignDesign* Design)
+{
+    if(!Design) return false;
+    const auto* Hull=FPaxCampaignCatalog::Hull(Design->HullId);
+    return Design->HullId==1||(Hull&&(Hull->Key=="sh_kolonie"||Hull->Key=="sh_org_samenkapsel"||Hull->Key=="sh_kri_garten"));
+}
+}
+int32_t FPaxCampaign::ChooseGoalColonyTarget(int32_t EmpireId,int32_t ShipId) const
+{
+    const auto* Ship=FindShip(ShipId);
+    if(!Ship || Ship->OwnerEmpireId!=EmpireId || Ship->Hull<=0 || Ship->TransitTicks || Ship->BattleId) return 0;
+    if(!IsGoalArkDesign(FindDesign(Ship->DesignId,Ship->DesignRevision))) return 0;
+    const auto SystemOwned=[&](int32_t SystemId)
+    {
+        for(const auto& P:State.Planets)if(P.OwnerEmpireId==EmpireId&&!P.bDestroyed&&P.SystemId==SystemId)return true;
+        return false;
+    };
+    if(!SystemOwned(Ship->SystemId)) return 0;
+    const int64_t ColonyClass=GetEffectiveStat(EmpireId,"kolonieKlasse",-1);
+    for(int Pass=0;Pass<2;++Pass)
+        for(const auto& P:State.Planets)
+        {
+            if(P.OwnerEmpireId>=0||P.bDestroyed||P.SystemId==Ship->SystemId||!IsColonizationFrontier(EmpireId,P.SystemId))continue;
+            if(GetColonyClassRequirement(P.Id)>ColonyClass)continue;
+            if((Pass==0)==SystemOwned(P.SystemId))continue;
+            if(CanMove(EmpireId,ShipId,P.SystemId))return P.Id;
+        }
+    return 0;
+}
 void FPaxCampaign::AdvanceExpandedAI()
 {
     const bool UseBorderStrategy=State.Setup.FreeTravelVersion==1 || State.Setup.FrontierSectorVersion==1;
     for(auto& E:State.Empires)if(E.bAI)
     {
+        // Measurement-only tall bot (see IsGoalMeasurementBot): research and economy runs
+        // play tall with no border offensive, no colonization and no new warships.
+        const bool bTallBot=IsGoalMeasurementBot(E.Id);
+        const EPaxCampaignGoal BotGoal=bTallBot?static_cast<EPaxCampaignGoal>(State.Setup.CampaignGoal):EPaxCampaignGoal::Free;
+        // The rival follows the campaign goal too; Free leaves the standard AI unchanged.
+        // The measurement bot is owned by the player empire, so the rival never becomes the bot.
+        const EPaxCampaignGoal RivalGoal=bTallBot?EPaxCampaignGoal::Free:static_cast<EPaxCampaignGoal>(std::clamp(State.Setup.CampaignGoal,0,3));
+        const int32_t GoalInterval=AiGoalInvestmentIntervalFor(GetAiDifficultyFor(E.Id));
+        const bool bGoalBuilder=RivalGoal==EPaxCampaignGoal::Research||RivalGoal==EPaxCampaignGoal::Economy;
+        if(RivalGoal!=EPaxCampaignGoal::Free) { AdvanceAiDiplomacy(E.Id); AimAiGoalResearch(E.Id,RivalGoal); }
         if(!E.ResearchTechId) {
             const FPaxResearchTechDefinition* Choice=nullptr;
             for(const auto& T:FPaxResearchCatalog::Technologies())if(CanResearch(E.Id,T.Id)&&(!Choice||T.CostFP<Choice->CostFP))Choice=&T;
@@ -187,19 +234,86 @@ void FPaxCampaign::AdvanceExpandedAI()
             if(Infrastructure>BestInfrastructure){Home=P.Id;BestInfrastructure=Infrastructure;}
         }
         if(!Home)continue;
-        if(UseBorderStrategy) { AdvanceAiBorderStrategy(E.Id); }
+        // Goal buildings follow the tall bot order: preferred family first, the other one as fallback.
+        auto BuildGoalBuilding=[&](int32_t EmpireId,int32_t PlanetId,EPaxCampaignGoal Goal)
+        {
+            const bool bResearchGoal=Goal==EPaxCampaignGoal::Research;
+            for(int Pass=0;Pass<2;++Pass)
+            {
+                for(const auto& B:FPaxResearchCatalog::Buildings())
+                {
+                    const bool bLab=B.Key.find("labor")!=std::string::npos;
+                    const bool bIndustry=B.Key.find("mine")!=std::string::npos||B.Key.find("kraft")!=std::string::npos;
+                    if(!bLab&&!bIndustry)continue;
+                    const bool bPreferred=bResearchGoal?bLab:bIndustry;
+                    if((Pass==0)!=bPreferred)continue;
+                    if(CanBuilding(EmpireId,PlanetId,B.Id)){DoBuilding(EmpireId,PlanetId,B.Id);return true;}
+                }
+            }
+            return false;
+        };
+        if(bTallBot)
+        {
+            // Economy bots invest until 3000 points, then hoard without further spending.
+            const int64_t BotStock=E.Stock.Energy+E.Stock.Alloys+E.Stock.Influence;
+            const bool bBotHoarding=BotGoal==EPaxCampaignGoal::Economy&&BotStock>=GoalEconomyResources-1000;
+            if(!bBotHoarding&&State.Tick%600==0) { BuildGoalBuilding(E.Id,Home,BotGoal); }
+            continue;
+        }
+        // Rival economy goal: from 3000 of 4000 points on it hoards without ship spending.
+        const int64_t Stock=E.Stock.Energy+E.Stock.Alloys+E.Stock.Influence;
+        const bool bRivalHoarding=RivalGoal==EPaxCampaignGoal::Economy&&Stock>=GoalEconomyResources-1000;
+        if(UseBorderStrategy&&!bRivalHoarding) { AdvanceAiBorderStrategy(E.Id); }
+        // Goal play seeks peace through diplomacy, and the border strategy builds arks only
+        // against a hostile target. So the goal rival builds its own colony ships whenever
+        // administration capacity and a colonizable neutral planet allow another colony.
+        if(RivalGoal!=EPaxCampaignGoal::Free && UseBorderStrategy && !bRivalHoarding)
+        {
+            int32_t Colonies=0;for(const auto& P:State.Planets)if(P.OwnerEmpireId==E.Id&&!P.bDestroyed)++Colonies;
+            const int32_t Capacity=1+static_cast<int32_t>(GetEffectiveStat(E.Id,"verwaltung"));
+            bool bHasArk=false,bArkQueued=false;
+            for(const auto& Ship:State.Ships)if(Ship.OwnerEmpireId==E.Id&&Ship.Hull>0&&IsGoalArkDesign(FindDesign(Ship.DesignId,Ship.DesignRevision))){bHasArk=true;break;}
+            if(!bHasArk)for(const auto& Job:State.Jobs)if(Job.OwnerEmpireId==E.Id&&Job.Kind==EPaxCampaignJobKind::Ship&&IsGoalArkDesign(FindDesign(Job.DesignId,Job.DesignRevision))){bArkQueued=true;break;}
+            bool bCandidate=false;
+            const int64_t ColonyClass=GetEffectiveStat(E.Id,"kolonieKlasse",-1);
+            for(const auto& P:State.Planets)if(P.OwnerEmpireId<0&&!P.bDestroyed&&IsColonizationFrontier(E.Id,P.SystemId)&&GetColonyClassRequirement(P.Id)<=ColonyClass){bCandidate=true;break;}
+            if(Colonies<Capacity && bCandidate && !bHasArk && !bArkQueued && HasShipyard(E.Id,Home))
+            {
+                int32_t ColonyDesign=0;
+                for(const auto& D:State.Designs)if(D.OwnerEmpireId==E.Id&&!D.bCaptured&&IsGoalArkDesign(&D)){ColonyDesign=D.Id;break;}
+                if(ColonyDesign && CanShip(E.Id,Home,ColonyDesign).Ok()) { DoShip(E.Id,Home,ColonyDesign); }
+            }
+        }
+        // Goal play spreads across systems for supremacy: an ark in an owned system first
+        // seeks an open system it does not own yet and only fills a second planet there
+        // when no new system is reachable. Free keeps the standard colony targeting.
+        const bool bSpread=RivalGoal!=EPaxCampaignGoal::Free;
         for(const auto& Ship:State.Ships)if(Ship.OwnerEmpireId==E.Id&&Ship.Hull>0&&!Ship.TransitTicks&&!Ship.BattleId)
         {
-            const auto* D=FindDesign(Ship.DesignId,Ship.DesignRevision);const auto* H=FPaxCampaignCatalog::Hull(D->HullId);
-            const bool bColonyHull=D->HullId==1||H->Key=="sh_kolonie"||H->Key=="sh_org_samenkapsel"||H->Key=="sh_kri_garten";
-            if(!bColonyHull)continue;
+            const auto* D=FindDesign(Ship.DesignId,Ship.DesignRevision);
+            if(!IsGoalArkDesign(D))continue;
+            if(bSpread)
+            {
+                if(const int32_t TargetPlanet=ChooseGoalColonyTarget(E.Id,Ship.Id))
+                {
+                    const auto* Target=FindPlanet(TargetPlanet);
+                    DoNavigate(E.Id,Ship.Id,0,0,TargetPlanet,Target->SystemId);
+                    if(UseBorderStrategy) { AiEscortColonyMove(E.Id,Ship.SystemId,Target->SystemId); }
+                    continue;
+                }
+            }
             bool Colonized=false;
             for(const auto& P:State.Planets)if(CanColonize(E.Id,P.Id,Ship.Id)){DoColonize(E.Id,P.Id,Ship.Id);Colonized=true;break;}
             if(!Colonized)for(const auto& P:State.Planets)if(P.OwnerEmpireId<0&&!P.bDestroyed&&GetColonyClassRequirement(P.Id)<=GetEffectiveStat(E.Id,"kolonieKlasse",-1)
-                && P.SystemId!=Ship.SystemId && CanMove(E.Id,Ship.Id,P.SystemId)){DoNavigate(E.Id,Ship.Id,0,0,P.Id,P.SystemId);if(UseBorderStrategy) { AiEscortColonyMove(E.Id,Ship.SystemId,P.SystemId); }break;}
+                && P.SystemId!=Ship.SystemId && IsColonizationFrontier(E.Id,P.SystemId) && CanMove(E.Id,Ship.Id,P.SystemId)){DoNavigate(E.Id,Ship.Id,0,0,P.Id,P.SystemId);if(UseBorderStrategy) { AiEscortColonyMove(E.Id,Ship.SystemId,P.SystemId); }break;}
         }
         if(!HasShipyard(E.Id,Home)){const int Id=KeyBuilding("pb_werft_1");if(CanBuilding(E.Id,Home,Id))DoBuilding(E.Id,Home,Id);continue;}
-        if(State.Tick%600==0)
+        if(bGoalBuilder)
+        {
+            // Goal rival invests at its difficulty cadence (90/60/45 s) in research or economy buildings.
+            if(!bRivalHoarding&&State.Tick%static_cast<uint64_t>(GoalInterval)==0) { BuildGoalBuilding(E.Id,Home,RivalGoal); }
+        }
+        else if(State.Tick%600==0)
         {
             for(const auto& B:FPaxResearchCatalog::Buildings())if((B.Key.find("labor")!=std::string::npos||B.Key.find("mine")!=std::string::npos||B.Key.find("kraft")!=std::string::npos)
                 &&CanBuilding(E.Id,Home,B.Id)){DoBuilding(E.Id,Home,B.Id);break;}
@@ -207,17 +321,15 @@ void FPaxCampaign::AdvanceExpandedAI()
         bool NeedsColonyHull=UseBorderStrategy;
         if(NeedsColonyHull)for(const auto& Ship:State.Ships)if(Ship.OwnerEmpireId==E.Id&&Ship.Hull>0)
         {
-            const auto* D=FindDesign(Ship.DesignId,Ship.DesignRevision);const auto* H=D?FPaxCampaignCatalog::Hull(D->HullId):nullptr;
-            if(D&&(D->HullId==1||(H&&(H->Key=="sh_kolonie"||H->Key=="sh_org_samenkapsel"||H->Key=="sh_kri_garten")))){NeedsColonyHull=false;break;}
+            if(IsGoalArkDesign(FindDesign(Ship.DesignId,Ship.DesignRevision))){NeedsColonyHull=false;break;}
         }
         if(NeedsColonyHull)for(const auto& Job:State.Jobs)if(Job.OwnerEmpireId==E.Id&&Job.Kind==EPaxCampaignJobKind::Ship)
         {
-            const auto* D=FindDesign(Job.DesignId,Job.DesignRevision);const auto* H=D?FPaxCampaignCatalog::Hull(D->HullId):nullptr;
-            if(D&&(D->HullId==1||(H&&(H->Key=="sh_kolonie"||H->Key=="sh_org_samenkapsel"||H->Key=="sh_kri_garten")))){NeedsColonyHull=false;break;}
+            if(IsGoalArkDesign(FindDesign(Job.DesignId,Job.DesignRevision))){NeedsColonyHull=false;break;}
         }
         // While no ark exists, the frontier strategy collects the paid colony
         // job first; discretionary warship construction must not spend it away.
-        if(!NeedsColonyHull) {
+        if(!NeedsColonyHull && !bRivalHoarding) {
         const FPaxCampaignHullDefinition* Best=nullptr;const FPaxCampaignCoreDefinition* Core=nullptr;const FPaxCampaignModuleDefinition* Weapon=nullptr;
         for(const auto& H:FPaxCampaignCatalog::Hulls(State.Setup.CombatBalanceVersion))if(H.Id>=3000 && H.ModuleSlots>0 && H.Role!="Zivil" && (H.RaceKey.empty()||H.RaceKey==GetEmpireRaceKey(E.Id)) && HasTech(E.Id,H.RequiredTechId)
             && GetShipyardMaxHullSlots(E.Id,Home)>=H.ModuleSlots &&(!Best||H.Tier>Best->Tier))Best=&H;
@@ -246,6 +358,69 @@ void FPaxCampaign::AdvanceExpandedAI()
         }
     }
 }
+void FPaxCampaign::AimAiGoalResearch(int32_t EmpireId,EPaxCampaignGoal Goal)
+{
+    auto* E=Find(State.Empires,EmpireId);
+    if(!E || !State.Setup.bExpandedCatalog || Goal==EPaxCampaignGoal::Free) return;
+    // Goal research runs through the normal research goal fields and planner paths.
+    // 1. Supremacy needs more colonies than the starting administration allows: autonomous
+    //    administration raises administration to 6 (7 colonies), habitat technology raises the
+    //    colony class to 3.
+    // 2. The rival then researches its own diplomacy options up to the federation
+    //    (contact 1155, trade 1157 with its path, alliance 1158, federation 1159).
+    int32_t TargetTech=0;
+    if(Goal==EPaxCampaignGoal::Supremacy)
+    {
+        if(GetEffectiveStat(EmpireId,"verwaltung")<4)
+        {
+            if(const auto* Tech=FPaxResearchCatalog::TechByKey("soz_verwaltung_4")) TargetTech=Tech->Id;
+        }
+        if(!TargetTech && GetEffectiveStat(EmpireId,"kolonieKlasse",-1)<3)
+        {
+            if(const auto* Tech=FPaxResearchCatalog::TechByKey("bio_bevoelkerung_3")) TargetTech=Tech->Id;
+        }
+    }
+    if(!TargetTech)
+    {
+        // Research races keep the research budget on the goal and study diplomacy only up to
+        // the trade agreement; economy races add the alliance, supremacy runs the full line
+        // to the federation.
+        static const char* const ResearchLine[]={"soz_diplomatie_1","soz_diplomatie_3"};
+        static const char* const EconomyLine[]={"soz_diplomatie_1","soz_diplomatie_3","soz_diplomatie_4"};
+        static const char* const FullLine[]={"soz_diplomatie_1","soz_diplomatie_3","soz_diplomatie_4","soz_diplomatie_5"};
+        const char* const* Keys=Goal==EPaxCampaignGoal::Supremacy?FullLine:Goal==EPaxCampaignGoal::Economy?EconomyLine:ResearchLine;
+        const int32_t Count=Goal==EPaxCampaignGoal::Supremacy?4:Goal==EPaxCampaignGoal::Economy?3:2;
+        for(int32_t Index=0;Index<Count;++Index)
+        {
+            const auto* Tech=FPaxResearchCatalog::TechByKey(Keys[Index]);
+            if(Tech && !HasTech(EmpireId,Tech->Id)) { TargetTech=Tech->Id; break; }
+        }
+    }
+    if(!TargetTech)
+    {
+        // Goal and diplomacy research are done: hand the research slot back to the standard choice.
+        E->ResearchGoalQueue.clear();E->ResearchGoalTechId=0;
+        return;
+    }
+    if(HasTech(EmpireId,TargetTech))
+    {
+        // The stat is still below target but the tech is done; drop only this goal.
+        if(E->ResearchGoalTechId==TargetTech) { E->ResearchGoalQueue.clear();E->ResearchGoalTechId=0; }
+        return;
+    }
+    if(E->ResearchGoalTechId==TargetTech && E->ResearchGoalQueue.size()==1)
+    {
+        // Keep the running goal path alive; StartNextResearchGoalProject only keeps an active step on the path.
+        StartNextResearchGoalProject(EmpireId,true);
+        return;
+    }
+    E->ResearchGoalQueue.clear();
+    E->ResearchGoalQueue.push_back(TargetTech);
+    E->ResearchGoalTechId=TargetTech;
+    State.Setup.ResearchGoalVersion=std::max<int32_t>(State.Setup.ResearchGoalVersion,2);
+    StartNextResearchGoalProject(EmpireId,true);
+}
+
 FPaxCampaignEconomyBreakdown FPaxCampaign::GetEconomyBreakdown(int32_t EmpireId) const
 {
     FPaxCampaignEconomyBreakdown Result;

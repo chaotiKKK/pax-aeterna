@@ -18,6 +18,7 @@ class UOverlay;
 
 enum class EPaxTacticClashResult : uint8;
 enum class EPaxReportInteraction : uint8;
+enum class EPaxUiTone : uint8;
 
 class UPaxCampaignSubsystem;
 class UPaxShellActionButton;
@@ -107,6 +108,9 @@ public:
     // Live text of the galaxy inspector title for capture evidence (empty when no ship is shown).
     FString GetShipInspectorTitleText() const;
     int32 GetSelectedBattleId() const { return SelectedBattleId; }
+    bool IsHelpOpen() const { return bHelpOpen; }
+    /** Opens or closes the contextual help overlay (F1, footer "?" and capture fixture). */
+    void ToggleHelp();
     // Presentation-only evidence for the real after-action-report interaction path.
     int32 GetReportAudioTriggerCountForTesting() const { return ReportAudioTriggerCount; }
     FString GetLastReportAudioCueForTesting() const { return LastReportAudioCue; }
@@ -117,6 +121,7 @@ public:
     bool DismissCampaignOutcomeIfOpen();
     void ToggleCampaignPause();
     bool IsFrontEndPresentationActive() const;
+    void SetTitleSceneVisible(bool bVisible);
     bool IsStudioIntroActive() const;
     /**
      * Enables the optional frontier scenario through the visible new-game
@@ -124,6 +129,8 @@ public:
      * true when the click rebuilt the page and the caller must retry next frame.
      */
     bool EnsureFrontierScenarioEnabled(bool& bOutChanged, FString& OutError);
+    /** Pins the decision-event rule profile before a replay starts through the New Game page. */
+    void SetDecisionEventsVersionForReplay(int32 Version);
     bool IsStudioIntroVisible() const { return IsStudioIntroActive(); }
     bool IsNativeFocusFrameVisibleForTesting() const { return FocusOverlay && FocusOverlay->HasTarget(); }
     FVector2D GetNativeFocusFrameSizeForTesting() const { return FocusOverlay ? FocusOverlay->GetTargetSize() : FVector2D::ZeroVector; }
@@ -260,6 +267,14 @@ protected:
     UPROPERTY() TObjectPtr<UPaxShellActionButton> FreePortBlockadeButton;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> FreePortFocusButton;
     uint64 FreePortPanelSignature = 0;
+    UPROPERTY() TObjectPtr<UVerticalBox> DecisionEventSection;
+    UPROPERTY() TObjectPtr<UTextBlock> DecisionEventStatusText;
+    UPROPERTY() TObjectPtr<UTextBlock> DecisionEventDetailText;
+    UPROPERTY() TObjectPtr<UPaxShellActionButton> DecisionEventOpenButton;
+    bool bDecisionModalOpen = false;
+    int32 DecisionModalEventId = 0;
+    UPROPERTY() TObjectPtr<USizeBox> DecisionEventScrollSize;
+    float DecisionEventScrollCap = -1.f;
     UPROPERTY() TObjectPtr<UPaxHoloSystemWidget> HoloSystemWidget;
     UPROPERTY() TObjectPtr<UVerticalBox> GalaxyStandardContent;
     UPROPERTY() TObjectPtr<UOverlay> GalaxyView;
@@ -315,6 +330,8 @@ protected:
     UPROPERTY() TObjectPtr<UVerticalBox> UpdateProgressHost;
     UPROPERTY() TObjectPtr<UProgressBar> UpdateProgress;
     UPROPERTY() TObjectPtr<UImage> MenuBackdrop;
+    UPROPERTY() TObjectPtr<UWidget> TitleFallbackBackdrop;
+    bool bTitleSceneVisible=false;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> UpdateCheckButton;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> UpdatePrimaryButton;
     bool bUpdateAutoCheckDone = false;
@@ -338,6 +355,7 @@ protected:
     UPROPERTY() TObjectPtr<UVerticalBox> ModalHost;
     UPROPERTY() TObjectPtr<UBorder> ModalFrame;
     UPROPERTY() TObjectPtr<UOverlay> ModalLayer;
+    bool bHelpOpen = false;
     UPROPERTY() TObjectPtr<UOverlay> GamepadTextLayer;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> GamepadKeyboardFirstKey;
     UPROPERTY() TObjectPtr<UTextBlock> GamepadTextReadout;
@@ -387,6 +405,7 @@ protected:
     UPROPERTY() TObjectPtr<UTextBlock> QuickJumpCount;
     UPROPERTY() TObjectPtr<UTextBlock> QuickJumpFeedback;
     UPROPERTY() TObjectPtr<UWidget> QuickJumpFooterHost;
+    UPROPERTY() TObjectPtr<UWidget> HelpFooterHost;
     UPROPERTY() TObjectPtr<UWidgetSwitcher> ResearchViews;
     UPROPERTY() TObjectPtr<UPaxResearchGraphWidget> ResearchGraph;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> ResearchGraphTab;
@@ -396,6 +415,7 @@ protected:
     UPROPERTY() TObjectPtr<UComboBoxString> ResearchStatusChoice;
     UPROPERTY() TObjectPtr<UVerticalBox> ResearchList;
     UPROPERTY() TObjectPtr<UVerticalBox> ResearchDetails;
+    UPROPERTY() TObjectPtr<UVerticalBox> ResearchFirstChoices;
     UPROPERTY() TObjectPtr<UTextBlock> ResearchCount;
     UPROPERTY() TObjectPtr<UTextBlock> ResearchRate;
     UPROPERTY() TObjectPtr<UTextBlock> ResearchCostText;
@@ -410,6 +430,11 @@ protected:
     UPROPERTY() TObjectPtr<UTextBlock> CurrentResearchTitle;
     UPROPERTY() TObjectPtr<UTextBlock> CurrentResearchMeta;
     UPROPERTY() TObjectPtr<UProgressBar> CurrentResearchProgress;
+    UPROPERTY() TObjectPtr<USizeBox> CampaignGoalStrip;
+    UPROPERTY() TObjectPtr<UTextBlock> CampaignGoalTitle;
+    UPROPERTY() TObjectPtr<UTextBlock> CampaignGoalStatus;
+    UPROPERTY() TObjectPtr<UProgressBar> CampaignGoalProgress;
+    UPROPERTY() TObjectPtr<UTextBlock> CampaignGoalRivalStatus;
     UPROPERTY() TMap<int32,TObjectPtr<UPaxShellActionButton>> ResearchCategoryButtons;
     UPROPERTY() TMap<int32,TObjectPtr<UPaxShellActionButton>> ResearchProjectButtons;
     UPROPERTY() TObjectPtr<UComboBoxString> AbilityPlanetChoice;
@@ -510,7 +535,6 @@ private:
     void UpdateCompactLayout(const FVector2D& Size);
     void ApplyInterfaceTheme(const FLinearColor& PreviousIvory, const FLinearColor& PreviousSecondary);
     void BuildTitle();
-    void OpenSectorSurvivalMenu(UPaxShellActionButton* PreviousAction);
     void BuildNewGame();
     void SetNewGameFeedback(const FString& Message);
     void BuildSlots(bool bSave);
@@ -544,6 +568,12 @@ private:
     void HandleFreePortAction(UPaxShellActionButton* Control);
     void HandleFreePortFocus(UPaxShellActionButton* Control);
     int32 FindFreePortShip() const;
+    void BuildDecisionEventPanel(UVerticalBox* Content);
+    void RefreshDecisionEventPanel();
+    void OpenDecisionEventCard();
+    void MaybeOpenDecisionEventCard();
+    // Own diplomacy card on the empire page; rebuilt with the page like the other panels.
+    void BuildDiplomacyCard(UVerticalBox* Body, const FPaxCampaign& Domain, int32 Player);
     int32 GetNavigationSystemId() const;
     void RefreshMapNavigation();
     void SetPlanetDirectoryOpen(bool bOpen);
@@ -568,8 +598,10 @@ private:
     UPROPERTY() TObjectPtr<UVerticalBox> SalvageOptions;
     UPROPERTY() TObjectPtr<UTextBlock> SalvageStatus;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> SalvageSignal;
+    UPROPERTY() TObjectPtr<UTextBlock> SalvageSignalHint;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> SalvageMaterials;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> SalvageResearch;
+    UPROPERTY() TObjectPtr<UTextBlock> SalvageResearchHint;
     void BuildPlanet();
     TArray<int32> PlanetInspectorKey() const;
     void RefreshPlanetInspector();
@@ -592,6 +624,12 @@ private:
         int32 JobId;
     };
     TOptional<FPlanetJobTarget> YardJobToReveal;
+    struct FPlanetBuildingTarget
+    {
+        int32 PlanetId;
+        int32 BuildingId;
+    };
+    TOptional<FPlanetBuildingTarget> BuildingOfferToReveal;
     TArray<TWeakObjectPtr<UPaxShellActionButton>> PlanetCommands;
     TWeakObjectPtr<UTextBlock> PlanetSiegeReadout;
     TWeakObjectPtr<UTextBlock> PlanetBombardReadout;
@@ -617,12 +655,17 @@ private:
     void RefreshDesignComparison();
     bool StartInspectedHullCopy();
     void RestoreWorkingDraft();
-    void BuildBattleReport(UVerticalBox* Parent,int32 BattleId);
+    void BuildBattleReport(UVerticalBox* Parent,int32 BattleId,UVerticalBox* ActionsHost = nullptr);
+    void BuildBattleReportActions(UVerticalBox* Host,const FPaxCampaignBattleReport& Report);
     void BuildBattleReportScorecard(UVerticalBox* Parent,const FPaxCampaignBattleReport& Report);
+    UPaxShellActionButton* GridButton(UHorizontalBox* Row,const FString& Label,FName Action,int32 Id = 0,
+        EPaxUiTone Tone = static_cast<EPaxUiTone>(0),bool bSelected = false,FName Name = NAME_None);
     void PlayReportCue(EPaxReportInteraction Interaction,int32 Context);
     void CloseBattleReport();
     FString DescribeShipOrder(const FPaxCampaignShip& Ship) const;
     FString DescribeTactic(EPaxCampaignTactic Tactic) const;
+    /** One-line stance core values for inline rows; the full stance and counter list stays in DescribeTactic. */
+    FString DescribeTacticCompact(EPaxCampaignTactic Tactic) const;
     FString DescribeTacticTitle(EPaxCampaignTactic Tactic) const;
     FString DescribeTacticDoctrine(EPaxCampaignTactic Tactic) const;
     FString DescribeTacticMeta(EPaxCampaignTactic Tactic) const;
@@ -658,6 +701,7 @@ public:
     /** Paint-only edge fades for every scroll box on the page, recomputed per frame. */
     void TickScrollFades();
     void CollectScrollAreas();
+    void RefreshDecisionEventCardBounds();
     /** One flash on the row that carries the changed option value. */
     void PulseOptionValue(UPaxShellActionButton* Control);
     /** A native control committed a real, interactive value change. */
@@ -714,6 +758,7 @@ private:
     };
     FPaxFocusReveal FocusReveal;
     TWeakObjectPtr<UWidget> PendingFocusReveal;
+    TWeakObjectPtr<UScrollBox> DecisionEventScrollOwner;
     TWeakObjectPtr<UPaxShellActionButton> WrappedFirstRow;
     TWeakObjectPtr<UPaxShellActionButton> WrappedLastRow;
     TArray<TWeakObjectPtr<UPaxShellActionButton>> MenuNavigationRows;
@@ -761,10 +806,15 @@ private:
     struct FProgressMotion { float Start = 0.f, Target = 0.f, Age = 0.f; };
     TMap<TWeakObjectPtr<UProgressBar>, FProgressMotion> ProgressMotions;
     bool RefreshLiveWorkspace();
+    void RefreshDiplomacyCountdown(const FPaxCampaign& Domain);
     void RefreshAutoExploreButton(UPaxShellActionButton* Control, int32 ShipId);
     TArray<int32> WorkspaceStructure() const;
+    // bFixedTarget keeps the command target stored in the gate (diplomacy card rows) instead of
+    // reading the ability pickers. bHintWhenLocked keeps the readout as a visible lock reason,
+    // collapses it while the command is free and follows the action tone on enable changes.
     void BindWorkspaceGate(UPaxShellActionButton* Control, const FPaxCampaignCommand& Command,
-        UTextBlock* Readout = nullptr, const FString& AvailableHint = FString(), bool bWaitForNetwork = false);
+        UTextBlock* Readout = nullptr, const FString& AvailableHint = FString(), bool bWaitForNetwork = false,
+        bool bFixedTarget = false, bool bHintWhenLocked = false);
     struct FWorkspaceGate
     {
         TWeakObjectPtr<UPaxShellActionButton> Control;
@@ -772,11 +822,14 @@ private:
         FPaxCampaignCommand Command;
         FString AvailableHint;
         bool bWaitForNetwork = false;
+        bool bFixedTarget = false;
+        bool bHintWhenLocked = false;
     };
     TArray<FWorkspaceGate> WorkspaceGates;
     TArray<int32> WorkspaceKey;
     EPaxAppScreen WorkspaceGateScreen = EPaxAppScreen::Title;
     TWeakObjectPtr<UTextBlock> FleetVitals;
+    TWeakObjectPtr<UTextBlock> DiplomacyPendingText;
     TMap<int32, TWeakObjectPtr<UTextBlock>> BattleVitals;
     TWeakObjectPtr<UBorder> BattleConditionCard;
     TWeakObjectPtr<UTextBlock> BattleConditionState;
@@ -796,6 +849,7 @@ private:
     TWeakObjectPtr<UTextBlock> BattleEscortState;
     void RefreshBattleReadouts(const FPaxCampaign& Domain);
     void RefreshHeader();
+    void RefreshCampaignGoalStrip();
     void RefreshDraftSummary();
     void CaptureSetupForm();
     void PickDefaults();
@@ -809,11 +863,15 @@ private:
     FPaxCampaignCommand Command(EPaxCampaignCommandKind Kind) const;
     FPaxCampaignCommand MakeOrbitDefenseCommand(int32 PlanetId) const;
     FPaxCampaignCommand MakeEscortCommand(int32 TargetShipId) const;
+    FPaxCampaignCommand MakeBattleSelectionCommand(EPaxCampaignCommandKind Kind) const;
     FPaxCampaignCommand MakeAutoResolveCommand(int32 BattleId) const;
     void NotifyResult(bool bSuccess, const FString& SuccessText);
     void Confirm(const FString& Message, FName Action, int32 Id, UPaxShellActionButton* PreviousAction);
     void OpenModal(UPaxShellActionButton* PreviousAction, UWidget* InitialFocus);
     void CloseModal(bool bRestoreFocus = true);
+    void OpenHelp();
+    /** Returns focus to a rebuilt setup control after a page refresh. */
+    void RestoreSetupFocus(bool bHadFocus, UPaxShellActionButton* Replacement);
     void OpenQuickJump();
     void RefreshQuickJumpResults();
     void AddQuickJumpResult(UVerticalBox* Parent, const PaxQuickJump::FPaxQuickJumpEntry& Entry, int32 Index);
@@ -840,11 +898,12 @@ private:
     void ApplyActionHint(UPaxShellActionButton* Control, bool bEnabled, const FString& Hint,
         UTextBlock* VisibleHint = nullptr, const FString& TooltipCaption = FString());
     void Heading(UVerticalBox* Parent, const FString& Title, const FString& Description);
-    UHorizontalBox* Columns(UVerticalBox* Parent);
-    UVerticalBox* Column(UHorizontalBox* Parent, float Width = 0.f, UVerticalBox** FixedHeader = nullptr);
+    UHorizontalBox* Columns(UVerticalBox* Parent, float Height = 0.f);
+    UVerticalBox* Column(UHorizontalBox* Parent, float Width = 0.f, UVerticalBox** FixedHeader = nullptr, UVerticalBox** FixedFooter = nullptr);
     UEditableTextBox* Input(UVerticalBox* Parent, const FString& Value,
         const FString& Hint, FName Name = NAME_None);
     FString Availability(const FPaxCampaignResult& Result) const;
+    FString AbilityLockReason(const FPaxCampaign& Domain, int32 Player, int32 AbilityId, const FPaxCampaignResult& Result) const;
     FString TechRequirement(int32 TechId) const;
     void StyleChoice(UComboBoxString* Choice);
     UFUNCTION() UWidget* CreateChoiceEntry(FString Item);

@@ -1,5 +1,6 @@
 #include "FPaxCampaign.h"
 #include "FPaxCombatBalance.h"
+#include "FPaxTacticBalance.h"
 #include "FPaxResearchCombatModel.h"
 #include "FPaxCampaignInternal.h"
 #include <map>
@@ -41,16 +42,37 @@ int32_t Bounded(int64_t V) {return static_cast<int32_t>(std::clamp<int64_t>(V,0,
 // The four doctrines keep distinct identities, but the identity budget is
 // deliberately bounded: in the race matrix no single stance may turn a duel
 // into a near-certain win. These values are the measured 33-67% band controls.
+// Hold's braced hull pays for its fixed firing point, Breakthrough's closing
+// speed already carries part of its damage edge, and Shield's counter shot
+// against a stationary Hold line keeps that duel honest.
+//
+// Single source of truth for stance and counter numbers: the battle resolver
+// below applies them; the player-facing tactic texts
+// (PaxGame/Private/PaxCombatFeedbackScreen.cpp), the balance report and
+// Tools/balance/generate_balance_report.py read them through
+// FPaxTacticBalance() / FPaxTacticCounter* or parse this block. Keep code,
+// UI texts, balance report and generator in sync whenever a value changes.
 constexpr int32_t HoldHitBonusPercent=2;
-constexpr int32_t HoldHullDefencePercent=2;
+constexpr int32_t HoldHullDefencePercent=3;
+constexpr int32_t HoldFiringPointPercent=90;
 constexpr int32_t BreakthroughDamageBonusPercent=14;
 constexpr int32_t BreakthroughEvasionPenaltyPercent=0;
+constexpr int32_t BreakthroughSpeedPercent=104;
+constexpr int32_t BreakthroughClosingRangePercent=50;
 constexpr int32_t ShieldAbsorptionBonusPercent=0;
-constexpr int32_t ShieldDamagePenaltyPercent=2;
-constexpr int32_t ShieldHullDefencePercent=2;
+constexpr int32_t ShieldDamagePenaltyPercent=0;
+constexpr int32_t ShieldHullDefencePercent=3;
+constexpr int32_t ShieldShieldRegenBonusPercent=2;
+constexpr int32_t ShieldSpeedPercent=90;
 constexpr int32_t OrganicCocoonShieldDamageBonusPercent=1;
 constexpr int32_t KeepRangeEvasionBonusPercent=3;
 constexpr int32_t KeepRangeDamagePenaltyPercent=0;
+constexpr int32_t KeepRangeStandoffInnerPercent=72;
+constexpr int32_t KeepRangeStandoffOuterPercent=90;
+constexpr int32_t StandardSpeedPercent=100;
+// Kinetic damage moves in whole points; a small accuracy trim avoids a full
+// point of damage swinging the starter matchup disproportionately.
+constexpr int32_t KineticHitAdjustmentPercent=-2;
 // A shield formation deliberately closes its outer plates against plasma
 // wash: the initial hit is already covered by absorption, while the lingering
 // burn is scattered before it reaches the hull. Without this, organic plasma
@@ -59,8 +81,8 @@ constexpr int32_t ShieldPlasmaDotResistancePercent=25;
 
 // The four stances form a deliberate counter cycle. Generic accuracy, damage,
 // evasion and armour already differentiate them; these small target-picture
-// modifiers keep the intended edges readable instead of letting all matchups
-// collapse toward 50%.
+// modifiers correct the remaining edges so the measured matrix stays inside
+// the corridor without letting one stance dominate another.
 int32_t TacticCounterHitPercent(EPaxCampaignTactic Attacker, EPaxCampaignTactic Defender)
 {
     if (Attacker == EPaxCampaignTactic::Hold && Defender == EPaxCampaignTactic::Shield) return 1;
@@ -70,7 +92,7 @@ int32_t TacticCounterHitPercent(EPaxCampaignTactic Attacker, EPaxCampaignTactic 
     if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Shield) return 0;
     if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Breakthrough) return 1;
     if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::KeepRange) return 1;
-    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Breakthrough) return 3;
+    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Breakthrough) return 5;
     if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::KeepRange) return 0;
     if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Hold) return 2;
     if (Attacker == EPaxCampaignTactic::Hold && Defender == EPaxCampaignTactic::KeepRange) return 0;
@@ -79,14 +101,14 @@ int32_t TacticCounterHitPercent(EPaxCampaignTactic Attacker, EPaxCampaignTactic 
 
 int32_t TacticCounterDamagePercent(EPaxCampaignTactic Attacker, EPaxCampaignTactic Defender)
 {
-    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Hold) return 10;
+    if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Hold) return 6;
     if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Shield) return 3;
     if (Attacker == EPaxCampaignTactic::KeepRange && Defender == EPaxCampaignTactic::Breakthrough) return 7;
     if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Hold) return 3;
     if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::Shield) return 0;
     if (Attacker == EPaxCampaignTactic::Breakthrough && Defender == EPaxCampaignTactic::KeepRange) return 2;
     if (Attacker == EPaxCampaignTactic::Hold && Defender == EPaxCampaignTactic::Shield) return 4;
-    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Hold) return 0;
+    if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Hold) return 5;
     if (Attacker == EPaxCampaignTactic::Hold && Defender == EPaxCampaignTactic::KeepRange) return 0;
     if (Attacker == EPaxCampaignTactic::Shield && Defender == EPaxCampaignTactic::Breakthrough) return 2;
     return 0;
@@ -139,8 +161,8 @@ void FollowEscortTarget(FPaxCampaignShip& Ship,const FPaxCampaignShip& Target,in
 void MoveIntoStandoffBand(FPaxCampaignShip& Ship, const FPaxCampaignShip& Target, int32_t Range, int32_t Speed)
 {
     if (Range<=0) return;
-    const int64_t Inner=std::max(1,Range*72/100);
-    const int64_t Outer=std::max<int64_t>(Inner,Range*90/100);
+    const int64_t Inner=std::max(1,Range*KeepRangeStandoffInnerPercent/100);
+    const int64_t Outer=std::max<int64_t>(Inner,Range*KeepRangeStandoffOuterPercent/100);
     const int64_t Gap=DistanceSq(Ship,Target);
     if (Gap>=Inner*Inner && Gap<=Outer*Outer) return;
 
@@ -153,6 +175,42 @@ void MoveIntoStandoffBand(FPaxCampaignShip& Ship, const FPaxCampaignShip& Target
     Move(Ship,Target.BattleX+static_cast<int32_t>(std::llround(Mid*DirectionX)),
         Target.BattleY+static_cast<int32_t>(std::llround(Mid*DirectionY)),Speed);
 }
+}
+
+const FPaxTacticBalanceValues& FPaxTacticBalance()
+{
+    static const FPaxTacticBalanceValues Values=[]
+    {
+        FPaxTacticBalanceValues V;
+        V.HoldHitBonusPercent=HoldHitBonusPercent;
+        V.HoldHullDefencePercent=HoldHullDefencePercent;
+        V.HoldFiringPointPercent=HoldFiringPointPercent;
+        V.BreakthroughDamageBonusPercent=BreakthroughDamageBonusPercent;
+        V.BreakthroughEvasionPenaltyPercent=BreakthroughEvasionPenaltyPercent;
+        V.BreakthroughSpeedPercent=BreakthroughSpeedPercent;
+        V.BreakthroughClosingRangePercent=BreakthroughClosingRangePercent;
+        V.ShieldAbsorptionBonusPercent=ShieldAbsorptionBonusPercent;
+        V.ShieldDamagePenaltyPercent=ShieldDamagePenaltyPercent;
+        V.ShieldHullDefencePercent=ShieldHullDefencePercent;
+        V.ShieldShieldRegenBonusPercent=ShieldShieldRegenBonusPercent;
+        V.ShieldSpeedPercent=ShieldSpeedPercent;
+        V.ShieldPlasmaDotResistancePercent=ShieldPlasmaDotResistancePercent;
+        V.KeepRangeEvasionBonusPercent=KeepRangeEvasionBonusPercent;
+        V.KeepRangeDamagePenaltyPercent=KeepRangeDamagePenaltyPercent;
+        V.KeepRangeStandoffInnerPercent=KeepRangeStandoffInnerPercent;
+        V.KeepRangeStandoffOuterPercent=KeepRangeStandoffOuterPercent;
+        V.StandardSpeedPercent=StandardSpeedPercent;
+        return V;
+    }();
+    return Values;
+}
+int32_t FPaxTacticCounterHitPercent(EPaxCampaignTactic Attacker,EPaxCampaignTactic Defender)
+{
+    return TacticCounterHitPercent(Attacker,Defender);
+}
+int32_t FPaxTacticCounterDamagePercent(EPaxCampaignTactic Attacker,EPaxCampaignTactic Defender)
+{
+    return TacticCounterDamagePercent(Attacker,Defender);
 }
 
 namespace
@@ -258,6 +316,16 @@ bool FPaxCampaign::CanDetectBattleShip(const FPaxCampaignShip& Observer, const F
 
 int32_t FPaxCampaign::GetStandoffWeaponRange(const FPaxCampaignShip& Ship) const
 {
+    return GetBattleWeaponRange(Ship,true);
+}
+
+int32_t FPaxCampaign::GetBattleWeaponReach(const FPaxCampaignShip& Ship) const
+{
+    return GetBattleWeaponRange(Ship,false);
+}
+
+int32_t FPaxCampaign::GetBattleWeaponRange(const FPaxCampaignShip& Ship, bool bFiniteOnly) const
+{
     const auto* Design=FindDesign(Ship.DesignId,Ship.DesignRevision);
     if(!Design)return 0;
     const int32_t LocalPlanet=CombatStatsPlanetId(Ship.OwnerEmpireId,Ship.SystemId);
@@ -274,7 +342,7 @@ int32_t FPaxCampaign::GetStandoffWeaponRange(const FPaxCampaignShip& Ship) const
         const auto Weapon=WeaponFamily(Module->Family);
         if(UsesAmmo(Weapon) && !AmmoAvailable)continue;
         const int32_t Range=EffectiveWeaponRange(*Module,Weapon,AutonomousDrones,SensorBoost);
-        if(Range<ArenaDiagonal)Best=std::max(Best,Range);
+        if(!bFiniteOnly || Range<ArenaDiagonal)Best=std::max(Best,Range);
     }
     return Best;
 }
@@ -301,6 +369,7 @@ void FPaxCampaign::AdvanceExpandedBattles()
 {
     using namespace PaxResearchCombat;
     const bool UseGeneratedBalance=State.Setup.CombatBalanceVersion==1;
+    const bool bTacticalFireControl=State.Setup.RangeTacticsVersion==1;
     const auto Budget=ResolveBattleRules(UseGeneratedBalance);
     constexpr uint64_t RoundTicks=8;
     int32_t CurrentSystem=0;
@@ -353,7 +422,7 @@ void FPaxCampaign::AdvanceExpandedBattles()
                 S->Hull=Regenerate(S->Hull,S->MaxHull,static_cast<int32_t>(Value(S->OwnerEmpireId,"huelleRegeneration")),Bounded(Value(S->OwnerEmpireId,"reparatur")));
                 if(S->ShieldOfflineUntilTick<=State.Tick && S->MaxShield>0)
                 {
-                    const int32_t Regen=std::clamp<int32_t>((Budget.ShieldRegenerationPercent+static_cast<int32_t>(Value(S->OwnerEmpireId,"schildRegeneration"))+(S->Tactic==EPaxCampaignTactic::Shield ? 2:0))*static_cast<int32_t>(std::max<int64_t>(1,Value(S->OwnerEmpireId,"schildSchichten"))),0,100);
+                    const int32_t Regen=std::clamp<int32_t>((Budget.ShieldRegenerationPercent+static_cast<int32_t>(Value(S->OwnerEmpireId,"schildRegeneration"))+(S->Tactic==EPaxCampaignTactic::Shield ? ShieldShieldRegenBonusPercent:0))*static_cast<int32_t>(std::max<int64_t>(1,Value(S->OwnerEmpireId,"schildSchichten"))),0,100);
                     // Shield regeneration is allowed from zero; hull regeneration never resurrects.
                     S->Shield=std::min(S->MaxShield,S->Shield+std::max(1,Bounded(static_cast<int64_t>(S->MaxShield)*Regen/100)));
                 }
@@ -438,8 +507,8 @@ void FPaxCampaign::AdvanceExpandedBattles()
                 // Doctrine is a firing/defence choice first; only a modest speed
                 // trim keeps the formation readable without turning movement into a
                 // hard counter that the statistical band cannot absorb.
-                if(S->Tactic==EPaxCampaignTactic::Breakthrough)Speed=Speed*110/100;
-                else if(S->Tactic==EPaxCampaignTactic::Shield)Speed=Speed*90/100;
+                if(S->Tactic==EPaxCampaignTactic::Breakthrough)Speed=Speed*BreakthroughSpeedPercent/100;
+                else if(S->Tactic==EPaxCampaignTactic::Shield)Speed=Speed*ShieldSpeedPercent/100;
             }
             const int64_t Mobility=Installed(*this,*Design,"geschwindigkeit")+Value(S->OwnerEmpireId,"bewegung")+Value(S->OwnerEmpireId,"wendigkeit");
             const int64_t Initiative=Value(S->OwnerEmpireId,"initiative")+(Value(S->OwnerEmpireId,"traegheitslos") ? 15:0);
@@ -447,9 +516,37 @@ void FPaxCampaign::AdvanceExpandedBattles()
             const auto* Protected=State.Setup.EscortVersion==1 && S->EscortTargetShipId ? FindShip(S->EscortTargetShipId):nullptr;
             if(S->bManualBattleMove)
             {
-                // Hold means "stop once engaged", not "never close". Otherwise a
-                // hostile outside the opening envelope could kite a holding fleet forever.
-                const int32_t HoldRange=GetStandoffWeaponRange(*S);
+                // Hold keeps its ordered firing point while any tracked enemy is
+                // in range. Once that point has been reached and all remaining
+                // contacts are out of range, establish a new firing point. Without
+                // this, two survivors can wait forever just beyond weapon range.
+                // A manual destination is always reached before this adjustment.
+                const int64_t ToOrderX=static_cast<int64_t>(S->BattleX)-S->MoveTargetX;
+                const int64_t ToOrderY=static_cast<int64_t>(S->BattleY)-S->MoveTargetY;
+                if(bTacticalFireControl && S->Tactic==EPaxCampaignTactic::Hold && Target
+                    && ToOrderX*ToOrderX+ToOrderY*ToOrderY<=1)
+                {
+                    const int32_t Reach=GetBattleWeaponReach(*S);
+                    bool InRange=false;
+                    if(Reach>0)
+                        for(const int32_t ContactId:Battle.ShipIds)
+                            if(const auto* Contact=FindShip(ContactId))
+                                if(CanTrack(Contact) && DistanceSq(*S,*Contact)<=static_cast<int64_t>(Reach)*Reach)
+                                {InRange=true;break;}
+                    if(Reach>0 && !InRange)
+                    {
+                        const double DX=static_cast<double>(Target->BattleX)-S->BattleX;
+                        const double DY=static_cast<double>(Target->BattleY)-S->BattleY;
+                        const double Distance=std::hypot(DX,DY);
+                        if(Distance>Reach)
+                        {
+                            const double Advance=1.-Reach*(FPaxTacticBalance().HoldFiringPointPercent/100.0)/Distance;
+                            S->MoveTargetX=S->BattleX+static_cast<int32_t>(std::llround(DX*Advance));
+                            S->MoveTargetY=S->BattleY+static_cast<int32_t>(std::llround(DY*Advance));
+                        }
+                    }
+                }
+                const int32_t HoldRange=bTacticalFireControl?0:GetStandoffWeaponRange(*S);
                 if(HoldRange>0 && Target && DistanceSq(*S,*Target)>static_cast<int64_t>(HoldRange)*HoldRange)
                     Move(*S,Target->BattleX,Target->BattleY,Speed);
                 else Move(*S,S->MoveTargetX,S->MoveTargetY,Speed);
@@ -463,7 +560,7 @@ void FPaxCampaign::AdvanceExpandedBattles()
             else if(MovementTarget)
             {
                 int32_t Range=0;for(int32_t ModuleId:Design->ModuleIds)if(const auto* Module=GetModuleDefinition(ModuleId))if(Module->Family!="bombardement")Range=std::max(Range,Module->Range);
-                const int32_t Desired=S->Tactic==EPaxCampaignTactic::Breakthrough ? Range/2 : Range*8/10;
+                const int32_t Desired=S->Tactic==EPaxCampaignTactic::Breakthrough ? Range*BreakthroughClosingRangePercent/100 : Range*8/10;
                 if(MovementTarget!=Target || (Range>0 && DistanceSq(*S,*MovementTarget)>static_cast<int64_t>(Desired)*Desired))Move(*S,MovementTarget->BattleX,MovementTarget->BattleY,Speed);
             }
             S->bCloaked=Installed(*this,*Design,"tarnung")>0 && (Value(S->OwnerEmpireId,"angriffAusTarnung") || !S->CooldownTicks);
@@ -491,10 +588,20 @@ void FPaxCampaign::AdvanceExpandedBattles()
         for(int32_t Id:Battle.ShipIds)
         {
             auto* S=Find(State.Ships,Id);if(!S || S->Hull<=0 || S->BattleId!=Battle.Id || S->bRetreating || S->CooldownTicks || S->DisabledUntilTick>State.Tick || (S->Crew<=0&&!Value(S->OwnerEmpireId,"autonomeSchiffe")))continue;
-            const auto* Target=FindShip(S->TargetShipId);if(!Target || !IsHostile(S->OwnerEmpireId,Target->OwnerEmpireId) || !CanDetectBattleShip(*S,*Target))continue;
-            auto Destination=Pending.find(Target->Id);if(Destination==Pending.end())continue;
-            const auto* D=FindDesign(S->DesignId,S->DesignRevision);const auto* TD=FindDesign(Target->DesignId,Target->DesignRevision);if(!D || !TD)continue;
+            const auto* Preferred=FindShip(S->TargetShipId);
+            const auto CanEngage=[&](const FPaxCampaignShip* Contact)
+            {
+                return Contact && Contact->Hull>0 && Contact->BattleId==Battle.Id
+                    && IsHostile(S->OwnerEmpireId,Contact->OwnerEmpireId) && CanDetectBattleShip(*S,*Contact);
+            };
+            const bool bPreferredTracked=CanEngage(Preferred);
+            if(!bPreferredTracked&&!bTacticalFireControl)continue;
+            const auto* D=FindDesign(S->DesignId,S->DesignRevision);if(!D)continue;
             const auto* FiringHull=GetHullDefinition(D->HullId);
+            const auto PreferredDistance=bPreferredTracked?DistanceSq(*S,*Preferred):std::numeric_limits<int64_t>::max();
+            const FPaxCampaignShip* Opportunity=nullptr;
+            int64_t OpportunityDistance=std::numeric_limits<int64_t>::max();
+            bool bSearchedOpportunity=false;
             bool Fired=false;int32_t Cooldown=0;
             for(size_t Slot=0;Slot<D->ModuleIds.size();++Slot)
             {
@@ -502,20 +609,43 @@ void FPaxCampaign::AdvanceExpandedBattles()
                 const Family FamilyId=WeaponFamily(M->Family);
                 const bool AutonomousDrones=(FamilyId==Family::Fighter || FamilyId==Family::Bomber) && Value(S->OwnerEmpireId,"drohnenAutonom");
                 const int32_t Range=EffectiveWeaponRange(*M,FamilyId,AutonomousDrones,Installed(*this,*D,"sichtweite")>0);
-                if(DistanceSq(*S,*Target)>static_cast<int64_t>(Range)*Range)continue;
                 const bool ConsumesAmmo=UsesAmmo(FamilyId);
                 if(ConsumesAmmo && S->Ammo<=0 && !Value(S->OwnerEmpireId,"munitionslos") && !Value(S->OwnerEmpireId,"munitionNachschub"))continue;
+                const int64_t RangeSq=static_cast<int64_t>(Range)*Range;
+                const auto* Target=PreferredDistance<=RangeSq?Preferred:nullptr;
+                if(!Target&&bTacticalFireControl)
+                {
+                    // The nearest trackable alternative is the same for every mount.
+                    // Search once, then let each weapon apply its own range.
+                    if(!bSearchedOpportunity)
+                    {
+                        bSearchedOpportunity=true;
+                        for(const int32_t ContactId:Battle.ShipIds)
+                        {
+                            const auto* Contact=FindShip(ContactId);
+                            if(!Contact || Contact==Preferred)continue;
+                            const auto Distance=DistanceSq(*S,*Contact);
+                            if(Distance>OpportunityDistance
+                                || (Distance==OpportunityDistance && Opportunity && ContactId>=Opportunity->Id)
+                                || !CanEngage(Contact))continue;
+                            OpportunityDistance=Distance;Opportunity=Contact;
+                        }
+                    }
+                    if(OpportunityDistance<=RangeSq)Target=Opportunity;
+                }
+                if(!Target)continue;
                 Attack A;A.WeaponFamily=FamilyId;A.Damage=M->Damage;
                 A.DamageBonusPercent=static_cast<int32_t>(Value(S->OwnerEmpireId,"waffenSchaden"))+Modifier(FindEmpire(S->OwnerEmpireId)->Race,&FPaxCampaignTraitDefinition::AttackPercent)+CommandInRange(*S);
                                     A.DamageBonusPercent+=S->Tactic==EPaxCampaignTactic::Breakthrough ? BreakthroughDamageBonusPercent
                         :S->Tactic==EPaxCampaignTactic::Shield ? -ShieldDamagePenaltyPercent
                         :S->Tactic==EPaxCampaignTactic::KeepRange ? -KeepRangeDamagePenaltyPercent:0;
-                A.DamageBonusPercent+=TacticCounterDamagePercent(S->Tactic, Target->Tactic);
+                if(!bTacticalFireControl)A.DamageBonusPercent+=TacticCounterDamagePercent(S->Tactic,Target->Tactic);
                 if(S->Tactic==EPaxCampaignTactic::Shield && FiringHull && FiringHull->Key=="sh_org_kokon")
                     A.DamageBonusPercent+=OrganicCocoonShieldDamageBonusPercent;
                 A.DamageBonusPercent+=static_cast<int32_t>(Value(S->OwnerEmpireId,"notenergie"))*(S->MaxHull-S->Hull)/std::max(1,S->MaxHull);
                 if(S->bCloaked && Value(S->OwnerEmpireId,"angriffAusTarnung"))A.DamageBonusPercent+=20;
                 A.HitBonusPercent=static_cast<int32_t>(Value(S->OwnerEmpireId,"trefferchance")+Value(S->OwnerEmpireId,"koordination")+(Value(S->OwnerEmpireId,"vorhersage")?10:0));
+                if(UseGeneratedBalance && FamilyId==Family::Kinetic)A.HitBonusPercent+=KineticHitAdjustmentPercent;
                 if(S->Tactic==EPaxCampaignTactic::Hold)A.HitBonusPercent+=HoldHitBonusPercent;
                 if(FamilyId==Family::Fighter||FamilyId==Family::Bomber){
                     const int64_t Squadron=std::max<int64_t>(12,Stat(M->Stats,"jaegerStaffel"));A.Damage=Bounded(static_cast<int64_t>(A.Damage)*Squadron/12);
@@ -539,6 +669,7 @@ void FPaxCampaign::AdvanceExpandedBattles()
                     auto It=Pending.find(Victim.Id);const auto* VD=FindDesign(Victim.DesignId,Victim.DesignRevision);if(It==Pending.end()||!VD)return false;
                     auto& Result=It->second;Attack Shot=A;
                     const auto* VictimHull=GetHullDefinition(VD->HullId);
+                    if(bTacticalFireControl)Shot.DamageBonusPercent+=TacticCounterDamagePercent(S->Tactic,Victim.Tactic);
                     Shot.HitBonusPercent += TacticCounterHitPercent(S->Tactic, Victim.Tactic);
                     Shot.HitBonusPercent+=static_cast<int32_t>(Value(Victim.OwnerEmpireId,"signatur"))/5;
                     if(Value(Victim.OwnerEmpireId,"positionsfaelschung")&&!Value(S->OwnerEmpireId,"vorhersage"))Shot.HitBonusPercent-=15;
@@ -578,7 +709,7 @@ void FPaxCampaign::AdvanceExpandedBattles()
                         {
                             int32_t Dot=Hit.DotPerRound;
                             if(Victim.Tactic==EPaxCampaignTactic::Shield)
-                                Dot=std::max(1,Dot*(100-ShieldPlasmaDotResistancePercent)/100);
+                                Dot=std::max(1,(Dot*(100-ShieldPlasmaDotResistancePercent)+(UseGeneratedBalance?50:0))/100);
                             Result.DotDamage=std::min(1000000,Result.DotDamage+Dot);
                             Result.DotUntilTick=std::max(Result.DotUntilTick,State.Tick+static_cast<uint64_t>(Budget.DotRounds)*RoundTicks);
                         }
@@ -595,7 +726,7 @@ void FPaxCampaign::AdvanceExpandedBattles()
                     const int64_t Slow=Stat(M->Stats,"verlangsamung");if(Slow>0&&Hits)Result.DisabledUntilTick=std::max(Result.DisabledUntilTick,State.Tick+static_cast<uint64_t>(std::min<int64_t>(8,Slow)));
                     return true;
                 };
-                FireAt(*Target);
+                if(!FireAt(*Target))continue;
                 if(ConsumesAmmo&&!Value(S->OwnerEmpireId,"munitionslos")&&!Value(S->OwnerEmpireId,"munitionNachschub"))S->Ammo=std::max(0,S->Ammo-1);
                 int32_t Remaining=std::clamp<int32_t>(static_cast<int32_t>(Stat(M->Stats,"ziele"))-1,0,3);
                 for(const auto& Other:Pending)if(Remaining>0&&Other.first!=Target->Id&&Other.second.Hull>0&&IsHostile(S->OwnerEmpireId,Other.second.OwnerEmpireId))if(const auto* Victim=FindShip(Other.first))if(FireAt(*Victim))--Remaining;
@@ -650,6 +781,7 @@ FPaxCampaignCombatEstimate FPaxCampaign::EstimateDesignCombat(const FPaxCampaign
         {
             Nominal+=static_cast<int64_t>(M->Damage)*std::clamp(M->Salvos,1,16);
             if(const auto* Balance=UseGeneratedBalance?FPaxCombatBalance::Module(M->Key):nullptr)FamilyHit+=Balance->HitBonusPercent;
+            if(UseGeneratedBalance && M->Family=="kinetik")FamilyHit+=KineticHitAdjustmentPercent;
         }
     if(Nominal<=0)return Result;
     const int32_t AttackerHit=static_cast<int32_t>(GetEffectiveStat(Attacker.OwnerEmpireId,"trefferchance")+GetEffectiveStat(Attacker.OwnerEmpireId,"koordination")+(GetEffectiveStat(Attacker.OwnerEmpireId,"vorhersage")?10:0));

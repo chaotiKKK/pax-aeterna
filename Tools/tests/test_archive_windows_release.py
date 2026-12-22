@@ -27,7 +27,6 @@ class WindowsReleaseArchiveTests(unittest.TestCase):
             "Config/DefaultGame.ini": b"[Settings]\nProjectVersion=0.7.0\n",
             "PaxAeterna.uproject": b'{"Plugins":[]}',
             "Assets/Title/NASA20261125/CREDITS.txt": b"NASA",
-            "Assets/Survival/LICENSE.txt": b"Survival",
             stage.MESHY_ATTRIBUTION: b"Original Meshy",
             stage.COMMAND_MESHY_ATTRIBUTION: b"Command Meshy",
             stage.FACILITY_MESHY_ATTRIBUTION: b"Facility Meshy",

@@ -6,7 +6,6 @@
 #include "PaxGalaxyMapActor.h"
 #include "PaxGalaxyPlayerController.h"
 #include "PaxOrbitCamera.h"
-#include "PaxPlayerProfileSubsystem.h"
 #include "PaxShellActionButton.h"
 #include "PaxTacticalHudWidget.h"
 #include "PaxUiGlyph.h"
@@ -17,6 +16,7 @@
 #include "Components/Border.h"
 #include "Components/ComboBoxString.h"
 #include "Components/PanelWidget.h"
+#include "Components/OverlaySlot.h"
 #include "Components/TextBlock.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/Engine.h"
@@ -51,7 +51,6 @@ struct FPaxTacticalHudFixture
     APaxGalaxyPlayerController* Controller=nullptr;
     UPaxCampaignSubsystem* Campaign=nullptr;
     bool bCapturedGlobals=false;
-    FString ProfileDirectory;
     FNetDelegates::FReceivedNetworkEncryptionToken PreviousToken=FNetDelegates::OnReceivedNetworkEncryptionToken;
     FNetDelegates::FReceivedNetworkEncryptionAck PreviousAck=FNetDelegates::OnReceivedNetworkEncryptionAck;
     FNetDelegates::FReceivedNetworkEncryptionFailure PreviousFailure=FNetDelegates::OnReceivedNetworkEncryptionFailure;
@@ -65,12 +64,6 @@ struct FPaxTacticalHudFixture
         PreviousFocus=FSlateApplication::Get().GetKeyboardFocusedWidget();
         Instance.Reset(NewObject<UGameInstance>(GEngine));
         Instance->InitializeStandalone(MakeUniqueObjectName(GetTransientPackage(),UWorld::StaticClass(),TEXT("PaxTacticalHudIntegration")));
-        auto* Profile=Instance->GetSubsystem<UPaxPlayerProfileSubsystem>();
-        if(!Profile)return false;
-        ProfileDirectory=FPaths::Combine(FPaths::AutomationDir(),TEXT("TacticalHud"),FGuid::NewGuid().ToString(EGuidFormats::Digits));
-        Profile->SetProfilePathForTesting(ProfileDirectory/TEXT("profile.bin"));
-        const auto* Baseline=NewObject<UPaxPlayerProfileSubsystem>(Instance.Get());
-        if(!Profile->DecodeProfile(Baseline->EncodeProfile()))return false;
         World=Instance->GetWorld();
         if(!World)return false;
         World->InitializeActorsForPlay(FURL());
@@ -123,11 +116,6 @@ struct FPaxTacticalHudFixture
         Window.Reset();
         if(LocalPlayer){LocalPlayer->PlayerController=nullptr;LocalPlayer->ViewportClient=nullptr;}
         if(Instance)Instance->Shutdown();
-        if(!ProfileDirectory.IsEmpty())
-        {
-            IFileManager::Get().Delete(*(ProfileDirectory/TEXT("profile.bin")),false,true);
-            IFileManager::Get().DeleteDirectory(*ProfileDirectory,false,false);
-        }
         if(World&&GEngine){World->DestroyWorld(false);GEngine->DestroyWorldContext(World);}
         if(Viewport)Viewport->Configure(nullptr,nullptr);
         if(GEngine&&bCapturedGlobals)GEngine->GameViewport=PreviousViewport;
@@ -201,6 +189,31 @@ bool FPaxTacticClashCopyTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxBattleRadarRosterClearance,"Pax.Campaign.UI.BattleRadarRosterClearance",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxBattleRadarRosterClearance::RunTest(const FString&)
+{
+    PaxUiMotion::SetIntensityOverrideForTesting(0.f);
+    PaxUiMotion::SetSurfaceMotionOverrideForTesting(0);
+    ON_SCOPE_EXIT { PaxUiMotion::SetIntensityOverrideForTesting(-1.f); PaxUiMotion::SetSurfaceMotionOverrideForTesting(-1); };
+    FPaxTacticalHudFixture F;
+    if (!TestTrue(TEXT("A campaign and tactical HUD start"), F.Start())) { return false; }
+    auto* Shell = F.Controller->GetAppShell();
+    Shell->ShowScreen(EPaxAppScreen::Battle);
+    Shell->SetInspectorExpanded(false);
+    auto* Hud = FindTacticalWidget<UPaxTacticalHudWidget>(*Shell, TEXT("CampaignTacticalHud"));
+    auto* Radar = Hud ? FindTacticalWidget<UWidget>(*Hud, TEXT("TacticalRadarPanel")) : nullptr;
+    auto* Slot = Radar ? Cast<UOverlaySlot>(Radar->Slot) : nullptr;
+    if (!TestNotNull(TEXT("The battle radar has an overlay slot"), Slot)) { return false; }
+    Hud->ApplyOverlayLayout(1440.f, 810.f, 1.f);
+    TestTrue(TEXT("Without a selection the radar clears the right battle roster and central ships"),
+        Slot->GetHorizontalAlignment() == HAlign_Left && Slot->GetPadding().Left >= 104.f);
+    Hud->ApplyOverlayLayout(960.f, 540.f, 1.f);
+    TestTrue(TEXT("At compact sizes the radar does not cover the roster"),
+        Radar->GetVisibility() == ESlateVisibility::Collapsed || Slot->GetPadding().Right >= 300.f);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxGalaxyCaptionHudClearance,"Pax.Campaign.UI.GalaxyCaptionHudClearance",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FPaxGalaxyCaptionHudClearance::RunTest(const FString&)
@@ -247,7 +260,7 @@ bool FPaxGalaxyCaptionHudClearance::RunTest(const FString&)
         const auto BeforeSelection=F.Controller->GetCampaignSelectedShips();
         F.Viewport->EnableWidgetProjectionGeometry();F.Window->SetContent(F.Viewport->GetTestLayer());
         auto& Slate=FSlateApplication::Get();
-        for(const FIntPoint Pixels:{FIntPoint(960,540),FIntPoint(1280,720),FIntPoint(1920,1080)})
+        for(const FIntPoint Pixels:{FIntPoint(960,540),FIntPoint(1280,720),FIntPoint(1440,810),FIntPoint(1920,1080)})
         {
             F.Viewport->SetProjectionViewportSize(Pixels);F.Window->Resize(FVector2D(Pixels));
             const float Dpi=GetDefault<UUserInterfaceSettings>()->GetDPIScaleBasedOnSize(Pixels);
@@ -295,6 +308,21 @@ bool FPaxGalaxyCaptionHudClearance::RunTest(const FString&)
                 Rig->GetCameraComponent()->SetWorldRotation(F.LocalPlayer->ProjectionRotation);Rig->GetCameraComponent()->SetFieldOfView(90.f);
             };
             Aim(FVector2D(Pixels)*.5);Settle();
+            if (Pixels==FIntPoint(1440,810))
+            {
+                TestFalse(TEXT("The signal and opening goals remain clear of the actual radar at 1440x810"),
+                    Rect(Radar).Intersect(Rect(Goals)));
+                Shell->SetInspectorExpanded(true);Settle();
+                auto* Inspector=Shell->WidgetTree->FindWidget(TEXT("CampaignInspector"));
+                const FVector2D Center=FVector2D(Pixels)*.5;
+                const FBox2D FocusArea(Center-FVector2D(35.f,35.f),Center+FVector2D(35.f,35.f));
+                TestTrue(TEXT("Radar stays available beside an open inspector at 1440x810"),Radar->IsVisible());
+                TestFalse(TEXT("Radar leaves the centered target clickable"),Rect(Radar).Intersect(FocusArea));
+                TestFalse(TEXT("Radar does not cover the opening goals with inspector open"),Rect(Radar).Intersect(Rect(Goals)));
+                if (TestNotNull(TEXT("The inspector is present"),Inspector))
+                {TestFalse(TEXT("Radar does not cover the open inspector"),Rect(Radar).Intersect(Rect(Inspector)));}
+                Shell->SetInspectorExpanded(false);Settle();
+            }
             for(UWidget* Obstacle:{Radar,Goals})
             {
                 const FBox2D Panel=Rect(Obstacle);
@@ -365,6 +393,208 @@ bool FPaxGalaxyCaptionHudClearance::RunTest(const FString&)
         TestTrue(TEXT("Caption avoidance preserves campaign state"),F.Campaign->GetCampaign()->StateHash()==BeforeHash);
         TestEqual(TEXT("Caption avoidance preserves the selected system"),Shell->GetSelectedSystemId(),BeforeSystem);
         TestTrue(TEXT("Caption avoidance preserves individually selected ships"),F.Controller->GetCampaignSelectedShips()==BeforeSelection);
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxGalaxyMapDeclutter,"Pax.Campaign.UI.GalaxyMapDeclutter",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxGalaxyMapDeclutter::RunTest(const FString&)
+{
+    if(!GEngine||!FSlateApplication::IsInitialized()) {return false;}
+    TStrongObjectPtr<UGameUserSettings> PreviousSettings(GEngine->GameUserSettings);
+    TStrongObjectPtr<UPaxUiTestSettings> Settings(NewObject<UPaxUiTestSettings>());
+    Settings->SetReducedMenuMotion(true);GEngine->GameUserSettings=Settings.Get();
+    PaxUiMotion::SetIntensityOverrideForTesting(0.f);PaxUiMotion::SetSurfaceMotionOverrideForTesting(0);
+    ON_SCOPE_EXIT
+    {
+        GEngine->GameUserSettings=PreviousSettings.Get();
+        PaxUiMotion::SetIntensityOverrideForTesting(-1.f);PaxUiMotion::SetSurfaceMotionOverrideForTesting(-1);
+    };
+    FPaxTacticalHudFixture F;
+    if(!TestTrue(TEXT("Actual local controller, campaign and HUD start"),F.Start())) {return false;}
+    auto* Shell=F.Controller->GetAppShell();Shell->SkipStudioIntro();F.Controller->ShowGalaxyOverview();
+    auto* Hud=FindTacticalWidget<UPaxTacticalHudWidget>(*Shell,TEXT("CampaignTacticalHud"));
+    auto* Radar=Hud?FindTacticalWidget<UWidget>(*Hud,TEXT("TacticalRadarPanel")):nullptr;
+    auto* ShipBar=Hud?FindTacticalWidget<UWidget>(*Hud,TEXT("TacticalCommandPanel")):nullptr;
+    APaxGalaxyMapActor* Map=nullptr;APaxGalaxyCameraRig* Rig=nullptr;
+    for(TActorIterator<APaxGalaxyMapActor> It(F.World);It;++It) {Map=*It;break;}
+    for(TActorIterator<APaxGalaxyCameraRig> It(F.World);It;++It) {Rig=*It;break;}
+    if(!TestTrue(TEXT("The fixture owns the real map, camera, radar and ship bar"),Map&&Rig&&Radar&&ShipBar)) {return false;}
+    TArray<UTextRenderComponent*> Labels;Map->GetComponents(Labels);
+    if(!TestTrue(TEXT("The real map supplies one caption per system"),Labels.Num()==Map->GetStarSystemIds().Num())) {return false;}
+    const TArray<int32>& SystemIds=Map->GetStarSystemIds();
+    const int32 HomeIndex=SystemIds.IndexOfByKey(1);
+    if(!TestTrue(TEXT("The home system owns a real caption"),Labels.IsValidIndex(HomeIndex))) {return false;}
+    auto* HomeLabel=Labels[HomeIndex];
+    F.Viewport->EnableWidgetProjectionGeometry();F.Window->SetContent(F.Viewport->GetTestLayer());
+    auto& Slate=FSlateApplication::Get();
+    for(const FIntPoint Pixels:{FIntPoint(960,540),FIntPoint(1920,1080)})
+    {
+        F.Viewport->SetProjectionViewportSize(Pixels);F.Window->Resize(FVector2D(Pixels));
+        const float Dpi=GetDefault<UUserInterfaceSettings>()->GetDPIScaleBasedOnSize(Pixels);
+        const FGeometry ShellGeometry=FGeometry::MakeRoot(FVector2D(Pixels)/Dpi,FSlateLayoutTransform(Dpi));
+        const auto Settle=[&]()
+        {
+            for(int32 Frame=0;Frame<4;++Frame)
+            {
+                Shell->NativeTick(ShellGeometry,.05f);FPaxScreenSwitchTestAccess::BeginFrame(*Shell);
+                Hud->NativeTick(FGeometry::MakeRoot(FVector2D(Pixels),FSlateLayoutTransform()),.05f);
+                Slate.Tick(ESlateTickType::Widgets);F.Window->ProcessWindowInvalidation();
+                F.Window->SlatePrepass(1.f);FSlateWindowElementList Elements(F.Window);
+                F.Window->PaintWindow(Slate.GetCurrentTime(),.05f,Elements,FWidgetStyle(),true);
+                Map->TickActor(.016f,LEVELTICK_All,Map->PrimaryActorTick);
+            }
+        };
+        const auto Rect=[](const UWidget* Widget)
+        {
+            const auto& Geometry=Widget->GetCachedGeometry();
+            return FBox2D(Geometry.LocalToAbsolute(FVector2D::ZeroVector),Geometry.LocalToAbsolute(Geometry.GetLocalSize()));
+        };
+        const auto LabelRect=[&](const UTextRenderComponent* Label,FBox2D& Out)
+        {
+            FTransform Transform(Label->GetRenderMatrix());
+            const FBox Box=Label->CalcBounds(Transform).GetBox();Out=FBox2D(ForceInit);
+            for(int32 Corner=0;Corner<8;++Corner)
+            {
+                const FVector World((Corner&1)?Box.Max.X:Box.Min.X,(Corner&2)?Box.Max.Y:Box.Min.Y,(Corner&4)?Box.Max.Z:Box.Min.Z);
+                FVector2D Pixel;if(!F.Controller->ProjectWorldLocationToScreen(World,Pixel,false)) {return false;}
+                Out+=Pixel;
+            }
+            return Out.bIsValid&&Out.GetSize().X>0.&&Out.GetSize().Y>0.;
+        };
+        const auto FindButton=[&](FName Action)->UPaxShellActionButton*
+        {
+            TArray<UWidget*> All;Shell->WidgetTree->GetAllWidgets(All);
+            for(auto* Widget:All)
+                if(auto* Button=Cast<UPaxShellActionButton>(Widget);Button&&Button->Action==Action) {return Button;}
+            return nullptr;
+        };
+        const auto GoalsParent=[&]()->UWidget*
+        {
+            for(UWidget* Parent=FindButton(TEXT("OpeningToggle"));Parent;Parent=Parent->GetParent())
+                if(Parent->IsA<UBorder>()) {return Parent;}
+            return nullptr;
+        };
+        UPaxShellActionButton* GoalsToggle=FindButton(TEXT("OpeningToggle"));
+        UWidget* Goals=GoalsParent();
+        UWidget* QuickJump=FindButton(TEXT("QuickJump"));
+        UWidget* ResearchBanner=Cast<UWidget>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchBanner")));
+        UWidget* FleetTray=Cast<UWidget>(Shell->WidgetTree->FindWidget(TEXT("FleetTray")));
+        const FString SizeContext=FString::Printf(TEXT("%dx%d"),Pixels.X,Pixels.Y);
+        if(!TestTrue(*FString::Printf(TEXT("%s: the real map HUD widgets exist"),*SizeContext),GoalsToggle&&Goals&&QuickJump&&ResearchBanner&&FleetTray)) {return false;}
+        // Match the shipped galaxy overview: target origin, pitch -55, distance 110000, 90 degree lens.
+        F.LocalPlayer->ProjectionRotation=FRotator(-55,0,0);
+        F.LocalPlayer->ProjectionOffset=-F.LocalPlayer->ProjectionRotation.Vector()*110000.0;
+        F.LocalPlayer->ProjectionFOV=90.f;F.LocalPlayer->RayTarget=FVector::ZeroVector;
+        Rig->GetCameraComponent()->SetWorldLocation(F.LocalPlayer->ProjectionOffset);
+        Rig->GetCameraComponent()->SetWorldRotation(F.LocalPlayer->ProjectionRotation);Rig->GetCameraComponent()->SetFieldOfView(90.f);
+        Settle();Settle();
+        TArray<FBox2D> HudBounds;Shell->CollectMapHudBounds(HudBounds);
+        const auto Covers=[&](const FBox2D& Inner)
+        {
+            return HudBounds.ContainsByPredicate([&](const FBox2D& Outer)
+            {return Outer.Min.X<=Inner.Min.X+1.5&&Outer.Min.Y<=Inner.Min.Y+1.5&&Outer.Max.X>=Inner.Max.X-1.5&&Outer.Max.Y>=Inner.Max.Y-1.5;});
+        };
+        TestTrue(*FString::Printf(TEXT("%s: HUD protection includes the real radar"),*SizeContext),Covers(Rect(Radar)));
+        TestTrue(*FString::Printf(TEXT("%s: HUD protection includes the real ship bar"),*SizeContext),Covers(Rect(ShipBar)));
+        TestTrue(*FString::Printf(TEXT("%s: HUD protection includes the opening goals"),*SizeContext),Covers(Rect(Goals)));
+        TestTrue(*FString::Printf(TEXT("%s: HUD protection includes the research banner"),*SizeContext),Covers(Rect(ResearchBanner)));
+        TestTrue(*FString::Printf(TEXT("%s: HUD protection includes the fleet tray"),*SizeContext),Covers(Rect(FleetTray)));
+        TestTrue(*FString::Printf(TEXT("%s: HUD protection includes the quick-jump control"),*SizeContext),Covers(Rect(QuickJump)));
+        TArray<FBox2D> ExtraObstacles;
+        const auto CheckLayout=[&](const FString& Phase)
+        {
+            TArray<FBox2D> LiveHud;Shell->CollectMapHudBounds(LiveHud);LiveHud.Append(ExtraObstacles);
+            TArray<FBox2D> Boxes;int32 VisibleCount=0;
+            int32 Hidden=0;
+            for(int32 Index=0;Index<Labels.Num();++Index)
+            {
+                auto* Label=Labels[Index];if(!Label) {continue;}
+                if(!Label->IsVisible()) {++Hidden;continue;}
+                FBox2D Box;
+                if(!TestTrue(*FString::Printf(TEXT("%s %s: visible caption projects"),*Phase,*SizeContext),LabelRect(Label,Box))) {continue;}
+                ++VisibleCount;Boxes.Add(Box);
+                TestTrue(*FString::Printf(TEXT("%s %s: caption '%s' stays inside the viewport"),*Phase,*SizeContext,*Label->Text.ToString()),
+                    Box.Min.X>=0.&&Box.Min.Y>=0.&&Box.Max.X<=Pixels.X&&Box.Max.Y<=Pixels.Y);
+                for(const FBox2D& Bounds:LiveHud)
+                {
+                    TestFalse(*FString::Printf(TEXT("%s %s: caption '%s' never intersects HUD (%.0f,%.0f)-(%.0f,%.0f)"),*Phase,*SizeContext,*Label->Text.ToString(),Bounds.Min.X,Bounds.Min.Y,Bounds.Max.X,Bounds.Max.Y),
+                        Box.Intersect(Bounds.ExpandBy(1.)));
+                }
+            }
+            for(int32 A=0;A<Boxes.Num();++A)
+            {
+                for(int32 B=A+1;B<Boxes.Num();++B)
+                {
+                    TestFalse(*FString::Printf(TEXT("%s %s: galaxy captions never overlap each other"),*Phase,*SizeContext),Boxes[A].Intersect(Boxes[B]));
+                }
+            }
+            AddInfo(FString::Printf(TEXT("GALAXY_MAP_DECLUTTER %s %s visible=%d hidden=%d captions=%d hud=%d"),*Phase,*SizeContext,VisibleCount,Hidden,Labels.Num(),LiveHud.Num()));
+            return VisibleCount;
+        };
+        TestTrue(*FString::Printf(TEXT("%s: the home caption is visible at rest"),*SizeContext),HomeLabel->IsVisible());
+        TestTrue(*FString::Printf(TEXT("%s: the home caption states ownership"),*SizeContext),HomeLabel->Text.ToString().Contains(TEXT("EIGEN")));
+        int32 Marks=0,Expanded=0;
+        for(auto* Label:Labels)
+        {
+            if(!Label) {continue;}
+            Marks+=Label->Text.ToString()==TEXT("?")?1:0;
+            Expanded+=Label->Text.ToString()==TEXT("UNERFORSCHT")?1:0;
+        }
+        TestTrue(*FString::Printf(TEXT("%s: unexplored systems collapse to quiet marks (%d)"),*SizeContext,Marks),Marks>=6);
+        TestEqual(*FString::Printf(TEXT("%s: no fog caption is expanded without a pointer"),*SizeContext),Expanded,0);
+        TestTrue(*FString::Printf(TEXT("%s: the resting overview keeps most captions readable"),*SizeContext),CheckLayout(TEXT("rest"))>=5);
+        int32 UnknownId=0;
+        for(int32 Index=0;Index<Labels.Num();++Index)
+        {
+            if(Labels[Index]&&Labels[Index]->Text.ToString()==TEXT("?")&&SystemIds.IsValidIndex(Index)) {UnknownId=SystemIds[Index];break;}
+        }
+        if(TestTrue(*FString::Printf(TEXT("%s: an unexplored system is available to hover"),*SizeContext),UnknownId>0))
+        {
+            Map->SetJumpPreviewTargets({},UnknownId);Settle();
+            Expanded=0;
+            for(auto* Label:Labels) {Expanded+=Label&&Label->Text.ToString()==TEXT("UNERFORSCHT")?1:0;}
+            TestEqual(*FString::Printf(TEXT("%s: pointing at one unexplored star expands only its fog caption"),*SizeContext),Expanded,1);
+            CheckLayout(TEXT("hover"));
+            Map->SetJumpPreviewTargets({},0);Settle();
+            Expanded=0;Marks=0;
+            for(auto* Label:Labels)
+            {
+                Expanded+=Label&&Label->Text.ToString()==TEXT("UNERFORSCHT")?1:0;
+                Marks+=Label&&Label->Text.ToString()==TEXT("?")?1:0;
+            }
+            TestEqual(*FString::Printf(TEXT("%s: leaving the star restores its quiet mark"),*SizeContext),Expanded,0);
+            TestTrue(*FString::Printf(TEXT("%s: quiet marks return after hover"),*SizeContext),Marks>=6);
+        }
+        // An open tooltip is an obstacle like any HUD panel; simulate its absolute bounds over a visible mark.
+        FBox2D SimulatedTooltip(ForceInit);
+        for(int32 Index=0;Index<Labels.Num();++Index)
+        {
+            auto* Label=Labels[Index];FBox2D Box;
+            if(Index!=HomeIndex&&Label&&Label->IsVisible()&&Label->Text.ToString()==TEXT("?")&&LabelRect(Label,Box))
+            {SimulatedTooltip=Box.ExpandBy(10.);break;}
+        }
+        if(TestTrue(*FString::Printf(TEXT("%s: a visible unknown mark is available for a simulated tooltip"),*SizeContext),SimulatedTooltip.bIsValid))
+        {
+            ExtraObstacles={SimulatedTooltip};
+            Map->SetCaptionObstacleOverrideForTesting(ExtraObstacles);Settle();
+            const int32 TooltipVisible=CheckLayout(TEXT("tooltip"));
+            TestTrue(*FString::Printf(TEXT("%s: captions stay readable around an open tooltip"),*SizeContext),TooltipVisible>=3);
+            ExtraObstacles.Reset();Map->SetCaptionObstacleOverrideForTesting({});Settle();
+            TestTrue(*FString::Printf(TEXT("%s: closing the tooltip restores the quiet overview"),*SizeContext),CheckLayout(TEXT("post-tooltip"))>=5);
+        }
+        Shell->SetInspectorExpanded(true);Settle();
+        auto* OpenInspector=Cast<UWidget>(Shell->WidgetTree->FindWidget(TEXT("CampaignInspector")));
+        TArray<FBox2D> InspectorHud;Shell->CollectMapHudBounds(InspectorHud);
+        TestTrue(*FString::Printf(TEXT("%s: an open inspector is protected HUD space"),*SizeContext),
+            OpenInspector&&OpenInspector->IsVisible()&&InspectorHud.ContainsByPredicate([&](const FBox2D& Outer)
+            {
+                const FBox2D Inner=Rect(OpenInspector);
+                return Outer.Min.X<=Inner.Min.X+1.5&&Outer.Min.Y<=Inner.Min.Y+1.5&&Outer.Max.X>=Inner.Max.X-1.5&&Outer.Max.Y>=Inner.Max.Y-1.5;
+            }));
+        CheckLayout(TEXT("inspector"));
+        Shell->SetInspectorExpanded(false);Settle();
     }
     return true;
 }

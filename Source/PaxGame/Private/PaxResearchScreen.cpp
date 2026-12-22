@@ -91,7 +91,7 @@ void UPaxAppShellWidget::BuildResearch()
     const auto* Domain=Campaign?Campaign->GetCampaign():nullptr;
     if (!Body||!Domain) {return;}
     Body->ClearChildren();
-    ResearchList=nullptr;ResearchDetails=nullptr;ResearchProgress=nullptr;ResearchRate=nullptr;ResearchEta=nullptr;ResearchQueueEta=nullptr;
+    ResearchList=nullptr;ResearchDetails=nullptr;ResearchFirstChoices=nullptr;ResearchProgress=nullptr;ResearchRate=nullptr;ResearchEta=nullptr;ResearchQueueEta=nullptr;
     ResearchViews=nullptr;ResearchGraph=nullptr;ResearchGraphTab=nullptr;ResearchListTab=nullptr;ResearchProgressBar=nullptr;
     ResearchStart=nullptr;ResearchControl=nullptr;ResearchGoal=nullptr;ResearchSearch=nullptr;
     ResearchCategoryChoice=nullptr;ResearchLineChoice=nullptr;ResearchStatusChoice=nullptr;
@@ -120,6 +120,8 @@ void UPaxAppShellWidget::BuildResearch()
         ResearchSignature=StructuralSignature(*Domain,EmpireId);
         RefreshResearchProgress();return;
     }
+    ResearchFirstChoices=WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(),TEXT("FirstResearchChoices"));
+    Body->AddChildToVerticalBox(ResearchFirstChoices)->SetPadding(FMargin(0,0,0,4));
     auto* FilterBar=WidgetTree->ConstructWidget<UWrapBox>(UWrapBox::StaticClass(),TEXT("ResearchFilterToolbar"));
     FilterBar->SetInnerSlotPadding(FVector2D(6.,4.));
     FilterBar->SetHorizontalAlignment(HAlign_Left);
@@ -243,6 +245,56 @@ void UPaxAppShellWidget::RefreshResearchList()
     if (!Domain||!ResearchList||!ResearchDetails) {return;}
     const int32 EmpireId=Campaign->GetPlayerEmpireId();
     const auto* Empire=Domain->FindEmpire(EmpireId);
+    if (ResearchFirstChoices)
+    {
+        ResearchFirstChoices->ClearChildren();
+        const bool bFirst=Empire && Domain->GetState().Setup.ResearchPacingVersion==1
+            && !(Empire->OpeningMilestones & OpeningResearch) && Empire->ResearchTechId==0;
+        struct FOpeningPick { const char* Key; const TCHAR* Benefit; };
+        const FOpeningPick Options[]={
+            {"ind_bergbau_1",TEXT("Wirtschaft · +10 % Bergbauertrag")},
+            {"el_feuerleitung_1",TEXT("Flotte · +5 Pkt. Trefferchance")},
+            {"bio_bevoelkerung_2",TEXT("Kolonie · +20 % Wachstum")}
+        };
+        const std::string Race=Domain->GetEmpireRaceKey(EmpireId);
+        const FOpeningPick RaceOption = Race=="organisch"
+            ? FOpeningPick{"ras_brut_1",TEXT("Organisch · Nahrung & Wachstum")}
+            : Race=="kristallin"
+            ? FOpeningPick{"ras_resonanz_1",TEXT("Kristallin · Planetenschutz")}
+            : FOpeningPick{"ras_serie_1",TEXT("Terranisch · Produktion & Bauzeit")};
+        TArray<const FOpeningPick*> Available;
+        if (bFirst)
+        {
+            for (const auto& Option:Options)
+            {
+                const auto* Candidate=FPaxResearchCatalog::TechByKey(Option.Key);
+                if (Candidate && Domain->CanResearch(EmpireId,Candidate->Id).Ok()) { Available.Add(&Option); }
+            }
+            const auto* Candidate=FPaxResearchCatalog::TechByKey(RaceOption.Key);
+            if (Candidate && Domain->CanResearch(EmpireId,Candidate->Id).Ok()) { Available.Add(&RaceOption); }
+        }
+        ResearchFirstChoices->SetVisibility(Available.Num()>0?ESlateVisibility::SelfHitTestInvisible:ESlateVisibility::Collapsed);
+        if (!Available.IsEmpty())
+        {
+            Text(ResearchFirstChoices,TEXT("Erste Forschung: Vorschlag wählen; rechts Details prüfen, ggf. scrollen und starten."),12,true,TEXT("FirstResearchPrompt"));
+            auto* Choices=WidgetTree->ConstructWidget<UHorizontalBox>();
+            ResearchFirstChoices->AddChildToVerticalBox(Choices);
+            for (const auto* Option:Available)
+            {
+                const auto* Candidate=FPaxResearchCatalog::TechByKey(Option->Key);
+                auto* Cell=WidgetTree->ConstructWidget<UVerticalBox>();
+                auto* CellSlot=Choices->AddChildToHorizontalBox(Cell);
+                CellSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+                CellSlot->SetPadding(FMargin(0,0,5,0));
+                const FString Name=FPaxLocalization::Translate(Ui(Candidate->Name));
+                const int32 Cost=Domain->GetResearchCostFP(EmpireId,Candidate->Id);
+                auto* Choice=Button(Cell,FPaxLocalization::Format(TEXT("%s · %d FP"),*Name,Cost),TEXT("ResearchSelect"),Candidate->Id,0,
+                    FName(*FString::Printf(TEXT("FirstResearchChoice%d"),Candidate->Id)));
+                FPaxUiTheme::SetToolTipText(Choice,FText::FromString(FPaxLocalization::Translate(TEXT("Projekt ansehen; die Forschung startet erst nach deiner Bestätigung."))));
+                Text(Cell,Option->Benefit,11,true,FName(*FString::Printf(TEXT("FirstResearchBenefit%d"),Candidate->Id)));
+            }
+        }
+    }
     const int32 GoalQueueSize=Empire?(Empire->ResearchGoalQueue.empty()?(Empire->ResearchGoalTechId?1:0):static_cast<int32>(Empire->ResearchGoalQueue.size())):0;
     if (GoalQueueSize>0) {bResearchGoalCompletionSuggestion=false;}
     else if (LastResearchGoalQueueSize>0) {bResearchGoalCompletionSuggestion=true;}
@@ -1001,6 +1053,9 @@ bool UPaxAppShellWidget::NavigateUnlock(EUnlockKind Kind,int32 DefinitionId)
         const auto Offers=BuildingOffers();
         const auto Found=std::find_if(Offers.begin(),Offers.end(),[DefinitionId](const auto* Value){return Value->Id==DefinitionId;});
         BuildingPage=Found==Offers.end()?0:static_cast<int32>(Found-Offers.begin())/12;
+        BuildingOfferToReveal.Reset();
+        if (Found!=Offers.end() && !YardJobToReveal.IsSet())
+        { BuildingOfferToReveal=FPlanetBuildingTarget{Planet->Id,DefinitionId}; }
         ShowScreen(EPaxAppScreen::Planet);return true;
     }
     const bool Valid=Kind==EUnlockKind::Hull?FPaxCampaignCatalog::Hull(DefinitionId)!=nullptr

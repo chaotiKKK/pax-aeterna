@@ -124,6 +124,7 @@ namespace
         case EPaxCampaignCommandKind::FrontierSector:
         case EPaxCampaignCommandKind::FreePort:
         case EPaxCampaignCommandKind::AutoResolve:
+        case EPaxCampaignCommandKind::DecisionEvent:
             return true;
         }
         return false;
@@ -181,14 +182,14 @@ bool FPaxTp01ScopeReportTest::RunTest(const FString&)
             FString(ANSI_TO_TCHAR(PaxReleaseScope::PostReleaseFeatures[Index])), FString(ExpectedPostRelease[Index]));
     }
 
-    TestEqual(TEXT("The command enum ends at AutoResolve (no P3 command kind was added)"),
-        static_cast<int32>(EPaxCampaignCommandKind::AutoResolve) + 1, 28);
-    for (int32 Value = 0; Value <= static_cast<int32>(EPaxCampaignCommandKind::AutoResolve); ++Value)
+    TestEqual(TEXT("The command enum ends at DecisionEvent (no P3 command kind was added)"),
+        static_cast<int32>(EPaxCampaignCommandKind::DecisionEvent) + 1, 29);
+    for (int32 Value = 0; Value <= static_cast<int32>(EPaxCampaignCommandKind::DecisionEvent); ++Value)
     {
         TestTrue(FString::Printf(TEXT("Command kind %d belongs to the Release 1.x scope"), Value),
             IsReleaseCommandKind(static_cast<EPaxCampaignCommandKind>(Value)));
     }
-    AddInfo(TEXT("Scope report: 8 primary mechanics + AI factions, victory conditions, events; P3 (espionage, trade routes, internal politics) excluded; 28 existing command kinds all in release scope; no new feature added."));
+    AddInfo(TEXT("Scope report: 8 primary mechanics + AI factions, victory conditions, events; P3 (espionage, trade routes, internal politics) excluded; 29 command kinds all in release scope."));
     return true;
 }
 

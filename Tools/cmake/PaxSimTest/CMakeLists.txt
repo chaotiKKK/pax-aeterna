@@ -38,6 +38,7 @@ add_library(PaxCampaignDomain STATIC
     ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxCampaignAiBorder.cpp
     ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxCampaignFrontier.cpp
     ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxCampaignFreePort.cpp
+    ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxCampaignEvents.cpp
     ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxCampaignAbilities.cpp
     ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxCampaignAdvancedCombat.cpp
     ${CMAKE_SOURCE_DIR}/../../../Source/PaxSim/FPaxCombatBalance.cpp
@@ -58,6 +59,9 @@ add_test(NAME PaxJumpPreviewTest COMMAND PaxJumpPreviewTest)
 add_executable(PaxFleetRouteTest ../PaxCampaignTest/FleetRouteTests.cpp)
 target_link_libraries(PaxFleetRouteTest PRIVATE PaxCampaignDomain)
 add_test(NAME PaxFleetRouteTest COMMAND PaxFleetRouteTest)
+add_executable(PaxFrontierRangeTest ../PaxCampaignTest/FrontierRangeTests.cpp)
+target_link_libraries(PaxFrontierRangeTest PRIVATE PaxCampaignDomain)
+add_test(NAME PaxFrontierRangeTest COMMAND PaxFrontierRangeTest)
 add_executable(PaxFreeTravelTest ../PaxCampaignTest/FreeTravelTests.cpp)
 target_link_libraries(PaxFreeTravelTest PRIVATE PaxCampaignDomain)
 add_test(NAME PaxFreeTravelTest COMMAND PaxFreeTravelTest)
@@ -106,4 +110,10 @@ add_executable(PaxSalvageTest ../PaxCampaignTest/SalvageTests.cpp)
 target_link_libraries(PaxSalvageTest PRIVATE PaxCampaignDomain)
 add_test(NAME PaxSalvageTest COMMAND PaxSalvageTest)
 
-add_subdirectory(../PaxSectorSurvivalTest PaxSectorSurvival)
+add_executable(PaxDecisionEventsTest ../PaxCampaignTest/DecisionEventsTests.cpp)
+target_link_libraries(PaxDecisionEventsTest PRIVATE PaxCampaignDomain)
+add_test(NAME PaxDecisionEventsTest COMMAND PaxDecisionEventsTest)
+
+# Campaign-goal and AI-difficulty matrix: 20 seeds per level and goal, headless and deterministic.
+add_executable(PaxAiMatrix ../PaxAiMatrix/AiMatrixHarness.cpp)
+target_link_libraries(PaxAiMatrix PRIVATE PaxCampaignDomain)

@@ -6,6 +6,7 @@
 #include "PaxCampaignSubsystem.h"
 #include "PaxGalaxyPlayerController.h"
 #include "PaxGalaxyMapActor.h"
+#include "PaxGameUserSettings.h"
 #include "PaxShellActionButton.h"
 #include "Blueprint/WidgetTree.h"
 #include "Camera/CameraComponent.h"
@@ -55,6 +56,10 @@ struct FRun
     FString StateHash;
     uint64 FinalTick = 0;
     int32 DomainFormat = 0;
+    // Pinned goal for menu-started replays; 0 keeps old fixtures on Free play.
+    int32 CampaignGoal = 0;
+    // Pinned rule profile for menu-started replays; old format-14 fixtures predate decision events.
+    int32 DecisionEventsVersion = 0;
     TWeakObjectPtr<APaxGalaxyPlayerController> Controller;
     TWeakObjectPtr<APaxGalaxyMapActor> Map;
     TWeakObjectPtr<APaxCampaignVisualsActor> Visuals;
@@ -202,13 +207,15 @@ bool LoadReplay(const FString& Path, FRun& Out)
         || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Source), Document) || !Document)
     { return false; }
 
-    int32 Schema = 0, Seed = 0, Systems = 0, Race = 0, Format = 0, FinalTick = 0;
+    int32 Schema = 0, Seed = 0, Systems = 0, Race = 0, Format = 0, FinalTick = 0, DecisionEvents = 0;
     if (!ReadInteger(*Document, TEXT("schema"), Schema, 1, 1)
         || !ReadInteger(*Document, TEXT("seed"), Seed, 42, 42)
         || !ReadInteger(*Document, TEXT("systems"), Systems, 8, 8)
         || !ReadInteger(*Document, TEXT("race"), Race, 2, 2)
         || !ReadInteger(*Document, TEXT("domainFormat"), Format, FPaxCampaign::ResearchPacingFormatVersion, FPaxCampaign::FreePortFormatVersion)
         || (Format != FPaxCampaign::ResearchPacingFormatVersion && Format != FPaxCampaign::FreePortFormatVersion)
+        || !ReadInteger(*Document, TEXT("campaignGoal"), Out.CampaignGoal, 0, 3, false)
+        || !ReadInteger(*Document, TEXT("decisionEventsVersion"), DecisionEvents, 0, 1, false)
         || !ReadInteger(*Document, TEXT("finalTick"), FinalTick, 1, 30000)
         || !ReadIds(*Document, TEXT("capturedPlanets"), Out.CapturedPlanets, true)
         || !Document->TryGetStringField(TEXT("tableStateHash"), Out.StateHash) || !Out.StateHash.IsNumeric() || Out.StateHash.Len() > 20)
@@ -219,6 +226,7 @@ bool LoadReplay(const FString& Path, FRun& Out)
         || (Format == FPaxCampaign::ResearchPacingFormatVersion && UniquePlanets.Num() != 2)) { return false; }
     Out.DomainFormat = Format;
     Out.FinalTick = FinalTick;
+    Out.DecisionEventsVersion = DecisionEvents;
     const TArray<TSharedPtr<FJsonValue>>* Orders = nullptr;
     if (!Document->TryGetArrayField(TEXT("orders"), Orders) || !Orders || Orders->Num() < 10 || Orders->Num() > 256)
     { return false; }
@@ -574,6 +582,8 @@ bool Finish(FRun& Current, UPaxCampaignSubsystem* Session, FString Failure = FSt
     Receipt->SetStringField(TEXT("playbackMode"), Current.bBatch ? TEXT("offscreenBatch") : TEXT("spectator"));
     Receipt->SetStringField(TEXT("failure"), Failure);
     Receipt->SetNumberField(TEXT("domainFormat"), Current.DomainFormat);
+    Receipt->SetNumberField(TEXT("campaignGoal"), Current.CampaignGoal);
+    Receipt->SetNumberField(TEXT("decisionEventsVersion"), Current.DecisionEventsVersion);
     Receipt->SetBoolField(TEXT("startedThroughMenu"), Current.bStartedThroughMenu);
     Receipt->SetStringField(TEXT("stateHash"), Hash);
     Receipt->SetNumberField(TEXT("tick"), static_cast<double>(Tick));
@@ -799,6 +809,15 @@ bool TickPlaythrough(float)
                 }
                 Current.bFrontierReady = true;
             }
+            // Pin the replay goal through the visible New Game choice so the menu flow matches a player's draft.
+            if (auto* Preferences = UPaxGameUserSettings::GetPaxSettings())
+            {
+                Preferences->SetCampaignGoal(Current.CampaignGoal);
+                auto* Goal = Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(
+                    FName(*FString::Printf(TEXT("SetupGoal%d"), Current.CampaignGoal))));
+                if (Goal) { Goal->OnClicked.Broadcast(); }
+            }
+            Shell->SetDecisionEventsVersionForReplay(Current.DecisionEventsVersion);
             auto* Start = Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("StartCampaign")));
             if (!Start || !Start->GetIsEnabled() || Session->HasActiveGame())
             { return Finish(Current, Session, TEXT("Kampagnenstart im Menü ist nicht verfügbar.")); }
@@ -811,8 +830,9 @@ bool TickPlaythrough(float)
                 || !Setup.bExpandedCatalog || Setup.PhysicalWorldVersion != 1 || Setup.CombatFeedbackVersion != 1
                 || Setup.ResearchPacingVersion != 1 || Setup.SalvageVersion != 1 || Setup.FreeTravelVersion != 1
                 || Setup.FleetRoutingVersion != 0 || Setup.RangeTacticsVersion != 1 || Setup.EscortVersion != 1
-                || Setup.CombatBalanceVersion != 1 || Setup.FrontierSectorVersion != 1 || Setup.FreePortVersion != 1
-                || Setup.GalaxyFogOfWarVersion != 1
+                || Setup.CombatBalanceVersion != 1                 || Setup.FrontierSectorVersion != 1 || Setup.FreePortVersion != 1
+                || Setup.GalaxyFogOfWarVersion != 1 || Setup.CampaignGoal != Current.CampaignGoal
+                || Setup.DecisionEventsVersion != Current.DecisionEventsVersion
                 || Setup.AstronomicalDaysPerSimSecondMillionths != FPaxCampaignSetup::CurrentAstronomicalDaysPerSimSecondMillionths)
             { return Finish(Current, Session, TEXT("Das Regelprofil oder der Fog-of-War-Start stimmt nicht mit dem Replay überein.")); }
         }
@@ -824,6 +844,8 @@ bool TickPlaythrough(float)
             Setup.PhysicalWorldVersion = 1;
             Setup.CombatFeedbackVersion = 1;
             Setup.ResearchPacingVersion = 1;
+            Setup.CampaignGoal = Current.CampaignGoal;
+            Setup.DecisionEventsVersion = Current.DecisionEventsVersion;
             if (!Session->NewCampaign(Setup)) { return Finish(Current, Session, Session->GetLastError()); }
         }
         Session->SetAutoPauseMaskForTesting(0);

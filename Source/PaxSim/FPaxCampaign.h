@@ -49,12 +49,28 @@ enum class EPaxCampaignModuleKind : int32_t { Weapon, Shield, Armour, Command, S
 enum class EPaxCampaignJobKind : int32_t { Building, Ship, Refit };
 enum class EPaxCampaignTactic : int32_t { Hold, Breakthrough, Shield, KeepRange };
 enum class EPaxCampaignOutcome : int32_t { Ongoing, Victory, Defeat, Draw };
+// Campaign goal stored in the setup. It is a real rule: it warns at 75 % and 90 % and ends the campaign when reached.
+enum class EPaxCampaignGoal : int32_t { Free = 0, Supremacy = 1, Research = 2, Economy = 3 };
+enum class EPaxCampaignOutcomeReason : int32_t { None = 0, Conquest = 1, Goal = 2 };
+struct FPaxCampaignGoalProgress
+{
+    EPaxCampaignGoal Goal = EPaxCampaignGoal::Free;
+    int32_t Current = 0;
+    int32_t Target = 0;
+    bool bReached = false;
+    float Fraction() const
+    {
+        if (Target <= 0) { return 0.f; }
+        const int32_t Clamped = Current < 0 ? 0 : Current > Target ? Target : Current;
+        return static_cast<float>(Clamped) / static_cast<float>(Target);
+    }
+};
 enum class EPaxCampaignEventKind : int32_t
 {
     ResearchCompleted, BuildingCompleted, ShipCompleted, RefitCompleted,
     Colonized, Arrived, BattleStarted, BattleEnded, ShipDestroyed, FlagshipLost,
     AbilityExecuted, AbilityFailed, DiplomacyChanged, JumpDetected, FrontierCrisis, FrontierResolved,
-    FreePortDelivery, FreePortRaid
+    FreePortDelivery, FreePortRaid, CampaignGoalWarning, DecisionEventOpened, DecisionEventResolved
 };
 enum EPaxOpeningMilestone : uint8_t { OpeningColony=1, OpeningResearch=2, OpeningShip=4 };
 
@@ -150,6 +166,12 @@ struct FPaxCampaignSetup
     int32_t FreePortVersion = 0; // Opt-in neutral harbor / trade corridor campaign; formats 1-13 keep their rules.
     int32_t GalaxyFogOfWarVersion = 1; // New games persist exploration and reveal contacts only inside ship sensor range.
     int32_t ResearchGoalVersion = 0; // 1 legacy single goal (format 17); 2 ordered goal queue (format 18).
+    int32_t CampaignGoal = 0; // 0 free, 1 supremacy, 2 research, 3 economy (format 19, expanded profile only).
+    int32_t AiDifficulty = 1; // Rival AI level: 0 recruit, 1 officer, 2 admiral (format 19, expanded profile only).
+    int32_t DecisionEventsVersion = 0; // Opt-in deterministic decision events (format 21, expanded profile only).
+    // Measurement only, never persisted and never set by gameplay: an AI-run player empire plays
+    // tall for the research and economy goals during balance runs (see IsGoalMeasurementBot).
+    bool bGoalMeasurementBot = false;
 };
 
 enum class EPaxCampaignCommandKind : int32_t
@@ -157,7 +179,7 @@ enum class EPaxCampaignCommandKind : int32_t
     Research, Building, Design, Ship, Refit, Move, Colonize, Tactic, Target, BattleMove, Retreat, Navigate, Attack,
     ResearchControl, FleetAssign, FleetTactic, DefendOrbit, Ability, SiegePlanet, Salvage,
     FleetRouteSet, FleetRouteResume, FleetRouteCancel, CeasePlanetAssault, EscortShip, FrontierSector, FreePort,
-    AutoResolve
+    AutoResolve, DecisionEvent
 };
 enum class EPaxCampaignOrderKind : int32_t { None, Navigate, Attack };
 struct FPaxCampaignPoint { double X = 0.0, Y = 0.0; };
@@ -346,12 +368,23 @@ struct FPaxCampaignShip
     int32_t ShieldAdaptationPercent = 0; // learned during current battle, bounded by installed shield research
 };
 enum class EPaxCampaignRelation : int32_t { War, Contact, Trade, Alliance, Federation };
+/** Last recorded relation change; stored in saves from format 20. */
+enum class EPaxCampaignDiplomacyReason : int32_t
+{
+    None = 0, ContactAccepted, TradeAccepted, AllianceAccepted, FederationAccepted,
+    ContactDeclined, TradeDeclined, AllianceDeclined, FederationDeclined,
+    Gift, TradeDeal, TechShare, WarDeclared, OfferAccepted
+};
 struct FPaxCampaignRelation
 {
     int32_t EmpireA = 0, EmpireB = 1;
     EPaxCampaignRelation Level = EPaxCampaignRelation::War;
     int32_t PendingFromEmpireId = -1, PendingLevel = 0;
     uint64_t OfferExpiresTick = 0;
+    int32_t Value = 20; // Relation value 0..100, starts at DiplomacyStartValue.
+    int32_t LastDelta = 0;
+    EPaxCampaignDiplomacyReason LastReason = EPaxCampaignDiplomacyReason::None;
+    uint64_t LastChangeTick = 0;
 };
 struct FPaxFleetRouteWaypoint { int32_t SystemId = 0; };
 struct FPaxFleetRoute
@@ -482,6 +515,62 @@ struct FPaxFrontierSector
     int32_t ResultStars = 0;
     bool bSuccess = false;
 };
+struct FPaxCampaignDecisionEffect
+{
+    int32_t Energy = 0, Alloys = 0, Influence = 0;
+    int32_t Relation = 0, Population = 0, Unrest = 0, RepairHull = 0, BuildTicks = 0;
+    bool IsZero() const
+    {
+        return Energy == 0 && Alloys == 0 && Influence == 0 && Relation == 0 && Population == 0
+            && Unrest == 0 && RepairHull == 0 && BuildTicks == 0;
+    }
+    bool operator==(const FPaxCampaignDecisionEffect& Other) const
+    {
+        return Energy == Other.Energy && Alloys == Other.Alloys && Influence == Other.Influence
+            && Relation == Other.Relation && Population == Other.Population && Unrest == Other.Unrest
+            && RepairHull == Other.RepairHull && BuildTicks == Other.BuildTicks;
+    }
+    bool operator!=(const FPaxCampaignDecisionEffect& Other) const { return !(*this == Other); }
+};
+struct FPaxCampaignDecisionRepair
+{
+    int32_t ShipId = 0, Amount = 0;
+};
+struct FPaxCampaignDecisionJobStep
+{
+    int32_t JobId = 0, Ticks = 0;
+};
+/** One computed resolution: both the preview and the applied answer use this exact result. */
+struct FPaxCampaignDecisionPlan
+{
+    FPaxCampaignDecisionEffect Effect;
+    int32_t HomePlanetId = 0;
+    bool bRelationUpdate = false;
+    int32_t RelationValueAfter = 0;
+    std::vector<FPaxCampaignDecisionRepair> Repairs;
+    std::vector<FPaxCampaignDecisionJobStep> JobSteps;
+};
+struct FPaxCampaignDecisionOption
+{
+    int32_t Id = 0; // 1..3 within one event.
+    std::string Label, Hint;
+    FPaxCampaignDecisionEffect Effect;
+};
+/** Static deterministic definition of one decision event. Never stored in saves. */
+struct FPaxCampaignDecisionEventDefinition
+{
+    int32_t Id = 0; // 1..12; also the emission order of one campaign.
+    std::string Title, Narrative;
+    std::vector<FPaxCampaignDecisionOption> Options;
+};
+/** One appeared event of the current campaign; options are applied exactly once. */
+struct FPaxCampaignDecisionEvent
+{
+    int32_t EventId = 0;
+    uint64_t AppearedTick = 0;
+    int32_t ChosenOption = 0; // 0 while open, otherwise 1..3.
+    uint64_t ChosenTick = 0;
+};
 enum class EPaxFreePortState : int32_t { Hidden, Offered, Contracted, Contested, Blockaded, Closed };
 enum class EPaxFreePortChoice : int32_t { None, Contract, Escort, Blockade };
 /** One neutral harbor and the player's visible trade corridor to it. */
@@ -524,6 +613,22 @@ struct FPaxCampaignState
     std::vector<FPaxCampaignSalvageSite> SalvageSites;
     std::vector<FPaxFrontierSector> FrontierSectors; // Bounded short-campaign site list (0 or 1).
     std::vector<FPaxCampaignFreePort> FreePorts; // Bounded neutral harbor / trade corridor (0 or 1).
+    int32_t GoalWarningLevel = 0; // Highest player goal warning already emitted: 0 none, 1 at 75 %, 2 at 90 %.
+    std::vector<FPaxCampaignDecisionEvent> DecisionEvents; // Bounded to MaxDecisionEvents, in emission order.
+    uint64_t NextDecisionEventTick = 0; // Deterministic schedule cursor of the decision events.
+};
+
+// Presentation and measurement counters for diplomacy commands of one empire.
+// Not serialized and not part of StateHash: saves and simulations never depend on them.
+struct FPaxCampaignDiplomacyUsage
+{
+    int32_t Actions = 0;    // Executed diplomacy abilities (offers, accept, gift, trade, war).
+    int32_t Offers = 0;     // 8009..8012 offered (accepted or declined).
+    int32_t Treaties = 0;   // Offers that became a treaty (AI accepted, or own offer accepted).
+    int32_t Accepted = 0;   // 8013 own accept of a foreign offer.
+    int32_t Gifts = 0;      // 8021.
+    int32_t Deals = 0;      // 8016 resource trade.
+    int32_t Wars = 0;       // 8014 war declarations.
 };
 
 class PAXSIM_API FPaxCampaign
@@ -555,7 +660,32 @@ public:
     static constexpr int32_t CombatTelemetryFormatVersion = 16; // Report telemetry fields, with or without Fog of War.
     static constexpr int32_t ResearchGoalFormatVersion = 17; // Persistent single research goal; old saves keep goal 0.
     static constexpr int32_t ResearchQueueFormatVersion = 18; // Ordered research goal queue.
+    static constexpr int32_t CampaignGoalFormatVersion = 19; // Campaign goal, AI difficulty and goal warning level.
+    static constexpr int32_t DiplomacyFormatVersion = 20; // Relation value, last delta, reason and change tick.
+    static constexpr int32_t DecisionEventsFormatVersion = 21; // Deterministic decision events and their schedule cursor.
+    static constexpr int32_t DiplomacyStartValue = 20;
+    static constexpr int32_t DiplomacyMaxValue = 100;
+    static constexpr int32_t DiplomacyContactThreshold = 20;
+    static constexpr int32_t DiplomacyTradeThreshold = 35;
+    static constexpr int32_t DiplomacyAllianceThreshold = 55;
+    static constexpr int32_t DiplomacyFederationThreshold = 75;
+    static constexpr int32_t DiplomacyContactDelta = 8;
+    static constexpr int32_t DiplomacyTradeDelta = 12;
+    static constexpr int32_t DiplomacyAllianceDelta = 15;
+    static constexpr int32_t DiplomacyFederationDelta = 18;
+    static constexpr int32_t DiplomacyGiftDelta = 12;
+    static constexpr int32_t DiplomacyDealDelta = 2; // Resource trade and technology sharing.
+    static constexpr int32_t DiplomacyDeclineDelta = -4;
+    static constexpr int32_t DiplomacyWarDelta = -30;
+    static constexpr int32_t GoalResearchTechs = 48;
+    static constexpr int32_t GoalEconomyResources = 4000;
     static constexpr int32_t MaxResearchGoalQueue = 16;
+    static constexpr uint32_t MaxDecisionEvents = 12;
+    static constexpr uint64_t DecisionEventFirstTick = 300; // 30 simulated seconds at 10 Hz.
+    static constexpr uint64_t DecisionEventFirstTickSpread = 200;
+    static constexpr uint64_t DecisionEventRepeatLockTicks = 20;
+    static constexpr uint64_t DecisionEventMinGapTicks = 1200;
+    static constexpr uint64_t DecisionEventGapSpreadTicks = 800;
     static constexpr uint32_t MaxFreePorts = 1;
     static constexpr uint64_t FreePortContactTick = 800; // 80 simulated seconds at 10 Hz.
     static constexpr uint64_t FreePortOfferDurationTicks = 4000;
@@ -595,7 +725,36 @@ public:
     void SetPresentationOrbitScale(double Scale);
     double GetPresentationOrbitScale() const { return PresentationOrbitScale; }
     // Perspective of a participating empire. Derived from living ships and inhabited colonies.
+    // With a campaign goal, the first empire to reach the shared goal wins; higher progress
+    // breaks a same-tick tie, and the lower empire id (the player) breaks a full tie.
     EPaxCampaignOutcome GetOutcome(int32_t EmpireId) const;
+    // Why the campaign ended for this empire: elimination first, then the reached campaign goal.
+    EPaxCampaignOutcomeReason GetOutcomeReason(int32_t EmpireId) const;
+    // Supremacy needs a majority of all systems; research needs 48 technologies (about 65 minutes); economy needs 4000 stored resources.
+    FPaxCampaignGoalProgress EvaluateGoalProgress(int32_t EmpireId, EPaxCampaignGoal Goal) const;
+    FPaxCampaignGoalProgress GetGoalProgress(int32_t EmpireId) const;
+    /** Target planet for a goal colony ship in an owned system: a reachable neutral planet in an
+        unowned system first, then a neutral planet in another owned system. Returns 0 when the ship is
+        not an idle colony ship in an owned system or no candidate exists; the caller then falls back
+        to the normal colonization rules, which include a second planet in the ship's own system. */
+    int32_t ChooseGoalColonyTarget(int32_t EmpireId, int32_t ShipId) const;
+    int32_t GetGoalWarningLevel() const { return State.GoalWarningLevel; }
+    // Authoritative AI level from the campaign setup. An AI-run player empire uses the neutral level 1.
+    int32_t GetAiDifficultyFor(int32_t EmpireId) const
+    {
+        if (EmpireId == State.PlayerEmpireId) { return 1; }
+        return State.Setup.AiDifficulty < 0 ? 0 : State.Setup.AiDifficulty > 2 ? 2 : State.Setup.AiDifficulty;
+    }
+    // Measurement-only tall bot. Gameplay never sets Setup.bGoalMeasurementBot; the balance
+    // harness sets it so an AI-run player empire can pursue research or economy without raiding.
+    bool IsGoalMeasurementBot(int32_t EmpireId) const
+    {
+        if (!State.Setup.bGoalMeasurementBot || !State.Setup.bExpandedCatalog || EmpireId != State.PlayerEmpireId) { return false; }
+        const auto* Empire = FindEmpire(EmpireId);
+        if (!Empire || !Empire->bAI) { return false; }
+        const auto Goal = static_cast<EPaxCampaignGoal>(State.Setup.CampaignGoal);
+        return Goal == EPaxCampaignGoal::Research || Goal == EPaxCampaignGoal::Economy;
+    }
     FPaxCampaignResult NewGame(const FPaxCampaignSetup& Setup);
     // Gameplay authorities call this after decoding an older save.
     FPaxCampaignResult EnableFreeTravel();
@@ -613,9 +772,7 @@ public:
         const std::vector<int32_t>& WaypointSystemIds) const;
     FPaxCampaignResult ApplyCommand(const FPaxCampaignCommand& Command);
     FPaxCampaignResult SetEmpireAI(int32_t EmpireId, bool bEnabled);
-    /** Host-side behavior profile for the AI: 0 defensive, 1 balanced, 2 aggressive. Runtime only, never serialized. */
-    void SetAiAggression(int32_t Value) { AiAggression = Value < 0 ? 0 : Value > 2 ? 2 : Value; }
-    int32_t GetAiAggression() const { return AiAggression; }
+    // Documented difficulty factors of the rival AI for level 0 (recruit), 1 (officer) and 2 (admiral).
     static int32_t AiScoutStartTickFor(int32_t Value) { return Value <= 0 ? 3000 : Value >= 2 ? 750 : 1500; }
     static bool AiTreatsEqualStrengthAsReady(int32_t Value) { return Value >= 2; }
     static int32_t AiAttackMarginFor(int32_t Value) { return Value <= 0 ? 1 : 0; }
@@ -624,6 +781,38 @@ public:
         if (Value <= 0) { return TargetStrength < 1 ? 1 : TargetStrength; }
         if (Value >= 2) { return TargetStrength + 2 < 3 ? 3 : TargetStrength + 2; }
         return TargetStrength + 1 < 2 ? 2 : TargetStrength + 1;
+    }
+    /** Ticks between goal building investments of the goal-driven rival AI: 0 recruit, 1 officer, 2 admiral. */
+    static int32_t AiGoalInvestmentIntervalFor(int32_t Value) { return Value <= 0 ? 900 : Value >= 2 ? 450 : 600; }
+    /** Goal tempo of the rival in percent (research and resource income) while a goal is active: 0 recruit 80, 1 officer 100, 2 admiral 120. */
+    static int32_t AiGoalTempoPercentFor(int32_t Value) { return Value <= 0 ? 80 : Value >= 2 ? 120 : 100; }
+    /** Ticks between gift decisions of the goal rival: 0 recruit 1200, 1 officer 600, 2 admiral 240. */
+    static int32_t AiGoalGiftIntervalFor(int32_t Value) { return Value <= 0 ? 1200 : Value >= 2 ? 240 : 600; }
+    /** True when a periodic AI decision with the given interval is due on this AI tick (the AI runs every EconomyPeriodTicks). */
+    static bool IsAiDecisionTick(uint64_t Tick, int32_t Interval)
+    { return Interval > 0 && Tick % static_cast<uint64_t>(Interval) < static_cast<uint64_t>(EconomyPeriodTicks); }
+    /** Fixed diplomacy rules: minimum relation value and acceptance delta per treaty level. */
+    static int32_t DiplomacyThresholdFor(EPaxCampaignRelation Level)
+    {
+        switch (Level)
+        {
+        case EPaxCampaignRelation::Contact: return DiplomacyContactThreshold;
+        case EPaxCampaignRelation::Trade: return DiplomacyTradeThreshold;
+        case EPaxCampaignRelation::Alliance: return DiplomacyAllianceThreshold;
+        case EPaxCampaignRelation::Federation: return DiplomacyFederationThreshold;
+        default: return 0;
+        }
+    }
+    static int32_t DiplomacyAcceptDeltaFor(EPaxCampaignRelation Level)
+    {
+        switch (Level)
+        {
+        case EPaxCampaignRelation::Contact: return DiplomacyContactDelta;
+        case EPaxCampaignRelation::Trade: return DiplomacyTradeDelta;
+        case EPaxCampaignRelation::Alliance: return DiplomacyAllianceDelta;
+        case EPaxCampaignRelation::Federation: return DiplomacyFederationDelta;
+        default: return 0;
+        }
     }
     const FPaxCampaignEmpire* FindEmpire(int32_t Id) const;
     const FPaxCampaignPlanet* FindPlanet(int32_t Id) const;
@@ -664,9 +853,27 @@ public:
     FPaxFrontierSector GetFrontierSector() const;
     /** Current neutral harbor and trade corridor. Empty/default when the profile is off. */
     FPaxCampaignFreePort GetFreePort() const;
+    /** Twelve fixed decision events with 2-3 options each. Never depends on wall time. */
+    static const std::vector<FPaxCampaignDecisionEventDefinition>& DecisionEventDefinitions();
+    static int32_t FirstDecisionEventTickFor(int32_t Seed);
+    static uint64_t DecisionEventGapFor(int32_t Seed, int32_t EventId);
+    const FPaxCampaignDecisionEvent* FindDecisionEvent(int32_t EventId) const;
+    const FPaxCampaignDecisionEvent* FindOpenDecisionEvent() const;
+    const FPaxCampaignDecisionEventDefinition* GetDecisionEventDefinition(int32_t EventId) const;
+    /** Actual effect of one option on the current state, including every clamp. */
+    FPaxCampaignDecisionEffect PreviewDecisionOption(int32_t EventId, int32_t OptionId) const;
+    /** The single effect calculation: clamps, relation, home planet, ship repairs and job steps. */
+    FPaxCampaignDecisionPlan BuildDecisionPlan(int32_t EmpireId, const FPaxCampaignDecisionEffect& Nominal) const;
+    static std::string FormatDecisionEffect(const FPaxCampaignDecisionEffect& Effect);
     FPaxCampaignResult CanFleetCommand(const FPaxCampaignCommand& Command) const;
     FPaxCampaignResult DoFleetCommand(const FPaxCampaignCommand& Command);
     EPaxCampaignRelation GetRelation(int32_t EmpireA, int32_t EmpireB) const;
+    /** Stored relation entry of a pair; nullptr when no entry exists yet. */
+    const FPaxCampaignRelation* FindRelation(int32_t EmpireA, int32_t EmpireB) const;
+    /** Relation value 0..100. The same empire counts as 100, a missing entry as the start value. */
+    int32_t GetRelationValue(int32_t EmpireA, int32_t EmpireB) const;
+    /** Diplomacy command counters of one empire for this session (never serialized). */
+    FPaxCampaignDiplomacyUsage GetDiplomacyUsage(int32_t EmpireId) const;
     bool IsHostile(int32_t EmpireA, int32_t EmpireB) const;
     FPaxCampaignResult CanAbility(const FPaxCampaignCommand& Command) const;
     FPaxCampaignResult DoAbility(const FPaxCampaignCommand& Command);
@@ -703,6 +910,8 @@ public:
     double GetPlanetApproachRadiusNavigation(int32_t PlanetId) const;
     FPaxCampaignPoint GetShipLocalPosition(int32_t ShipId, double TickFraction = 0.0) const;
     std::vector<int32_t> GetNeighborSystemIds(int32_t SystemId) const;
+    std::vector<int32_t> GetSystemsWithinJumps(int32_t SystemId, int32_t MaxJumps) const;
+    bool IsColonizationFrontier(int32_t EmpireId, int32_t SystemId) const;
     std::vector<int32_t> GetReachableSystemIds(int32_t EmpireId, int32_t SystemId) const;
     int32_t GetDesignPowerOutput(const FPaxCampaignDesign& Design) const;
     int32_t GetEmpireVisualStyle(int32_t EmpireId) const;
@@ -711,6 +920,7 @@ public:
     int32_t GetShipSensorRange(int32_t ShipId,int32_t TargetShipId=0) const;
     // Sensor visibility only. The caller determines which contacts belong to the battle.
     bool CanDetectBattleShip(const FPaxCampaignShip& Observer, const FPaxCampaignShip& Target) const;
+    int32_t GetBattleWeaponReach(const FPaxCampaignShip& Ship) const;
     int32_t GetDesignUsedSlots(const FPaxCampaignDesign& Design) const;
     int32_t GetDesignMass(const FPaxCampaignDesign& Design) const;
     int32_t GetDesignSpeedPermille(const FPaxCampaignDesign& Design) const;
@@ -778,7 +988,7 @@ public:
 private:
     FPaxCampaignState State;
     double PresentationOrbitScale = 1.0;
-    int32_t AiAggression = 1;
+    void UpdateCampaignGoalWarning();
     FPaxCampaignResult ApplyCommandCore(const FPaxCampaignCommand& Command);
     FPaxCampaignResult ApplyShipGroup(const FPaxCampaignCommand& Command, FPaxCampaign* Output) const;
     FPaxCampaignResult AutoResolveFromCommand(const FPaxCampaignCommand& Command);
@@ -810,8 +1020,16 @@ private:
     void AdvanceFreePorts();
     std::vector<FPaxCampaignFreePort> GetInitialFreePort() const;
     FPaxCampaignResult ValidateFreePorts() const;
+    FPaxCampaignResult CanDecisionEvent(const FPaxCampaignCommand& Command) const;
+    FPaxCampaignResult DoDecisionEvent(const FPaxCampaignCommand& Command);
+    void AdvanceDecisionEvents();
+    FPaxCampaignResult ValidateDecisionEvents() const;
     void AdvanceExpandedEconomy();
     	void AdvanceExpandedAI();
+    // Rival goal play: diplomacy every AI cycle, supremacy research path and goal buildings.
+    void AdvanceAiDiplomacy(int32_t EmpireId);
+    void AimAiGoalResearch(int32_t EmpireId, EPaxCampaignGoal Goal);
+    FPaxCampaignDiplomacyUsage& DiplomacyUsageFor(int32_t EmpireId);
 	void AdvanceAiBorderStrategy(int32_t EmpireId);
 	void AdvanceLegacyAiAttack(int32_t EmpireId);
 	void AiEscortColonyMove(int32_t EmpireId, int32_t OriginSystemId, int32_t DestinationSystemId);
@@ -827,6 +1045,7 @@ private:
     int32_t GetEscortPointDefencePercent(const FPaxCampaignShip& Ship) const;
     int32_t CombatStatsPlanetId(int32_t EmpireId, int32_t SystemId) const;
     int32_t GetStandoffWeaponRange(const FPaxCampaignShip& Ship) const;
+    int32_t GetBattleWeaponRange(const FPaxCampaignShip& Ship, bool bFiniteOnly) const;
     void AdvanceAbilities();
     void AdvancePlanetSieges();
     FPaxCampaignResult ExecuteAbility(const FPaxCampaignCommand& Command, bool bResolveLanding);
@@ -835,6 +1054,7 @@ private:
     FPaxCampaignResult ValidatePhysicalWorld() const;
     struct FStatsCache { int32_t EmpireId = -1, PlanetId = 0; uint64_t Epoch = 0; std::vector<FPaxResearchStatValue> Values; };
     mutable std::vector<FStatsCache> DerivedStatsCache;
+    std::vector<FPaxCampaignDiplomacyUsage> DiplomacyUsage; // Index = empire id; session-only counters.
     uint64_t DerivedStatsEpoch = 1;
     const std::vector<FPaxResearchStatValue>& CachedStats(int32_t EmpireId, int32_t PlanetId) const;
     void AddShip(int32_t EmpireId, int32_t SystemId, const FPaxCampaignDesign& Design);

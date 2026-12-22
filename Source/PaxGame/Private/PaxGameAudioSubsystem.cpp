@@ -1353,6 +1353,9 @@ void UPaxGameAudioSubsystem::ObserveEvents(const FPaxCampaignState& State,int32 
             break;
         }
         case EPaxCampaignEventKind::JumpDetected:Cue=EPaxAudioCue::JumpTransit;break;
+        case EPaxCampaignEventKind::CampaignGoalWarning:Cue=EPaxAudioCue::Warning;break;
+        case EPaxCampaignEventKind::DecisionEventOpened:Cue=EPaxAudioCue::Warning;break;
+        case EPaxCampaignEventKind::DecisionEventResolved:Cue=EPaxAudioCue::Confirm;break;
         default:continue;
         }
         PlayCue(Cue,TEXT("CampaignEvent"),static_cast<int32>(Event.Sequence&0x7fffffff));

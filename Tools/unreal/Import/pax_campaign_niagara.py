@@ -72,23 +72,24 @@ def multiply(material, a, b):
     return result
 
 
-# Additive space effects need some HDR headroom for bloom, but the previous 9x
-# boost blew early kill flashes out to pure white across the whole sprite.
-HDR_EMISSIVE_BOOST = 4.5
+# Additive space effects need some HDR headroom for bloom, but a high boost
+# fills the whole sprite with clipped white instead of showing the family hue.
+# 3.2 keeps the core hot while the falloff stays readable as colour.
+HDR_EMISSIVE_BOOST = 3.2
 
 # Per-form radial mask. `falloff` must reach zero at the sprite edge
 # (edge distance = max(tiling) / 2), otherwise the quad silhouette shows;
 # `focal` opens the centre for the ring band.
 SPRITE_FORMS = {
-    'Flash': dict(tiling=(.85, 1.), focal=0., falloff=2.7),
-    'Spark': dict(tiling=(.96, 1.14), focal=0., falloff=3.05),
+    'Flash': dict(tiling=(.85, 1.), focal=0., falloff=3.2),
+    'Spark': dict(tiling=(.96, 1.14), focal=0., falloff=3.4),
     'Ring': dict(tiling=(1., 1.), focal=.36, falloff=46.),
-    'Needle': dict(tiling=(.63, 1.68), focal=0., falloff=2.48),
+    'Needle': dict(tiling=(.63, 1.68), focal=0., falloff=2.8),
 }
 
 
 def sprite_material_key(form):
-    return fingerprint(['campaign-sprite-v9', form])
+    return fingerprint(['campaign-sprite-v10', form])
 
 
 def sprite_material(form):
@@ -116,10 +117,16 @@ def sprite_material(form):
     expr(scaled, inverse)
     mask = node(material, 'Saturate')
     expr(inverse, mask)
+    # Square the radial mask: a compact hot core with a soft halo instead of a
+    # flat clipped disc that swallows the shockwave ring.
+    mask_sq = multiply(material, mask, mask)
     age = node(material, 'ParticleRelativeTime')
     fade = node(material, 'OneMinus')
     expr(age, fade)
-    intensity = multiply(material, mask, fade)
+    # Square the lifetime fade too, so the flash dies out quickly and the
+    # sparks, ring and wreck stay the readable structures of the frame.
+    fade_sq = multiply(material, fade, fade)
+    intensity = multiply(material, mask_sq, fade_sq)
     palette = node(material, 'ParticleColor')
     color = multiply(material, palette, intensity)
     boost = node(material, 'Multiply')
@@ -216,14 +223,14 @@ def add_emitter(context, name, recipe, material):
 # one colour once the flash decayed, so the family only read in the ignition frame.
 # Each family also carries its own ember colour, which is what is left in the tail.
 KILL_PALETTES = {
-    'Kinetic': dict(core=(1., .96, .88), glow=(1., .78, .44), spark=(1., .66, .32),
-                    ember=(.98, .74, .38)),
-    'Energy': dict(core=(.82, .96, 1.), glow=(.34, .70, 1.), spark=(.45, .82, 1.),
-                   ember=(.28, .60, 1.)),
-    'Plasma': dict(core=(.86, 1., .82), glow=(.36, 1., .28), spark=(.55, 1., .35),
-                   ember=(.30, .92, .30)),
-    'Torpedo': dict(core=(.93, .84, 1.), glow=(.68, .30, 1.), spark=(.80, .46, 1.),
-                    ember=(.62, .28, 1.)),
+    'Kinetic': dict(core=(1., .88, .66), glow=(1., .70, .30), spark=(1., .62, .26),
+                    ember=(1., .58, .22)),
+    'Energy': dict(core=(.68, .92, 1.), glow=(.18, .62, 1.), spark=(.36, .78, 1.),
+                   ember=(.16, .52, 1.)),
+    'Plasma': dict(core=(.74, 1., .64), glow=(.24, 1., .16), spark=(.42, 1., .26),
+                   ember=(.20, .90, .18)),
+    'Torpedo': dict(core=(.82, .66, 1.), glow=(.58, .20, 1.), spark=(.72, .36, 1.),
+                    ember=(.52, .18, .95)),
 }
 
 
@@ -233,72 +240,76 @@ def explosion_specs(core, glow, spark, glow_size=2200., ember=(.72, .45, .28), g
     The kill point sits behind backdrop geometry in the harness, so it carries no
     hard ring: only an edgeless bloom plus the debris spray."""
     return [
-        dict(form='Flash', life=.5, size=(flash_size, flash_size), particles=1, color=core),
+        dict(form='Flash', life=.42, size=(flash_size, flash_size), particles=1, color=core),
         # Radially bounded bloom: it has to stay inside the ripple annulus at every
         # distance, so the glow may never fill the ring interior. Its colour outlives
         # the flash, which is what keeps the family readable in the tail frames.
         dict(form='Flash', life=glow_life, size=(glow_size, glow_size), particles=1, color=glow, delay=.02),
-        dict(form='Spark', life=1.2, size=(70., 56.), particles=60, color=spark,
-             velocity=((-2100., -2100., -240.), (2100., 2100., 240.))),
+        # Fast debris spray plus a slower ember cloud: two velocities give the burst
+        # depth instead of one uniform ring of dots.
+        dict(form='Spark', life=1.15, size=(64., 52.), particles=56, color=spark,
+             velocity=((-2100., -2100., -260.), (2100., 2100., 260.))),
+        dict(form='Spark', life=1.0, size=(30., 30.), particles=22, color=glow, delay=.05,
+             velocity=((-560., -560., -80.), (560., 560., 80.))),
         # Burning ember on the impact point: it outlives the flash so the hot spot of
         # the frame stays on the kill instead of drifting to a backdrop body, and it
         # gives the wreck a readable afterglow at every zoom.
-        dict(form='Spark', life=2.6, size=(44., 44.), particles=1, color=ember),
+        dict(form='Spark', life=2.2, size=(40., 40.), particles=1, color=ember),
     ]
 
 
 def recipes():
     fire = (1., .46, .14)
-    yield 'NS_Campaign_Explosion', explosion_specs((1., .9, .74), (1., .58, .26), fire), 2600.
+    yield 'NS_Campaign_Explosion', \
+        explosion_specs((1., .84, .58), (1., .54, .20), fire, 2200., (.95, .55, .22), 1.0, 1050.), 2600.
     for family, tint in KILL_PALETTES.items():
         yield f'NS_Campaign_Explosion_{family}', \
-            explosion_specs(tint['core'], tint['glow'], tint['spark'], 3600., tint['ember'], 2.4, 1500.), 2600.
+            explosion_specs(tint['core'], tint['glow'], tint['spark'], 2500., tint['ember'], 1.15, 1050.), 2600.
         # The particle size is authored in world centimetres and does not follow the
         # spawn scale, so the near framing needs its own smaller authored tier instead
         # of a component scale the system ignores.
         yield f'NS_Campaign_Explosion_{family}_Near', \
-            explosion_specs(tint['core'], tint['glow'], tint['spark'], 900., tint['ember'], 2.4, 420.), 1200.
+            explosion_specs(tint['core'], tint['glow'], tint['spark'], 620., tint['ember'], 1.05, 330.), 1200.
     # The ISS vignette is framed in centimetres around a roughly one-metre hull.
     # World-sized sprites need their own authored dimensions and velocities.
+    # The softer squared mask removes about a quarter of the apparent radius, so
+    # the authored sizes are lifted slightly to keep the vignette weight.
     yield 'NS_Title_HullRupture', [
-        dict(form='Flash', life=.19, size=(128., 94.), particles=1, color=(1., .76, .38)),
-        dict(form='Flash', life=.38, size=(168., 116.), particles=1, color=(.52, .12, .027), delay=.03),
+        dict(form='Flash', life=.22, size=(150., 110.), particles=1, color=(1., .76, .38)),
+        dict(form='Flash', life=.42, size=(195., 135.), particles=1, color=(.52, .12, .027), delay=.03),
         dict(form='Spark', life=.61, size=(12., 8.), particles=22, color=(1., .67, .23),
              velocity=((-247., -255., -160.), (247., 255., 207.))),
         dict(form='Spark', life=.92, size=(16., 11.), particles=7, color=(.85, .26, .06), delay=.08,
              velocity=((-136., -143., -96.), (136., 143., 124.))),
     ], 230.
     yield 'NS_Campaign_Impact', [
-        dict(form='Flash', life=.3, size=(430., 430.), particles=1, color=(1., .96, .88)),
-        dict(form='Spark', life=.72, size=(120., 96.), particles=14, color=(1., .62, .24),
-             velocity=((-680., -680., -90.), (680., 680., 90.))),
-        dict(form='Spark', life=2.6, size=(34., 34.), particles=1, color=(.78, .48, .30)),
+        dict(form='Flash', life=.24, size=(340., 340.), particles=1, color=(1., .92, .78)),
+        dict(form='Spark', life=.66, size=(112., 88.), particles=16, color=(1., .60, .22),
+             velocity=((-760., -760., -100.), (760., 760., 100.))),
+        dict(form='Spark', life=2.2, size=(30., 30.), particles=1, color=(.74, .42, .22)),
         # No authored ring: the kill's single shock front is the instanced ripple
         # disc in PaxCombatFeedbackVisuals. Two rings on screen at once (one baked in
         # here, one instanced) read as a double detonation and fight in the analysis.
     ], 1600.
     # Cool, ring-led language so a shield holding reads at a glance instead of
     # looking like hull damage. No debris: nothing breaks, the barrier deflects.
-    shield = (.5, .86, 1.)
+    shield = (.42, .82, 1.)
     yield 'NS_Campaign_ShieldImpact', [
-        # A long-lived, wide front so the shockwave can be followed frame by frame
-        # instead of vanishing between two screenshot readbacks.
-        # One barrier flash and the deflect sparks. The expanding barrier front is
-        # the instanced ripple disc, not a second and third baked ring: three
-        # concentric fronts on one impact made the shock front impossible to follow.
-        # A barrier front wide enough to read at 700 cm: the shield answer used to be a
-        # 50 px dot in the close-up instead of a ring around the impact.
-        dict(form='Flash', life=.7, size=(1400., 1400.), particles=1, color=(.12, .5, 1.)),
-        dict(form='Flash', life=.3, size=(320., 320.), particles=1, color=shield),
-        dict(form='Spark', life=.9, size=(95., 74.), particles=10, color=(.55, .9, 1.),
-             velocity=((-560., -560., -70.), (560., 560., 70.))),
+        # One compact barrier flare, a crisp thin deflector ring that expands with the
+        # burst, and deflect sparks. The instanced barrier front stays reserved for
+        # kills that broke a live shield; a live hit answers locally with this ring.
+        dict(form='Flash', life=.46, size=(880., 880.), particles=1, color=(.10, .46, 1.)),
+        dict(form='Flash', life=.24, size=(260., 260.), particles=1, color=shield),
+        dict(form='Ring', life=.42, size=(560., 560.), particles=1, color=(.50, .88, 1.), delay=.015),
+        dict(form='Spark', life=.82, size=(88., 68.), particles=16, color=(.70, .94, 1.),
+             velocity=((-640., -640., -80.), (640., 640., 80.))),
         # A dim, long-lived spark at the anchor keeps the system alive for the whole
         # capture series (11 frames = 2,2 s). Without it the shield impact expired
         # after four frames and its series thinned out to zeros.
         # Warm ember rather than a cool one: the barrier body itself is cool, so only a
         # warm hot spot keeps the frame's hot region on the kill and the measurement
         # anchor there for the whole series.
-        dict(form='Spark', life=2.6, size=(30., 30.), particles=1, color=(.62, .40, .26)),
+        dict(form='Spark', life=2.2, size=(28., 28.), particles=1, color=(.62, .40, .26)),
     ], 1800.
     yield 'NS_Campaign_Engine', [
         dict(form='Spark', life=.42, size=(260., 170.), rate=22., color=(.42, .7, 1.),

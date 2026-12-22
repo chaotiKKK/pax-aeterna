@@ -167,7 +167,8 @@ inline void AppendOverlayBar(TArray<FSlateVertex>& Vertices,TArray<SlateIndex>& 
  */
 inline int32 MeshyPlate(FSlateWindowElementList& Out,int32 Layer,const FGeometry& Geometry,
     const FSlateBrush& Brush,FLinearColor Tint,FLinearColor Edge,bool bPressed,bool bFocused,
-    float Glow,float Pulse,bool bPanel,float Scale=1.f,float Lift=0.f)
+    float Glow,float Pulse,bool bPanel,float Scale=1.f,float Lift=0.f,float FrameInsetX=0.f,float FrameInsetY=0.f,
+    bool bFrameMarkers=true)
 {
     const FVector2f Size(Geometry.GetLocalSize());
     if(Size.X<4||Size.Y<4)return Layer;
@@ -176,13 +177,61 @@ inline int32 MeshyPlate(FSlateWindowElementList& Out,int32 Layer,const FGeometry
         :Geometry.MakeChild(FSlateRenderTransform(FScale2D(Scale),FVector2f(0.f,Lift)),FVector2f(.5f,.5f));
     FLinearColor PlateTint=Tint;
     if(bPressed){PlateTint.R*=.82f;PlateTint.G*=.82f;PlateTint.B*=.82f;}
-    FSlateDrawElement::MakeBox(Out,Layer,Painted.ToPaintGeometry(),&Brush,ESlateDrawEffect::None,PlateTint);
     const float GlowAlpha=FMath::Clamp(FMath::Max(Glow,Pulse),0.f,1.f);
     const float Alpha=FMath::Clamp(Tint.A,0.f,1.f);
     // Press darkens the live vector accents too, not only the box tint.
     const FLinearColor AccentEdge=bPressed?Edge.CopyWithNewOpacity(Edge.A*.82f):Edge;
     TArray<FSlateVertex> Vertices;Vertices.Reserve(56);
     TArray<SlateIndex> Indices;Indices.Reserve(84);
+    if(FrameInsetX>0.f&&FrameInsetY>0.f)
+    {
+        // Nine-slice the art into a trim strip inside the plate's padding so the
+        // frame line follows the edge instead of scaling with the plate size. The
+        // top and bottom edges sample a clean stretch of the art without the tiny
+        // centre ornament; panels add a small live marker at the centre instead.
+        const float W=float(Size.X),H=float(Size.Y);
+        const float SX=FMath::Clamp(FrameInsetX,1.f,W*.5f);
+        const float SY=FMath::Clamp(FrameInsetY,1.f,H*.5f);
+        // Plate art (256 px; panel frame and button face share this border): 34 px
+        // carry bevel, cyan line and inner lip. The top and bottom edges stretch a
+        // clean horizontal stretch (42..104 px) without the tiny centre dot notch;
+        // panels draw a small live marker there when bFrameMarkers is set.
+        constexpr float FrameUv=34.f/256.f;
+        constexpr float CleanU0=42.f/256.f,CleanU1=104.f/256.f;
+        const float U0=FrameUv,V0=FrameUv;
+        const float Xs[4]={0.f,SX,W-SX,W};
+        const float Ys[4]={0.f,SY,H-SY,H};
+        const float Us[4]={0.f,U0,1.f-U0,1.f};
+        const float Vs[4]={0.f,V0,1.f-V0,1.f};
+        for(int32 Row=0;Row<3;++Row)
+        {
+            for(int32 Col=0;Col<3;++Col)
+            {
+                const float X0=Xs[Col],X1=Xs[Col+1],Y0=Ys[Row],Y1=Ys[Row+1];
+                if(X1-X0<=.01f||Y1-Y0<=.01f)continue;
+                float L=Us[Col],R=Us[Col+1],T=Vs[Row],B=Vs[Row+1];
+                if(Col==1&&(Row==0||Row==2)){L=CleanU0;R=CleanU1;}
+                FSlateBrush Tile=Brush;
+                Tile.DrawAs=ESlateBrushDrawType::Image;
+                Tile.SetUVRegion(FBox2D(FVector2D(L,T),FVector2D(R,B)));
+                const FGeometry TileGeometry=Painted.MakeChild(FVector2D(X1-X0,Y1-Y0),FSlateLayoutTransform(FVector2D(X0,Y0)));
+                FSlateDrawElement::MakeBox(Out,Layer,TileGeometry.ToPaintGeometry(),&Tile,ESlateDrawEffect::None,PlateTint);
+            }
+        }
+        if(bFrameMarkers&&SY>=3.f)
+        {
+            // Small amber centre marker on the top and bottom trim (the panel art has a 4 px dot there).
+            const float MarkerW=FMath::Clamp(SX*.9f,6.f,14.f);
+            const float MarkerH=FMath::Max(1.5f,SY*.28f);
+            const FLinearColor Amber(0.985f,0.765f,0.495f,PlateTint.A);
+            AppendOverlayBar(Vertices,Indices,Painted,FVector2f(W*.5f-MarkerW*.5f,SY*.66f),FVector2f(W*.5f+MarkerW*.5f,SY*.66f+MarkerH),Amber);
+            AppendOverlayBar(Vertices,Indices,Painted,FVector2f(W*.5f-MarkerW*.5f,H-SY*.66f-MarkerH),FVector2f(W*.5f+MarkerW*.5f,H-SY*.66f),Amber);
+        }
+    }
+    else
+    {
+        FSlateDrawElement::MakeBox(Out,Layer,Painted.ToPaintGeometry(),&Brush,ESlateDrawEffect::None,PlateTint);
+    }
     if(bPanel)
     {
         const FLinearColor Side=AccentEdge.CopyWithNewOpacity(AccentEdge.A*(.16f+.30f*GlowAlpha));

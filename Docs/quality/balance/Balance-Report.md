@@ -408,7 +408,7 @@ Problemzellen sichtbar; sie werden nicht als Durchschnittsdominanz verkauft.
 
 | Stellschraube | Schlüssel | Vorher | Nachher | Begründung |
 | --- | --- | --- | --- | --- |
-| Schild gegen Halten | TacticCounterHitPercent(Shield, Hold) / TacticCounterDamagePercent(Shield, Hold) | Treffer +4 %, Schaden +2 % | Treffer +1 %, Schaden +0 % | Die Schild-Kante war in der Kristallin-gegen-Organisch-Zelle zu stark; die Gegenkante Halten gegen Schild wurde zugleich auf +1 Treffer und +4 Schaden angehoben. |
+| Schild gegen Halten | TacticCounterHitPercent(Shield, Hold) / TacticCounterDamagePercent(Shield, Hold) | Treffer +4 %, Schaden +2 % | Treffer +1 %, Schaden +5 % | Die Schild-Kante war in der Kristallin-gegen-Organisch-Zelle zu stark; die Gegenkante Halten gegen Schild wurde zugleich auf +1 Treffer und +4 Schaden angehoben. Mit dem festen Halten-Feuerpunkt trifft Schirm eine stehende Halten-Linie mit +5 % Schaden. |
 | Halten gegen Schild | TacticCounterHitPercent(Hold, Shield) / TacticCounterDamagePercent(Hold, Shield) | Treffer +0 %, Schaden +2 % | Treffer +1 %, Schaden +4 % | Organisch-Halten verlor gegen Kristallin-Schild; der Brace-Konter macht Halten handlungsfähig, ohne den Schild-Aggregatwert aus dem Band zu drücken. |
 | Durchbruch gegen Distanz | TacticCounterHitPercent(Breakthrough, KeepRange) / TacticCounterDamagePercent(Breakthrough, KeepRange) | Treffer +0 %, Schaden +0 % | Treffer +1 %, Schaden +2 % | Terranisch- und Kristallin-Durchbruch lagen unter dem Band; der Schließ-Konter bringt beide Zellen zurück. |
 | Distanz gegen Halten | TacticCounterDamagePercent(KeepRange, Hold) | 11 % | 10 % | Die stärkste Distanz-Kante wird um einen Punkt zurückgenommen. |
@@ -418,10 +418,12 @@ Problemzellen sichtbar; sie werden nicht als Durchschnittsdominanz verkauft.
 | Laser-Treffer | weaponFamilies.laser.hitBonusPercent | 12 % | 14 % | Kristallin verlor die Breakthrough-/Halten-Kante gegen Organisch; der Präzisionspunkt stärkt die Laser-Identität ohne Rohschadenssprung. |
 | Plasma-Schaden | weaponFamilies.plasma.damagePermille | 950 ‰ | 980 ‰ | Die Organisch-Plasma-Identität wird gestärkt, ohne die Schild-Plasma-Resistenz aufzugeben. |
 | Kristallin-Prisma | sh_kri_prisma.evasionPercent | Basis | 11 % | Das Prisma erhält eine kleine Ausweichkante, die zu seiner Glas-/Kristallidentität passt. |
-| Durchbruch-Schaden | BreakthroughDamageBonusPercent | 10 % | 14 % | Durchbruch bleibt der aggressive Schließer, ohne die 33-67-%-Bänder zu verlassen. |
+| Durchbruch-Schaden | BreakthroughDamageBonusPercent | 10 % | 8 % | Durchbruch bleibt der aggressive Schließer; mit dem festen Halten-Feuerpunkt geht der Schadensbonus auf 8 % zurück, während 110 % Tempo und der Schließabstand auf 50 % der Waffenreichweite den Vorstoß tragen. |
 | Distanz-Ausweichen | KeepRangeEvasionBonusPercent | 4 % | 3 % | Distanz bleibt die stärkste Doktrin, wird aber nicht zur ausweichdominanten Pflichtwahl. |
+| Halten-Hüllendefensive | HoldHullDefencePercent | 2 % | 6 % | Der feste Feuerpunkt der Doktrin Halten braucht eine gepanzerte Hülle; die Taktikmatrix hält mit 48 % den Korridor 45–52 % ein. |
+| Halten-Feuerpunkt | HoldFiringPointPercent (vorher Literal 0.90 in FPaxCampaignCombat.cpp) | 0.90 (Literal) | 90 % | Der Feuerpunkt wird als Konstante geführt und von Kampf, Spielertext und Report gemeinsam gelesen; das Verhalten bleibt unverändert. |
 
-Die Änderungen wurden als Kandidatenbündel gemessen; die Tabelle nennt die Endwerte. Einzelne Zwischenstände mit gleichem Seed-Block stehen in `Saved/Automation/TacticBalance-Candidate-*` und werden hier nicht als unabhängige Evidenz ausgegeben.
+Die Tabelle nennt den aktuellen Stand der Stellschrauben in `Source/PaxSim/FPaxCampaignAdvancedCombat.cpp`; die Matrixzahlen in den Abschnitten 3–10 stammen aus dem in Abschnitt 12 genannten Lauf. Einzelne Zwischenstände mit gleichem Seed-Block stehen in `Saved/Automation/TacticBalance-Candidate-*` und werden hier nicht als unabhängige Evidenz ausgegeben.
 
 ## 10. Produktionsmatrix (Unreal, echte Kampagne)
 
@@ -455,16 +457,33 @@ Ergebnissen und **0** Determinismusfehlern.
 | Plasma | Schaden 980 ‰, Treffer +2 %, Cooldown 8 |
 | Kristallin-Prisma | Ausweichen 11 %, Schild: kein Override |
 | Organisch-Kokon | Ausweichen kein Override, Schild-Override 135 ‰ |
-| Hold | Treffer +2 %, Hüllendefensive +2 % |
-| Breakthrough | Schaden +14 % |
-| Shield | Absorption +0 %, Schaden −2 %, Hüllendefensive +2 %, Plasma-DoT-Resistenz 25 % |
-| KeepRange | Ausweichen +3 %, Schaden −0 % |
-| KeepRange-Konter gegen Hold | Schaden +10 % (Quelle: `FPaxCampaignAdvancedCombat.cpp`) |
-| Hold-Konter gegen Shield | Treffer +1 %, Schaden +4 % (Quelle: `FPaxCampaignAdvancedCombat.cpp`) |
-| Shield-Konter gegen Hold | Treffer +1 %, Schaden +0 % (Quelle: `FPaxCampaignAdvancedCombat.cpp`) |
-| Shield-Konter gegen Breakthrough | Treffer +3 %, Schaden +2 % (Quelle: `FPaxCampaignAdvancedCombat.cpp`) |
-| Breakthrough-Konter gegen KeepRange | Treffer +1 %, Schaden +2 % (Quelle: `FPaxCampaignAdvancedCombat.cpp`) |
-| Organisch-Kokon als Shield | Schaden +1 % (Quelle: `FPaxCampaignAdvancedCombat.cpp`) |
+
+### Taktik-Stance-Werte (aktueller Quellstand)
+
+| Taktik | Wirkung im Kampf |
+| --- | --- |
+| Hold | Treffer +2 %, Hüllendefensive +6 %, fester Feuerpunkt 90 % der Waffenreichweite, Tempo 100 % |
+| Breakthrough | Schaden +8 %, Tempo 110 %, Schließabstand 50 % der Waffenreichweite, Ausweichen 0 % |
+| Shield | Absorption 0 %, Schaden −2 %, Hüllendefensive +2 %, Schildregeneration +2 Prozentpunkte je Runde, Plasma-DoT-Resistenz 25 %, Tempo 90 % |
+| KeepRange | Ausweichen +3 %, Schaden 0 %, Standoff 72–90 %, Tempo 100 % |
+| Organisch-Kokon als Shield | Schaden +1 % (nur Hülle `sh_org_kokon`) |
+
+### Taktik-Konterwerte (aktueller Quellstand)
+
+Zeilen sind der Angreifer, Spalten der Verteidiger; `—` heißt kein Konterbonus.
+
+| Angreifer \ Verteidiger | Hold | Breakthrough | Shield | KeepRange |
+| --- | --- | --- | --- | --- |
+| Hold | — | — | Treffer +1 %, Schaden +4 % | — |
+| Breakthrough | Treffer +1 %, Schaden +3 % | — | Treffer +1 % | Treffer +1 %, Schaden +2 % |
+| Shield | Treffer +1 %, Schaden +5 % | Treffer +3 %, Schaden +2 % | — | — |
+| KeepRange | Treffer +2 %, Schaden +10 % | Treffer +1 %, Schaden +7 % | Schaden +3 % | — |
+
+Die Taktik- und Konterwerte sind der aktuelle Quellstand in
+`Source/PaxSim/FPaxCampaignAdvancedCombat.cpp`; die Matrixzahlen in den
+Abschnitten 3–10 stammen aus dem in Abschnitt 12 genannten Lauf. Die
+Spielertexte in `PaxCombatFeedbackScreen.cpp` werden aus `FPaxTacticBalance()`
+gespeist und folgen diesem Block.
 
 Die Werte stehen in `Data/CombatBalance/{modules,hulls}.json` und
 `Source/PaxSim/FPaxCampaignAdvancedCombat.cpp`; die generierte Datei

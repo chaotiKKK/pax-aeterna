@@ -50,17 +50,12 @@ public:
 	TArray<FPaxCampaignSaveSlotInfo> GetSaveSlots() const;
 	/** Deterministic autosave clock used by tests; the normal ticker feeds the same counter. */
 	void AdvanceAutosaveForTesting(double RealSeconds) { AccumulateAutosave(RealSeconds); }
-	/** Applies the presentation-level AI behavior (0 defensive, 1 balanced, 2 aggressive). */
-	void SetAiAggression(int32 Value);
-	int32 GetAiAggression() const { return AiAggression; }
-
 	EPaxCampaignOutcome GetOutcome() const { return CampaignOutcome; }
 	bool HasEnded() const { return CampaignOutcome != EPaxCampaignOutcome::Ongoing; }
-	bool IsPaused() const { return HasEnded() || bAuxiliaryModeActive || bUserPaused || bMenuPaused || bEventPaused || bRemotePaused; }
+	bool IsPaused() const { return HasEnded() || bUserPaused || bMenuPaused || bEventPaused || bRemotePaused; }
 	FString GetPauseReason() const;
 	void SetUserPaused(bool bPaused);
 	void SetMenuPaused(bool bPaused);
-	void SetAuxiliaryModeActive(bool bActive) { bAuxiliaryModeActive=bActive; }
 	void AcknowledgeEventPause();
 	int32 GetSpeed() const { return Speed; }
 	void SetSpeed(int32 NewSpeed);
@@ -122,7 +117,6 @@ private:
 	EPaxCampaignOutcome CampaignOutcome = EPaxCampaignOutcome::Ongoing;
 	int32 PlayerEmpireId = 0;
 	int32 Speed = 1;
-	int32 AiAggression = 1;
 	double AutosaveElapsed = 0.0;
 	int32 PresentationOrbitScale = 30;
 	bool bUserPaused = false;
@@ -130,8 +124,9 @@ private:
 	bool bPlaythroughControlsClock = false;
 #endif
 	bool bMenuPaused = false;
-	bool bAuxiliaryModeActive = false;
 	bool bEventPaused = false;
+	bool bDecisionEventPaused = false;
+	bool bPeerDisconnected = false;
 	bool bRemotePaused = false;
 	bool bCommandPending = false;
 	bool bHostTravelPending = false;

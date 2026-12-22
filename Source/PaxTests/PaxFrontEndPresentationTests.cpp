@@ -88,10 +88,8 @@ bool FPaxTitleSceneLifecycleTest::RunTest(const FString&)
         StationBefore.Equals(Scene->GetStation()->GetComponentTransform().GetRelativeTransform(Scene->GetPresentationCamera()->GetComponentTransform()),.001));
     TestFalse(TEXT("Clouds move relative to the surface"),Scene->GetPlanet()->GetRelativeRotation().Equals(Scene->GetClouds()->GetRelativeRotation()));
 
-    auto* Transport = Scene->GetTransport();
     auto* Raider = Scene->GetRaider();
-    if (!TestTrue(TEXT("Ambient traffic loads both the transport and raider models"),
-        Transport && Transport->GetStaticMesh() && Raider && Raider->GetStaticMesh()))
+    if (!TestTrue(TEXT("The background raider has a real hull"), Raider && Raider->GetStaticMesh()))
     { World->DestroyWorld(false); return false; }
     const FString CutlassPath=TEXT("/Game/Pax/Meshy/CruisersAndRaid/SM_MeshyRaidCutlass.SM_MeshyRaidCutlass");
     const FString RaiderPath=FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(CutlassPath))
@@ -103,35 +101,20 @@ bool FPaxTitleSceneLifecycleTest::RunTest(const FString&)
         TestEqual(TEXT("The title raider retains the native corvette material"),
             Raider->GetMaterial(0), Raider->GetStaticMesh()->GetMaterial(0));
     }
-    const auto AdvanceTo = [Scene](double Seconds)
+    const auto AdvanceTo = [Scene](double AuthoredSeconds)
     {
+        const double Seconds=2.*AuthoredSeconds;
         while (Scene->GetPresentationSeconds() < Seconds - .0001)
         {
             Scene->Tick(static_cast<float>(FMath::Min(2., Seconds - Scene->GetPresentationSeconds())));
         }
     };
     TestTrue(TEXT("The title opens with a quiet view of the station"),
-        Scene->GetAmbientPhase() == APaxTitleSceneActor::EAmbientPhase::Quiet && !Transport->IsVisible() && !Raider->IsVisible());
-    AdvanceTo(7.);
-    const FVector Approach = Transport->GetRelativeLocation();
-    TestTrue(TEXT("An actual transport flies into view before docking"),
-        Scene->GetTrafficPhase() == APaxTitleSceneActor::EAmbientPhase::TransportApproach && Transport->IsVisible());
-    AdvanceTo(17.);
-    const FVector Docked = Transport->GetRelativeLocation();
-    TestTrue(TEXT("The transport docks visibly against the station"),
-        Scene->GetTrafficPhase() == APaxTitleSceneActor::EAmbientPhase::TransportDocked && Transport->IsVisible()
-        && !Approach.Equals(Docked, 1.));
-    AdvanceTo(25.);
-    TestTrue(TEXT("The transport holds its dock throughout the dwell"),
-        Transport->IsVisible() && Transport->GetRelativeLocation().Equals(Docked, .001));
-    AdvanceTo(33.);
-    TestTrue(TEXT("The same transport leaves the dock along its departure path"),
-        Scene->GetTrafficPhase() == APaxTitleSceneActor::EAmbientPhase::TransportDeparture
-        && Scene->GetTransport() == Transport && !Transport->GetRelativeLocation().Equals(Docked, 1.));
-    constexpr double RepeatRaid = 40.0;
+        Scene->GetAmbientPhase()==APaxTitleSceneActor::EAmbientPhase::Quiet && !Raider->IsVisible());
+    constexpr double RepeatRaid=16.;
     AdvanceTo(RepeatRaid+4.7);
-    TestTrue(TEXT("The recurring raid still has its own approach when traffic has left"),
-        Scene->GetAmbientPhase() == APaxTitleSceneActor::EAmbientPhase::RaiderApproach && Raider->IsVisible() && !Transport->IsVisible());
+    TestTrue(TEXT("The recurring encounter has its own approach"),
+        Scene->GetAmbientPhase()==APaxTitleSceneActor::EAmbientPhase::RaiderApproach && Raider->IsVisible());
     const auto FindMesh=[Scene](FName Name)->UStaticMeshComponent*
     {
         for (auto* Component:TInlineComponentArray<UStaticMeshComponent*>(Scene))
@@ -219,17 +202,10 @@ bool FPaxTitleSceneLifecycleTest::RunTest(const FString&)
     TestTrue(TEXT("The encounter returns to quiet after all effects decay"),
         Scene->GetAmbientPhase()==APaxTitleSceneActor::EAmbientPhase::Quiet
         && !Raider->IsVisible() && !Wing->IsVisible() && !Scene->GetDefensePulse()->IsVisible() && !Ring->IsVisible());
-    AdvanceTo(70.);
-    TestTrue(TEXT("The recurring approach reuses the same transport component"),
-        Scene->GetTrafficPhase() == APaxTitleSceneActor::EAmbientPhase::TransportApproach
-        && Scene->GetTransport() == Transport && Transport->IsVisible());
-    AdvanceTo(114.);
-    TestTrue(TEXT("The time between raids has no attacker"),
-        Scene->GetAmbientPhase() == APaxTitleSceneActor::EAmbientPhase::Quiet && !Raider->IsVisible());
-    AdvanceTo(135.);
-    TestTrue(TEXT("Traffic is active when reduced motion is requested"), Transport->IsVisible());
+    AdvanceTo(2.*RepeatRaid+6.5);
+    TestTrue(TEXT("The raid is active before toggling reduced motion"), Raider->IsVisible());
     Scene->SetPresentationActive(true,true);
-    TestFalse(TEXT("Reduced motion hides ambient traffic"), Transport->IsVisible());
+    TestFalse(TEXT("Reduced motion hides the background raider"), Raider->IsVisible());
     const double ReducedTime=Scene->GetPresentationSeconds();Scene->Tick(2.f);
     TestEqual(TEXT("Reduced menu motion freezes presentation"),Scene->GetPresentationSeconds(),ReducedTime);
     Scene->SetPresentationActive(false);
@@ -274,42 +250,41 @@ bool FPaxTitleOpeningRaidTest::RunTest(const FString&)
     const auto* Lead=Scene->GetRaider();
     const auto* Wing=FindPart(TEXT("TitleWingRaider"));
     const auto* RaiderPulse=FindPart(TEXT("TitleRaiderPulse"));
-    const auto* DefenseTurret=FindPart(TEXT("TitleDefenseTurret"));
-    const auto* SecondDefenseTurret=FindPart(TEXT("TitleSecondDefenseTurret"));
+    const auto* DefenseCruiser=FindPart(TEXT("TitleDefenseCruiser"));
+    const auto* SecondDefenseCruiser=FindPart(TEXT("TitleSecondDefenseCruiser"));
     const auto* DefenseMuzzle=FindPart(TEXT("TitleDefenseMuzzle"));
     const auto* SecondDefenseMuzzle=FindPart(TEXT("TitleSecondDefenseMuzzle"));
     const auto* DefenseCore=FindPart(TEXT("TitleDefensePulseCore"));
     const auto* SecondDefenseCore=FindPart(TEXT("TitleSecondDefensePulseCore"));
     const auto* RaiderCore=FindPart(TEXT("TitleRaiderPulseCore"));
-    const FString DefenseTurretPath=TEXT("/Game/Pax/TitleAssets/Meshy20261128/SM_ISSPointDefenseTurret.SM_ISSPointDefenseTurret");
+    const FString DefenseCruiserPath=TEXT("/Game/Pax/Meshy/CruisersAndRaid/SM_MeshyCruiser_Terran.SM_MeshyCruiser_Terran");
     const auto* SecondDefensePulse=FindPart(TEXT("TitleSecondDefensePulse"));
     const auto* LeadDebris=Cast<UInstancedStaticMeshComponent>(FindPart(TEXT("CombatDebrisFaction0")));
     const auto* WingDebris=Cast<UInstancedStaticMeshComponent>(FindPart(TEXT("CombatDebrisFaction2")));
     if (!TestTrue(TEXT("The title scene exposes both raider hulls and debris batches"),Lead&&Wing&&RaiderPulse&&LeadDebris&&WingDebris))
     {return false;}
-    if (!TestTrue(TEXT("Two mounted Meshy point-defense turrets are present on the ISS"),
-        DefenseTurret&&SecondDefenseTurret&&DefenseMuzzle&&SecondDefenseMuzzle
-        &&DefenseTurret->GetStaticMesh()&&SecondDefenseTurret->GetStaticMesh()
-        &&DefenseTurret->GetStaticMesh()->GetPathName()==DefenseTurretPath
-        &&SecondDefenseTurret->GetStaticMesh()->GetPathName()==DefenseTurretPath
-        &&DefenseTurret->IsVisible()&&SecondDefenseTurret->IsVisible()))
+    if (!TestTrue(TEXT("Two Meshy Terran cruisers supply the defending fire"),
+        DefenseCruiser&&SecondDefenseCruiser&&DefenseMuzzle&&SecondDefenseMuzzle
+        &&DefenseCruiser->GetStaticMesh()&&SecondDefenseCruiser->GetStaticMesh()
+        &&DefenseCruiser->GetStaticMesh()->GetPathName()==DefenseCruiserPath
+        &&SecondDefenseCruiser->GetStaticMesh()->GetPathName()==DefenseCruiserPath))
     {return false;}
-    TestTrue(TEXT("The first point-defense turret is mounted outboard on the ISS truss"),
-        DefenseTurret->GetRelativeLocation().Size()>=190.f);
-    TestTrue(TEXT("The second point-defense turret is mounted outboard on the ISS truss"),
-        SecondDefenseTurret->GetRelativeLocation().Size()>=190.f);
-    TestTrue(TEXT("The three title weapons have visible emissive cylinder cores in the foreground depth group"),
+    TestTrue(TEXT("Every beam uses world depth so the station can occlude the background battle"),
         DefenseCore&&SecondDefenseCore&&RaiderCore&&DefenseCore->GetStaticMesh()
         &&SecondDefenseCore->GetStaticMesh()&&RaiderCore->GetStaticMesh()
-        &&DefenseCore->DepthPriorityGroup.GetValue()==SDPG_Foreground
-        &&SecondDefenseCore->DepthPriorityGroup.GetValue()==SDPG_Foreground
-        &&RaiderCore->DepthPriorityGroup.GetValue()==SDPG_Foreground);
+        &&DefenseCore->DepthPriorityGroup.GetValue()==SDPG_World
+        &&SecondDefenseCore->DepthPriorityGroup.GetValue()==SDPG_World
+        &&RaiderCore->DepthPriorityGroup.GetValue()==SDPG_World);
 
+    const FVector Forward=Scene->GetPresentationCamera()->GetForwardVector();
+    const double StationRear=FVector::DotProduct(Scene->GetStation()->Bounds.Origin,Forward)
+        +Scene->GetStation()->Bounds.SphereRadius;
+    bool bRaidBehindStation=true;
     double FirstRaider=-1.,FirstReturnFire=-1.,LeadBreak=-1.,WingBreak=-1.,NextRaid=-1.;
     bool bObservedCrossfire=false,bObservedTwinSalvo=false,bFoundCleanGap=false;
-    bool bFirstTurretTracksItsBeam=false,bSecondTurretTracksItsBeam=false;
+    bool bFirstCruiserTracksItsBeam=false,bSecondCruiserTracksItsBeam=false;
     bool bCrossfireBeamThicknessPasses=false,bCrossfireSegmentLengthsPass=false;
-    bool bFirstMuzzleStartsAheadOfItsTurret=false,bSecondMuzzleStartsAheadOfItsTurret=false;
+    bool bFirstMuzzleStartsAheadOfItsCruiser=false,bSecondMuzzleStartsAheadOfItsCruiser=false;
     bool bLaserCoresTrackTheirTrails=false;
     double MaxFirstCrossfireBeamCm=0.,MaxSecondCrossfireBeamCm=0.,MaxRaiderCrossfireBeamCm=0.;
     double MaxFirstCrossfireDiameterCm=0.,MaxSecondCrossfireDiameterCm=0.,MaxRaiderCrossfireDiameterCm=0.;
@@ -318,6 +293,14 @@ bool FPaxTitleOpeningRaidTest::RunTest(const FString&)
         Scene->Tick(1.f/30.f);
         const double Now=Scene->GetPresentationSeconds();
         const bool bLeadVisible=Lead->IsVisible();
+        for (const auto* Hull:{Lead,Wing,DefenseCruiser,SecondDefenseCruiser})
+        {
+            if (Hull->IsVisible())
+            {
+                bRaidBehindStation &= FVector::DotProduct(Hull->Bounds.Origin,Forward)
+                    -Hull->Bounds.SphereRadius>StationRear;
+            }
+        }
         const bool bDefending=Scene->GetDefensePulse()->IsVisible();
         if (bLeadVisible && FirstRaider<0.) {FirstRaider=Now;}
         if (bDefending && FirstReturnFire<0.) {FirstReturnFire=Now;}
@@ -331,15 +314,15 @@ bool FPaxTitleOpeningRaidTest::RunTest(const FString&)
             && !SecondDefensePulse->GetRelativeLocation().Equals(Scene->GetDefensePulse()->GetRelativeLocation(),2.);
         if (Scene->GetDefensePulse()->IsVisible())
         {
-            bFirstTurretTracksItsBeam|=FVector::DotProduct(DefenseTurret->GetForwardVector(),Scene->GetDefensePulse()->GetForwardVector())>.94;
-            const FVector MuzzleOffset=DefenseMuzzle->GetRelativeLocation()-DefenseTurret->GetRelativeLocation();
-            bFirstMuzzleStartsAheadOfItsTurret|=MuzzleOffset.Size()>17.&&FVector::DotProduct(MuzzleOffset.GetSafeNormal(),Scene->GetDefensePulse()->GetForwardVector())>.85;
+            bFirstCruiserTracksItsBeam|=FVector::DotProduct(DefenseCruiser->GetForwardVector(),Scene->GetDefensePulse()->GetForwardVector())>.94;
+            const FVector MuzzleOffset=DefenseMuzzle->GetRelativeLocation()-DefenseCruiser->GetRelativeLocation();
+            bFirstMuzzleStartsAheadOfItsCruiser|=MuzzleOffset.Size()>17.&&FVector::DotProduct(MuzzleOffset.GetSafeNormal(),Scene->GetDefensePulse()->GetForwardVector())>.85;
         }
         if (SecondDefensePulse&&SecondDefensePulse->IsVisible())
         {
-            bSecondTurretTracksItsBeam|=FVector::DotProduct(SecondDefenseTurret->GetForwardVector(),SecondDefensePulse->GetForwardVector())>.94;
-            const FVector MuzzleOffset=SecondDefenseMuzzle->GetRelativeLocation()-SecondDefenseTurret->GetRelativeLocation();
-            bSecondMuzzleStartsAheadOfItsTurret|=MuzzleOffset.Size()>17.&&FVector::DotProduct(MuzzleOffset.GetSafeNormal(),SecondDefensePulse->GetForwardVector())>.85;
+            bSecondCruiserTracksItsBeam|=FVector::DotProduct(SecondDefenseCruiser->GetForwardVector(),SecondDefensePulse->GetForwardVector())>.94;
+            const FVector MuzzleOffset=SecondDefenseMuzzle->GetRelativeLocation()-SecondDefenseCruiser->GetRelativeLocation();
+            bSecondMuzzleStartsAheadOfItsCruiser|=MuzzleOffset.Size()>17.&&FVector::DotProduct(MuzzleOffset.GetSafeNormal(),SecondDefensePulse->GetForwardVector())>.85;
         }
         if (Scene->GetDefensePulse()->IsVisible()&&SecondDefensePulse&&SecondDefensePulse->IsVisible()&&RaiderPulse->IsVisible())
         {
@@ -363,7 +346,7 @@ bool FPaxTitleOpeningRaidTest::RunTest(const FString&)
             MaxFirstCrossfireDiameterCm=FMath::Max(MaxFirstCrossfireDiameterCm,FirstDiameter);
             MaxSecondCrossfireDiameterCm=FMath::Max(MaxSecondCrossfireDiameterCm,SecondDiameter);
             MaxRaiderCrossfireDiameterCm=FMath::Max(MaxRaiderCrossfireDiameterCm,RaiderDiameter);
-            bCrossfireBeamThicknessPasses|=FirstDiameter>=12.f&&SecondDiameter>=12.f&&RaiderDiameter>=10.f;
+            bCrossfireBeamThicknessPasses|=FirstDiameter>=4.5&&SecondDiameter>=4.5&&RaiderDiameter>=3.8;
             const double FirstLength=SegmentLength(Scene->GetDefensePulse());
             const double SecondLength=SegmentLength(SecondDefensePulse);
             const double RaiderLength=SegmentLength(RaiderPulse);
@@ -373,28 +356,29 @@ bool FPaxTitleOpeningRaidTest::RunTest(const FString&)
             bCrossfireSegmentLengthsPass|=FirstLength>=95.f&&SecondLength>=55.f&&RaiderLength>=110.f;
         }
     }
-    TestTrue(TEXT("The opening attacker appears between two and four seconds"),FirstRaider>=2.&&FirstRaider<=4.);
-    TestTrue(TEXT("The ISS responds before six seconds"),FirstReturnFire>FirstRaider&&FirstReturnFire<6.);
+    TestTrue(TEXT("Every visible combat hull stays fully behind the station"),bRaidBehindStation);
+    TestTrue(TEXT("The opening attacker arrives after the planet and station have been established"),FirstRaider>=6.&&FirstRaider<=7.);
+    TestTrue(TEXT("The defending ships respond around the ten-second mark"),FirstReturnFire>FirstRaider&&FirstReturnFire<11.);
     TestTrue(TEXT("Incoming and defending fire coexist"),bObservedCrossfire);
-    TestTrue(TEXT("A physically separated second ISS pulse appears in the same frame"),bObservedTwinSalvo);
-    TestTrue(TEXT("The first ISS turret aims along its own active laser beam"),bFirstTurretTracksItsBeam);
-    TestTrue(TEXT("The second ISS turret aims along its own active laser beam"),bSecondTurretTracksItsBeam);
-    TestTrue(FString::Printf(TEXT("Both ISS lasers and the raider laser remain thick enough to read during crossfire (max %.1f/%.1f/%.1f cm)"),
+    TestTrue(TEXT("A physically separated second defending pulse appears in the same frame"),bObservedTwinSalvo);
+    TestTrue(TEXT("The first defender aims along its own active laser beam"),bFirstCruiserTracksItsBeam);
+    TestTrue(TEXT("The second defender aims along its own active laser beam"),bSecondCruiserTracksItsBeam);
+    TestTrue(FString::Printf(TEXT("Both defending lasers and the raider laser remain thick enough to read during crossfire (max %.1f/%.1f/%.1f cm)"),
         MaxFirstCrossfireDiameterCm,MaxSecondCrossfireDiameterCm,MaxRaiderCrossfireDiameterCm),bCrossfireBeamThicknessPasses);
-    TestTrue(FString::Printf(TEXT("Both ISS lasers and the raider laser build readable lengths in the same crossfire window (max %.1f/%.1f/%.1f cm)"),
+    TestTrue(FString::Printf(TEXT("Both defending lasers and the raider laser build readable lengths in the same crossfire window (max %.1f/%.1f/%.1f cm)"),
         MaxFirstCrossfireBeamCm,MaxSecondCrossfireBeamCm,MaxRaiderCrossfireBeamCm),bCrossfireSegmentLengthsPass);
-    TestTrue(TEXT("The first laser starts in front of its turret"),bFirstMuzzleStartsAheadOfItsTurret);
-    TestTrue(TEXT("The second laser starts in front of its turret"),bSecondMuzzleStartsAheadOfItsTurret);
+    TestTrue(TEXT("The first laser starts in front of its cruiser"),bFirstMuzzleStartsAheadOfItsCruiser);
+    TestTrue(TEXT("The second laser starts in front of its cruiser"),bSecondMuzzleStartsAheadOfItsCruiser);
     TestTrue(TEXT("The bright cylinder cores stay visible and follow all three laser trails"),bLaserCoresTrackTheirTrails);
-    TestTrue(TEXT("The first attacker breaks into twelve animated pieces in the opening eight seconds"),LeadBreak>FirstReturnFire&&LeadBreak<8.);
-    TestTrue(TEXT("The wingman breaks separately before twelve seconds"),LeadBreak>0.&&WingBreak>LeadBreak+2.&&WingBreak<12.);
-    TestTrue(TEXT("The next raid follows a clean breathing gap and returns within twenty-six seconds"),
-        bFoundCleanGap&&NextRaid>WingBreak+10.&&NextRaid<26.);
+    TestTrue(TEXT("The first attacker breaks into twelve animated pieces in the opening sixteen seconds"),LeadBreak>FirstReturnFire+4.&&LeadBreak<16.);
+    TestTrue(TEXT("The wingman breaks separately several seconds later"),LeadBreak>0.&&WingBreak>LeadBreak+7.&&WingBreak<24.);
+    TestTrue(TEXT("The next raid follows a clean breathing gap and returns within forty seconds"),
+        bFoundCleanGap&&NextRaid>WingBreak+10.&&NextRaid<40.);
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxTitleImpactCameraKickTest,
-    "Pax.Campaign.FrontEnd.ImpactCameraKick",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxTitleSteadyCombatCameraTest,
+    "Pax.Campaign.FrontEnd.SteadyCombatCamera",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxTitleRaidEvasionMotionTest,
@@ -420,11 +404,11 @@ bool FPaxTitleRaidEvasionMotionTest::RunTest(const FString&)
     const double Bound=TNumericLimits<double>::Max();
     FVector LeadMin(Bound,Bound,Bound),LeadMax(-Bound,-Bound,-Bound);
     FVector WingMin(Bound,Bound,Bound),WingMax(-Bound,-Bound,-Bound);
-    for(int32 Frame=0;Frame<330;++Frame)
+    for(int32 Frame=0;Frame<660;++Frame)
     {
         Scene->Tick(1.f/30.f);
         const double Time=Scene->GetPresentationSeconds();
-        if(Time<5.4||Time>9.8)continue;
+        if(Time<10.8||Time>19.6)continue;
         if(Lead->IsVisible())
         {
             LeadMin=LeadMin.ComponentMin(Lead->GetRelativeLocation());
@@ -441,7 +425,7 @@ bool FPaxTitleRaidEvasionMotionTest::RunTest(const FString&)
     return true;
 }
 
-bool FPaxTitleImpactCameraKickTest::RunTest(const FString&)
+bool FPaxTitleSteadyCombatCameraTest::RunTest(const FString&)
 {
     const auto Init=UWorld::InitializationValues().AllowAudioPlayback(false)
         .CreatePhysicsScene(false).CreateNavigation(false).CreateAISystem(false);
@@ -454,105 +438,16 @@ bool FPaxTitleImpactCameraKickTest::RunTest(const FString&)
     auto* Camera=Scene->GetPresentationCamera();
     const FVector RestLocation=Camera->GetRelativeLocation();
     const FRotator RestRotation=Camera->GetRelativeRotation();
-    const auto AdvanceTo=[Scene](double Target)
+    for (int32 Frame=0;Frame<720;++Frame)
     {
-        while(Scene->GetPresentationSeconds()+.001<Target)
+        Scene->Tick(1.f/30.f);
+        if (!Camera->GetRelativeLocation().Equals(RestLocation,.001)
+            || !Camera->GetRelativeRotation().Equals(RestRotation,.001))
         {
-            Scene->Tick(static_cast<float>(FMath::Min(.05,Target-Scene->GetPresentationSeconds())));
+            AddError(TEXT("The background battle disturbed the locked station framing."));
+            return false;
         }
-    };
-    AdvanceTo(7.72);
-    const bool bHitKick=FVector::Distance(Camera->GetRelativeLocation(),RestLocation)>.05
-        ||Camera->GetRelativeRotation().Quaternion().AngularDistance(RestRotation.Quaternion())>FMath::DegreesToRadians(.02);
-    TestTrue(TEXT("A hull rupture gives the locked ISS camera a small cinematic impact response"),bHitKick);
-    TestTrue(TEXT("The camera impulse stays within a restrained framing envelope"),
-        FVector::Distance(Camera->GetRelativeLocation(),RestLocation)<8.
-        &&Camera->GetRelativeRotation().Quaternion().AngularDistance(RestRotation.Quaternion())<FMath::DegreesToRadians(1.));
-    AdvanceTo(7.83);
-    TestTrue(TEXT("The rupture impact remains visibly weighted two tenths of a second after contact"),
-        Camera->GetRelativeRotation().Quaternion().AngularDistance(RestRotation.Quaternion())>FMath::DegreesToRadians(.15));
-    AdvanceTo(8.42);
-    TestTrue(TEXT("The impact impulse settles back to the exact station framing"),
-        FVector::Distance(Camera->GetRelativeLocation(),RestLocation)<.1
-        &&Camera->GetRelativeRotation().Quaternion().AngularDistance(RestRotation.Quaternion())<FMath::DegreesToRadians(.02));
-    AdvanceTo(11.68);
-    Scene->SetPresentationActive(true,true);
-    TestTrue(TEXT("Reduced motion cancels a live impact kick immediately"),
-        Camera->GetRelativeLocation().Equals(RestLocation,.001)
-        &&Camera->GetRelativeRotation().Equals(RestRotation,.001));
-    return true;
-}
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxTitleCargoDockingTest,"Pax.Campaign.FrontEnd.CargoDocksAtIssPort",
-    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
-bool FPaxTitleCargoDockingTest::RunTest(const FString&)
-{
-    const auto Init=UWorld::InitializationValues().AllowAudioPlayback(false)
-        .CreatePhysicsScene(false).CreateNavigation(false).CreateAISystem(false);
-    TStrongObjectPtr<UWorld> World(UWorld::CreateWorld(EWorldType::Game,false,NAME_None,nullptr,false,ERHIFeatureLevel::Num,&Init));
-    if (!TestNotNull(TEXT("Independent title dock world"),World.Get())) { return false; }
-    ON_SCOPE_EXIT { World->DestroyWorld(false); };
-    auto* Scene=World->SpawnActor<APaxTitleSceneActor>();
-    if (!TestNotNull(TEXT("Actual title scene"),Scene)) { return false; }
-    Scene->SetPresentationActive(true);
-    const auto* Transport=Scene->GetTransport();
-    const auto* Cargo=Transport->GetStaticMesh().Get();
-    const auto* Station=Scene->GetStation();
-    const auto* StationMesh=Station->GetStaticMesh().Get();
-    const FString CargoPath=TEXT("/Game/Pax/Meshy/TrafficAndArks/SM_MeshyTraffic_ISSCargoShuttle.SM_MeshyTraffic_ISSCargoShuttle");
-    if (!TestTrue(TEXT("The station is the actual NASA asset"),StationMesh && StationMesh->GetName()==TEXT("SM_Title_ISS"))) { return false; }
-
-    // The PMA-2 ring center was measured on the NASA glTF and converted through
-    // the station's existing FBX import. Prove the same ring exists in native LOD0.
-    const FVector PortMesh(.008816857,44.058625261,-10.851058463);
-    const FVector PortAxisMesh(0.,1.,0.);
-    const auto* Data=StationMesh->GetRenderData();
-    if (!TestTrue(TEXT("Native station ring geometry is readable"),Data && !Data->LODResources.IsEmpty()
-        && Data->LODResources[0].VertexBuffers.PositionVertexBuffer.GetVertexData()!=nullptr)) { return false; }
-    const auto& Vertices=Data->LODResources[0].VertexBuffers.PositionVertexBuffer;
-    int32 RingVertices=0;
-    for (uint32 Index=0;Index<Vertices.GetNumVertices();++Index)
-    {
-        const FVector Offset=FVector(Vertices.VertexPosition(Index))-PortMesh;
-        const double PrismaticDistance=FVector::DotProduct(Offset,PortAxisMesh);
-        const double Radius=(Offset-PortAxisMesh*PrismaticDistance).Length();
-        if (FMath::Abs(PrismaticDistance)<.16 && Radius>1.15 && Radius<1.40) { ++RingVertices; }
     }
-    TestTrue(FString::Printf(TEXT("Native PMA-2 ring has measured vertices (observed %d)"),RingVertices),RingVertices>=12);
-    if (!TestTrue(TEXT("The title uses the authored cargo shuttle"),Cargo && Cargo->GetPathName()==CargoPath)
-        || !TestTrue(TEXT("The cargo mesh contains its author-supplied docking collar"),Cargo->FindSocket(TEXT("DockingCollar"))!=nullptr)) { return false; }
-    TestEqual(TEXT("The shuttle retains its authored material"),Transport->GetMaterial(0),Cargo->GetMaterial(0));
-    TestEqual(TEXT("The shuttle has all three imported LODs"),Cargo->GetNumLODs(),3);
-
-    const FTransform StationWorld=Station->GetComponentTransform();
-    const FVector PortWorld=StationWorld.TransformPosition(PortMesh);
-    const FVector Outward=StationWorld.TransformVectorNoScale(PortAxisMesh).GetSafeNormal();
-    const FVector TowardCamera=(Scene->GetPresentationCamera()->GetComponentLocation()-PortWorld).GetSafeNormal();
-    const double CameraFacing=FVector::DotProduct(Outward,TowardCamera);
-    AddInfo(FString::Printf(TEXT("ISS_DOCK_CAMERA_FACING=%.4f"),CameraFacing));
-    TestTrue(TEXT("The docking approach uses the station side facing the fixed title camera"),CameraFacing>.4);
-    const auto AdvanceTo=[Scene](double Target)
-    {
-        while (Scene->GetPresentationSeconds()<Target-.0001)
-        { Scene->Tick(static_cast<float>(FMath::Min(2.,Target-Scene->GetPresentationSeconds()))); }
-    };
-    const auto Collar=[Transport]() { return Transport->GetSocketTransform(TEXT("DockingCollar")); };
-    const auto AxialDistance=[&]() { return FVector::DotProduct(Collar().GetLocation()-PortWorld,Outward); };
-
-    AdvanceTo(13.);
-    const double Far=AxialDistance();
-    AdvanceTo(15.5);
-    const double Near=AxialDistance();
-    TestTrue(TEXT("The tail approaches the actual port from outside the station"),Far>Near && Near>0.);
-    AdvanceTo(17.);
-    const FTransform Docked=Collar();
-    TestTrue(TEXT("The cargo dock collar reaches the PMA-2 ring"),Docked.GetLocation().Equals(PortWorld,1.6));
-    TestTrue(TEXT("The station and cargo mating axes point toward each other"),
-        FVector::DotProduct(Docked.GetUnitAxis(EAxis::X),Outward)<-.999);
-    AdvanceTo(25.);
-    TestTrue(TEXT("The dock remains aligned throughout the hold"),Collar().Equals(Docked,.001));
-    AdvanceTo(30.);
-    TestTrue(TEXT("Departure gains safe clearance along the port normal"),AxialDistance()>30.);
     return true;
 }
 

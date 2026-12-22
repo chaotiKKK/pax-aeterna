@@ -23,14 +23,13 @@ from stage_public_project import (
     TRAFFIC_MESHY_ATTRIBUTION, TRAFFIC_MESHY_PROFILE, require, required_fallback_files, title_raid_vfx_roster,
 )
 from verify_public_cook import CONTAINER_SUFFIXES, inspect_csv, project_package, required_meshy_assets, required_studio_audio
-from test_survival_crossplay import validate_receipts as validate_survival_receipts
+from verify_release_apk import check_release_apk
 
 
 WINDOWS_BINARY = "PaxAeterna/Binaries/Win64/PaxAeterna-Win64-Shipping.exe"
 RELEASE_FIELDS = "databaseId,isDraft,tagName,targetCommitish,body,url"
 META_PROFILE = "project-original-fallbacks"
 NASA_TITLE_PROFILE = "project-original-nasa-title"
-SURVIVAL_PROFILE = "project-original-survival-nasa-title"
 COMMAND_MESHY_CREDITS = "CREDITS-MESHY-COMMAND-SHIPS.txt"
 FACILITY_MESHY_CREDITS = "CREDITS-MESHY-FACILITIES.txt"
 TRAFFIC_MESHY_CREDITS = "CREDITS-MESHY-TRAFFIC-AND-ARKS.txt"
@@ -274,33 +273,9 @@ def check_campaign_proof(version, proof_path, windows, android_sha256, format_ve
                 "The Windows ZIP must contain the Shipping executable used in crossplay.")
 
 
-def check_survival_proof(version, proof_path, windows, android_sha256):
-    if tuple(map(int, version.split('.'))) < (0, 6, 9):
-        return
-    require(proof_path is not None, 'Release 0.6.9 and later require packaged Sector Survival crossplay evidence.')
-    live = read_json(proof_path)
-    require(live.get('pass') is True and live.get('schema') == 1
-            and live.get('profile') == 'pax-sector-survival-crossplay'
-            and live.get('pair') == 'Windows-Android' and live.get('releaseVersion') == version
-            and live.get('package') == 'com.chaotikkk.paxaeterna'
-            and live.get('androidApkSha256') == android_sha256,
-            'Sector Survival must pass with the actual release APK and Windows host.')
-    require(live.get('androidProtectedFilesUnchanged') is True
-            and live.get('androidAppIdBefore') == live.get('androidAppIdAfter')
-            and live.get('androidAppIdBefore') is not None
-            and live.get('androidUidBefore') == live.get('androidUidAfter')
-            and live.get('androidUidBefore') is not None,
-            'The Survival test must preserve Android app identity, ADB identity and saved data.')
-    require(live.get('roles') == validate_survival_receipts(proof_path.parent, version),
-            'The Survival summary differs from the original network and purchase receipts.')
-    with zipfile.ZipFile(windows) as archive, archive.open(WINDOWS_BINARY) as stream:
-        require(hashlib.file_digest(stream, 'sha256').hexdigest() == live.get('windowsExecutableSha256'),
-                'The Windows ZIP differs from the Survival-tested Shipping executable.')
-
-
 def asset_profile(version):
     release = tuple(map(int, version.split('.')))
-    return SURVIVAL_PROFILE if release >= (0, 6, 9) else NASA_TITLE_PROFILE if release >= (0, 6, 8) else META_PROFILE
+    return NASA_TITLE_PROFILE if release >= (0, 6, 8) else META_PROFILE
 
 
 def supplemental_meshy_notices(profile):
@@ -353,12 +328,12 @@ def main():
     parser.add_argument("--version", required=True)
     parser.add_argument("--windows", type=Path, required=True)
     parser.add_argument("--android", type=Path, required=True)
+    parser.add_argument("--android-build-tools", type=Path, help="Android SDK build-tools version folder.")
     parser.add_argument("--public-inputs", type=Path, required=True)
     parser.add_argument("--cook-proof", type=Path, required=True)
     parser.add_argument("--crossplay-proof", type=Path, required=True)
     parser.add_argument("--current-campaign-proof", type=Path,
                         help="Format-14 crossplay.json with original receipts, required for release 0.6.9 and later.")
-    parser.add_argument("--survival-proof", type=Path)
     parser.add_argument("--notes", type=Path, required=True)
     parser.add_argument("--repo", required=True)
     parser.add_argument("--target-commit", required=True)
@@ -386,11 +361,12 @@ def main():
         sealed = {path.name: seal(path) for path in (windows, android)}
         require(all(0 < record["size"] < 2**31 for record in sealed.values()),
                 "Each GitHub release asset must have content and be smaller than 2 GiB.")
+        check_release_apk(android, version, options.android_build_tools)
+        require(seal(android) == sealed[android.name], "The Android artifact changed during APK verification.")
 
         inputs_hash = check_cook_proof(options.public_inputs, options.cook_proof, windows, android, sealed)
         check_crossplay_proof(version, options.crossplay_proof, windows, sealed[android.name]["sha256"])
         check_current_campaign_proof(version, options.current_campaign_proof, windows, sealed[android.name]["sha256"])
-        check_survival_proof(version, options.survival_proof, windows, sealed[android.name]["sha256"])
         metadata_raw = options.release_metadata.read_bytes()
         metadata = json.loads(metadata_raw.decode("utf-8-sig"))
         notes_path = options.notes.resolve(strict=True)

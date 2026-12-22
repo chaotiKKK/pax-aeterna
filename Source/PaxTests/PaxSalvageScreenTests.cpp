@@ -17,6 +17,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxSalvageScreenTest, "Pax.Campaign.UI.Salvage
 
 bool FPaxSalvageScreenTest::RunTest(const FString& Parameters)
 {
+    for (int32 RacePreset=2;RacePreset<=4;++RacePreset)
+    {
     FEditorScriptExecutionGuard ScriptExecution;
     UWorld* World = FAutomationEditorCommonUtils::CreateNewMap();
     if (!World) { return false; }
@@ -28,6 +30,7 @@ bool FPaxSalvageScreenTest::RunTest(const FString& Parameters)
     Setup.CombatFeedbackVersion = 1;
     Setup.ResearchPacingVersion = 1;
     Setup.SalvageVersion = 1;
+    Setup.PlayerRace = *FPaxCampaignCatalog::RacePreset(RacePreset);
     if (!Session->NewCampaign(Setup))
     {
         AddError(TEXT("Campaign with salvage could not start: ") + Session->GetLastError());
@@ -80,6 +83,14 @@ bool FPaxSalvageScreenTest::RunTest(const FString& Parameters)
     Shell->ShowScreen(EPaxAppScreen::Galaxy);
     auto* Signal = Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("SalvageSignal")));
     if (!TestNotNull(TEXT("Known signal has a galaxy overview shortcut"), Signal)) { return false; }
+    auto* SignalHint=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("SalvageSignalHint")));
+    if (TestNotNull(TEXT("Signal previews the decision before travel"),SignalHint))
+    {
+        const FString Preview=SignalHint->GetText().ToString();
+        TestTrue(TEXT("The signal explains a ship is needed and compares the real reward alternatives"),
+            Preview.Contains(TEXT("Schiff")) && Preview.Contains(TEXT("100 Energie"))
+            && Preview.Contains(TEXT("70 Leg.")) && Preview.Contains(TEXT("20 FP/Min")) && Preview.Contains(TEXT("ODER")));
+    }
     int32 FocusRequested = 0;
     Shell->OnSystemFocusRequested.AddLambda([&FocusRequested](int32 Id) { FocusRequested = Id; });
     Signal->OnClicked.Broadcast();
@@ -92,10 +103,16 @@ bool FPaxSalvageScreenTest::RunTest(const FString& Parameters)
     auto* Materials = Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("SalvageMaterials")));
     auto* Research = Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("SalvageResearch")));
     auto* Status = Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("SalvageStatus")));
+    auto* ChoiceNotice=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("SalvageChoiceNotice")));
+    auto* ResearchHint=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("SalvageResearchHint")));
     if (!TestNotNull(TEXT("Actual signal panel"), Panel)
         || !TestNotNull(TEXT("Actual resource action"), Materials)
         || !TestNotNull(TEXT("Actual research action"), Research)
-        || !TestNotNull(TEXT("Actual status readout"), Status)) { return false; }
+        || !TestNotNull(TEXT("Actual status readout"), Status)
+        || !TestNotNull(TEXT("The choice is explained"),ChoiceNotice)
+        || !TestNotNull(TEXT("The research timer is explained"),ResearchHint)) { return false; }
+    TestTrue(TEXT("The two alternatives are explicitly mutually exclusive"),ChoiceNotice->GetText().ToString().Contains(TEXT("Nur eine")));
+    TestTrue(TEXT("The timer warns when no project is running"),ResearchHint->GetText().ToString().Contains(TEXT("Keine Forschung aktiv")));
     TestTrue(TEXT("Reported remote find is visible"), Panel->IsVisible());
     TestFalse(TEXT("Resource option waits for a ship"), Materials->GetIsEnabled());
     TestFalse(TEXT("Research option waits for a ship"), Research->GetIsEnabled());
@@ -111,7 +128,21 @@ bool FPaxSalvageScreenTest::RunTest(const FString& Parameters)
     Session->AdvanceForTesting(90.0);
     const auto* Ship = Domain->FindShip(Move.ShipId);
     if (!TestTrue(TEXT("The ship has actually arrived"), Ship && Ship->SystemId == SystemId && Ship->TransitTicks == 0)) { return false; }
+    Map->LeaveSystemView();
+    Shell->SetHoloContext(Map, Rig->GetOrbitComponent(), nullptr, nullptr);
+    TestTrue(TEXT("The overview explains the next step once a ship is ready on site"),
+        SignalHint->GetText().ToString().Contains(TEXT("Schiff bereit"))
+        && SignalHint->GetText().ToString().Contains(TEXT("System öffnen")));
+    Map->EnterSystemView(SystemId);
+    Shell->SetHoloContext(Map, Rig->GetOrbitComponent(), nullptr, nullptr);
     TestTrue(TEXT("Both decisions are available on arrival"), Materials->GetIsEnabled() && Research->GetIsEnabled());
+
+    FPaxCampaignCommand StartResearch;StartResearch.Kind=EPaxCampaignCommandKind::Research;StartResearch.EmpireId=Player;
+    for (const auto& Tech:FPaxCampaignCatalog::Technologies())
+    {if (Domain->CanResearch(Player,Tech.Id).Ok()) {StartResearch.DefinitionId=Tech.Id;break;}}
+    if (!TestTrue(TEXT("A real research project can be started before choosing the bonus"),
+        StartResearch.DefinitionId>0 && Session->SubmitCommand(StartResearch))) {return false;}
+    TestTrue(TEXT("The warning updates when research is running"),ResearchHint->GetText().ToString().Contains(TEXT("laufender Forschung")));
 
     Research->OnClicked.Broadcast();
     const auto Claimed = Domain->GetVisibleSalvageSites(Player);
@@ -127,5 +158,6 @@ bool FPaxSalvageScreenTest::RunTest(const FString& Parameters)
     Map->LeaveSystemView();
     Shell->SetHoloContext(Map, Rig->GetOrbitComponent(), nullptr, nullptr);
     TestFalse(TEXT("Galaxy overview does not show system-local controls"), Panel->IsVisible());
+    }
     return true;
 }

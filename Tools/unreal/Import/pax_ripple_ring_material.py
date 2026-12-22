@@ -1,6 +1,6 @@
 """Author an ISM-safe hollow pressure front with a transparent sprite margin.
 
-The bell is centred at UV radius .40 with half width .035, so its entire tail
+The bell is centred at UV radius .40 with half width .022, so its entire tail
 fits inside the quad. A 100 cm plane needs scale radius_cm/40. Instance channels
 0..2 carry RGB, channel 3 carries the individual lifetime fade. The authored
 asset keeps its identity and references when the graph is rebuilt.
@@ -48,7 +48,8 @@ expr(uv, distance, "A")
 expr(centre, distance, "B")
 # The complete bell reaches zero before the sprite border in every direction.
 FRONT_RADIUS_UV = 0.40
-BAND_HALF_WIDTH_UV = 0.035
+# A thinner band reads as a crisp shock front instead of a thick painted donut.
+BAND_HALF_WIDTH_UV = 0.022
 radius = node(material, "ScalarParameter", parameter_name="FrontRadiusUV", default_value=FRONT_RADIUS_UV)
 width = node(material, "ScalarParameter", parameter_name="BandHalfWidthUV", default_value=BAND_HALF_WIDTH_UV)
 offset = node(material, "Subtract")
@@ -71,7 +72,7 @@ expr(falloff, soft)
 bell = node(material, "Multiply")
 expr(soft, bell, "A")
 expr(soft, bell, "B")
-intensity = node(material, "ScalarParameter", parameter_name="FrontGain", default_value=1.6)
+intensity = node(material, "ScalarParameter", parameter_name="FrontGain", default_value=1.35)
 gain = node(material, "Multiply")
 expr(bell, gain, "A")
 expr(intensity, gain, "B")
@@ -103,7 +104,7 @@ if not MAT.connect_material_property(soft, "", unreal.MaterialProperty.MP_OPACIT
 MAT.recompile_material(material)
 # Provenance tag: the reset script collects generated campaign assets by this tag
 # instead of a name list, so a new generated material cannot be left behind.
-EDITOR.set_metadata_tag(material, "PaxCampaignSource", "campaign-ripple-ring-v3")
+EDITOR.set_metadata_tag(material, "PaxCampaignSource", "campaign-ripple-ring-v4")
 EDITOR.save_loaded_asset(material)
 unreal.log("PAXRING2 material {}".format(PATH))
 unreal.log("PAXRING2 band_uv {}".format(BAND_HALF_WIDTH_UV))

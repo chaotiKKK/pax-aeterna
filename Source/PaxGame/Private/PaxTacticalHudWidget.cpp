@@ -207,41 +207,51 @@ void UPaxTacticalHudWidget::UpdateControlVisibility()
 }
 void UPaxTacticalHudWidget::ApplyOverlayLayout(float ViewportWidth, float ViewportHeight, float TextScale)
 {
-    const bool bTight = ViewportWidth < 1400.f || ViewportHeight < 760.f || TextScale > 1.1f;
-    const bool bInspectorOpen = Shell && Shell->IsInspectorExpanded();
-    bool bCenterAboveDock = false;
+    // The opening signal now explains both choices. On medium-height windows
+    // its card needs the left column that the bottom-left radar used to cover.
+    const bool bTight = ViewportWidth < 1550.f || ViewportHeight < 900.f || TextScale > 1.1f;
+    // The battle roster is present even before a ship has been selected.
+    const bool bBattle = Shell && Shell->GetScreen() == EPaxAppScreen::Battle;
+    const bool bInspectorOpen = Shell && (Shell->IsInspectorExpanded() || bBattle);
+    // Battle has no opening-goal column. At medium widths the left margin
+    // clears both the roster and the ships beneath the former right-side radar.
+    const bool bBattleRadarLeft = bBattle && bTight && ViewportWidth >= 1280.f && TextScale <= 1.1f;
+    bool bBesideInspector = false;
     bRadarSuppressed = false;
-    if (bTight && bInspectorOpen)
+    if (bTight && bInspectorOpen && !bBattleRadarLeft)
     {
-        // Keep the radar between the start goals and the open inspector.
-        // Hide it when that gap or the height above the dock is too small.
+        // Keep the focused star and the opening goals clear. Place the radar
+        // beside the inspector only if there is enough room; otherwise hide it.
         const float ScaleDelta = FMath::Max(0.f, TextScale - 1.f);
-        const float Gap = ViewportWidth - 94.f - 512.f * TextScale;
         const float RadarWidthEstimate = 192.f + 174.f * ScaleDelta;
-        const bool bFitsHorizontally = Gap >= RadarWidthEstimate + 12.f;
+        const float Right = 300.f * TextScale + 16.f;
+        const float Left = ViewportWidth - Right - RadarWidthEstimate;
+        const bool bFitsHorizontally = Left >= FMath::Max(ViewportWidth * .5f + 44.f, 106.f + 256.f * TextScale);
         const bool bFitsVertically = ViewportHeight >= 518.f + 208.f * ScaleDelta;
-        bCenterAboveDock = bFitsHorizontally && bFitsVertically;
-        bRadarSuppressed = !bCenterAboveDock;
+        bBesideInspector = bFitsHorizontally && bFitsVertically;
+        bRadarSuppressed = !bBesideInspector;
     }
     if (RadarPanel && RadarPanel->Slot)
     {
         if (auto* RadarOverlaySlot = Cast<UOverlaySlot>(RadarPanel->Slot))
         {
-            if (bCenterAboveDock)
+            if (bBesideInspector)
             {
                 float CommandHeight = CommandPanel ? static_cast<float>(CommandPanel->GetCachedGeometry().GetLocalSize().Y) : 0.f;
                 if (CommandHeight < 20.f) { CommandHeight = 88.f + 18.f * FMath::Max(0.f, TextScale - 1.f); }
                 const float Bottom = 58.f + CommandHeight + 6.f;
-                if (RadarOverlaySlot->GetHorizontalAlignment() != HAlign_Center || RadarOverlaySlot->GetVerticalAlignment() != VAlign_Bottom)
+                const float Right = 300.f * TextScale + 16.f;
+                if (RadarOverlaySlot->GetHorizontalAlignment() != HAlign_Right || RadarOverlaySlot->GetVerticalAlignment() != VAlign_Bottom)
                 {
-                    RadarOverlaySlot->SetHorizontalAlignment(HAlign_Center);
+                    RadarOverlaySlot->SetHorizontalAlignment(HAlign_Right);
                     RadarOverlaySlot->SetVerticalAlignment(VAlign_Bottom);
                 }
                 if (!FMath::IsNearlyEqual(static_cast<float>(RadarOverlaySlot->GetPadding().Bottom), Bottom, .5f)
-                    || RadarOverlaySlot->GetPadding().Left > .5f || RadarOverlaySlot->GetPadding().Right > .5f)
-                { RadarOverlaySlot->SetPadding(FMargin(0.f, 0.f, 0.f, Bottom)); }
+                    || !FMath::IsNearlyEqual(static_cast<float>(RadarOverlaySlot->GetPadding().Right), Right, .5f)
+                    || RadarOverlaySlot->GetPadding().Left > .5f)
+                { RadarOverlaySlot->SetPadding(FMargin(0.f, 0.f, Right, Bottom)); }
             }
-            else if (bTight)
+            else if (bTight && !bBattleRadarLeft)
             {
                 // Bottom-right keeps the center caption and the start-goal column free.
                 if (RadarOverlaySlot->GetHorizontalAlignment() != HAlign_Right || RadarOverlaySlot->GetVerticalAlignment() != VAlign_Bottom)

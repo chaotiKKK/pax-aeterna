@@ -3,10 +3,53 @@
 #include "FGalaxyGenerator.h"
 #include "FPaxSimTypes.h"
 #include <set>
+#include <map>
 using namespace PaxCampaignInternal;
 
 namespace
 {
+// Preserve system IDs and planet assignments, but place homes at more distant
+// generated positions for new direct-flight campaigns. Existing
+// saves retain their serialized galaxy; ties keep the original position.
+void SeparateStartingSystems(std::vector<FSimSystem>& Systems)
+{
+    if(Systems.size()<3) return;
+    const auto Distance=[&]()
+    {
+        const auto Routes=FGalaxyGenerator::GenerateRoutes(Systems);
+        std::map<int32_t,int32_t> Steps{{Systems.front().Id,0}};
+        std::vector<int32_t> Queue{Systems.front().Id};
+        for(size_t I=0;I<Queue.size();++I) for(const auto& R:Routes)
+        {
+            const int32_t To=R.FromSystemId==Queue[I]?R.ToSystemId:(R.ToSystemId==Queue[I]?R.FromSystemId:0);
+            if(To && !Steps.count(To)){Steps[To]=Steps[Queue[I]]+1;Queue.push_back(To);}
+        }
+        const auto It=Steps.find(Systems.back().Id);
+        return It==Steps.end()?0:It->second;
+    };
+    int Best=Distance();size_t BestPlayer=0,BestRival=Systems.size()-1;
+    // Small maps benefit from moving both homes. On large maps selecting only
+    // the rival is sufficient and avoids a quadratic number of route builds.
+    const size_t PlayerCandidates=Systems.size()<=16?Systems.size()-1:1;
+    for(size_t A=0;A<PlayerCandidates;++A) for(size_t B=1;B<Systems.size();++B)
+    {
+        if(A==B) continue;
+        std::swap(Systems[0].PositionX,Systems[A].PositionX);
+        std::swap(Systems[0].PositionY,Systems[A].PositionY);
+        std::swap(Systems[B].PositionX,Systems.back().PositionX);
+        std::swap(Systems[B].PositionY,Systems.back().PositionY);
+        const int Candidate=Distance();
+        if(Candidate>Best){Best=Candidate;BestPlayer=A;BestRival=B;}
+        std::swap(Systems[B].PositionX,Systems.back().PositionX);
+        std::swap(Systems[B].PositionY,Systems.back().PositionY);
+        std::swap(Systems[0].PositionX,Systems[A].PositionX);
+        std::swap(Systems[0].PositionY,Systems[A].PositionY);
+    }
+    std::swap(Systems[0].PositionX,Systems[BestPlayer].PositionX);
+    std::swap(Systems[0].PositionY,Systems[BestPlayer].PositionY);
+    std::swap(Systems[BestRival].PositionX,Systems.back().PositionX);
+    std::swap(Systems[BestRival].PositionY,Systems.back().PositionY);
+}
 bool ValidName(const std::string& Name)
 {
     return !Name.empty() && Name.size()<=64 && Name.find_first_not_of(" \t\r\n")!=std::string::npos
@@ -63,28 +106,144 @@ bool GroupKind(EPaxCampaignCommandKind Kind)
 
 const FPaxCampaignEmpire* FPaxCampaign::FindEmpire(int32_t Id) const { return Find(State.Empires,Id); }
 
-EPaxCampaignOutcome FPaxCampaign::GetOutcome(int32_t EmpireId) const
+namespace
 {
-    if (!State.bActive || !State.Setup.bExpandedCatalog || !FindEmpire(EmpireId))
-        return EPaxCampaignOutcome::Ongoing;
+struct FPaxOutcomeEvaluation
+{
+    EPaxCampaignOutcome Outcome = EPaxCampaignOutcome::Ongoing;
+    EPaxCampaignOutcomeReason Reason = EPaxCampaignOutcomeReason::None;
+};
 
-    bool bEmpireSurvives=false, bOpponentSurvives=false;
-    const auto RecordSurvivor=[&](int32_t OwnerId)
+// Elimination has priority. If both empires survive, the shared campaign goal decides:
+// the first empire to reach it wins and every other empire loses. If two empires reach it
+// in the same tick, the higher goal progress wins; a full tie goes to the lower empire id
+// (the player). Free play never ends through a goal.
+FPaxOutcomeEvaluation EvaluateOutcome(const FPaxCampaign& Domain, int32_t EmpireId)
+{
+    FPaxOutcomeEvaluation Result;
+    const auto& State = Domain.GetState();
+    if (!State.bActive || !State.Setup.bExpandedCatalog || !Domain.FindEmpire(EmpireId)) { return Result; }
+
+    bool bEmpireSurvives = false, bOpponentSurvives = false;
+    const auto RecordSurvivor = [&](int32_t OwnerId)
     {
-        if (OwnerId==EmpireId) bEmpireSurvives=true;
-        else bOpponentSurvives=true;
+        if (OwnerId == EmpireId) { bEmpireSurvives = true; }
+        else { bOpponentSurvives = true; }
         return bEmpireSurvives && bOpponentSurvives;
     };
-    for (const auto& Planet : State.Planets)
-        if (Planet.OwnerEmpireId>=0 && !Planet.bDestroyed && Planet.Population>0 && RecordSurvivor(Planet.OwnerEmpireId))
-            return EPaxCampaignOutcome::Ongoing;
-    for (const auto& Ship : State.Ships)
-        if (Ship.Hull>0 && RecordSurvivor(Ship.OwnerEmpireId))
-            return EPaxCampaignOutcome::Ongoing;
+        for (const auto& Planet : State.Planets)
+        if (Planet.OwnerEmpireId >= 0 && !Planet.bDestroyed && Planet.Population > 0 && RecordSurvivor(Planet.OwnerEmpireId)) { break; }
+    if (!(bEmpireSurvives && bOpponentSurvives))
+        for (const auto& Ship : State.Ships)
+            if (Ship.Hull > 0 && RecordSurvivor(Ship.OwnerEmpireId)) { break; }
 
-    if (bEmpireSurvives) return EPaxCampaignOutcome::Victory;
-    if (bOpponentSurvives) return EPaxCampaignOutcome::Defeat;
-    return EPaxCampaignOutcome::Draw;
+    if (!bEmpireSurvives || !bOpponentSurvives)
+    {
+        Result.Reason = EPaxCampaignOutcomeReason::Conquest;
+        Result.Outcome = bEmpireSurvives ? EPaxCampaignOutcome::Victory
+            : bOpponentSurvives ? EPaxCampaignOutcome::Defeat : EPaxCampaignOutcome::Draw;
+        return Result;
+    }
+
+    const EPaxCampaignGoal Goal = static_cast<EPaxCampaignGoal>(State.Setup.CampaignGoal);
+    if (Goal != EPaxCampaignGoal::Free)
+    {
+        int32_t Winner = -1;
+        int32_t BestProgress = -1;
+        for (const auto& Empire : State.Empires)
+        {
+            const FPaxCampaignGoalProgress Progress = Domain.EvaluateGoalProgress(Empire.Id, Goal);
+            if (!Progress.bReached) { continue; }
+            if (Progress.Current > BestProgress || (Progress.Current == BestProgress && Empire.Id < Winner))
+            {
+                BestProgress = Progress.Current;
+                Winner = Empire.Id;
+            }
+        }
+        if (Winner >= 0)
+        {
+            Result.Reason = EPaxCampaignOutcomeReason::Goal;
+            Result.Outcome = EmpireId == Winner ? EPaxCampaignOutcome::Victory : EPaxCampaignOutcome::Defeat;
+        }
+    }
+    return Result;
+}
+}
+
+EPaxCampaignOutcome FPaxCampaign::GetOutcome(int32_t EmpireId) const
+{
+    return EvaluateOutcome(*this, EmpireId).Outcome;
+}
+
+EPaxCampaignOutcomeReason FPaxCampaign::GetOutcomeReason(int32_t EmpireId) const
+{
+    return EvaluateOutcome(*this, EmpireId).Reason;
+}
+
+FPaxCampaignGoalProgress FPaxCampaign::EvaluateGoalProgress(int32_t EmpireId, EPaxCampaignGoal Goal) const
+{
+    FPaxCampaignGoalProgress Progress;
+    Progress.Goal = Goal;
+    const auto* Empire = FindEmpire(EmpireId);
+    if (!Empire) { return Progress; }
+    switch (Goal)
+    {
+    case EPaxCampaignGoal::Supremacy:
+    {
+        // Majority of all systems, not only of the inhabited ones: one colony must never reach it.
+        Progress.Target = static_cast<int32_t>(State.Systems.size()) / 2 + 1;
+        for (const auto& System : State.Systems)
+        {
+            bool bOwned = false;
+            for (const auto& Planet : State.Planets)
+            {
+                if (Planet.SystemId == System.Id && Planet.OwnerEmpireId == EmpireId
+                    && !Planet.bDestroyed && Planet.Population > 0) { bOwned = true; break; }
+            }
+            if (bOwned) { ++Progress.Current; }
+        }
+        Progress.bReached = Progress.Target > 0 && Progress.Current >= Progress.Target;
+        break;
+    }
+    case EPaxCampaignGoal::Research:
+        Progress.Current = static_cast<int32_t>(Empire->CompletedTechIds.size());
+        Progress.Target = GoalResearchTechs;
+        Progress.bReached = Progress.Current >= Progress.Target;
+        break;
+    case EPaxCampaignGoal::Economy:
+        Progress.Current = Empire->Stock.Energy + Empire->Stock.Alloys + Empire->Stock.Influence;
+        Progress.Target = GoalEconomyResources;
+        Progress.bReached = Progress.Current >= Progress.Target;
+        break;
+    default:
+        break;
+    }
+    return Progress;
+}
+
+FPaxCampaignGoalProgress FPaxCampaign::GetGoalProgress(int32_t EmpireId) const
+{
+    return EvaluateGoalProgress(EmpireId, static_cast<EPaxCampaignGoal>(State.Setup.CampaignGoal));
+}
+
+void FPaxCampaign::UpdateCampaignGoalWarning()
+{
+    if (!State.Setup.bExpandedCatalog || !FindEmpire(State.PlayerEmpireId)) { return; }
+    const EPaxCampaignGoal Goal = static_cast<EPaxCampaignGoal>(State.Setup.CampaignGoal);
+    if (Goal == EPaxCampaignGoal::Free) { return; }
+    if (GetOutcome(State.PlayerEmpireId) != EPaxCampaignOutcome::Ongoing) { return; }
+    const FPaxCampaignGoalProgress Progress = GetGoalProgress(State.PlayerEmpireId);
+    int32_t Level = 0;
+    if (Progress.Target > 0 && Progress.Current > 0)
+    {
+        if (static_cast<int64_t>(Progress.Current) * 10 >= static_cast<int64_t>(Progress.Target) * 9) { Level = 2; }
+        else if (static_cast<int64_t>(Progress.Current) * 4 >= static_cast<int64_t>(Progress.Target) * 3) { Level = 1; }
+    }
+    if (Level > State.GoalWarningLevel)
+    {
+        State.GoalWarningLevel = Level;
+        Emit(EPaxCampaignEventKind::CampaignGoalWarning, State.PlayerEmpireId, Level);
+    }
 }
 
 const FPaxCampaignPlanet* FPaxCampaign::FindPlanet(int32_t Id) const { return Find(State.Planets,Id); }
@@ -184,6 +343,9 @@ FPaxCampaignResult FPaxCampaign::NewGame(const FPaxCampaignSetup& Setup)
     if(Setup.FreePortVersion<0 || Setup.FreePortVersion>1
         || (Setup.FreePortVersion==1 && !Setup.bExpandedCatalog))
         return Fail(EPaxCampaignError::InvalidSetup,"Unbekanntes oder inkompatibles Freihafenprofil.");
+    if(Setup.DecisionEventsVersion<0 || Setup.DecisionEventsVersion>1
+        || (Setup.DecisionEventsVersion==1 && !Setup.bExpandedCatalog))
+        return Fail(EPaxCampaignError::InvalidSetup,"Unbekanntes oder inkompatibles Entscheidungsereignis-Profil.");
     if (Setup.FleetRoutingVersion < 0 || Setup.FleetRoutingVersion > 1 ||
         (Setup.FleetRoutingVersion == 1 && Setup.SalvageVersion != 1))
         return Fail(EPaxCampaignError::InvalidSetup, "Unbekanntes oder inkompatibles Flottenroutenprofil.");
@@ -194,6 +356,9 @@ FPaxCampaignResult FPaxCampaign::NewGame(const FPaxCampaignSetup& Setup)
         return Fail(EPaxCampaignError::InvalidSetup,"Ungueltiges Aufklaerungsprofil.");
     if(Setup.ResearchGoalVersion<0||Setup.ResearchGoalVersion>2||(Setup.ResearchGoalVersion>=1&&!Setup.bExpandedCatalog))
         return Fail(EPaxCampaignError::InvalidSetup,"Ungueltiges Forschungszielprofil.");
+    if(Setup.CampaignGoal<0||Setup.CampaignGoal>3||Setup.AiDifficulty<0||Setup.AiDifficulty>2
+        ||((Setup.CampaignGoal!=0||Setup.AiDifficulty!=1)&&!Setup.bExpandedCatalog))
+        return Fail(EPaxCampaignError::InvalidSetup,"Ungueltiges Partieziel oder ungueltige Schwierigkeit.");
     const bool NewPreset=Setup.PlayerRace.PresetId>=2&&Setup.PlayerRace.PresetId<=4;
     if(NewPreset&&!Setup.bExpandedCatalog)return Fail(EPaxCampaignError::InvalidSetup,"Diese Spezies benoetigt das erweiterte Regelprofil.");
     if(NewPreset)Normalized.VisualStyle=Setup.PlayerRace.PresetId-2;
@@ -202,7 +367,9 @@ FPaxCampaignResult FPaxCampaign::NewGame(const FPaxCampaignSetup& Setup)
     auto Valid=FPaxCampaignCatalog::ValidateRace(Setup.PlayerRace); if (!Valid) return Valid;
     FPaxCampaign Next; Next.State.bActive=true; Next.State.Setup=Normalized;
     if (const auto* Preset=FPaxCampaignCatalog::RacePreset(Setup.PlayerRace.PresetId))Next.State.Setup.PlayerRace=*Preset;
-    for (const auto& System : FGalaxyGenerator::Generate(Setup.Seed,Setup.SystemCount))
+    auto GeneratedSystems=FGalaxyGenerator::Generate(Setup.Seed,Setup.SystemCount);
+    if(Setup.FreeTravelVersion==1) SeparateStartingSystems(GeneratedSystems);
+    for (const auto& System : GeneratedSystems)
     {
         static const char* Names[]={"Sol","Altair","Vega","Sirius","Rigel","Deneb","Arcturus","Antares",
             "Procyon","Capella","Aldebaran","Betelgeuse","Spica","Pollux","Castor","Regulus",
@@ -245,6 +412,8 @@ FPaxCampaignResult FPaxCampaign::NewGame(const FPaxCampaignSetup& Setup)
         }
     }
     if(Next.State.Setup.FreePortVersion==1)Next.State.FreePorts=Next.GetInitialFreePort();
+    if(Next.State.Setup.DecisionEventsVersion==1)
+        Next.State.NextDecisionEventTick=static_cast<uint64_t>(FPaxCampaign::FirstDecisionEventTickFor(Next.State.Setup.Seed));
     Next.UpdateSystemDiscovery();
     auto Complete=Next.ValidateState();if(!Complete)return Complete;
     State=std::move(Next.State);InvalidateDerivedStats();return {};
@@ -460,6 +629,8 @@ FPaxCampaignResult FPaxCampaign::CanMove(int32_t EmpireId,int32_t ShipId,int32_t
     if (!Find(State.Systems,DestinationSystemId) || DestinationSystemId==Ship->SystemId || Ship->Hull<=0) return Fail(EPaxCampaignError::InvalidTarget,"Ungueltiges Reiseziel.");
     if (Ship->BattleId) return Fail(EPaxCampaignError::InCombat,"Im Gefecht: Rueckzug oder taktische Bewegung verwenden.");
     if (Ship->TransitTicks || ShipJob(State,ShipId)) return Fail(EPaxCampaignError::Busy,"Das Schiff ist unterwegs oder im Umbau.");
+    if(!Contains(GetSystemsWithinJumps(Ship->SystemId,3),DestinationSystemId))
+        return Fail(EPaxCampaignError::NoRoute,"Maximal 3 Systemverbindungen. Zwischenziel wählen.");
     if(bRequireReachableRoute && State.Setup.bExpandedCatalog && State.Setup.FreeTravelVersion != 1 && State.Setup.FleetRoutingVersion != 1 && !Contains(GetReachableSystemIds(EmpireId,Ship->SystemId),DestinationSystemId))
         return Fail(EPaxCampaignError::NoRoute,"Ziel liegt ausserhalb der erforschten Sprungweite.");
     if (State.NextBattleId>=MaxId)
@@ -488,6 +659,11 @@ FPaxCampaignResult FPaxCampaign::DoMove(int32_t EmpireId,int32_t ShipId,int32_t 
         Ship->TransitTicks=std::max(4,static_cast<int32_t>(Ship->TransitTicks*1000LL/GetDesignSpeedPermille(*Design)));
         Ship->TransitTicks=Ship->TransitTotalTicks=std::max(4,static_cast<int32_t>(Ship->TransitTicks*std::clamp<int64_t>(Charge,10,100)/100));
     }
+    // Longer routes include additional charging time, even when the map draws a direct line.
+    const auto OneJump=GetSystemsWithinJumps(Ship->SystemId,1);
+    const auto TwoJumps=GetSystemsWithinJumps(Ship->SystemId,2);
+    const int32_t Hops=Contains(OneJump,DestinationSystemId)?1:(Contains(TwoJumps,DestinationSystemId)?2:3);
+    Ship->TransitTicks=Ship->TransitTotalTicks=(Ship->TransitTicks*(100+25*(Hops-1))+99)/100;
     if(State.Setup.bExpandedCatalog)for(const auto& P:State.Planets)if(P.OwnerEmpireId>=0&&IsHostile(EmpireId,P.OwnerEmpireId)&&P.SystemId==DestinationSystemId&&GetEffectiveStat(P.OwnerEmpireId,"sprungErkennung",P.Id)>0)
         {Emit(EPaxCampaignEventKind::JumpDetected,P.OwnerEmpireId,ShipId,DestinationSystemId);break;}
     Ship->DestinationSystemId=DestinationSystemId; ClearNavigation(*Ship); return {EPaxCampaignError::None,{},ShipId};
@@ -535,6 +711,33 @@ std::vector<int32_t> FPaxCampaign::GetNeighborSystemIds(int32_t SystemId) const
 }
 bool FPaxCampaign::IsNeighborSystem(int32_t FromSystemId,int32_t ToSystemId) const
 { const auto Neighbors=GetNeighborSystemIds(FromSystemId);return Contains(Neighbors,ToSystemId); }
+std::vector<int32_t> FPaxCampaign::GetSystemsWithinJumps(int32_t SystemId,int32_t MaxJumps) const
+{
+    if(!Find(State.Systems,SystemId) || MaxJumps<1) return {};
+    std::vector<FSimSystem> Systems;
+    for(const auto& S:State.Systems) {FSimSystem L;L.Id=S.Id;L.PositionX=S.X;L.PositionY=S.Y;L.Name=S.Name;Systems.push_back(L);}
+    const auto Routes=FGalaxyGenerator::GenerateRoutes(Systems);
+    std::map<int32_t,int32_t> Distance{{SystemId,0}};
+    std::vector<int32_t> Queue{SystemId};
+    for(size_t I=0;I<Queue.size();++I)
+    {
+        const int32_t From=Queue[I]; if(Distance[From]>=MaxJumps) continue;
+        for(const auto& R:Routes)
+        {
+            const int32_t To=R.FromSystemId==From?R.ToSystemId:(R.ToSystemId==From?R.FromSystemId:0);
+            if(To && !Distance.count(To)){Distance[To]=Distance[From]+1;Queue.push_back(To);}
+        }
+    }
+    std::vector<int32_t> Out;for(const auto& D:Distance)if(D.first!=SystemId)Out.push_back(D.first);return Out;
+}
+bool FPaxCampaign::IsColonizationFrontier(int32_t EmpireId,int32_t SystemId) const
+{
+    if(!FindEmpire(EmpireId)||!Find(State.Systems,SystemId)) return false;
+    const auto Neighbors=GetNeighborSystemIds(SystemId);
+    for(const auto& P:State.Planets)
+        if(P.OwnerEmpireId==EmpireId && !P.bDestroyed && (P.SystemId==SystemId || Contains(Neighbors,P.SystemId))) return true;
+    return false;
+}
 FPaxCampaignResult FPaxCampaign::CanNavigate(int32_t EmpireId,int32_t ShipId,int32_t X,int32_t Y,int32_t PlanetId,int32_t DestinationSystemId) const
 {
     auto Result=ActiveEmpire(*this,EmpireId); if(!Result) return Result;
@@ -553,7 +756,7 @@ FPaxCampaignResult FPaxCampaign::CanNavigate(int32_t EmpireId,int32_t ShipId,int
         return Fail(EPaxCampaignError::InvalidTarget,"Der Punkt liegt ausserhalb des Systems.");
     if(!DestinationSystemId) DestinationSystemId=Ship->SystemId;
     if(!Find(State.Systems,DestinationSystemId)) return Fail(EPaxCampaignError::InvalidTarget,"Zielsystem nicht gefunden.");
-    // Direct flight navigation intentionally ignores jump routes and fuel planning.
+    // Direct navigation shares the same maximum flight range; it needs no fuel.
     return DestinationSystemId!=Ship->SystemId ? CanMove(EmpireId,ShipId,DestinationSystemId,false):FPaxCampaignResult{};
 }
 FPaxCampaignResult FPaxCampaign::DoNavigate(int32_t EmpireId,int32_t ShipId,int32_t X,int32_t Y,int32_t PlanetId,int32_t DestinationSystemId)
@@ -618,7 +821,9 @@ void FPaxCampaign::AdvanceNavigation()
             if(Destination!=Ship.SystemId)
             {
                 const int32_t EnemyId=Ship.AttackTargetShipId;
-                if(DoMove(Ship.OwnerEmpireId,Ship.Id,Destination)) {Ship.OrderKind=EPaxCampaignOrderKind::Attack;Ship.AttackTargetShipId=EnemyId;}
+                const auto Move=DoMove(Ship.OwnerEmpireId,Ship.Id,Destination);
+                if(Move) {Ship.OrderKind=EPaxCampaignOrderKind::Attack;Ship.AttackTargetShipId=EnemyId;}
+                else if(Move.Error==EPaxCampaignError::NoRoute) ClearNavigation(Ship);
                 continue;
             }
             if(Enemy->TransitTicks) continue;
@@ -641,6 +846,7 @@ FPaxCampaignResult FPaxCampaign::CanColonize(int32_t EmpireId,int32_t PlanetId,i
     auto Result=ActiveEmpire(*this,EmpireId); if (!Result) return Result;
     const auto* Planet=FindPlanet(PlanetId); const auto* Ship=FindShip(ColonyShipId);
     if (!Planet || Planet->OwnerEmpireId!=-1) return Fail(EPaxCampaignError::InvalidTarget,"Planet ist bereits besiedelt.");
+    if (!IsColonizationFrontier(EmpireId,Planet->SystemId)) return Fail(EPaxCampaignError::NoRoute,"Neue Kolonien muessen in einem eigenen oder direkt benachbarten System liegen.");
     if(State.Setup.GalaxyFogOfWarVersion==1 && !IsSystemDiscovered(EmpireId,Planet->SystemId)) return Fail(EPaxCampaignError::Locked,"Das System muss zuerst aufgeklaert werden.");
     if (!Ship || Ship->OwnerEmpireId!=EmpireId) return Fail(EPaxCampaignError::NotOwner,"Kein eigenes Kolonieschiff.");
     if (ShipJob(State,ColonyShipId)) return Fail(EPaxCampaignError::Busy,"Die Arche wird bereits in der Werft umgebaut.");
@@ -686,6 +892,7 @@ FPaxCampaignResult FPaxCampaign::CanCommand(const FPaxCampaignCommand& C) const
     case EPaxCampaignCommandKind::Salvage: return CanSalvage(C);
     case EPaxCampaignCommandKind::FrontierSector: return CanFrontierSector(C);
     case EPaxCampaignCommandKind::FreePort: return CanFreePort(C);
+    case EPaxCampaignCommandKind::DecisionEvent: return CanDecisionEvent(C);
     case EPaxCampaignCommandKind::AutoResolve: return CanAutoResolveBattle(C.EmpireId,C.BattleId);
     default: { FPaxCampaign Copy=*this; return Copy.ApplyCommand(C); }
     }
@@ -815,6 +1022,7 @@ FPaxCampaignResult FPaxCampaign::ApplyCommandCore(const FPaxCampaignCommand& C)
     case EPaxCampaignCommandKind::Salvage: return DoSalvage(C);
     case EPaxCampaignCommandKind::FrontierSector: return DoFrontierSector(C);
     case EPaxCampaignCommandKind::FreePort: return DoFreePort(C);
+    case EPaxCampaignCommandKind::DecisionEvent: return DoDecisionEvent(C);
     case EPaxCampaignCommandKind::AutoResolve: return AutoResolveFromCommand(C);
     case EPaxCampaignCommandKind::Tactic: return DoTactic(C.EmpireId,C.ShipId,C.Tactic);
     case EPaxCampaignCommandKind::Target: return DoTarget(C.EmpireId,C.ShipId,C.TargetShipId);
@@ -960,9 +1168,11 @@ void FPaxCampaign::AdvanceOneTick()
     AdvanceBattles();
     AdvanceFrontierSectors();
     AdvanceFreePorts();
+    AdvanceDecisionEvents();
     if(State.Setup.bExpandedCatalog)AdvanceAbilities();
     if(State.Setup.ResearchPacingVersion==1)AdvancePlanetSieges();
     AdvanceFleets();
-    if (State.Setup.FleetRoutingVersion == 1 || State.Setup.FreeTravelVersion == 1) AdvanceFleetRoutes();
+        if(State.Setup.FleetRoutingVersion == 1 || State.Setup.FreeTravelVersion == 1) AdvanceFleetRoutes();
     UpdateSystemDiscovery();
+    UpdateCampaignGoalWarning();
 }

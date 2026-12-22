@@ -57,8 +57,7 @@ def sealed_file(root, records, name):
 
 
 def release_notices(root, inputs, meshy):
-    roster = [("Assets/Title/NASA20261125/CREDITS.txt", "CREDITS-NASA.txt"),
-              ("Assets/Survival/LICENSE.txt", "SECTOR-SURVIVAL-ASSET-PROVENANCE.txt")]
+    roster = [("Assets/Title/NASA20261125/CREDITS.txt", "CREDITS-NASA.txt")]
     if meshy:
         roster.append((MESHY_ATTRIBUTION, "CREDITS-MESHY.txt"))
     roster.extend((source, member) for source, _, member, _ in

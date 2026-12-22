@@ -80,15 +80,17 @@ struct FReadoutStyle
 // glyph through the inspector or the frame edge.
 constexpr FReadoutStyle ReadoutStyles[] =
 {
-	/* Intercept */ {.80f, .72f, 24, .00f, .08f, .88f, .035f, 1.04f, .00f, .00f, .000f},
-	/* ShieldHit */ {.82f, .94f, 26, .00f, .08f, .86f, .035f, 1.05f, .00f, .00f, .000f},
-	/* LightHit  */ {.90f, 1.00f, 28, .00f, .10f, .82f, .045f, 1.06f, .00f, .00f, .000f},
-	/* HeavyHit  */ {.95f, 1.06f, 30, .00f, .11f, .72f, .045f, 1.12f, .00f, .00f, .000f},
-	/* Critical  */ {1.25f, 1.12f, 31, .00f, .14f, .60f, .030f, 1.22f, .24f, .22f, .080f},
+	/* Intercept */ {.80f, .72f, 23, .00f, .08f, .88f, .035f, 1.04f, .00f, .00f, .000f},
+	/* ShieldHit */ {.82f, .94f, 25, .00f, .08f, .86f, .035f, 1.05f, .00f, .00f, .000f},
+	/* LightHit  */ {.90f, 1.00f, 26, .00f, .10f, .82f, .045f, 1.06f, .00f, .00f, .000f},
+	/* HeavyHit  */ {.95f, 1.06f, 28, .00f, .11f, .72f, .045f, 1.12f, .00f, .00f, .000f},
+	/* Critical  */ {1.25f, 1.12f, 29, .00f, .14f, .60f, .030f, 1.22f, .24f, .22f, .080f},
 	// A failed barrier is a result, not a bigger hit: it opens cold and wide, then
 	// holds long enough to read the word before it fades.
-	/* ShieldBreak */ {1.30f, 1.10f, 32, .02f, .15f, .58f, .028f, 1.28f, .28f, .22f, .070f},
-	/* Kill      */ {1.35f, 1.30f, 34, .16f, .20f, .52f, .018f, 1.34f, .32f, .16f, .050f},
+	/* ShieldBreak */ {1.30f, 1.10f, 30, .02f, .15f, .58f, .028f, 1.28f, .28f, .22f, .070f},
+	// The kill word stays the loudest copy but steps one size down from the old
+	// billboard: the burst and the wreck should dominate the frame, not the label.
+	/* Kill      */ {1.35f, 1.30f, 32, .16f, .20f, .52f, .018f, 1.34f, .32f, .16f, .050f},
 };
 static_assert(UE_ARRAY_COUNT(ReadoutStyles) == static_cast<int32>(EReadoutKind::Kill) + 1,
 	"Readout style table must cover every kind");
@@ -342,6 +344,18 @@ void APaxCampaignVisualsActor::SpawnCombatReadout(const FVector& Position, const
 	const int32 Damage,const uint64 FireTick,const EPaxCombatReadoutMark Mark)
 {
 	if (Position.ContainsNaN() || Label.IsEmpty()) { return; }
+	// In large fights, many off-screen impacts used to be clamped to the same
+	// edge and cover the radar with a stack of numbers. The impact, audio and
+	// authoritative battle journal still run; only off-screen floating copy is
+	// omitted. On-screen hits retain the existing safe-area and priority rules.
+	const FPaxCampaign* Domain = IsValid(Campaign) ? Campaign->GetCampaign() : nullptr;
+	const FPaxCampaignBattle* Battle = Domain ? Domain->FindBattle(SelectedBattleId) : nullptr;
+	if (TargetShipId > 0 && Battle && Battle->ShipIds.size() >= 12)
+	{
+		FReadoutScreenProjection Projection;
+		if (ProjectReadoutWorld(*this, Position, Projection)
+			&& !ReadoutSafeScreenArea(*this).IsInside(Projection.Pixel)) { return; }
+	}
 	EnsureCombatReadouts();
 	if (CombatReadouts.IsEmpty()) { return; }
 	const FReadoutStyle& Style = StyleFor(Kind);
@@ -537,6 +551,67 @@ void APaxCampaignVisualsActor::SpawnCombatReadout(const FVector& Position, const
 			Slot.Position=ClampReadoutWorldToSafeArea(*this,Source,Label,Kind,Widget);
 		}
 		Widget->SetWorldLocation(Slot.Position);
+		Widget->SetVisibility(true);
+	}
+}
+
+void APaxCampaignVisualsActor::LayoutLargeBattleReadouts()
+{
+	const FPaxCampaign* Domain = IsValid(Campaign) ? Campaign->GetCampaign() : nullptr;
+	const FPaxCampaignBattle* Battle = Domain ? Domain->FindBattle(SelectedBattleId) : nullptr;
+	if (!Battle || Battle->ShipIds.size() < 12 || CombatReadouts.IsEmpty()) { return; }
+	const FBox2D Safe = ReadoutSafeScreenArea(*this);
+	TArray<int32> Order;
+	for (int32 Index = 0; Index < CombatReadouts.Num(); ++Index)
+		if (CombatReadouts[Index].bActive && CombatReadoutWidgets.IsValidIndex(Index)
+			&& CombatReadoutWidgets[Index]) { Order.Add(Index); }
+	Order.StableSort([this](int32 A, int32 B)
+	{
+		return ReadoutPriorityValue(CombatReadouts[A].Kind) < ReadoutPriorityValue(CombatReadouts[B].Kind);
+	});
+	TArray<FBox2D> Occupied;
+	constexpr double Gap = 6.;
+	for (int32 Index : Order)
+	{
+		FCombatReadout& Readout = CombatReadouts[Index];
+		auto* Widget = CombatReadoutWidgets[Index].Get();
+		FVector Anchor = Readout.SourcePosition;
+		const float LocalAge = Readout.Age - Readout.Delay;
+		if (PaxUiMotion::MotionEnabled() && LocalAge > 0.f)
+			Anchor.Z += Readout.FramingCm * StyleFor(Readout.Kind).RiseShare
+				* ReadoutEaseOut(FMath::Min(LocalAge / .30f, 1.f));
+		Anchor = ClampReadoutWorldToSafeArea(*this, Anchor, Readout.Label, Readout.Kind, Widget);
+		FReadoutScreenProjection Projection;
+		if (!ProjectReadoutWorld(*this, Anchor, Projection)) { Widget->SetVisibility(false); continue; }
+		const FVector2D Half = ReadoutHalfExtent(Readout.Label, Readout.Kind, Widget, ReadoutPeakScale(Readout.Kind));
+		const double StepX = FMath::Max(48., Half.X + Gap);
+		const double StepY = FMath::Max(36., Half.Y + Gap);
+		bool Found = false;
+		FVector2D Chosen;
+		for (int32 Ring = 0; Ring <= 10 && !Found; ++Ring)
+		{
+			for (int32 Y = -Ring; Y <= Ring && !Found; ++Y)
+			for (int32 X = -Ring; X <= Ring && !Found; ++X)
+			{
+				if (FMath::Max(FMath::Abs(X), FMath::Abs(Y)) != Ring) { continue; }
+				const FVector2D Candidate = ClampReadoutScreenPoint(Projection.Pixel + FVector2D(X * StepX, Y * StepY),
+					Half, Safe, Projection.Viewport);
+				const FBox2D Box(Candidate - Half, Candidate + Half);
+				bool Free = true;
+				for (const FBox2D& Other : Occupied)
+					if (Box.Min.X < Other.Max.X + Gap && Box.Max.X + Gap > Other.Min.X
+						&& Box.Min.Y < Other.Max.Y + Gap && Box.Max.Y + Gap > Other.Min.Y)
+					{ Free = false; break; }
+				if (Free) { Chosen = Candidate; Occupied.Add(Box); Found = true; }
+			}
+		}
+		if (!Found) { Widget->SetVisibility(false); continue; }
+		const double NdcX = Chosen.X / double(Projection.Viewport.X) * 2. - 1.;
+		const double NdcY = 1. - Chosen.Y / double(Projection.Viewport.Y) * 2.;
+		Readout.Position = Projection.Eye + Projection.Forward * Projection.Depth
+			+ Projection.Right * (NdcX * Projection.Depth * Projection.TanHorizontal)
+			+ Projection.Up * (NdcY * Projection.Depth * Projection.TanVertical);
+		Widget->SetWorldLocation(Readout.Position);
 		Widget->SetVisibility(true);
 	}
 }
@@ -788,7 +863,13 @@ FBox2D APaxCampaignVisualsActor::GetCombatReadoutScreenBoundsForTesting(int32 In
 	{
 		if (&CombatReadouts[Slot] != Readout) { continue; }
 		const auto* Widget = CombatReadoutWidgets.IsValidIndex(Slot) ? CombatReadoutWidgets[Slot].Get() : nullptr;
-		if (Widget != nullptr) { World=Widget->GetComponentLocation(); }
+		if (Widget != nullptr)
+		{
+			// A hidden copy paints nothing, so it has no screen rectangle. The capture
+			// guard rejects empty readout rectangles.
+			if (!Widget->IsVisible()) { return FBox2D(ForceInit); }
+			World=Widget->GetComponentLocation();
+		}
 		break;
 	}
 	FReadoutScreenProjection Projection;
@@ -825,6 +906,7 @@ void APaxCampaignVisualsActor::SpawnCombatReadoutForTesting(const FVector& Posit
 			||Kind==EPaxCombatReadoutKind::CriticalHit
 		? EPaxCombatReadoutMark::HullBrackets : EPaxCombatReadoutMark::None;
 	SpawnCombatReadout(Position,Label,EffectiveColor,Kind,TargetShipId,Damage,0,Mark);
+	LayoutLargeBattleReadouts();
 }
 
 void APaxCampaignVisualsActor::SpawnCombatReadoutSafeAreaFixtureForTesting()
@@ -849,4 +931,16 @@ void APaxCampaignVisualsActor::SpawnCombatReadoutSafeAreaFixtureForTesting()
 	SpawnCombatReadoutForTesting(At(1.45f,-1.15f),TEXT("27!"),EPaxCombatReadoutKind::CriticalHit);
 	SpawnCombatReadoutForTesting(At(-1.30f,1.20f),TEXT("14"),EPaxCombatReadoutKind::LightHit);
 	SpawnCombatReadoutForTesting(At(-1.45f,-1.25f),TEXT("SCHILD"),EPaxCombatReadoutKind::ShieldHit);
+}
+
+void APaxCampaignVisualsActor::HideCombatReadoutWidgetsForTesting()
+{
+	for (int32 Index = 0; Index < CombatReadouts.Num(); ++Index)
+	{
+		if (!CombatReadouts[Index].bActive) { continue; }
+		if (auto* Widget = CombatReadoutWidgets.IsValidIndex(Index) ? CombatReadoutWidgets[Index].Get() : nullptr)
+		{
+			Widget->SetVisibility(false);
+		}
+	}
 }

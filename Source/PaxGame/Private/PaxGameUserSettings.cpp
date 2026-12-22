@@ -1,5 +1,6 @@
 #include "PaxGameUserSettings.h"
 #include "PaxGameAudioSubsystem.h"
+#include "Misc/ConfigCacheIni.h"
 
 namespace
 {
@@ -22,7 +23,7 @@ void UPaxGameUserSettings::ApplySafeGraphicsMode()
 void UPaxGameUserSettings::SetToDefaults()
 {
     Super::SetToDefaults();InterfaceTheme=0;bReducedMenuMotion=false;bEdgeScrollEnabled=true;bPhysicalScaleView=false;
-    Language=0;TextScaleIndex=0;AiAggression=1;
+    Language=0;TextScaleIndex=0;AiAggression=1;CampaignGoal=DefaultCampaignGoal;
     bCombatImpactEnabled=bCombatShakeEnabled=bCombatHitstopEnabled=true;
     HapticGain=1.f;bHapticMono=false;
     AudioMasterDb=-6.f;AudioUIDb=AudioSFXDb=AudioNotificationsDb=AudioMusicDb=AudioReportDb=-12.f;
@@ -37,6 +38,24 @@ void UPaxGameUserSettings::ValidateSettings()
     AudioSFXDb=AudioDb(AudioSFXDb);AudioNotificationsDb=AudioDb(AudioNotificationsDb);
     AudioMusicDb=AudioDb(AudioMusicDb);AudioReportDb=AudioDb(AudioReportDb);
     Language=GetLanguage();TextScaleIndex=GetTextScaleIndex();AiAggression=GetAiAggression();
+    // Old installs stored the former Free default (0) without a migration marker. Validation can run
+    // before LoadConfig on startup, so also read the raw ini value before the version is bumped.
+    const TCHAR* const GoalSection=TEXT("/Script/PaxGame.PaxGameUserSettings");
+    int32 SavedGoal=0,SavedVersion=0;
+    const bool bOldConfigFile=GConfig&&GConfig->GetInt(GoalSection,TEXT("CampaignGoal"),SavedGoal,GGameUserSettingsIni)
+        &&SavedGoal==0&&(!GConfig->GetInt(GoalSection,TEXT("CampaignGoalDefaultVersion"),SavedVersion,GGameUserSettingsIni)||SavedVersion<1);
+    if(CampaignGoalDefaultVersion<1||bOldConfigFile)
+    {
+        if(CampaignGoal==0)CampaignGoal=DefaultCampaignGoal;
+        CampaignGoalDefaultVersion=1;
+        if(bOldConfigFile&&GConfig)
+        {
+            GConfig->SetInt(GoalSection,TEXT("CampaignGoal"),CampaignGoal,GGameUserSettingsIni);
+            GConfig->SetInt(GoalSection,TEXT("CampaignGoalDefaultVersion"),1,GGameUserSettingsIni);
+            GConfig->Flush(false,GGameUserSettingsIni);
+        }
+    }
+    CampaignGoal=GetCampaignGoal();
     // Older settings files can still store VSync off, no limit or an uncapped value.
     // VSync stays on; only the four explicit caps are allowed, everything else falls back to 60.
     SetVSyncEnabled(true);

@@ -1,7 +1,10 @@
 #include "PaxPresentationCapture.h"
 #include "PaxCampaignPlaythrough.h"
 #include "PaxAppShellWidget.h"
+#include "PaxCaptureGuard.h"
+#include "PaxShipIdentity.h"
 #include "PaxShellActionButton.h"
+#include "PaxCampaignGoal.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxGalaxyPlayerController.h"
 #include "PaxTitleSceneActor.h"
@@ -15,6 +18,7 @@
 #include "Blueprint/SlateBlueprintLibrary.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/ComboBoxString.h"
+#include "Components/ScrollBox.h"
 #include "Components/EditableTextBox.h"
 #include "Components/WidgetSwitcher.h"
 #include "Components/Image.h"
@@ -30,6 +34,7 @@
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "ImageUtils.h"
 #include "EngineUtils.h"
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
@@ -130,13 +135,8 @@ struct FCapture
     bool bIntroCaptured=false;
     FString IntroTexture, IntroWordmark;
     FIntPoint IntroTextureSize=FIntPoint::ZeroValue;
-    FString TitleRequestedPhase,TitleTransportMesh,TitleTransportPhase;
-    FString TitleRaidFrameJson;
-    double TitlePhaseObservedSeconds=-1.,TitleTransportSeconds=-1.;
-    bool bTitleTransportEvidenceAtScreenshot=false,bTitleTransportVisible=false;
-    bool bTitleTransportHasDockingCollar=false;
-    FVector TitleTransportPosition=FVector::ZeroVector,TitleDockingCollarPosition=FVector::ZeroVector;
-    FVector TitleDockingCollarOutward=FVector::ZeroVector;
+    FString TitleRequestedPhase,TitleRaidFrameJson;
+    double TitlePhaseObservedSeconds=-1.;
     enum class ECombatPhase { Travel, Scene, CameraWarmup, Firing, Closing, Complete };
     ECombatPhase CombatPhase=ECombatPhase::Travel;
     int32 CombatSourceShip=0,CombatDestinationSystem=0,CombatBattle=0,CombatCommands=0;
@@ -175,6 +175,14 @@ struct FCapture
     // PaxCaptureSeed= overrides it so a capture can be re-run on another galaxy.
     int32 Seed=42;
     bool bFlatLook=false,bFXOnly=false,bBaselineCaptured=false;
+    bool bHelpOverlay=false,bHelpOpened=false,bCampaignRequested=false;
+    bool bSetupOptionsView=false,bSetupOptionsScrolled=false,bFaultApplied=false;
+    int32 CampaignGoal=-1;
+    int32 AiDifficulty=1;
+    int32 GoalWarning=0;
+    FString DiplomacySteps;
+    FString Fault;
+    int32 FxBurstFrames=0,FxBurstOnScreenFrames=0;
     double BaselineRequested=0.;
     double FrameInterval=.12,NextFrameAt=0.,FirstFrameAt=0.;
     float BattleDistance=20000.f,BattleYaw=235.f,BattlePitch=35.f;
@@ -196,6 +204,19 @@ struct FCapture
 TUniquePtr<FCapture> Capture;
 FTSTicker::FDelegateHandle Handle;
 bool IsCombatCapture(const FCapture& C) {return C.Mode==TEXT("Battle")||C.Mode==TEXT("Report");}
+// Diplomacy capture fixture: comma-separated offer, gift or war ability ids.
+bool ValidDiplomacySteps(const FString& Raw)
+{
+    TArray<FString> Parts;Raw.ParseIntoArray(Parts,TEXT(","),false);
+    if(Parts.Num()<1||Parts.Num()>12)return false;
+    for(const FString& Part:Parts)
+    {
+        if(Part.IsEmpty()||!Part.IsNumeric())return false;
+        const int32 Id=FCString::Atoi(*Part);
+        if(Id!=8009&&Id!=8010&&Id!=8011&&Id!=8012&&Id!=8014&&Id!=8021)return false;
+    }
+    return true;
+}
 
 // The live-salvo acceptance frame deliberately gives the player one real
 // critical-capable technology. It is granted through the same prerequisite
@@ -226,6 +247,75 @@ bool InVisibleBranch(const UWidget* Widget)
     }
     return true;
 }
+// Deterministic campaign-goal progress for capture fixtures. Level 1 = 75 % warning,
+// level 2 = 90 % warning, level 3 = goal reached (only fixture, never gameplay code).
+bool SetCampaignGoalFixture(FPaxCampaignState& State, int32 Goal, int32 Level, int32 EmpireId = -1)
+{
+    if (Goal < 1 || Goal > 3 || Level < 1 || Level > 3) { return false; }
+    FPaxCampaignEmpire* Empire = nullptr;
+    const int32 TargetEmpire = EmpireId >= 0 ? EmpireId : State.PlayerEmpireId;
+    for (auto& Item : State.Empires) { if (Item.Id == TargetEmpire) { Empire = &Item; break; } }
+    if (!Empire) { return false; }
+    if (Goal == 1)
+    {
+        const int32 Target = static_cast<int32>(State.Systems.size()) / 2 + 1;
+        int32 Needed = Target;
+        if (Level == 1) { Needed = 1; while (Needed * 4 < Target * 3) { ++Needed; } }
+        else if (Level == 2) { Needed = 1; while (Needed * 10 < Target * 9) { ++Needed; } }
+        Needed = FMath::Min(Needed, Target);
+        auto OwnsSystem = [&](int32 SystemId)
+        {
+            for (const auto& Planet : State.Planets)
+                if (Planet.SystemId == SystemId && Planet.OwnerEmpireId == State.PlayerEmpireId
+                    && !Planet.bDestroyed && Planet.Population > 0) { return true; }
+            return false;
+        };
+        int32 Owned = 0;
+        for (const auto& System : State.Systems) { if (OwnsSystem(System.Id)) { ++Owned; } }
+        for (const auto& System : State.Systems)
+        {
+            if (Owned >= Needed) { break; }
+            if (OwnsSystem(System.Id)) { continue; }
+            for (auto& Planet : State.Planets)
+            {
+                if (Planet.SystemId == System.Id && Planet.OwnerEmpireId == -1 && !Planet.bDestroyed)
+                {
+                    Planet.OwnerEmpireId = State.PlayerEmpireId;
+                    Planet.Population = 3;
+                    ++Owned;
+                    break;
+                }
+            }
+        }
+        return Owned >= Needed;
+    }
+    if (Goal == 2)
+    {
+        const int32 Target = FPaxCampaign::GoalResearchTechs;
+        int32 Needed = Target;
+        if (Level == 1) { Needed = 1; while (Needed * 4 < Target * 3) { ++Needed; } }
+        else if (Level == 2) { Needed = 1; while (Needed * 10 < Target * 9) { ++Needed; } }
+        Needed = FMath::Min(Needed, Target);
+        TArray<int32> Ids;
+        for (const auto& Tech : FPaxResearchCatalog::Technologies())
+        {
+            if (Ids.Num() >= Needed) { break; }
+            if (!Ids.Contains(Tech.Id)) { Ids.Add(Tech.Id); }
+        }
+        if (Ids.Num() < Needed) { return false; }
+        Empire->CompletedTechIds.assign(Ids.GetData(), Ids.GetData() + Needed);
+        return true;
+    }
+    const int32 Target = FPaxCampaign::GoalEconomyResources;
+    int32 Needed = Target;
+    if (Level == 1) { Needed = (Target * 3 + 3) / 4; }
+    else if (Level == 2) { Needed = (Target * 9 + 9) / 10; }
+    Empire->Stock.Alloys = 600;
+    Empire->Stock.Influence = 400;
+    Empire->Stock.Energy = FMath::Clamp(Needed - 1000, 0, 10000);
+    return true;
+}
+
 bool IsArrangedVisible(const UWidget* Widget)
 {
     if (!Widget || !InVisibleBranch(Widget)) { return false; }
@@ -656,35 +746,12 @@ const TCHAR* TitleAmbientPhaseName(APaxTitleSceneActor::EAmbientPhase Phase)
     switch(Phase)
     {
     case EPhase::Quiet:return TEXT("Quiet");
-    case EPhase::TransportApproach:return TEXT("TransportApproach");
-    case EPhase::TransportDocked:return TEXT("TransportDocked");
-    case EPhase::TransportDeparture:return TEXT("TransportDeparture");
     case EPhase::RaiderApproach:return TEXT("RaiderApproach");
     case EPhase::Defense:return TEXT("Defense");
     case EPhase::RaiderRetreat:return TEXT("RaiderRetreat");
     }
     return TEXT("Unknown");
 }
-void RecordTitleTransportEvidence(FCapture& C,const APaxTitleSceneActor* Title,bool bAtScreenshot)
-{
-    const UStaticMeshComponent* Transport=Title?Title->GetTransport():nullptr;
-    const UStaticMesh* Mesh=Transport?Transport->GetStaticMesh():nullptr;
-    C.TitleTransportMesh=Mesh?Mesh->GetPathName():FString();
-    C.TitleTransportPhase=Title?TitleAmbientPhaseName(Title->GetTrafficPhase()):TEXT("Unavailable");
-    C.TitleTransportSeconds=Title?Title->GetPresentationSeconds():-1.;
-    C.bTitleTransportVisible=Title&&Title->IsPresentationActive()&&!Title->IsHidden()
-        &&Transport&&Transport->IsRegistered()&&Transport->IsVisible()&&!Transport->bHiddenInGame;
-    C.TitleTransportPosition=Transport?Transport->GetComponentLocation():FVector::ZeroVector;
-    C.bTitleTransportHasDockingCollar=Transport&&Transport->DoesSocketExist(TEXT("DockingCollar"));
-    if(C.bTitleTransportHasDockingCollar)
-    {
-        const FTransform Collar=Transport->GetSocketTransform(TEXT("DockingCollar"));
-        C.TitleDockingCollarPosition=Collar.GetLocation();
-        C.TitleDockingCollarOutward=Collar.GetUnitAxis(EAxis::X);
-    }
-    C.bTitleTransportEvidenceAtScreenshot=bAtScreenshot&&Title!=nullptr;
-}
-
 bool IsTitleRaidPhase(const FString& Phase)
 {
     return Phase==TEXT("RaidApproach")||Phase==TEXT("RaidSalvo")||Phase==TEXT("RaidCrossfire")
@@ -871,7 +938,7 @@ FString FramePath(const FCapture& C,int32 Index,bool bFxNames=false)
 }
 // Per-frame machine evidence: authored burst envelope, component scale and the
 // resulting screen footprint, so a curve change can be checked without eyes.
-FString MeasureBurstFrame(const FCapture& C,APaxCampaignVisualsActor* Visuals,double Now)
+FString MeasureBurstFrame(FCapture& C,APaxCampaignVisualsActor* Visuals,double Now)
 {
     FString Systems;
     UWorld* World=Visuals?Visuals->GetWorld():nullptr;
@@ -879,6 +946,9 @@ FString MeasureBurstFrame(const FCapture& C,APaxCampaignVisualsActor* Visuals,do
     const double HalfFov=double(Camera?Camera->FieldOfView:50.f)*.5*UE_PI/180.;
     const double TanHalf=FMath::Max(FMath::Tan(HalfFov),.01);
     const FVector Eye=Camera?Camera->GetComponentLocation():FVector::ZeroVector;
+    const FIntPoint ViewSize=World&&World->GetGameViewport()&&World->GetGameViewport()->Viewport
+        ? World->GetGameViewport()->Viewport->GetSizeXY() : FIntPoint(1280,720);
+    bool bAnyOnScreen=false;
     if(World)
     {
         for(TActorIterator<AActor> It(World);It;++It)
@@ -897,10 +967,13 @@ FString MeasureBurstFrame(const FCapture& C,APaxCampaignVisualsActor* Visuals,do
                 const double Distance=double(FMath::Max(Visuals?Visuals->GetBattleDistance():1.f,1.f));
                 const double Screen=Radius/(Distance*TanHalf);
                 const FVector Location=Component->GetComponentLocation();
-                // Projecting here makes the frame series checkable in pixels too.
+                // Projecting here makes the frame series checkable in pixels too. A
+                // projected point outside the viewport is not on screen.
                 FVector2D Pixel=FVector2D::ZeroVector;
                 const APlayerController* Player=World->GetFirstPlayerController();
-                const bool bOnScreen=Player&&Player->ProjectWorldLocationToScreen(Location,Pixel);
+                const bool bProjected=Player&&Player->ProjectWorldLocationToScreen(Location,Pixel);
+                const bool bOnScreen=bProjected&&Pixel.X>=0.&&Pixel.Y>=0.&&Pixel.X<ViewSize.X&&Pixel.Y<ViewSize.Y;
+                bAnyOnScreen|=bOnScreen;
                 if(!Systems.IsEmpty()){Systems+=TEXT(",");}
                 Systems+=FString::Printf(TEXT("{\"system\":\"%s\",\"x\":%.0f,\"y\":%.0f,\"z\":%.0f,"
                     "\"scale\":%.3f,\"worldRadiusCm\":%.0f,\"screenHalfHeightFraction\":%.4f,"
@@ -912,6 +985,8 @@ FString MeasureBurstFrame(const FCapture& C,APaxCampaignVisualsActor* Visuals,do
             }
         }
     }
+    ++C.FxBurstFrames;
+    if(bAnyOnScreen){++C.FxBurstOnScreenFrames;}
     return FString::Printf(TEXT("{\"index\":%d,\"elapsed\":%.3f,\"cameraDistanceCm\":%.0f,"
         "\"burstDistanceScale\":%.3f,\"systems\":[%s]}"),
         C.FrameIndex,Now-C.FirstFrameAt,double(Visuals?Visuals->GetBattleDistance():0.f),
@@ -1180,6 +1255,62 @@ FString FrameSeriesEvidence(const FCapture& C,const APaxCampaignVisualsActor* Vi
         *CaptureJSONText(C.bBaselineCaptured?C.Output+TEXT("-baseline.png"):FString()),
         C.bFXOnly?TEXT("true"):TEXT("false"),*Frames,*ReadoutFrames);
 }
+void MeasureActiveBursts(UWorld* World,const APlayerController* Player,int32& OutActive,int32& OutOnScreen)
+{
+    OutActive=0;OutOnScreen=0;
+    if(!World){return;}
+    const FIntPoint ViewSize=World->GetGameViewport()&&World->GetGameViewport()->Viewport
+        ? World->GetGameViewport()->Viewport->GetSizeXY() : FIntPoint(1280,720);
+    for(TActorIterator<AActor> It(World);It;++It)
+    {
+        TInlineComponentArray<UNiagaraComponent*> Components;It->GetComponents(Components);
+        for(const UNiagaraComponent* Component:Components)
+        {
+            if(!Component||!Component->IsActive()||!Component->GetAsset()){continue;}
+            if(!IsCampaignBurst(Component->GetAsset()->GetName())){continue;}
+            ++OutActive;
+            FVector2D Pixel=FVector2D::ZeroVector;
+            if(Player&&Player->ProjectWorldLocationToScreen(Component->GetComponentLocation(),Pixel)
+                &&Pixel.X>=0.&&Pixel.Y>=0.&&Pixel.X<ViewSize.X&&Pixel.Y<ViewSize.Y){++OutOnScreen;}
+        }
+    }
+}
+bool MeasureCaptureImage(const FString& Path,double& OutNonBlackPercent,double& OutMeanLuma)
+{
+    OutNonBlackPercent=0.;OutMeanLuma=0.;
+    FImage Image;
+    if(!FImageUtils::LoadImage(*Path,Image)||Image.SizeX<=0||Image.SizeY<=0
+        ||Image.Format!=ERawImageFormat::BGRA8||Image.RawData.Num()<int64(Image.SizeX)*Image.SizeY*4){return false;}
+    const FColor* Pixels=reinterpret_cast<const FColor*>(Image.RawData.GetData());
+    const int32 StepX=FMath::Max(1,Image.SizeX/160),StepY=FMath::Max(1,Image.SizeY/90);
+    int64 Total=0,NonBlack=0;double LumaSum=0.;
+    for(int32 Y=0;Y<Image.SizeY;Y+=StepY)
+    {
+        for(int32 X=0;X<Image.SizeX;X+=StepX)
+        {
+            const FColor& Pixel=Pixels[int64(Y)*Image.SizeX+X];
+            ++Total;
+            if(FMath::Max3(Pixel.R,Pixel.G,Pixel.B)>12){++NonBlack;}
+            LumaSum+=(Pixel.R+Pixel.G+Pixel.B)/3.;
+        }
+    }
+    if(Total<=0){return false;}
+    OutNonBlackPercent=100.*double(NonBlack)/double(Total);
+    OutMeanLuma=LumaSum/double(Total);
+    return true;
+}
+void WriteBlackCaptureImage(const FString& Path,int32 Width,int32 Height)
+{
+    // Deliberate fault frame: the harness must reject a black capture.
+    FImage Image;
+    Image.SizeX=Width;Image.SizeY=Height;Image.NumSlices=1;
+    Image.Format=ERawImageFormat::BGRA8;Image.GammaSpace=EGammaSpace::sRGB;
+    Image.RawData.SetNumZeroed(int64(Width)*Height*4);
+    FColor* Pixels=reinterpret_cast<FColor*>(Image.RawData.GetData());
+    for(int64 Index=0;Index<int64(Width)*Height;++Index){Pixels[Index]=FColor(0,0,0,255);}
+    FImageUtils::SaveImageByExtension(*Path,FImageView(Image));
+}
+
 bool FinishCapture(bool Success)
 {
     if (Capture)
@@ -1250,13 +1381,21 @@ bool FinishCapture(bool Success)
         }
         if (Capture->Mode==TEXT("Inspector"))
         {
+            // The inspector titles carry the full ship identity label (class plus proper
+            // name); compare against the same resolver instead of the bare design name.
+            const FPaxCampaign* InspectorDomain=Session&&Session->HasActiveGame()?Session->GetCampaign():nullptr;
             Success &= Capture->bInspectorEvidenceValid && Capture->InspectorFailure.IsEmpty()
                 && Capture->InspectorShipA>0 && Capture->InspectorShipB>0 && Capture->InspectorShipA!=Capture->InspectorShipB
                 && !Capture->InspectorNameA.IsEmpty() && !Capture->InspectorNameB.IsEmpty()
                 && Capture->InspectorNameA!=Capture->InspectorNameB
-                && Capture->InspectorTitleA==Capture->InspectorNameA
-                && Capture->InspectorTitleB==Capture->InspectorNameB
-                && Capture->InspectorTitleRefit==Capture->InspectorNameA
+                && InspectorDomain
+                && Capture->InspectorTitleA==FPaxShipIdentity::Label(*InspectorDomain,Capture->InspectorShipA,Capture->InspectorNameA)
+                // Ship B was refitted to the design of ship A, so its callsign now follows the
+                // refit hull. The pre-refit title was already checked against the full label in
+                // AdvanceInspectorCapture; here it must still carry its old class name.
+                && Capture->InspectorTitleB.StartsWith(Capture->InspectorNameB)
+                && !Capture->InspectorTitleB.Equals(Capture->InspectorTitleA,ESearchCase::CaseSensitive)
+                && Capture->InspectorTitleRefit==FPaxShipIdentity::Label(*InspectorDomain,Capture->InspectorShipB,Capture->InspectorNameA)
                 && PC && PC->GetAppShell()
                 && IsArrangedVisible(PC->GetAppShell()->GetWidgetFromName(TEXT("CampaignInspector")))
                 && PC->GetAppShell()->IsInspectorExpanded();
@@ -1319,20 +1458,77 @@ bool FinishCapture(bool Success)
         const auto* Shell=PC?PC->GetAppShell():nullptr;
         const auto Workspace=InspectWorkspace(*Capture,Shell);
         Success &= Workspace.Matches(Capture->Mode);
-        if(Capture->Mode==TEXT("Title")&&!Capture->bTitleTransportEvidenceAtScreenshot)
-        {
-            RecordTitleTransportEvidence(*Capture,Title,false);
-        }
-        const bool ExpectedTitleCargo=Capture->TitleTransportMesh==TEXT("/Game/Pax/Meshy/TrafficAndArks/SM_MeshyTraffic_ISSCargoShuttle.SM_MeshyTraffic_ISSCargoShuttle");
         if (IsTitleRaidPhase(Capture->TitleRequestedPhase))
         {
             Success &= !Capture->TitleRaidFrameJson.IsEmpty();
         }
-        else if(!Capture->TitleRequestedPhase.IsEmpty())
+        // A capture must prove visible evidence: on-screen FX systems, non-empty
+        // readout rectangles inside the safe area and a non-black image. The pure
+        // guard keeps these rules testable and rejects a black failed run.
+        if (Shell && Capture->bHelpOverlay)
         {
-            const FString ExpectedPhase=Capture->TitleRequestedPhase==TEXT("Dock")?TEXT("TransportDocked"):TEXT("TransportDeparture");
-            Success &= Capture->bTitleTransportEvidenceAtScreenshot&&Capture->bTitleTransportVisible
-                &&ExpectedTitleCargo&&Capture->bTitleTransportHasDockingCollar&&Capture->TitleTransportPhase==ExpectedPhase;
+            Success &= Shell->IsHelpOpen() && IsArrangedVisible(Shell->GetWidgetFromName(TEXT("ShellConfirmation")));
+        }
+        FPaxCaptureGuardInput Guard;
+        FPaxCaptureGuardResult GuardResult;
+        Guard.bCombat=IsCombatCapture(*Capture);
+        Guard.bBattle=Capture->Mode==TEXT("Battle");
+        Guard.bFxSeries=Guard.bBattle&&Capture->FrameCount>1;
+        Guard.bFxRequiredNow=Guard.bBattle&&Capture->FrameCount<=1&&(Capture->bFXOnly||Capture->bCombatKillFixture);
+        Guard.bReadoutRequired=Guard.bBattle&&(Capture->bCombatKillFixture||Capture->bCombatReadoutFixture
+            ||Capture->bCombatAggregationLive||(Capture->FrameCount<=1&&!Capture->bCameraTravelCapture
+                &&!Capture->bDamageDirectionCapture&&!Capture->bObserverProof&&!Capture->bFXOnly));
+        Guard.FxFrames=Capture->FxBurstFrames;
+        Guard.FxOnScreenFrames=Capture->FxBurstOnScreenFrames;
+        if(Guard.bBattle&&!Guard.bFxSeries)
+        {
+            MeasureActiveBursts(Visuals?Visuals->GetWorld():nullptr,PC,Guard.FxActiveNow,Guard.FxOnScreenNow);
+        }
+        if(Guard.bCombat&&Visuals)
+        {
+            const FBox2D Safe=Visuals->GetCombatReadoutSafeScreenAreaForTesting();
+            for(int32 Index=0;Index<Visuals->GetActiveCombatReadoutCountForTesting();++Index)
+            {
+                const FBox2D Bounds=Visuals->GetCombatReadoutScreenBoundsForTesting(Index);
+                ++Guard.ReadoutItems;
+                const bool bEmpty=Bounds.GetSize().X<=0.5||Bounds.GetSize().Y<=0.5;
+                const bool bInside=Bounds.Min.X>=Safe.Min.X-.5&&Bounds.Min.Y>=Safe.Min.Y-.5
+                    &&Bounds.Max.X<=Safe.Max.X+.5&&Bounds.Max.Y<=Safe.Max.Y+.5;
+                if(bEmpty){++Guard.ReadoutEmptyRects;}
+                else if(!bInside){++Guard.ReadoutOutsideSafe;}
+            }
+        }
+        TArray<FString> GuardImages;
+        GuardImages.Add(Capture->Output+TEXT(".png"));
+        if(Guard.bFxSeries)
+        {
+            const bool bFxNames=!Capture->bCombatKillFixture;
+            for(int32 Frame=1;Frame<Capture->FrameCount;++Frame){GuardImages.Add(FramePath(*Capture,Frame,bFxNames));}
+        }
+        if(Capture->bBaselineCaptured){GuardImages.Add(Capture->Output+TEXT("-baseline.png"));}
+        if(Capture->bObserverProof){GuardImages.Add(Capture->Output+TEXT("-return.png"));}
+        if(Capture->Mode==TEXT("Intro")&&Capture->bIntroCaptured){GuardImages.Add(Capture->Output+TEXT("-intro.png"));}
+        if(Capture->Fault==TEXT("Black"))
+        {
+            const int32 FaultWidth=FMath::Max(Size.X,1),FaultHeight=FMath::Max(Size.Y,1);
+            for(const FString& ImagePath:GuardImages)
+            {
+                if(IFileManager::Get().FileExists(*ImagePath)){WriteBlackCaptureImage(ImagePath,FaultWidth,FaultHeight);}
+            }
+        }
+        for(const FString& ImagePath:GuardImages)
+        {
+            ++Guard.ImagesChecked;
+            double NonBlack=0.,MeanLuma=0.;
+            if(!MeasureCaptureImage(ImagePath,NonBlack,MeanLuma)||PaxCaptureImageIsBlack(NonBlack,MeanLuma)){++Guard.ImagesBlack;}
+            Guard.MinNonBlackPercent=FMath::Min(Guard.MinNonBlackPercent,NonBlack);
+            Guard.MinMeanLuma=FMath::Min(Guard.MinMeanLuma,MeanLuma);
+        }
+        GuardResult=PaxEvaluateCaptureGuard(Guard);
+        if(!GuardResult.bValid)
+        {
+            Success=false;
+            UE_LOG(LogTemp,Error,TEXT("PaxCaptureGuard INVALID mode=%s reason=%s"),*Capture->Mode,*GuardResult.Failure);
         }
 #if PLATFORM_WINDOWS && !UE_BUILD_SHIPPING
         if (!Capture->Factory.Range.IsEmpty())
@@ -1357,11 +1553,44 @@ bool FinishCapture(bool Success)
         {
             const auto JsonBool=[](bool Value){return Value?TEXT("true"):TEXT("false");};
             WithView=WithView.TrimEnd().LeftChop(1)+FString::Printf(
-                TEXT(",\"actualScreen\":\"%s\",\"modalOpen\":%s,\"dropdownOpen\":%s,\"terminalVisualFixture\":%s,"
+                TEXT(",\"actualScreen\":\"%s\",\"modalOpen\":%s,\"helpOpen\":%s,\"dropdownOpen\":%s,\"terminalVisualFixture\":%s,"
                      "\"confirmVisible\":%s,\"keyboardVisible\":%s,\"yardBuildVisible\":%s,\"outcomeVisible\":%s}\n"),
                 *StaticEnum<EPaxAppScreen>()->GetNameStringByValue(static_cast<int64>(Shell->GetScreen())),
-                JsonBool(Shell->IsGamepadModalOpen()),JsonBool(Workspace.bDropdown),JsonBool(Capture->bTerminalVisualFixture),
+                JsonBool(Shell->IsGamepadModalOpen()),JsonBool(Shell->IsHelpOpen()),JsonBool(Workspace.bDropdown),JsonBool(Capture->bTerminalVisualFixture),
                 JsonBool(Workspace.bConfirm),JsonBool(Workspace.bKeyboard),JsonBool(Workspace.bYardBuild),JsonBool(Workspace.bOutcome));
+            if (Session && Session->HasActiveGame() && Session->GetCampaign())
+            {
+                const auto& GoalDomain=*Session->GetCampaign();
+                const auto* GoalStrip=Shell->GetWidgetFromName(TEXT("CampaignGoalStrip"));
+                const auto* GoalPanel=Shell->GetWidgetFromName(TEXT("CampaignGoalStripPanel"));
+                const auto* GoalTitle=Cast<UTextBlock>(Shell->GetWidgetFromName(TEXT("CampaignGoalStripTitle")));
+                const auto* GoalStatus=Cast<UTextBlock>(Shell->GetWidgetFromName(TEXT("CampaignGoalStripProgress")));
+                const auto* GoalRival=Cast<UTextBlock>(Shell->GetWidgetFromName(TEXT("CampaignGoalStripRival")));
+                const int32 CapturePlayer=Session->GetPlayerEmpireId();
+                int32 RivalId=-1;
+                for (const auto& CaptureEmpire:GoalDomain.GetState().Empires) { if (CaptureEmpire.Id!=CapturePlayer) { RivalId=CaptureEmpire.Id; break; } }
+                const int32 RivalGoalWarning=RivalId>=0?FPaxCampaignGoalTracker::WarningLevel(GoalDomain.GetGoalProgress(RivalId)):0;
+                const auto* CaptureRelation=GoalDomain.FindRelation(CapturePlayer,RivalId);
+                const auto* DiplomacyCard=Shell->GetWidgetFromName(TEXT("DiplomacyCard"));
+                const auto* DiplomacyValue=Cast<UTextBlock>(Shell->GetWidgetFromName(TEXT("DiplomacyValueText")));
+                const auto* DiplomacyDelta=Cast<UTextBlock>(Shell->GetWidgetFromName(TEXT("DiplomacyDeltaText")));
+                WithView=WithView.TrimEnd().LeftChop(1)+FString::Printf(
+                    TEXT(",\"campaignGoal\":%d,\"aiDifficulty\":%d,\"goalStripVisible\":%s,\"goalWarningLevel\":%d,\"goalTitle\":%s,\"goalStatus\":%s,\"goalRivalWarningLevel\":%d,\"goalRivalStatus\":%s,\"outcomeReason\":%d,"
+                         "\"diplomacyCardVisible\":%s,\"diplomacyValueText\":%s,\"diplomacyDeltaText\":%s,\"relationRival\":%d,\"relationLevel\":%d,\"relationValue\":%d,\"relationDelta\":%d,\"relationReason\":%d}\n"),
+                    GoalDomain.GetState().Setup.CampaignGoal,GoalDomain.GetState().Setup.AiDifficulty,
+                    JsonBool(IsArrangedVisible(GoalStrip)&&IsArrangedVisible(GoalPanel)),GoalDomain.GetGoalWarningLevel(),
+                    *CaptureJSONText(GoalTitle?GoalTitle->GetText().ToString():FString()),
+                    *CaptureJSONText(GoalStatus?GoalStatus->GetText().ToString():FString()),
+                    RivalGoalWarning,*CaptureJSONText(GoalRival?GoalRival->GetText().ToString():FString()),
+                    static_cast<int32>(GoalDomain.GetOutcomeReason(CapturePlayer)),
+                    JsonBool(IsArrangedVisible(DiplomacyCard)),
+                    *CaptureJSONText(DiplomacyValue?DiplomacyValue->GetText().ToString():FString()),
+                    *CaptureJSONText(DiplomacyDelta?DiplomacyDelta->GetText().ToString():FString()),
+                    RivalId,CaptureRelation?static_cast<int32>(CaptureRelation->Level):0,
+                    GoalDomain.GetRelationValue(CapturePlayer,RivalId),
+                    CaptureRelation?CaptureRelation->LastDelta:0,
+                    CaptureRelation?static_cast<int32>(CaptureRelation->LastReason):0);
+            }
         }
         if (Capture->Mode==TEXT("Planet"))
             WithView=WithView.TrimEnd().LeftChop(1)+FString::Printf(
@@ -1407,28 +1636,11 @@ bool FinishCapture(bool Success)
                 Title->GetPlanet()?Title->GetPlanet()->GetNumMaterials():0,
                 Title->GetStation()?Title->GetStation()->GetNumMaterials():0);
         }
-        if(Capture->Mode==TEXT("Title"))
+        if (IsTitleRaidPhase(Capture->TitleRequestedPhase))
         {
-            // This observation belongs to the screenshot request, not the later
-            // readback/exit frame, which may already be in another ambient phase.
-            WithView=WithView.TrimEnd().LeftChop(1)+FString::Printf(TEXT(",\"titleTransportRequestedPhase\":%s,\"titleTransportMesh\":%s,"
-                "\"titleTransportVisible\":%s,\"titleTransportPhase\":%s,\"titleTransportPresentationSeconds\":%.6f,"
-                "\"titleTransportEvidenceAtScreenshot\":%s,\"titleTransportIsExpectedCargo\":%s,"
-                "\"titleTransportHasDockingCollar\":%s,\"titleTransportWorldPositionCm\":[%.6f,%.6f,%.6f],"
-                "\"titleDockingCollarWorldPositionCm\":[%.6f,%.6f,%.6f],\"titleDockingCollarWorldOutward\":[%.6f,%.6f,%.6f]}\n"),
-                *CaptureJSONText(Capture->TitleRequestedPhase),*CaptureJSONText(Capture->TitleTransportMesh),
-                Capture->bTitleTransportVisible?TEXT("true"):TEXT("false"),*CaptureJSONText(Capture->TitleTransportPhase),
-                Capture->TitleTransportSeconds,Capture->bTitleTransportEvidenceAtScreenshot?TEXT("true"):TEXT("false"),
-                ExpectedTitleCargo?TEXT("true"):TEXT("false"),Capture->bTitleTransportHasDockingCollar?TEXT("true"):TEXT("false"),
-                Capture->TitleTransportPosition.X,Capture->TitleTransportPosition.Y,Capture->TitleTransportPosition.Z,
-                Capture->TitleDockingCollarPosition.X,Capture->TitleDockingCollarPosition.Y,Capture->TitleDockingCollarPosition.Z,
-                Capture->TitleDockingCollarOutward.X,Capture->TitleDockingCollarOutward.Y,Capture->TitleDockingCollarOutward.Z);
-            if (IsTitleRaidPhase(Capture->TitleRequestedPhase))
-            {
-                const bool bObserved=!Capture->TitleRaidFrameJson.IsEmpty();
-                WithView=WithView.TrimEnd().LeftChop(1)+FString::Printf(TEXT(",\"titleRaidEvidenceAtScreenshot\":%s,\"titleRaid\":%s}\n"),
-                    TitleRaidJsonBool(bObserved),bObserved?*Capture->TitleRaidFrameJson:TEXT("null"));
-            }
+            const bool bObserved=!Capture->TitleRaidFrameJson.IsEmpty();
+            WithView=WithView.TrimEnd().LeftChop(1)+FString::Printf(TEXT(",\"titleRaidEvidenceAtScreenshot\":%s,\"titleRaid\":%s}\n"),
+                TitleRaidJsonBool(bObserved),bObserved?*Capture->TitleRaidFrameJson:TEXT("null"));
         }
         if(Capture->bSoak)
         {
@@ -1443,6 +1655,14 @@ bool FinishCapture(bool Success)
                 Capture->IntroTransitionTime>0.?Capture->IntroTransitionTime-Capture->Ready:0.);
         }
         if(!CombatJSON.IsEmpty()){WithView=WithView.TrimEnd().LeftChop(1)+CombatJSON+TEXT("}\n");}
+        WithView=WithView.TrimEnd().LeftChop(1)+FString::Printf(TEXT(",\"captureGuard\":{\"valid\":%s,\"failure\":%s,\"imagesChecked\":%d,\"imagesBlack\":%d,"
+            "\"minNonBlackPercent\":%.4f,\"minMeanLuma\":%.4f,\"fxFrames\":%d,\"fxOnScreenFrames\":%d,\"fxActiveNow\":%d,\"fxOnScreenNow\":%d,"
+            "\"readoutItems\":%d,\"readoutEmptyRects\":%d,\"readoutOutsideSafe\":%d,\"fault\":%s,\"helpOverlayRequested\":%s}}\n"),
+            GuardResult.bValid?TEXT("true"):TEXT("false"),*CaptureJSONText(GuardResult.Failure),
+            Guard.ImagesChecked,Guard.ImagesBlack,Guard.MinNonBlackPercent,Guard.MinMeanLuma,
+            Guard.FxFrames,Guard.FxOnScreenFrames,Guard.FxActiveNow,Guard.FxOnScreenNow,
+            Guard.ReadoutItems,Guard.ReadoutEmptyRects,Guard.ReadoutOutsideSafe,
+            *CaptureJSONText(Capture->Fault),Capture->bHelpOverlay?TEXT("true"):TEXT("false"));
         if(!AssaultJSON.IsEmpty()){WithView=WithView.TrimEnd().LeftChop(1)+AssaultJSON+TEXT("}\n");}
         if (Capture->Mode==TEXT("Inspector"))
         {
@@ -2078,12 +2298,16 @@ bool AdvanceInspectorCapture(FCapture& C,double Now)
             if (!IsReady()) { return FailInspectorCapture(C,FString::Printf(TEXT("CampaignInspector was not arranged and expanded for ship A (%s)"),*Describe())); }
             if (Shell->GetSelectedShipId()!=C.InspectorShipA)
             { return FailInspectorCapture(C,TEXT("ship A was not the selected inspector ship")); }
+            // The inspector shows the full ship identity label (class plus proper name),
+            // so compare against the same resolver instead of the bare design name.
             C.InspectorTitleA=Shell->GetShipInspectorTitleText();
-            if (!C.InspectorTitleA.Equals(C.InspectorNameA,ESearchCase::CaseSensitive)
-                ||C.InspectorTitleA.Equals(C.InspectorNameB,ESearchCase::CaseSensitive))
+            const FString ExpectedLabelA=FPaxShipIdentity::Label(Domain,C.InspectorShipA,C.InspectorNameA);
+            const FString ExpectedLabelB=FPaxShipIdentity::Label(Domain,C.InspectorShipB,C.InspectorNameB);
+            if (!C.InspectorTitleA.Equals(ExpectedLabelA,ESearchCase::CaseSensitive)
+                ||C.InspectorTitleA.Equals(ExpectedLabelB,ESearchCase::CaseSensitive))
             {
-                return FailInspectorCapture(C,FString::Printf(TEXT("inspector title '%s' did not show ship A name '%s'"),
-                    *C.InspectorTitleA,*C.InspectorNameA));
+                return FailInspectorCapture(C,FString::Printf(TEXT("inspector title '%s' did not show ship A label '%s'"),
+                    *C.InspectorTitleA,*ExpectedLabelA));
             }
             FScreenshotRequest::RequestScreenshot(Path,true,false);C.InspectorRequested=Now;return true;
         }
@@ -2102,11 +2326,13 @@ bool AdvanceInspectorCapture(FCapture& C,double Now)
             if (Shell->GetSelectedShipId()!=C.InspectorShipB)
             { return FailInspectorCapture(C,TEXT("switching the inspector context did not select ship B")); }
             C.InspectorTitleB=Shell->GetShipInspectorTitleText();
-            if (!C.InspectorTitleB.Equals(C.InspectorNameB,ESearchCase::CaseSensitive)
-                ||C.InspectorTitleB.Equals(C.InspectorNameA,ESearchCase::CaseSensitive))
+            const FString ExpectedSwitchB=FPaxShipIdentity::Label(Domain,C.InspectorShipB,C.InspectorNameB);
+            const FString ExpectedSwitchA=FPaxShipIdentity::Label(Domain,C.InspectorShipA,C.InspectorNameA);
+            if (!C.InspectorTitleB.Equals(ExpectedSwitchB,ESearchCase::CaseSensitive)
+                ||C.InspectorTitleB.Equals(ExpectedSwitchA,ESearchCase::CaseSensitive))
             {
-                return FailInspectorCapture(C,FString::Printf(TEXT("inspector title '%s' did not switch to ship B name '%s'"),
-                    *C.InspectorTitleB,*C.InspectorNameB));
+                return FailInspectorCapture(C,FString::Printf(TEXT("inspector title '%s' did not switch to ship B label '%s'"),
+                    *C.InspectorTitleB,*ExpectedSwitchB));
             }
             FScreenshotRequest::RequestScreenshot(Path,true,false);C.InspectorRequested=Now;return true;
         }
@@ -2133,11 +2359,13 @@ bool AdvanceInspectorCapture(FCapture& C,double Now)
             if (Shell->GetSelectedShipId()!=C.InspectorShipB)
             { return FailInspectorCapture(C,TEXT("the refit changed the selected ship ID unexpectedly")); }
             C.InspectorTitleRefit=Shell->GetShipInspectorTitleText();
-            if (!C.InspectorTitleRefit.Equals(C.InspectorNameA,ESearchCase::CaseSensitive)
-                ||C.InspectorTitleRefit.Equals(C.InspectorNameB,ESearchCase::CaseSensitive))
+            const FString ExpectedRefit=FPaxShipIdentity::Label(Domain,C.InspectorShipB,C.InspectorNameA);
+            const FString ExpectedBeforeRefit=FPaxShipIdentity::Label(Domain,C.InspectorShipB,C.InspectorNameB);
+            if (!C.InspectorTitleRefit.Equals(ExpectedRefit,ESearchCase::CaseSensitive)
+                ||C.InspectorTitleRefit.Equals(ExpectedBeforeRefit,ESearchCase::CaseSensitive))
             {
-                return FailInspectorCapture(C,FString::Printf(TEXT("inspector title '%s' did not update to refit design '%s'"),
-                    *C.InspectorTitleRefit,*C.InspectorNameA));
+                return FailInspectorCapture(C,FString::Printf(TEXT("inspector title '%s' did not update to refit design label '%s'"),
+                    *C.InspectorTitleRefit,*ExpectedRefit));
             }
             FScreenshotRequest::RequestScreenshot(Path,true,false);C.InspectorRequested=Now;return true;
         }
@@ -2231,7 +2459,21 @@ bool CaptureTick(float)
                 C.bPrepared=true;C.Ready=Now;return true;
             }
             Shell->SkipStudioIntro();
-            if (auto* Settings=UPaxGameUserSettings::GetPaxSettings()) {Settings->SetPhysicalScaleView(!C.bTactical);}
+            if (auto* Settings=UPaxGameUserSettings::GetPaxSettings())
+            {
+                Settings->SetPhysicalScaleView(!C.bTactical);
+                if (C.CampaignGoal>=0)
+                {
+                    // Use the real setup action so the already built New Game page
+                    // rebuilds with the selected goal and its visible summary.
+                    const int32 Goal=FMath::Clamp(C.CampaignGoal,0,3);
+                    Settings->SetCampaignGoal(Goal);
+                    if (auto* GoalButton=Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(FName(*FString::Printf(TEXT("SetupGoal%d"),Goal)))))
+                    {
+                        GoalButton->OnClicked.Broadcast();
+                    }
+                }
+            }
             if (!C.AssaultSaveDirectory.IsEmpty())
             {
                 Session->SetSaveDirectoryForTesting(C.AssaultSaveDirectory);
@@ -2243,15 +2485,62 @@ bool CaptureTick(float)
                     || Transport->PlanetLandingCompleteTick<=Domain.GetState().Tick) {return FinishCapture(false);}
                 Session->SetUserPaused(true);
             }
-            else if (C.bSoak||C.Mode==TEXT("Confirm")||!IsFrontendCapture(C.Mode))
+            else if (C.bSoak||C.Mode==TEXT("Confirm")||C.bCampaignRequested||!IsFrontendCapture(C.Mode))
             {
                 FPaxCampaignSetup Setup;Setup.bExpandedCatalog=true;Setup.PhysicalWorldVersion=1;Setup.SystemCount=IsCombatCapture(C)?8:32;Setup.PlayerRace=*FPaxCampaignCatalog::RacePreset(2);
                 if(IsCombatCapture(C)){Setup.Seed=C.Seed;Setup.CombatFeedbackVersion=1;Setup.RangeTacticsVersion=1;Setup.EscortVersion=1;Setup.CombatBalanceVersion=1;}
                 else if(!C.bSoak){Setup.CombatFeedbackVersion=1;Setup.ResearchPacingVersion=1;}
                 if (IsNavigationCapture(C)) { Setup.SalvageVersion = 1; }
                 Setup.FreeTravelVersion = 1;
+                if (C.CampaignGoal >= 0) { Setup.CampaignGoal = FMath::Clamp(C.CampaignGoal, 0, 3); }
+                Setup.AiDifficulty = FMath::Clamp(C.AiDifficulty, 0, 2);
                 if (!Session->NewCampaign(Setup)) {return FinishCapture(false);}
                 Session->SetAutoPauseMaskForTesting(0);Session->SetEmpireAIForTesting(1,false);Session->SetUserPaused(true);
+                if (C.Mode==TEXT("Outcome") && C.CampaignGoal > 0)
+                {
+                    auto& GoalState=const_cast<FPaxCampaignState&>(Session->GetCampaign()->GetState());
+                    if (!SetCampaignGoalFixture(GoalState, C.CampaignGoal, 3)) { return FinishCapture(false); }
+                    Session->SetUserPaused(false);Session->AdvanceForTesting(0.3);Session->SetUserPaused(true);
+                    if (Session->GetOutcome()!=EPaxCampaignOutcome::Victory
+                        || Session->GetCampaign()->GetOutcomeReason(Session->GetPlayerEmpireId())!=EPaxCampaignOutcomeReason::Goal) { return FinishCapture(false); }
+                }
+                else if (C.Mode==TEXT("Galaxy") && C.GoalWarning > 0)
+                {
+                    auto& GoalState=const_cast<FPaxCampaignState&>(Session->GetCampaign()->GetState());
+                    if (!SetCampaignGoalFixture(GoalState, C.CampaignGoal, C.GoalWarning)) { return FinishCapture(false); }
+                    // Research and economy allow both sides to sit at the same warning level;
+                    // supremacy is zero-sum and keeps the rival at its natural progress.
+                    int32 RivalId=-1;
+                    for (const auto& GoalEmpire:GoalState.Empires) { if (GoalEmpire.Id!=GoalState.PlayerEmpireId) { RivalId=GoalEmpire.Id; break; } }
+                    const int32 ExpectedRivalWarning=(C.CampaignGoal==2||C.CampaignGoal==3)?C.GoalWarning:0;
+                    if (RivalId>=0&&ExpectedRivalWarning>0
+                        &&!SetCampaignGoalFixture(GoalState, C.CampaignGoal, ExpectedRivalWarning, RivalId)) { return FinishCapture(false); }
+                    Session->SetUserPaused(false);Session->AdvanceForTesting(0.3);Session->SetUserPaused(true);
+                    if (Session->HasEnded() || Session->GetCampaign()->GetGoalWarningLevel()!=C.GoalWarning) { return FinishCapture(false); }
+                    if (RivalId>=0&&FPaxCampaignGoalTracker::WarningLevel(Session->GetCampaign()->GetGoalProgress(RivalId))!=ExpectedRivalWarning)
+                    { return FinishCapture(false); }
+                }
+                else if (C.Mode==TEXT("Empire") && !C.DiplomacySteps.IsEmpty())
+                {
+                    // The treaty actions sit behind the social research line; grant it to the
+                    // player (with prerequisites) so the fixture exercises every diplomacy action.
+                    for (const char* ResearchKey:{"soz_diplomatie_1","soz_diplomatie_2","soz_diplomatie_3","soz_diplomatie_4","soz_diplomatie_5"})
+                    {
+                        const auto* ResearchTech=FPaxResearchCatalog::TechByKey(ResearchKey);
+                        if (!ResearchTech) { return FinishCapture(false); }
+                        GrantCaptureCriticalTech(*const_cast<FPaxCampaign*>(Session->GetCampaign()),0,ResearchTech->Id);
+                    }
+                    // Run real diplomacy commands against the rival AI at tick 0.
+                    if (!Session->SetEmpireAIForTesting(1,true)) { return FinishCapture(false); }
+                    TArray<FString> Steps;C.DiplomacySteps.ParseIntoArray(Steps,TEXT(","),false);
+                    for (const FString& Step:Steps)
+                    {
+                        FPaxCampaignCommand DiplomacyCommand;DiplomacyCommand.Kind=EPaxCampaignCommandKind::Ability;
+                        DiplomacyCommand.DefinitionId=FCString::Atoi(*Step);DiplomacyCommand.X=1;
+                        if (!Session->SubmitCommand(DiplomacyCommand)) { return FinishCapture(false); }
+                    }
+                    if (!Session->SetEmpireAIForTesting(1,false)) { return FinishCapture(false); }
+                }
 #if PLATFORM_WINDOWS && !UE_BUILD_SHIPPING
                 if (!C.Factory.Range.IsEmpty() && !PrepareFactoryCapture(C, *Session)) { return FinishCapture(false); }
 #endif
@@ -2333,11 +2622,16 @@ bool CaptureTick(float)
             // Explicit terminal-state visual fixture, NOT a fought campaign or
             // a gameplay win receipt. The full playthrough verifies combat.
             Shell->ShowScreen(EPaxAppScreen::Galaxy);PC->ShowGalaxyOverview();
-            auto& State=const_cast<FPaxCampaignState&>(Session->GetCampaign()->GetState());
-            for(auto& Planet:State.Planets)if(Planet.OwnerEmpireId==1){Planet.OwnerEmpireId=-1;Planet.Population=0;Planet.Buildings.clear();}
-            for(auto& Ship:State.Ships)if(Ship.OwnerEmpireId==1)Ship.Hull=0;
-            Session->SetUserPaused(false);Session->AdvanceForTesting(4.);Session->SetUserPaused(true);
-            if(Session->GetOutcome()!=EPaxCampaignOutcome::Victory)return FinishCapture(false);
+            if (C.CampaignGoal <= 0)
+            {
+                auto& State=const_cast<FPaxCampaignState&>(Session->GetCampaign()->GetState());
+                for(auto& Planet:State.Planets)if(Planet.OwnerEmpireId==1){Planet.OwnerEmpireId=-1;Planet.Population=0;Planet.Buildings.clear();}
+                for(auto& Ship:State.Ships)if(Ship.OwnerEmpireId==1)Ship.Hull=0;
+                Session->SetUserPaused(false);Session->AdvanceForTesting(4.);Session->SetUserPaused(true);
+                if(Session->GetOutcome()!=EPaxCampaignOutcome::Victory)return FinishCapture(false);
+            }
+            else if (Session->GetOutcome()!=EPaxCampaignOutcome::Victory
+                || Session->GetCampaign()->GetOutcomeReason(Session->GetPlayerEmpireId())!=EPaxCampaignOutcomeReason::Goal) return FinishCapture(false);
             C.bTerminalVisualFixture=true;
         }
         else if (C.Mode==TEXT("Research"))
@@ -2473,6 +2767,33 @@ bool CaptureTick(float)
         BeginScreenshotWarmup(C);
         return true;
     }
+    if (C.bHelpOverlay && !C.bHelpOpened)
+    {
+        auto* Shell=C.Controller.IsValid()?C.Controller->GetAppShell():nullptr;
+        if(!Shell||!Shell->WidgetTree){return FinishCapture(false);}
+        // Let the page settle first, then open the help modal and restart the warmup.
+        if(Now-C.Ready<1.0){return true;}
+        Shell->ToggleHelp();
+        if(!Shell->IsHelpOpen()){return FinishCapture(false);}
+        C.bHelpOpened=true;BeginScreenshotWarmup(C);return true;
+    }
+    if (C.bSetupOptionsView && !C.bSetupOptionsScrolled)
+    {
+        auto* Shell=C.Controller.IsValid()?C.Controller->GetAppShell():nullptr;
+        if(!Shell||!Shell->WidgetTree){return FinishCapture(false);}
+        if(Now-C.Ready<1.0||Shell->GetScreen()!=EPaxAppScreen::NewGame){return true;}
+        UWidget* Target=Shell->WidgetTree->FindWidget(TEXT("SetupDifficulty0"));
+        if(!Target){return FinishCapture(false);}
+        for(UWidget* Parent=Target->GetParent();Parent;Parent=Parent->GetParent())
+        {
+            if(auto* Scroll=Cast<UScrollBox>(Parent))
+            {
+                Scroll->ScrollWidgetIntoView(Target,false,EDescendantScrollDestination::TopOrLeft,110.f);
+                break;
+            }
+        }
+        C.bSetupOptionsScrolled=true;BeginScreenshotWarmup(C);return true;
+    }
     if(IsCombatCapture(C)&&C.CombatPhase!=FCapture::ECombatPhase::Complete){return AdvanceCombatCapture(C,Now);}
     if(C.bObserverProof){return AdvanceObserverProof(C,Now);}
     if(C.Mode==TEXT("Inspector")){return AdvanceInspectorCapture(C,Now);}
@@ -2552,32 +2873,16 @@ bool CaptureTick(float)
         {
             Title=Cast<APaxTitleSceneActor>(C.Controller->GetViewTarget());
             if(!Title||!Title->IsPresentationActive()) {return FinishCapture(false);}
-            if (IsTitleRaidPhase(C.TitleRequestedPhase))
+            // Observe the live title loop without advancing or freezing its clock.
+            if (Title->IsHidden()||!Title->IsActorTickEnabled()) {return true;}
+            FTitleRaidFrame Frame=ObserveTitleRaidFrame(*Title,*C.Controller);
+            if (!Frame.Matches(C.TitleRequestedPhase)) {C.TitlePhaseObservedSeconds=-1.;return true;}
+            if (C.TitleRequestedPhase==TEXT("RaidApproach"))
             {
-                // Normal title updates supply the clock, positions, effects and live voices.
-                // Never activate effects, seek presentation time or change the motion setting here.
-                if (Title->IsHidden()||!Title->IsActorTickEnabled()) {return true;}
-                FTitleRaidFrame Frame=ObserveTitleRaidFrame(*Title,*C.Controller);
-                if (!Frame.Matches(C.TitleRequestedPhase)) {C.TitlePhaseObservedSeconds=-1.;return true;}
-                if (C.TitleRequestedPhase==TEXT("RaidApproach"))
-                {
-                    if (C.TitlePhaseObservedSeconds<0.) {C.TitlePhaseObservedSeconds=Frame.Seconds;}
-                    if (Frame.Seconds-C.TitlePhaseObservedSeconds<.35) {return true;}
-                }
-                RaidAtRequest.Emplace(MoveTemp(Frame));
+                if (C.TitlePhaseObservedSeconds<0.) {C.TitlePhaseObservedSeconds=Frame.Seconds;}
+                if (Frame.Seconds-C.TitlePhaseObservedSeconds<.35) {return true;}
             }
-            else
-            {
-                const auto Wanted=C.TitleRequestedPhase==TEXT("Dock")?APaxTitleSceneActor::EAmbientPhase::TransportDocked
-                    :APaxTitleSceneActor::EAmbientPhase::TransportDeparture;
-                if(Title->GetTrafficPhase()!=Wanted) {C.TitlePhaseObservedSeconds=-1.;return true;}
-                const double Seconds=Title->GetPresentationSeconds();
-                if(C.TitlePhaseObservedSeconds<0.) {C.TitlePhaseObservedSeconds=Seconds;}
-                // Let the live scene advance into the phase, so departure is visibly
-                // underway. No actor Tick, clock seek or frozen pose is injected.
-                // CaptureTick's existing 120 s deadline also bounds a disabled animation.
-                if(Seconds-C.TitlePhaseObservedSeconds<2.) {return true;}
-            }
+            RaidAtRequest.Emplace(MoveTemp(Frame));
         }
         if (!InspectWorkspace(C,C.Controller->GetAppShell()).Matches(C.Mode)) { return FinishCapture(false); }
         if(FSlateApplication::IsInitialized()){FSlateApplication::Get().CloseToolTip();}
@@ -2589,6 +2894,22 @@ bool CaptureTick(float)
         if (KillSeries||FxBurstSeries)
         {
             if (C.FirstFrameAt <= 0.) { C.FirstFrameAt = Now; }
+            if (C.Fault==TEXT("Offscreen")&&!C.bFaultApplied&&C.Controller.IsValid())
+            {
+                // Deliberate fault: move every live burst far outside the camera view.
+                for (TActorIterator<AActor> It(C.Controller->GetWorld()); It; ++It)
+                {
+                    TInlineComponentArray<UNiagaraComponent*> Components; It->GetComponents(Components);
+                    for (UNiagaraComponent* Component : Components)
+                    {
+                        if (Component&&Component->GetAsset()&&IsCampaignBurst(Component->GetAsset()->GetName()))
+                        {
+                            Component->AddWorldOffset(FVector(0., 5000000., 0.), false, nullptr, ETeleportType::TeleportPhysics);
+                        }
+                    }
+                }
+                C.bFaultApplied=true;
+            }
             APaxCampaignVisualsActor* SeriesVisuals=nullptr;
             if (C.Controller.IsValid()) { for (TActorIterator<APaxCampaignVisualsActor> It(C.Controller->GetWorld()); It; ++It) { SeriesVisuals=*It; } }
             // The burst keeps simulating between frames, so the series shows the
@@ -2599,13 +2920,18 @@ bool CaptureTick(float)
             if((KillSeries||FxBurstSeries)&&C.bCombatReadoutFixture)
             { C.ReadoutFrameRecords.Add(MeasureReadoutFrame(C,SeriesVisuals)); }
         }
-        if(C.Mode==TEXT("Title"))
+        if(C.Fault==TEXT("Readout")&&C.Controller.IsValid())
         {
-            RecordTitleTransportEvidence(C,Cast<APaxTitleSceneActor>(C.Controller->GetViewTarget()),true);
-            if (RaidAtRequest.IsSet())
+            // Deliberate fault: hide every live readout widget so the measured
+            // readout rectangles are empty and the capture guard must reject the run.
+            for (TActorIterator<APaxCampaignVisualsActor> It(C.Controller->GetWorld()); It; ++It)
             {
-                C.TitleRaidFrameJson=SerializeTitleRaidFrame(C.TitleRequestedPhase,RaidAtRequest.GetValue(),*Title);
+                It->HideCombatReadoutWidgetsForTesting();
             }
+        }
+        if (RaidAtRequest.IsSet())
+        {
+            C.TitleRaidFrameJson=SerializeTitleRaidFrame(C.TitleRequestedPhase,RaidAtRequest.GetValue(),*Title);
         }
         const FString ShotPath=(KillSeries||FxBurstSeries)?FramePath(C,C.FrameIndex,FxBurstSeries&&!KillSeries):C.Output+TEXT(".png");
         FScreenshotRequest::RequestScreenshot(ShotPath,true,false);C.Requested=Now;return true;
@@ -2714,14 +3040,21 @@ void StartPaxPresentationCapture()
     Capture->bObserverProof=Switch(TEXT("PaxCaptureObserverProof="))||FParse::Param(FCommandLine::Get(),TEXT("PaxCaptureObserverProof"));
     Capture->bFlatLook=Switch(TEXT("PaxCaptureFlatLook="))||FParse::Param(FCommandLine::Get(),TEXT("PaxCaptureFlatLook"));
     Capture->bFXOnly=Switch(TEXT("PaxCaptureFXOnly="))||FParse::Param(FCommandLine::Get(),TEXT("PaxCaptureFXOnly"));
+    Capture->bHelpOverlay=Switch(TEXT("PaxCaptureHelp="))||FParse::Param(FCommandLine::Get(),TEXT("PaxCaptureHelp"));
+    Capture->bCampaignRequested=Switch(TEXT("PaxCaptureCampaign="))||FParse::Param(FCommandLine::Get(),TEXT("PaxCaptureCampaign"));
+    Capture->bSetupOptionsView=Switch(TEXT("PaxCaptureSetupOptions="))||FParse::Param(FCommandLine::Get(),TEXT("PaxCaptureSetupOptions"));
+    FParse::Value(FCommandLine::Get(),TEXT("PaxCaptureGoal="),Capture->CampaignGoal);
+    FParse::Value(FCommandLine::Get(),TEXT("PaxCaptureDifficulty="),Capture->AiDifficulty);
+    FParse::Value(FCommandLine::Get(),TEXT("PaxCaptureGoalWarning="),Capture->GoalWarning);
+    // Keep the comma-separated step list whole; FParse::Value stops at commas by default.
+    FParse::Value(FCommandLine::Get(),TEXT("PaxCaptureDiplomacy="),Capture->DiplomacySteps,false);
+    FParse::Value(FCommandLine::Get(),TEXT("PaxCaptureFault="),Capture->Fault);
     Capture->bSoak=FParse::Param(FCommandLine::Get(),TEXT("PaxPresentationSoak"));
     FParse::Value(FCommandLine::Get(),TEXT("PaxPresentationSoakSeconds="),Capture->SoakSeconds);
     const TArray<FString> Modes={TEXT("Intro"),TEXT("Title"),TEXT("Options"),TEXT("NewGame"),TEXT("Galaxy"),TEXT("Inspector"),TEXT("System"),TEXT("Planet"),TEXT("Research"),TEXT("Shipyard"),TEXT("Fleet"),TEXT("Salvage"),TEXT("Battle"),TEXT("Report"),
         TEXT("Save"),TEXT("Load"),TEXT("Multiplayer"),TEXT("Empire"),TEXT("Confirm"),TEXT("Keyboard"),TEXT("Dropdown"),TEXT("ShipyardBuild"),TEXT("Outcome")};
     if (!Modes.Contains(Mode)||Capture->Theme<0||Capture->Theme>1||Capture->Output.IsEmpty()
-        ||(bExplicitTitlePhase&&(Mode!=TEXT("Title")
-            ||(Capture->TitleRequestedPhase!=TEXT("Dock")&&Capture->TitleRequestedPhase!=TEXT("Departure")
-                &&!IsTitleRaidPhase(Capture->TitleRequestedPhase))))
+        ||(bExplicitTitlePhase&&(Mode!=TEXT("Title")||!IsTitleRaidPhase(Capture->TitleRequestedPhase)))
         ||!FMath::IsFinite(Capture->SoakSeconds)||Capture->SoakSeconds<30.||Capture->SoakSeconds>180.
         ||(Capture->bSoak&&Mode!=TEXT("Options"))||(Mode==TEXT("Intro")&&Capture->Theme!=0)
         ||(Capture->bDevelopedSystem&&Mode!=TEXT("System")&&Mode!=TEXT("Planet"))
@@ -2744,6 +3077,15 @@ void StartPaxPresentationCapture()
             ||Capture->bCameraTravelCapture||Capture->bCombatKillFixture||Capture->bDamageDirectionCapture
             ||Capture->bCombatReadoutFixture||Capture->bCombatAggregationLive||Capture->bFXOnly))
         ||!FMath::IsFinite(Capture->BattleDistance)||Capture->BattleDistance<700.f||Capture->BattleDistance>45000.f
+        ||(Capture->bCampaignRequested&&Mode!=TEXT("Title"))
+        ||(Capture->bHelpOverlay&&Mode!=TEXT("Title")&&Mode!=TEXT("NewGame")&&Mode!=TEXT("Empire")&&Mode!=TEXT("Galaxy"))
+        ||(Capture->bSetupOptionsView&&Mode!=TEXT("NewGame"))
+        ||Capture->CampaignGoal<-1||Capture->CampaignGoal>3||Capture->AiDifficulty<0||Capture->AiDifficulty>2
+        ||Capture->GoalWarning<0||Capture->GoalWarning>2
+        ||(Capture->GoalWarning>0&&(Mode!=TEXT("Galaxy")||Capture->CampaignGoal<1))
+        ||(Capture->DiplomacySteps.Len()>0&&(Mode!=TEXT("Empire")||!ValidDiplomacySteps(Capture->DiplomacySteps)))
+        ||(!Capture->Fault.IsEmpty()&&(Mode!=TEXT("Battle")||(Capture->Fault!=TEXT("Black")&&Capture->Fault!=TEXT("Offscreen")&&Capture->Fault!=TEXT("Readout"))
+            ||(Capture->Fault==TEXT("Offscreen")&&Capture->FrameCount<=1)))
         ||Capture->Seed<0||(bTacticExplicit&&Mode!=TEXT("Battle"))
         ||!FParse::Value(FCommandLine::Get(),TEXT("UserDir="),UserDir)||UserDir.IsEmpty()) {FPlatformMisc::RequestExitWithStatus(false,2);return;}
     Capture->Output=FPaths::ConvertRelativePathToFull(Capture->Output);

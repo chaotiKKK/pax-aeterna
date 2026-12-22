@@ -1,5 +1,101 @@
 # Changelog
 
+## [1.0.10] – 2026-12-22
+
+- Kampagnenexpansion folgt der Grenze eigener Systeme: Neue Kolonien entstehen im eigenen oder einem direkt benachbarten System. Pro Flug sind maximal drei Systemverbindungen möglich; längere Flüge dauern entsprechend länger. Neue Partien setzen Heimatwelten nach Möglichkeit weiter auseinander. Die KI berücksichtigt dieselben Regeln.
+- Der taktische Vorstoß bewegt sich etwas langsamer; Schirm trifft vorstoßende Gegner besser. Dadurch verliert der besonders starke kristalline Vorstoß einen Teil seines Vorsprungs.
+- Große Gefechte ordnen gleichzeitige Trefferzahlen nach verfügbarer Bildschirmfläche
+  und Bedeutung, damit sich die sichtbaren Anzeigen nicht gegenseitig verdecken.
+  Die Gefechtsbalance gleicht Halten, Schirm und Distanz sowie kinetische und
+  organische Waffen genauer ab; schwacher Plasma-Nachschaden wird fairer gerundet.
+- Große Echtzeitgefechte: Eigene Kampfschiffe lassen sich gemeinsam auswählen
+  und als Gruppe auf Ziel, Vorstoß, Schirm, Halten oder Rückzug befehlen. Bei
+  großen Flotten häufen sich Trefferzahlen außerhalb des sichtbaren Bereichs
+  nicht mehr am Bildschirmrand. „Halten“ sucht einen neuen Feuerpunkt, wenn
+  nach Erreichen des bisherigen Punkts kein Ziel mehr in Reichweite ist.
+- Der Abschluss der Startziele passt in die Zielkarte; Werftaufträge nennen
+  Entwurf, Revision, Planeten und Restzeit statt interner Nummern. Ein dezenter
+  Hintergrund hält den Forschungsbanner vor hellen Sternen lesbar.
+- Der Bergungshinweis erkennt ein einsatzbereites Schiff vor Ort und erklärt
+  den nächsten Schritt. Bei geöffnetem Inspektor bleibt die Kartenmitte frei,
+  damit sich ein fokussierter Fundort leichter auswählen lässt.
+- Der Forschungsauftakt ergänzt je nach Bauweise Normteile, Sporenkultur oder
+  Kristallgitter als eigene Wahl. Bereits erforschte Vorschläge entfallen; der
+  Hinweis erklärt auch das Scrollen zum Startknopf im Detailbereich.
+- Der Auftakt stellt drei verfügbare Forschungsrichtungen mit ihren Kosten und
+  Wirkungen gegenüber. Das Bergungssignal erklärt die einmalige Wahl und den
+  sofort beginnenden Forschungsbonus bereits vor dem Anflug; bei mittleren
+  Fenstergrößen hält die Radarposition die erweiterten Startziele frei.
+- Nach einem Kampagnenspieltest führen Forschungs- und Startziel-Links zu
+  Gebäuden direkt zum sichtbaren Bauangebot. Der Forschungsbanner nutzt die
+  verfügbare Breite; der Gefechtsbericht beschreibt eine ausgeschaltete Seite
+  unabhängig vom Sieger korrekt.
+- Sector Survival wurde vollständig entfernt: Modus, Quellcode, Tests, Inhalte,
+  Werkzeuge, Build-Ziele und eigene Dokumentation. Die Kampagne ist der einzige
+  Spielmodus.
+- Gefechtsbild und Trefferfeedback aufgewertet: weichere, getönte Explosionen mit
+  Glutwolke, dünnerer Druckring, blauer Schildring mit drei Ablenkstreifen,
+  entfernungsabhängige Strahlstärke mit Mündungsblitz, hellere Arena-Beleuchtung
+  und ruhigere, kürzere Schadenszahlen. Hülltreffer am Feind erscheinen warm
+  statt rosa; kritische, Schild- und Abschusstreffer behalten ihre Farben.
+- Das inaktive Forschungsbanner ist kleiner und ruhiger; aktive Forschung bleibt
+  groß hervorgehoben. Die Kamera-Schaltflächen „Stern / Draufsicht / 3D“ haben
+  sichtbaren Abstand.
+- Neue kontextbezogene Hilfe für jede Ansicht: F1 öffnet und schließt sie
+  überall, in den Arbeitsansichten zusätzlich über die Schaltfläche „?“ in der
+  Fußzeile. Sie nennt die wichtigsten Eingaben, auf Deutsch und Englisch.
+- Schiffe erhalten deterministische Rufzeichen (z. B. „Vigil“) und einen aus den
+  abgeschlossenen Gefechtsberichten abgeleiteten Veteranenrang (Rekrut, Erprobt,
+  Veteran, As) mit Einsätzen, Siegen, Abschüssen und Schaden in Flottenliste,
+  Inspektor, Gefechtslisten und Veteranenakte.
+- Neues Spiel mit Schwierigkeit (Rekrut, Offizier, Admiral) für das KI-Verhalten
+  und optionalem Partieziel (Frei, Vorherrschaft, Forschung, Wirtschaft). Der
+  Fortschritt des Partieziels steht im Reich-Bildschirm.
+- Der Reich-Bildschirm scrollt auf kompakten Fenstern und bei großer Schrift
+  innerhalb seines Rahmens, statt Chronik und Bedienelemente abzuschneiden.
+- In Kampagnengefechten fahren Schiffe den gesetzten Manöverpunkt an und
+  halten ihn. Die Doktrin „Halten“ legt bei einem entfernten Kontakt einen
+  festen Feuerpunkt an, statt zwischen Ziel und Startposition zu pendeln.
+- Die Taktik „Halten“ bleibt mit 48 % im Korridor der Taktikmatrix: Die
+  gepanzerte Hülle wiegt den festen Feuerpunkt auf, Durchbruch verliert etwas
+  Schadensbonus und Schirm trifft eine stehende Halten-Linie härter.
+- Die Taktik-Texte im Spiel, der Balance-Report und sein Generator nennen die
+  tatsächlich geltenden Stance- und Konterwerte. Die Spielertexte bauen ihre
+  Zahlen aus `FPaxTacticBalance()` statt aus festen Übersetzungszeilen; ein
+  Kommentar an den Konstanten hält Text und Code zusammen. Inline-Zeilen in
+  Flottendetail und Schiffsinspektor nennen nur die kurzen Stance-Kernwerte;
+  die vollständige Konterliste steht im Tooltip und in der HUD-Karte.
+- Geschütze können erreichbare Feinde unter Feuer nehmen, während das
+  Angriffsziel außer Reichweite liegt. Der Angriffsbefehl bleibt priorisiert.
+  Der Gefechtsinspektor zeigt die Reichweite des befohlenen Ziels und den
+  letzten sichtbaren Ersatzkontakt.
+- Die Kaskadenkanone feuert drei einzelne Schüsse im Abstand von 100 ms mit
+  eigener Mündungsreaktion. Jeder Schuss startet an der aktuellen Schiffsposition.
+- Bei manuellem Zielen richtet sich das eigene Schiff auch zwischen den
+  Salven am Zielvektor aus. So bleibt die Schussrichtung beim Seitwärtsflug lesbar.
+- Das Hauptmenü zeigt die Erde mit Wolken und Atmosphärenkante hinter der
+  beleuchteten ISS. Eine ruhige Orbitkamera hält die Station im Fokus. Der
+  Shuttle-Vorbeiflug und die Kamerastöße des Titelgefechts entfallen.
+- Meshy-Kreuzer und Angreifer liefern sich oberhalb und hinter der Station ein
+  längeres Gefecht mit lesbaren Salven und getrennten Treffern.
+- Hauptmenü und Update-Karte erhalten klarere Schrift, ruhigere Schaltflächen
+  und sichtbare Fokuszustände. Die flächige Menütextur verdeckt die Titelszene
+  nicht mehr.
+- Menükarten und Dialograhmen zeichnen ihre Rahmenlinie als schmalen Rand
+  innerhalb des eigenen Abstands; ihr Inhalt liegt frei vom Rahmen. HUD-Flächen
+  mit sehr schmalem Abstand behalten die kompakte Plattenform.
+- Schaltflächen kacheln ihre Meshy-Fläche wie die Panelrahmen als schmalen Rand in
+  den äußeren 7 px seitlich und 4 px oben/unten, die Mitte bleibt ruhige Platte.
+  Rahmen- und Zierlinien der Kunst liegen damit außerhalb des Textabstands;
+  linksbündige Beschriftungen in Startzielen, Inspektor-Aktionen und Options-Zeilen
+  liegen frei vom Rahmen, ebenso Reiter und Tasten, auf 1920×1080 wie auf 960×540.
+- Der Capture-Wächter lehnt Läufe mit leeren Readout-Rechtecken ab und nennt
+  in einer Meldung alle Fehlschlag-Gründe auf einmal; die Prüfoption
+  `-Fault Readout` belegt das in einem echten Fehllauf.
+- Die Gefechtsübersicht im Gefechtsbericht setzt Beschriftungen und Werte auf
+  der schmalen Berichtsspalte in eigene Zeilen, statt sie übereinander zu
+  drucken.
+
 ## [1.0.9] – 2026-12-19
 
 ### Forschungsziel-Planer

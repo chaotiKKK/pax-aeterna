@@ -2,7 +2,6 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/NetworkDelegates.h"
 #include "Engine/World.h"
-#include "PaxPlayerProfileSubsystem.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
@@ -197,7 +196,6 @@ bool FPaxGamepadShellAndTextTest::RunTest(const FString&)
         FNetDelegates::OnReceivedNetworkEncryptionFailure=PriorFailure;
         IFileManager::Get().Delete(*ProfileFile,false,true);
     };
-    if(auto* Profile=ObservedInstance->GetSubsystem<UPaxPlayerProfileSubsystem>())Profile->SetProfilePathForTesting(ProfileFile);
     TStrongObjectPtr<UGameViewportClient> ObservedViewport(NewObject<UGameViewportClient>(GEngine));
     ObservedInstance->GetWorldContext()->GameViewport=ObservedViewport.Get();GEngine->GameViewport=ObservedViewport.Get();
     auto* Observer=ObservedInstance->GetSubsystem<UPaxGamepadSubsystem>();

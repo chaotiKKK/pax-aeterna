@@ -12,8 +12,6 @@
 #include "Input/Events.h"
 #include "PaxGalaxyPlayerController.h"
 #include "PaxGameUserSettings.h"
-#include "PaxLocalCoopSubsystem.h"
-#include "PaxSectorSurvivalPlayerController.h"
 
 namespace
 {
@@ -80,10 +78,6 @@ int32 UPaxGamepadSubsystem::RouteButtonEvent(const FKeyEvent& Event, bool bPress
             if (Seat.Held.Contains(Key)) { return 0; }
             Seat.Held.Add(Key);
             ActiveMenuSeat = SeatNumber;
-            if (Cast<APaxSectorSurvivalPlayerController>(PrimaryController()))
-            {
-                if (auto* Coop=GetGameInstance()->GetSubsystem<UPaxLocalCoopSubsystem>()) { Coop->SetActiveMenuSeat(SeatNumber); }
-            }
         }
     }
     else if (Seat.Held.Remove(Key) == 0)
@@ -131,12 +125,7 @@ void UPaxGamepadSubsystem::HandleDeviceConnection(EInputDeviceConnectionState St
         if (ActiveMenuSeat == SeatNumber && GetSeatInput(3 - SeatNumber).bConnected)
         {
             ActiveMenuSeat = 3 - SeatNumber;
-            if (Cast<APaxSectorSurvivalPlayerController>(PrimaryController()))
-            {
-                if (auto* Coop=GetGameInstance()->GetSubsystem<UPaxLocalCoopSubsystem>()) { Coop->SetActiveMenuSeat(ActiveMenuSeat); }
-            }
         }
-        PublishSurvivalInput();
     }
 }
 
@@ -147,7 +136,6 @@ void UPaxGamepadSubsystem::HandleApplicationActivationChanged(bool bActive)
     for (auto& Seat : Seats) { Seat.ClearInput(); }
     CancelSlateAccept();
     if (auto* Campaign = Cast<APaxGalaxyPlayerController>(PrimaryController())) { Campaign->ReleaseGamepadSeat(0); }
-    PublishSurvivalInput();
 }
 
 FPaxGamepadInput UPaxGamepadSubsystem::GetSeatInput(int32 SeatNumber) const
@@ -244,34 +232,12 @@ void UPaxGamepadSubsystem::PlayDirectionalHaptic(PaxHaptics::EKind Kind, float P
     }
 }
 
-void UPaxGamepadSubsystem::PublishSurvivalInput()
-{
-    auto* Primary = Cast<APaxSectorSurvivalPlayerController>(PrimaryController());
-    if (!Primary) { return; }
-    const auto* Coop = GetGameInstance()->GetSubsystem<UPaxLocalCoopSubsystem>();
-    for (int32 Seat = 1; Seat <= UE_ARRAY_COUNT(Seats); ++Seat)
-    {
-        auto* Controller = Seat == 1 ? Primary : Coop ? Coop->GetSeatController(Seat) : nullptr;
-        if (!Controller || !Controller->IsLocalController()) { continue; }
-        const auto Input = GetSeatInput(Seat);
-        if (bApplicationActive && Input.bConnected)
-        {
-            Controller->SetControllerDeviceInput(FVector2D(Input.Move.Y,Input.Move.X),
-                FVector2D(Input.Aim.Y,Input.Aim.X),Input.bManualAim);
-        }
-        else { Controller->ReleaseControllerDeviceInput(); }
-    }
-}
-
 class FPaxGamepadInputProcessor final : public IInputProcessor
 {
 public:
     explicit FPaxGamepadInputProcessor(UPaxGamepadSubsystem* InOwner) : Owner(InOwner) {}
 
-    virtual void Tick(float, FSlateApplication&, TSharedRef<ICursor>) override
-    {
-        if (auto* Input = Owner.Get(); Input && Input->OwnsActiveViewport()) { Input->PublishSurvivalInput(); }
-    }
+    virtual void Tick(float, FSlateApplication&, TSharedRef<ICursor>) override {}
     virtual bool HandleKeyDownEvent(FSlateApplication& App, const FKeyEvent& Event) override
     {
         return HandleButton(App,Event,true);
@@ -293,12 +259,6 @@ public:
         if (auto* Campaign = Cast<APaxGalaxyPlayerController>(PC))
         {
             if (Campaign->HandleGamepadAxis(Event.GetKey(), Input->GetSeatInput(Seat), Seat)) { return true; }
-        }
-        else if (const auto* Survival = Cast<APaxSectorSurvivalPlayerController>(PC))
-        {
-            const auto* Coop = Input->GetGameInstance()->GetSubsystem<UPaxLocalCoopSubsystem>();
-            const auto* Guest = Coop ? Coop->GetSeatController(2) : nullptr;
-            if (Survival->CanSendSurvivalInput() || (Guest && Guest->CanSendSurvivalInput())) { return true; }
         }
         if (Event.GetKey()!=EKeys::Gamepad_LeftX && Event.GetKey()!=EKeys::Gamepad_LeftY) { return true; }
         const int32 SlateUser = PrimarySlateUser(App,PC);
@@ -343,9 +303,6 @@ private:
         auto* Input = Owner.Get();
         if (bForwarding || !Input || !Input->OwnsActiveViewport() || !Event.GetKey().IsGamepadKey()) { return false; }
         APlayerController* PC=Input->PrimaryController();
-        auto* Survival=Cast<APaxSectorSurvivalPlayerController>(PC);
-        const auto* Coop=Survival?Input->GetGameInstance()->GetSubsystem<UPaxLocalCoopSubsystem>():nullptr;
-        const int32 BeforeMenuSeat=Coop?Coop->GetActiveMenuSeat():1;
         const int32 Seat = Input->RouteButtonEvent(Event,bPressed);
         if (!Seat) { return true; }
         if(bPressed&&!Event.IsRepeat()&&Event.GetKey()==EKeys::Gamepad_FaceButton_Bottom)
@@ -353,24 +310,6 @@ private:
         if (auto* Campaign = Cast<APaxGalaxyPlayerController>(PC))
         {
             if (Campaign->HandleGamepadButton(Event,bPressed,Seat)) { return true; }
-        }
-        else if (Survival)
-        {
-            const FKey Key = Event.GetKey();
-            const int32 AfterMenuSeat=Coop?Coop->GetActiveMenuSeat():1;
-            if (BeforeMenuSeat!=AfterMenuSeat) { CancelAccept(App,PC,0); }
-            if (Key==EKeys::Gamepad_FaceButton_Bottom &&
-                (BeforeMenuSeat!=AfterMenuSeat || Seat!=AfterMenuSeat)) { return true; }
-            if(Key==EKeys::Gamepad_LeftShoulder)
-            {
-                if(bPressed&&!Event.IsRepeat())Survival->HandleControllerAbility(Seat);
-                return true;
-            }
-            if (Key==EKeys::Gamepad_Special_Right || Key==EKeys::Gamepad_FaceButton_Right)
-            {
-                if (bPressed && !Event.IsRepeat()) { Survival->HandleControllerMenuButton(Key==EKeys::Gamepad_FaceButton_Right); }
-                return true;
-            }
         }
         if (Event.GetKey()==EKeys::Gamepad_FaceButton_Bottom)
         {

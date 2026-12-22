@@ -221,6 +221,8 @@ bool FPaxBriefingChronicleUiTest::RunTest(const FString&)
     Shell->BindCampaign(Session.Get());
     FPaxCampaignSetup Setup;
     Setup.bExpandedCatalog = true;
+    Setup.PhysicalWorldVersion = 1;
+    Setup.PlayerRace = *FPaxCampaignCatalog::RacePreset(2);
     Setup.SystemCount = 8;
     Setup.Seed = 42;
     Setup.FrontierSectorVersion = 1;
@@ -230,6 +232,12 @@ bool FPaxBriefingChronicleUiTest::RunTest(const FString&)
     Session->SetAutoPauseMaskForTesting(0);
     Shell->ShowScreen(EPaxAppScreen::Empire);
 
+    TestNull(TEXT("A full administration capacity does not offer a colony action"),
+        FindAction(Shell.Get(), TEXT("BriefingPlanet")));
+    Setup.FrontierSectorVersion = 0;
+    if (!TestTrue(TEXT("A standard campaign starts for a valid colony action"), Session->NewCampaign(Setup))) { return false; }
+    Session->SetAutoPauseMaskForTesting(0);
+    Shell->ShowScreen(EPaxAppScreen::Empire);
     auto* PlanetBriefing = FindAction(Shell.Get(), TEXT("BriefingPlanet"));
     if (!TestNotNull(TEXT("The Lagebericht offers a colony chance action"), PlanetBriefing)) { return false; }
     const int32 BriefingPlanetId = PlanetBriefing->Id;

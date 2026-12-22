@@ -21,15 +21,27 @@ namespace
 {
     FString Ui(const std::string& Value) {return UTF8_TO_TCHAR(Value.c_str());}
     FString Seconds(int32 Ticks) {return FString::Printf(TEXT("%.1f s"),Ticks*FPaxCampaign::TickSeconds);}
-    FString YardJobLabel(const FPaxCampaignJob& Job)
-    {
-        return FString::Printf(TEXT("Auftrag #%d · Planet %d · Entwurf #%d/R%d · %s"), Job.Id, Job.PlanetId,
-            Job.DesignId, Job.DesignRevision, *Seconds(Job.RemainingTicks));
-    }
     FString PlanetName(const FPaxCampaignState& State,const FPaxCampaignPlanet& Planet)
     {
         for (const auto& System:State.Systems) {if (System.Id==Planet.SystemId) {return FString::Printf(TEXT("%s %d"),*Ui(System.Name),Planet.OrbitIndex+1);}}
         return FString::Printf(TEXT("System %d / Planet %d"),Planet.SystemId,Planet.OrbitIndex+1);
+    }
+    FString YardJobLabel(const FPaxCampaign& Domain,const FPaxCampaignJob& Job)
+    {
+        const auto* Planet=Domain.FindPlanet(Job.PlanetId);
+        const FString Location=Planet ? PlanetName(Domain.GetState(),*Planet) : FString::Printf(TEXT("#%d"),Job.PlanetId);
+        const FString Remaining=Seconds(Job.RemainingTicks);
+        if (Job.Kind==EPaxCampaignJobKind::Building)
+        {
+            const auto* Building=FPaxCampaignCatalog::Building(Job.DefinitionId);
+            const FString Name=Building ? Ui(Building->Name) : FString::Printf(TEXT("#%d"),Job.DefinitionId);
+            return FPaxLocalization::Format(TEXT("Bau: %s · %s · %s"),*Name,*Location,*Remaining);
+        }
+        const auto* Design=Domain.FindDesign(Job.DesignId,Job.DesignRevision);
+        const FString Name=Design ? Ui(Design->Name) : FString::Printf(TEXT("#%d"),Job.DesignId);
+        return FPaxLocalization::Format(Job.Kind==EPaxCampaignJobKind::Refit
+            ? TEXT("Umrüstung: %s · R%d · %s · %s") : TEXT("Neubau: %s · R%d · %s · %s"),
+            *Name,Job.DesignRevision,*Location,*Remaining);
     }
 }
 
@@ -40,7 +52,7 @@ void UPaxAppShellWidget::RefreshShipyardJobTimes()
     {
         if (UTextBlock* Readout = ShipyardJobReadouts.FindRef(Job.Id).Get())
         {
-            const FString Caption = YardJobLabel(Job);
+            const FString Caption = YardJobLabel(*Campaign->GetCampaign(),Job);
             if (Readout->GetText().ToString() != Caption) { Readout->SetText(FText::FromString(Caption)); }
         }
     }
@@ -125,7 +137,8 @@ void UPaxAppShellWidget::BuildShipyard()
         }
         for (const auto& Job : State.Jobs)
         {
-            if (Job.OwnerEmpireId == Player) { ShipyardJobReadouts.Add(Job.Id, Text(Orders, YardJobLabel(Job), 14, true)); }
+            if (Job.OwnerEmpireId == Player) { ShipyardJobReadouts.Add(Job.Id, Text(Orders, YardJobLabel(*Domain,Job), 14, true,
+                FName(*FString::Printf(TEXT("ShipyardJob%d"),Job.Id)))); }
         }
         return;
     }

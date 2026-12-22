@@ -630,6 +630,16 @@ bool RunBattle(int32_t PlayerRaceIndex, int32_t EnemyRaceIndex,
     {
         if ((Tick % 12) == 0) { ApplyProfileBehavior(Game, Profile, AllShipIds); }
         Game.AdvanceTicks(1);
+        if (Tick == 2997 && std::getenv("PAX_DIAGNOSE_TIMEOUT"))
+        {
+            std::cerr << "TIMEOUT_APPROACH seed=" << Seed << " races=" << PlayerRaceIndex << "," << EnemyRaceIndex
+                      << " tactics=" << PlayerTactic << "," << EnemyTactic << " swapped=" << bSwapSides << "\n";
+            for (const auto& S : Game.GetState().Ships) if (S.Hull > 0 && S.BattleId > 0)
+                std::cerr << " ship=" << S.Id << " owner=" << S.OwnerEmpireId << " pos=" << S.BattleX << "," << S.BattleY
+                          << " hull=" << S.Hull << " shield=" << S.Shield << " crew=" << S.Crew << " ammo=" << S.Ammo
+                          << " target=" << S.TargetShipId << " cooldown=" << S.CooldownTicks << " tactic=" << int(S.Tactic)
+                          << " disabled=" << S.DisabledUntilTick << "\n";
+        }
         if (!Game.GetBattleReports().empty()) { bReported = true; break; }
     }
     Out.PlayerEmpire = PlayerEmpire;

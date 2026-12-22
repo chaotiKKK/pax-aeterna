@@ -27,11 +27,11 @@ bool FPaxCampaignFogVisualTest::RunTest(const FString&)
     for(const auto* Label:Labels)
     {
         if(!Label)continue;
-        UnknownLabels+=Label->Text.ToString()==TEXT("UNERFORSCHT")?1:0;
+        UnknownLabels+=Label->Text.ToString()==TEXT("?")?1:0;
         bHomeNameVisible|=Label->Text.ToString()==TEXT("Sol");
     }
     TestTrue(TEXT("The home system name stays visible"),bHomeNameVisible);
-    TestTrue(TEXT("Unexplored star names are replaced by the fog label"),UnknownLabels>=6);
+    TestTrue(TEXT("Unexplored star names are replaced by the quiet fog mark"),UnknownLabels>=6);
 
     const int32 HomeIndex=Map->GetStarSystemIds().IndexOfByKey(1);
     const int32 UnknownIndex=Map->GetStarSystemIds().IndexOfByKey(4);
@@ -62,8 +62,8 @@ bool FPaxCampaignFogVisualTest::RunTest(const FString&)
     Map->SetObserverEmpireId(1);
     const int32 AiHomeIndex=Map->GetStarSystemIds().IndexOfByKey(AiHomeSystem);
     TestTrue(TEXT("CPU perspective reveals its own home label"),Labels.IsValidIndex(AiHomeIndex)
-        &&Labels[AiHomeIndex]->Text.ToString()!=TEXT("UNERFORSCHT"));
+        &&Labels[AiHomeIndex]->Text.ToString()!=TEXT("?"));
     Map->SetObserverEmpireId(0);
-    TestEqual(TEXT("Returning to player perspective restores its fog label"),Labels[AiHomeIndex]->Text.ToString(),FString(TEXT("UNERFORSCHT")));
+    TestEqual(TEXT("Returning to player perspective restores its fog mark"),Labels[AiHomeIndex]->Text.ToString(),FString(TEXT("?")));
     return true;
 }

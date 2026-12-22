@@ -1,4 +1,7 @@
 #include "PaxCampaignBriefing.h"
+#include "PaxCampaignDiplomacy.h"
+#include "PaxCampaignGoal.h"
+#include "PaxUiTheme.h"
 #include "FPaxCampaignAbilities.h"
 
 #include <cmath>
@@ -150,6 +153,9 @@ namespace
         case EPaxCampaignEventKind::FrontierResolved: return TEXT("Frontier entschieden");
         case EPaxCampaignEventKind::FreePortDelivery: return TEXT("Freihafen-Lieferung");
         case EPaxCampaignEventKind::FreePortRaid: return TEXT("Freihafen-Raid");
+        case EPaxCampaignEventKind::CampaignGoalWarning: return TEXT("Partieziel in Reichweite");
+        case EPaxCampaignEventKind::DecisionEventOpened: return TEXT("Ereignis: Entscheidung nötig");
+        case EPaxCampaignEventKind::DecisionEventResolved: return TEXT("Ereignis entschieden");
         default: return TEXT("Ereignis");
         }
     }
@@ -284,8 +290,19 @@ namespace
                 : FString::Printf(TEXT("%s in %s: %s"), *Name, *Where, Result);
         }
         case EPaxCampaignEventKind::DiplomacyChanged:
-            return Where.IsEmpty() ? TEXT("Diplomatischer Status geändert")
-                : FString::Printf(TEXT("Diplomatischer Status in %s geändert"), *Where);
+        {
+            if (!Where.IsEmpty()) { return FString::Printf(TEXT("Diplomatischer Status in %s geändert"), *Where); }
+            const int32 OtherId = Event.EntityId - 1;
+            const auto* Other = Domain.FindEmpire(OtherId);
+            const auto* Relation = Domain.FindRelation(Event.EmpireId, OtherId);
+            if (OtherId >= 0 && OtherId != Event.EmpireId && Other && Relation)
+            {
+                return FPaxLocalization::Format(TEXT("Beziehung zu %s: %d / 100 · %s · %s"),
+                    UTF8_TO_TCHAR(Other->Race.Name.c_str()), Relation->Value,
+                    *PaxDiplomacy::LevelName(Relation->Level), *PaxDiplomacy::ResultSummary(*Relation));
+            }
+            return TEXT("Diplomatischer Status geändert");
+        }
         case EPaxCampaignEventKind::FrontierCrisis:
             return Where.IsEmpty() ? TEXT("Die Frontier-Kolonie braucht eine Entscheidung.")
                 : FString::Printf(TEXT("Entscheidung für die Frontier-Kolonie in %s nötig."), *Where);
@@ -298,6 +315,35 @@ namespace
         case EPaxCampaignEventKind::FreePortRaid:
             return Where.IsEmpty() ? TEXT("Raid auf den Freihafen-Korridor.")
                 : FString::Printf(TEXT("Raid auf den Freihafen-Korridor in %s."), *Where);
+        case EPaxCampaignEventKind::CampaignGoalWarning:
+            return Event.EntityId >= 2 ? TEXT("Partieziel: Kurz vor dem Ziel (90 %).")
+                : TEXT("Partieziel: Fast erreicht (75 %).");
+        case EPaxCampaignEventKind::DecisionEventOpened:
+        case EPaxCampaignEventKind::DecisionEventResolved:
+        {
+            const auto* Definition = Domain.GetDecisionEventDefinition(Event.EntityId);
+            const FString Title = Definition ? UTF8_TO_TCHAR(Definition->Title.c_str())
+                : FString::Printf(TEXT("Ereignis #%d"), Event.EntityId);
+            if (Event.Kind == EPaxCampaignEventKind::DecisionEventOpened)
+            {
+                return FString::Printf(TEXT("Entscheidung nötig: %s."), *Title);
+            }
+            if (const auto* Entry = Domain.FindDecisionEvent(Event.EntityId))
+            {
+                if (Definition)
+                {
+                    for (const auto& Option : Definition->Options)
+                    {
+                        if (Option.Id == Entry->ChosenOption)
+                        {
+                            return FString::Printf(TEXT("Entschieden: %s · %s."), *Title,
+                                UTF8_TO_TCHAR(Option.Label.c_str()));
+                        }
+                    }
+                }
+            }
+            return FString::Printf(TEXT("Entschieden: %s."), *Title);
+        }
         default:
             return FString::Printf(TEXT("Ereignis #%d"), Event.EntityId);
         }
@@ -336,6 +382,25 @@ namespace PaxBriefing
             Entry.SubKey = SubKey;
             Scored.Add(MoveTemp(Entry));
         };
+
+        // 0. An open decision event waits for an answer and pauses the campaign.
+        if (PlayerEmpireId == State.PlayerEmpireId)
+        {
+            if (const auto* Open = Domain.FindOpenDecisionEvent())
+            {
+                const auto* Definition = Domain.GetDecisionEventDefinition(Open->EventId);
+                FPaxBriefingItem Item;
+                Item.Kind = EPaxBriefingKind::DecisionEvent;
+                Item.Severity = EPaxBriefingSeverity::Critical;
+                Item.Target = EPaxBriefingTarget::Empire;
+                Item.EntityId = Open->EventId;
+                Item.Title = Definition ? FString::Printf(TEXT("Ereignis: %s"), UTF8_TO_TCHAR(Definition->Title.c_str()))
+                    : FString::Printf(TEXT("Ereignis #%d"), Open->EventId);
+                Item.Detail = TEXT("Antwort nötig. Die Ereigniskarte zeigt alle Optionen mit ihrer Wirkung.");
+                Item.ActionLabel = TEXT("Reich öffnen");
+                Add(MoveTemp(Item), -1, 0);
+            }
+        }
 
         // 1. Active battles with a living player ship.
         {
@@ -410,6 +475,32 @@ namespace PaxBriefing
                     OwnShips, static_cast<long long>(HullSum), static_cast<long long>(MaxHullSum));
                 Item.ActionLabel = TEXT("Gefecht öffnen");
                 Add(MoveTemp(Item), 0, 0);
+            }
+        }
+
+        // 1b. The rival is closing in on the shared goal: warn at 75 % and 90 %.
+        if (State.Setup.bExpandedCatalog && State.Setup.CampaignGoal != 0
+            && Domain.GetOutcome(PlayerEmpireId) == EPaxCampaignOutcome::Ongoing)
+        {
+            for (const auto& RivalEmpire : State.Empires)
+            {
+                if (RivalEmpire.Id == PlayerEmpireId) { continue; }
+                const FPaxCampaignGoalProgress RivalProgress = Domain.GetGoalProgress(RivalEmpire.Id);
+                const int32 RivalWarning = FPaxCampaignGoalTracker::WarningLevel(RivalProgress);
+                if (RivalWarning >= 1 && !RivalProgress.bReached)
+                {
+                    FPaxBriefingItem Item;
+                    Item.Kind = EPaxBriefingKind::CampaignGoalRivalWarning;
+                    Item.Severity = RivalWarning >= 2 ? EPaxBriefingSeverity::Critical : EPaxBriefingSeverity::Warning;
+                    Item.Target = EPaxBriefingTarget::Empire;
+                    Item.EntityId = RivalEmpire.Id;
+                    Item.Title = FPaxCampaignGoalTracker::RivalWarningTitle(RivalWarning);
+                    Item.Detail = FPaxCampaignGoalTracker::RivalWarningDetail(RivalProgress,
+                        UTF8_TO_TCHAR(RivalEmpire.Race.Name.c_str()));
+                    Item.ActionLabel = TEXT("Reich öffnen");
+                    Add(MoveTemp(Item), RivalWarning >= 2 ? 2 : 4, 0);
+                }
+                break;
             }
         }
 
@@ -506,7 +597,7 @@ namespace PaxBriefing
             Add(MoveTemp(Item), 20, FMath::Min(Ship.Ammo, Ship.Fuel));
         }
 
-        // 5. Nearest unclaimed colony opportunity when a living colony ship is ready.
+        // 5. Only offer a colony when an owned ship can colonize it immediately.
         {
             bool bHasColonyShip = false;
             for (const auto& Ship : State.Ships)
@@ -528,6 +619,17 @@ namespace PaxBriefing
                     {
                         continue;
                     }
+                    bool bCanColonizeNow = false;
+                    for (const auto& Ship : State.Ships)
+                    {
+                        if (Ship.OwnerEmpireId == PlayerEmpireId && Ship.Hull > 0
+                            && IsColonyShip(Domain, Ship) && Domain.CanColonize(PlayerEmpireId, Planet.Id, Ship.Id).Ok())
+                        {
+                            bCanColonizeNow = true;
+                            break;
+                        }
+                    }
+                    if (!bCanColonizeNow) { continue; }
                     double Distance = TNumericLimits<double>::Max();
                     for (const auto& Owned : State.Planets)
                     {

@@ -74,13 +74,10 @@ bool FPaxCommandBriefingTest::RunTest(const FString&)
         return false;
     }
 
-    // A fresh campaign has a ready colony ship and discovered unowned worlds.
+    // The frontier start already uses all available administration capacity.
     const TArray<PaxBriefing::FPaxBriefingItem> Fresh = PaxBriefing::BuildBriefing(Domain, 0, 8);
-    if (!TestTrue(TEXT("A fresh campaign reports the available colony opportunity"),
-        FindBriefing(Fresh, PaxBriefing::EPaxBriefingKind::ColonyOpportunity) != nullptr))
-    {
-        return false;
-    }
+    TestTrue(TEXT("A blocked frontier start does not advertise an immediate colony"),
+        FindBriefing(Fresh, PaxBriefing::EPaxBriefingKind::ColonyOpportunity) == nullptr);
     TestTrue(TEXT("Buildings, research and vitals are not invented while nothing is wrong"),
         FindBriefing(Fresh, PaxBriefing::EPaxBriefingKind::IncomingBattle) == nullptr
         && FindBriefing(Fresh, PaxBriefing::EPaxBriefingKind::LowHull) == nullptr
@@ -207,7 +204,6 @@ bool FPaxCommandBriefingTest::RunTest(const FString&)
     const auto* FrontierItem = FindBriefing(Full, PaxBriefing::EPaxBriefingKind::FrontierCrisis);
     const auto* LowHullItem = FindBriefing(Full, PaxBriefing::EPaxBriefingKind::LowHull, HurtShip.Id);
     const auto* LowSupplyItem = FindBriefing(Full, PaxBriefing::EPaxBriefingKind::LowSupply, HurtShip.Id);
-    const auto* ColonyItem = FindBriefing(Full, PaxBriefing::EPaxBriefingKind::ColonyOpportunity);
     const auto* YardItem = FindBriefing(Full, PaxBriefing::EPaxBriefingKind::IdleShipyard, HomePlanet->Id);
     const auto* ResearchItem = FindBriefing(Full, PaxBriefing::EPaxBriefingKind::Research, TechId);
     if (!TestNotNull(TEXT("The active battle is reported"), BattleItem)
@@ -215,7 +211,6 @@ bool FPaxCommandBriefingTest::RunTest(const FString&)
         || !TestNotNull(TEXT("The frontier deadline is reported"), FrontierItem)
         || !TestNotNull(TEXT("The damaged ship is reported"), LowHullItem)
         || !TestNotNull(TEXT("The low-supply ship is reported"), LowSupplyItem)
-        || !TestNotNull(TEXT("The colony opportunity is reported"), ColonyItem)
         || !TestNotNull(TEXT("The idle shipyard is reported"), YardItem)
         || !TestNotNull(TEXT("The running research project is reported"), ResearchItem))
     {
@@ -247,11 +242,6 @@ bool FPaxCommandBriefingTest::RunTest(const FString&)
         LowSupplyItem->Severity == PaxBriefing::EPaxBriefingSeverity::Warning
         && LowSupplyItem->Target == PaxBriefing::EPaxBriefingTarget::Ship
         && LowSupplyItem->Detail.Contains(TEXT("Munition")) && LowSupplyItem->Detail.Contains(TEXT("Treibstoff")));
-    TestTrue(TEXT("The colony opportunity opens the planet and names the system"),
-        ColonyItem->Severity == PaxBriefing::EPaxBriefingSeverity::Opportunity
-        && ColonyItem->Target == PaxBriefing::EPaxBriefingTarget::Planet
-        && ColonyItem->ActionLabel == TEXT("Planet öffnen")
-        && !ColonyItem->Title.IsEmpty());
     TestTrue(TEXT("The idle shipyard opens its planet"),
         YardItem->Severity == PaxBriefing::EPaxBriefingSeverity::Opportunity
         && YardItem->Target == PaxBriefing::EPaxBriefingTarget::Planet
@@ -271,12 +261,11 @@ bool FPaxCommandBriefingTest::RunTest(const FString&)
     const int32 FrontierIndex = FindBriefingIndex(Full, PaxBriefing::EPaxBriefingKind::FrontierCrisis);
     const int32 LowHullIndex = FindBriefingIndex(Full, PaxBriefing::EPaxBriefingKind::LowHull, HurtShip.Id);
     const int32 LowSupplyIndex = FindBriefingIndex(Full, PaxBriefing::EPaxBriefingKind::LowSupply, HurtShip.Id);
-    const int32 ColonyIndex = FindBriefingIndex(Full, PaxBriefing::EPaxBriefingKind::ColonyOpportunity);
     const int32 YardIndex = FindBriefingIndex(Full, PaxBriefing::EPaxBriefingKind::IdleShipyard, HomePlanet->Id);
     const int32 ResearchIndex = FindBriefingIndex(Full, PaxBriefing::EPaxBriefingKind::Research, TechId);
     TestTrue(TEXT("Urgent situations sort before routine items"),
         BattleIndex == 0 && RaidIndex >= 0 && FrontierIndex > RaidIndex && LowHullIndex > FrontierIndex
-        && LowSupplyIndex > LowHullIndex && ColonyIndex > LowSupplyIndex && YardIndex > ColonyIndex
+        && LowSupplyIndex > LowHullIndex && YardIndex > LowSupplyIndex
         && ResearchIndex > YardIndex);
 
     // Pausing research raises it above routine damage and keeps the paused warning clear.
@@ -304,6 +293,52 @@ bool FPaxCommandBriefingTest::RunTest(const FString&)
     TestTrue(TEXT("Truncation keeps the most urgent items in order"),
         TopTwo[0].Kind == Full[0].Kind && TopTwo[0].EntityId == Full[0].EntityId
         && TopTwo[1].Kind == Full[1].Kind && TopTwo[1].EntityId == Full[1].EntityId);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxActionableColonyBriefingTest, "Pax.Campaign.UI.ActionableColonyBriefing",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxActionableColonyBriefingTest::RunTest(const FString&)
+{
+    for (int32 RaceId : {2, 3, 4})
+    {
+        FPaxCampaign Domain;
+        FPaxCampaignSetup Setup;
+        Setup.bExpandedCatalog = true;
+        Setup.PhysicalWorldVersion = 1;
+        Setup.SystemCount = 8;
+        Setup.Seed = 42;
+        Setup.PlayerRace = *FPaxCampaignCatalog::RacePreset(RaceId);
+        if (!TestTrue(TEXT("A faction campaign starts"), Domain.NewGame(Setup).Ok())) { return false; }
+        const auto Items = PaxBriefing::BuildBriefing(Domain, 0, 20);
+        const auto* Colony = FindBriefing(Items, PaxBriefing::EPaxBriefingKind::ColonyOpportunity);
+        if (!TestNotNull(TEXT("A usable starting colony is offered"), Colony)) { return false; }
+        TestTrue(TEXT("The opportunity names the system and opens the planet"),
+            Colony->Severity == PaxBriefing::EPaxBriefingSeverity::Opportunity
+            && Colony->Target == PaxBriefing::EPaxBriefingTarget::Planet
+            && Colony->ActionLabel == TEXT("Planet öffnen") && !Colony->Title.IsEmpty());
+        int32 ReadyShipId = 0;
+        for (const auto& Ship : Domain.GetState().Ships)
+        {
+            if (Ship.OwnerEmpireId == 0 && Domain.CanColonize(0, Colony->EntityId, Ship.Id).Ok())
+            { ReadyShipId = Ship.Id; break; }
+        }
+        if (!TestTrue(TEXT("The suggested planet can actually be colonized"), ReadyShipId > 0)) { return false; }
+        auto& State = const_cast<FPaxCampaignState&>(Domain.GetState());
+        for (auto& Ship : State.Ships)
+        {
+            if (Ship.Id == ReadyShipId) { Ship.TransitTicks = 1; }
+        }
+        TestTrue(TEXT("A ship in transit does not produce an immediate opportunity"),
+            FindBriefing(PaxBriefing::BuildBriefing(Domain, 0, 20), PaxBriefing::EPaxBriefingKind::ColonyOpportunity) == nullptr);
+        for (auto& Ship : State.Ships)
+        {
+            if (Ship.Id == ReadyShipId) { Ship.TransitTicks = 0; Ship.BattleId = 1; }
+        }
+        TestTrue(TEXT("A ship in combat does not produce an immediate opportunity"),
+            FindBriefing(PaxBriefing::BuildBriefing(Domain, 0, 20), PaxBriefing::EPaxBriefingKind::ColonyOpportunity) == nullptr);
+    }
     return true;
 }
 

@@ -170,7 +170,6 @@ bool FPaxStartupGuard::ShouldGuardRunForCurrentProcess()
     const FString CommandLineText(CommandLine);
     for (const TCHAR* Token : { TEXT("PaxBenchmark"), TEXT("PaxCampaignBenchmark"), TEXT("PaxCampaignLanTest"),
         TEXT("PaxPresentationCapture"), TEXT("PaxRuntimeAssetAudit"), TEXT("PaxAudioDeviceAudit"),
-        TEXT("PaxSurvivalUiTour"), TEXT("PaxSectorSurvivalQa"), TEXT("PaxGamepadHardwareProbe"),
         TEXT("PaxResearchGoalCheck"), TEXT("ExecCmds=") })
     {
         if (CommandLineText.Contains(Token, ESearchCase::IgnoreCase)) { return false; }

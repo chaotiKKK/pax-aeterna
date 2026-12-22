@@ -16,7 +16,8 @@ template<class A> void Fields(A& Ar,FPaxCampaignSetup& V) { Ar(V.Seed,V.SystemCo
     if(Ar.Version>=8)Ar(V.FleetRoutingVersion);if(Ar.Version>=9)Ar(V.FreeTravelVersion);
     if(Ar.Version>=10)Ar(V.RangeTacticsVersion);if(Ar.Version>=11)Ar(V.EscortVersion,V.AstronomicalEpochOffsetMillionths);
     if(Ar.Version>=12)Ar(V.CombatBalanceVersion);if(Ar.Version>=13)Ar(V.FrontierSectorVersion);if(Ar.Version>=14)Ar(V.FreePortVersion);
-    if(Ar.Version>=15)Ar(V.GalaxyFogOfWarVersion); if(Ar.Version>=17)Ar(V.ResearchGoalVersion); }
+    if(Ar.Version>=15)Ar(V.GalaxyFogOfWarVersion); if(Ar.Version>=17)Ar(V.ResearchGoalVersion);
+    if(Ar.Version>=19)Ar(V.CampaignGoal,V.AiDifficulty); if(Ar.Version>=21)Ar(V.DecisionEventsVersion); }
 template<class A> void Fields(A& Ar,FPaxCampaignEmpire::FProject& V) { Ar(V.TechId,V.Work); }
 template<class A> void Fields(A& Ar,FPaxCampaignEmpire& V) { Ar(V.Id,V.bAI,V.Race,V.Stock,V.CompletedTechIds,V.ResearchTechId,V.ResearchProgress);
     if(Ar.Version>=3)Ar(V.bResearchPaused,V.ResearchProjects,V.AbilityReadyTick,V.EnergyWork,V.AlloyWork,V.InfluenceWork,V.VisualStyle);
@@ -52,15 +53,17 @@ template<class A> void Fields(A& Ar,FPaxFleetRoute& V)
 { Ar(V.Waypoints,V.NextWaypointIndex,V.LastRallySystemId,V.bLegInProgress,V.StopReason); }
 template<class A> void Fields(A& Ar,FPaxCampaignFleet& V)
 { Ar(V.Number,V.OwnerEmpireId,V.ShipIds,V.Tactic,V.DefensePlanetId); if(Ar.Version>=8)Ar(V.Route); }
-template<class A> void Fields(A& Ar,FPaxCampaignRelation& V) { Ar(V.EmpireA,V.EmpireB,V.Level,V.PendingFromEmpireId,V.PendingLevel,V.OfferExpiresTick); }
+template<class A> void Fields(A& Ar,FPaxCampaignRelation& V) { Ar(V.EmpireA,V.EmpireB,V.Level,V.PendingFromEmpireId,V.PendingLevel,V.OfferExpiresTick); if(Ar.Version>=20)Ar(V.Value,V.LastDelta,V.LastReason,V.LastChangeTick); }
 template<class A> void Fields(A& Ar,FPaxCampaignSalvageSite& V) { Ar(V.SystemId,V.ClaimedByEmpireId,V.Choice,V.ClaimedTick,V.DiscoveredEmpiresMask); }
 template<class A> void Fields(A& Ar,FPaxFrontierSector& V) { Ar(V.SystemId,V.ColonyPlanetId,V.HomeSystemId,V.State,V.Choice,V.OpenedTick,V.DeadlineTick,V.ResolvedTick,V.CivilianPopulation,V.ConvoyShipId,V.RaiderShipId,V.ResultStars,V.bSuccess); }
 template<class A> void Fields(A& Ar,FPaxCampaignFreePort& V) { Ar(V.SystemId,V.PortPlanetId,V.HomeSystemId,V.State,V.ContactTick,V.OfferExpiresTick,V.ContractEndsTick,V.NextDeliveryTick,V.NextVolumeTick,V.NextRaidTick,V.RaidDeadlineTick,V.ContractLevel,V.TradeVolume,V.Reputation,V.EscortShipId,V.RaiderShipId,V.Deliveries,V.RaidsRepelled); }
+template<class A> void Fields(A& Ar,FPaxCampaignDecisionEvent& V) { Ar(V.EventId,V.AppearedTick,V.ChosenOption,V.ChosenTick); }
 template<class A> void Fields(A& Ar,FPaxCampaignState& V)
 { Ar(V.bActive,V.Setup,V.PlayerEmpireId,V.Tick,V.NextEventSequence,V.NextDesignId,V.NextJobId,V.NextShipId,V.NextBattleId,
     V.Systems,V.Empires,V.Planets,V.Designs,V.Jobs,V.Ships,V.Battles,V.Events);if(Ar.Version>=3)Ar(V.Fleets,V.Relations,V.CatalogHash);if(Ar.Version>=4)Ar(V.PhysicalWorldHash);
     if(Ar.Version>=5)Ar(V.NextCombatShotSequence,V.CombatShotWriteIndex,V.CombatShotJournal,V.BattleReports,V.ActiveBattleReports);
-    if(Ar.Version>=7)Ar(V.SalvageSites);if(Ar.Version>=13)Ar(V.FrontierSectors);if(Ar.Version>=14)Ar(V.FreePorts); }
+    if(Ar.Version>=7)Ar(V.SalvageSites);if(Ar.Version>=13)Ar(V.FrontierSectors);if(Ar.Version>=14)Ar(V.FreePorts);
+    if(Ar.Version>=19)Ar(V.GoalWarningLevel); if(Ar.Version>=21)Ar(V.DecisionEvents,V.NextDecisionEventTick); }
 template<class T> constexpr uint32_t MaxEntries()
 {
     if constexpr(std::is_same_v<T,FPaxCampaignSystem>) return 32;
@@ -81,6 +84,7 @@ template<class T> constexpr uint32_t MaxEntries()
     else if constexpr(std::is_same_v<T,FPaxCampaignSalvageSite>) return FPaxCampaign::MaxSalvageSites;
     else if constexpr(std::is_same_v<T,FPaxFrontierSector>) return FPaxCampaign::MaxFrontierSectors;
     else if constexpr(std::is_same_v<T,FPaxCampaignFreePort>) return FPaxCampaign::MaxFreePorts;
+    else if constexpr(std::is_same_v<T,FPaxCampaignDecisionEvent>) return FPaxCampaign::MaxDecisionEvents;
     else return 4096;
 }
 struct Writer
@@ -165,10 +169,20 @@ std::vector<uint8_t> FPaxCampaign::Serialize() const
         || (State.Setup.FrontierSectorVersion==1 && (!State.bActive || !State.Setup.bExpandedCatalog)))return {};
     if(State.Setup.FreePortVersion<0 || State.Setup.FreePortVersion>1
         || (State.Setup.FreePortVersion==1 && (!State.bActive || !State.Setup.bExpandedCatalog)))return {};
+    if(State.Setup.DecisionEventsVersion<0 || State.Setup.DecisionEventsVersion>1
+        || (State.Setup.DecisionEventsVersion==1 && (!State.bActive || !State.Setup.bExpandedCatalog)))return {};
     if(State.Setup.GalaxyFogOfWarVersion<0 || State.Setup.GalaxyFogOfWarVersion>1)return {};
     if(State.Setup.ResearchGoalVersion<0 || State.Setup.ResearchGoalVersion>2
         || (State.Setup.ResearchGoalVersion>=1 && (!State.bActive || !State.Setup.bExpandedCatalog)))return {};
-    const int32_t Version=State.Setup.ResearchGoalVersion==2?ResearchQueueFormatVersion:State.Setup.ResearchGoalVersion==1?ResearchGoalFormatVersion:
+    if(State.Setup.CampaignGoal<0 || State.Setup.CampaignGoal>3 || State.Setup.AiDifficulty<0 || State.Setup.AiDifficulty>2
+        || ((State.Setup.CampaignGoal!=0 || State.Setup.AiDifficulty!=1) && (!State.bActive || !State.Setup.bExpandedCatalog)))return {};
+    if(State.GoalWarningLevel<0 || State.GoalWarningLevel>2
+        || (State.GoalWarningLevel>0 && (!State.bActive || State.Setup.CampaignGoal==0)))return {};
+    const bool bCampaignRules=State.Setup.CampaignGoal!=0 || State.Setup.AiDifficulty!=1 || State.GoalWarningLevel!=0;
+    bool bDiplomacy=false;
+    for(const auto& R:State.Relations) if(R.Value!=DiplomacyStartValue||R.LastDelta!=0||R.LastReason!=EPaxCampaignDiplomacyReason::None||R.LastChangeTick!=0)bDiplomacy=true;
+    const int32_t Version=State.Setup.DecisionEventsVersion==1?DecisionEventsFormatVersion:
+        bDiplomacy?DiplomacyFormatVersion:bCampaignRules?CampaignGoalFormatVersion:State.Setup.ResearchGoalVersion==2?ResearchQueueFormatVersion:State.Setup.ResearchGoalVersion==1?ResearchGoalFormatVersion:
         State.Setup.GalaxyFogOfWarVersion==1||State.Setup.CombatFeedbackVersion==1?CombatTelemetryFormatVersion:
         State.Setup.FreePortVersion==1?FreePortFormatVersion:State.Setup.FrontierSectorVersion==1?FrontierSectorFormatVersion:State.Setup.CombatBalanceVersion==1?CombatBalanceFormatVersion:State.Setup.EscortVersion==1?EscortFormatVersion:State.Setup.RangeTacticsVersion==1?RangeTacticsFormatVersion:
         State.Setup.FreeTravelVersion==1?FreeTravelFormatVersion:
@@ -197,7 +211,10 @@ FPaxCampaignResult FPaxCampaign::Deserialize(const std::vector<uint8_t>& Bytes,F
         ||(Version==FrontierSectorFormatVersion&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))
         ||(Version==FreePortFormatVersion&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))
         ||((Version==IntelligenceFormatVersion||Version==CombatTelemetryFormatVersion||Version==ResearchGoalFormatVersion||Version==ResearchQueueFormatVersion)
-            &&(Rules==RulesVersion||Rules==PhysicalRulesVersion))))
+            &&(Rules==RulesVersion||Rules==PhysicalRulesVersion))
+        ||(Version==CampaignGoalFormatVersion&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))
+        ||(Version==DiplomacyFormatVersion&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))
+        ||(Version==DecisionEventsFormatVersion&&(Rules==RulesVersion||Rules==PhysicalRulesVersion))))
         return Fail(EPaxCampaignError::UnsupportedVersion,"Unbekannte Spielstand- oder Regelversion.");
     if(!Header.Good || Size!=Bytes.size()-28) return Corrupt("Spielstandlaenge ist ungueltig.");
     Reader Tail{Bytes,20+Size,Bytes.size(),true}; uint64_t Expected=0; Tail(Expected);
@@ -214,6 +231,8 @@ FPaxCampaignResult FPaxCampaign::Deserialize(const std::vector<uint8_t>& Bytes,F
     if(Version==IntelligenceFormatVersion&&Candidate.State.Setup.GalaxyFogOfWarVersion!=1)return Corrupt("Format15 benoetigt Fog of War 1.");
     if(Version==ResearchGoalFormatVersion&&Candidate.State.Setup.ResearchGoalVersion!=1)return Corrupt("Format17 benoetigt das Forschungszielprofil.");
     if(Version==ResearchQueueFormatVersion&&Candidate.State.Setup.ResearchGoalVersion!=2)return Corrupt("Format18 benoetigt das Forschungsziel-Warteschlangenprofil.");
+    if(Version==DecisionEventsFormatVersion&&Candidate.State.Setup.DecisionEventsVersion!=1)return Corrupt("Format21 benoetigt das Entscheidungsereignis-Profil.");
+    if(Version<DecisionEventsFormatVersion)Candidate.State.Setup.DecisionEventsVersion=0;
     if(Version<ResearchQueueFormatVersion)
         for(auto& Empire:Candidate.State.Empires)
             if(Empire.ResearchGoalQueue.empty() && Empire.ResearchGoalTechId)Empire.ResearchGoalQueue.push_back(Empire.ResearchGoalTechId);
@@ -246,6 +265,12 @@ FPaxCampaignResult FPaxCampaign::ValidateState() const
     if(State.Setup.GalaxyFogOfWarVersion<0||State.Setup.GalaxyFogOfWarVersion>1)return Corrupt("Ungueltiges Aufklaerungsprofil.");
     if(State.Setup.ResearchGoalVersion<0||State.Setup.ResearchGoalVersion>2
         ||(State.Setup.ResearchGoalVersion>=1&&(!State.bActive||!State.Setup.bExpandedCatalog)))return Corrupt("Ungueltiges Forschungszielprofil.");
+    if(State.Setup.CampaignGoal<0||State.Setup.CampaignGoal>3||State.Setup.AiDifficulty<0||State.Setup.AiDifficulty>2
+        ||((State.Setup.CampaignGoal!=0||State.Setup.AiDifficulty!=1)&&(!State.bActive||!State.Setup.bExpandedCatalog)))
+        return Corrupt("Ungueltiges Partieziel- oder Schwierigkeitsprofil.");
+    if(State.GoalWarningLevel<0||State.GoalWarningLevel>2
+        ||(State.GoalWarningLevel>0&&(!State.bActive||State.Setup.CampaignGoal==0)))
+        return Corrupt("Ungueltige Partieziel-Warnstufe.");
     if(State.Setup.EscortVersion<0 || State.Setup.EscortVersion>1 || (State.Setup.EscortVersion==1 && State.Setup.RangeTacticsVersion!=1))return Corrupt("Ungueltiges Geleitschutzprofil.");
     if(State.Setup.CombatBalanceVersion<0 || State.Setup.CombatBalanceVersion>1
         || (State.Setup.CombatBalanceVersion==1 && State.Setup.EscortVersion!=1))return Corrupt("Ungueltige Kampfbalance.");
@@ -260,9 +285,13 @@ FPaxCampaignResult FPaxCampaign::ValidateState() const
     if(State.Setup.FreePortVersion<0 || State.Setup.FreePortVersion>1
         || (State.Setup.FreePortVersion==1 && (!State.bActive || !State.Setup.bExpandedCatalog)))
         return Corrupt("Unbekanntes oder inkompatibles Freihafenprofil.");
+    if(State.Setup.DecisionEventsVersion<0 || State.Setup.DecisionEventsVersion>1
+        || (State.Setup.DecisionEventsVersion==1 && (!State.bActive || !State.Setup.bExpandedCatalog)))
+        return Corrupt("Unbekanntes oder inkompatibles Entscheidungsereignis-Profil.");
     auto Salvage=ValidateSalvage();if(!Salvage)return Salvage;
     auto Frontier=ValidateFrontierSectors();if(!Frontier)return Frontier;
     auto FreePort=ValidateFreePorts();if(!FreePort)return FreePort;
+    auto DecisionEvents=ValidateDecisionEvents();if(!DecisionEvents)return DecisionEvents;
     if(State.Setup.FleetRoutingVersion<0||State.Setup.FleetRoutingVersion>1||
         (State.Setup.FleetRoutingVersion==1&&State.Setup.SalvageVersion!=1))return Corrupt("Ungueltiges Flottenroutenprofil.");
     if(State.Setup.FreeTravelVersion<0||State.Setup.FreeTravelVersion>1||
@@ -278,7 +307,7 @@ FPaxCampaignResult FPaxCampaign::ValidateState() const
     if(!State.bActive)
     {
         if(State.Tick || !State.Systems.empty() || !State.Empires.empty() || !State.Planets.empty() || !State.Designs.empty()
-            || !State.Jobs.empty() || !State.Ships.empty() || !State.Battles.empty() || !State.Events.empty() || !State.Fleets.empty() || !State.Relations.empty() || !State.FrontierSectors.empty() || !State.FreePorts.empty()) return Corrupt("Inaktive Kampagne enthaelt Spielzustand.");
+            || !State.Jobs.empty() || !State.Ships.empty() || !State.Battles.empty() || !State.Events.empty() || !State.Fleets.empty() || !State.Relations.empty() || !State.FrontierSectors.empty() || !State.FreePorts.empty() || !State.DecisionEvents.empty() || State.NextDecisionEventTick) return Corrupt("Inaktive Kampagne enthaelt Spielzustand.");
         return ValidateCombatFeedback();
     }
     if((State.Setup.SystemCount!=8 && State.Setup.SystemCount!=16 && State.Setup.SystemCount!=32) || State.PlayerEmpireId!=0
@@ -289,7 +318,7 @@ FPaxCampaignResult FPaxCampaign::ValidateState() const
     const bool Physical=State.Setup.PhysicalWorldVersion==1;
     if(State.Systems.size()!=static_cast<size_t>(State.Setup.SystemCount) || State.Empires.size()!=2
         ||(!Physical&&State.Planets.size()!=State.Systems.size()*3)||(Physical&&(State.Planets.size()<State.Systems.size()*4||State.Planets.size()>State.Systems.size()*8))
-        || State.Designs.size()>1024 || State.Jobs.size()>512 || State.Ships.size()>4096 || State.Battles.size()>512 || State.Events.size()>256 || State.Fleets.size()>18 || State.Relations.size()>1 || State.FrontierSectors.size()>MaxFrontierSectors || State.FreePorts.size()>MaxFreePorts) return Corrupt("Ungueltige Listenlaengen.");
+        || State.Designs.size()>1024 || State.Jobs.size()>512 || State.Ships.size()>4096 || State.Battles.size()>512 || State.Events.size()>256 || State.Fleets.size()>18 || State.Relations.size()>1 || State.FrontierSectors.size()>MaxFrontierSectors || State.FreePorts.size()>MaxFreePorts || State.DecisionEvents.size()>MaxDecisionEvents) return Corrupt("Ungueltige Listenlaengen.");
     size_t HistoricalParticipants=0,QueuedShips=0;
     for(const auto& B:State.Battles) HistoricalParticipants+=B.ShipIds.size();
     for(const auto& J:State.Jobs) if(J.Kind==EPaxCampaignJobKind::Ship) ++QueuedShips;
@@ -469,13 +498,16 @@ FPaxCampaignResult FPaxCampaign::ValidateState() const
         const auto Route = ValidateFleetRoute(F);
         if (!Route) return Route;
     }
-    for(const auto& R:State.Relations)if(R.EmpireA!=0||R.EmpireB!=1||R.Level<EPaxCampaignRelation::War||R.Level>EPaxCampaignRelation::Federation||R.PendingFromEmpireId<-1||R.PendingFromEmpireId>1||R.PendingLevel<0||R.PendingLevel>4||R.OfferExpiresTick>State.Tick+10000000ull)return Corrupt("Ungueltige diplomatische Beziehung.");
+    for(const auto& R:State.Relations)if(R.EmpireA!=0||R.EmpireB!=1||R.Level<EPaxCampaignRelation::War||R.Level>EPaxCampaignRelation::Federation||R.PendingFromEmpireId<-1||R.PendingFromEmpireId>1||R.PendingLevel<0||R.PendingLevel>4||R.OfferExpiresTick>State.Tick+10000000ull
+        ||R.Value<0||R.Value>DiplomacyMaxValue||R.LastDelta<-DiplomacyMaxValue||R.LastDelta>DiplomacyMaxValue
+        ||R.LastReason<EPaxCampaignDiplomacyReason::None||R.LastReason>EPaxCampaignDiplomacyReason::OfferAccepted
+        ||R.LastChangeTick>State.Tick)return Corrupt("Ungueltige diplomatische Beziehung.");
     uint64_t Sequence=State.NextEventSequence-State.Events.size(),LastTick=0;
     if(State.NextEventSequence<=State.Events.size()) return Corrupt("Ungueltige Ereigniszaehler.");
     for(const auto& E:State.Events)
     {
         if(E.Sequence!=Sequence++ || E.Tick>State.Tick || E.Tick<LastTick || E.EmpireId<-1 || E.EmpireId>1 || E.EntityId<=0
-            || E.Kind<EPaxCampaignEventKind::ResearchCompleted || E.Kind>EPaxCampaignEventKind::FreePortRaid || (E.SystemId && !SystemIds.count(E.SystemId))) return Corrupt("Ungueltige Ereignishistorie.");
+            || E.Kind<EPaxCampaignEventKind::ResearchCompleted || E.Kind>EPaxCampaignEventKind::DecisionEventResolved || (E.SystemId && !SystemIds.count(E.SystemId))) return Corrupt("Ungueltige Ereignishistorie.");
         LastTick=E.Tick;
     }
     return ValidateCombatFeedback();

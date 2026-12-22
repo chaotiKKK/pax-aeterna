@@ -1,0 +1,45 @@
+Internal ctest changing into directory: D:/PaxAeterna-Work/Resume-20261216/Campaign-FireControl-MSVC
+Test project D:/PaxAeterna-Work/Resume-20261216/Campaign-FireControl-MSVC
+      Start  1: PaxSimTest
+ 1/19 Test  #1: PaxSimTest .......................   Passed    0.01 sec
+      Start  2: PaxMapPresentationTest
+ 2/19 Test  #2: PaxMapPresentationTest ...........   Passed    0.01 sec
+      Start  3: PaxCampaignTest
+ 3/19 Test  #3: PaxCampaignTest ..................   Passed    2.48 sec
+      Start  4: PaxJumpPreviewTest
+ 4/19 Test  #4: PaxJumpPreviewTest ...............   Passed    0.02 sec
+      Start  5: PaxFleetRouteTest
+ 5/19 Test  #5: PaxFleetRouteTest ................   Passed    0.31 sec
+      Start  6: PaxFrontierRangeTest
+ 6/19 Test  #6: PaxFrontierRangeTest .............   Passed    0.12 sec
+      Start  7: PaxFreeTravelTest
+ 7/19 Test  #7: PaxFreeTravelTest ................   Passed    0.14 sec
+      Start  8: PaxRangeTacticsTest
+ 8/19 Test  #8: PaxRangeTacticsTest ..............   Passed    0.15 sec
+      Start  9: PaxAiOpeningTest
+ 9/19 Test  #9: PaxAiOpeningTest .................   Passed   22.67 sec
+      Start 10: PaxExpandedResearchTest
+10/19 Test #10: PaxExpandedResearchTest ..........   Passed    3.59 sec
+      Start 11: PaxCampaignAbilityTest
+11/19 Test #11: PaxCampaignAbilityTest ...........   Passed    0.19 sec
+      Start 12: PaxResearchConsumerTest
+12/19 Test #12: PaxResearchConsumerTest ..........   Passed    0.82 sec
+      Start 13: PaxCombatConsumerTest
+13/19 Test #13: PaxCombatConsumerTest ............   Passed    0.25 sec
+      Start 14: PaxCombatFeedbackTest
+14/19 Test #14: PaxCombatFeedbackTest ............   Passed    0.59 sec
+      Start 15: PaxResearchReachabilityTest
+15/19 Test #15: PaxResearchReachabilityTest ......   Passed  222.36 sec
+      Start 16: PaxRaceBasisTest
+16/19 Test #16: PaxRaceBasisTest .................   Passed    0.07 sec
+      Start 17: PaxPhysicalWorldTest
+17/19 Test #17: PaxPhysicalWorldTest .............   Passed    0.82 sec
+      Start 18: PaxSalvageTest
+18/19 Test #18: PaxSalvageTest ...................   Passed    0.34 sec
+      Start 19: PaxDecisionEventsTest
+19/19 Test #19: PaxDecisionEventsTest ............   Passed   34.30 sec
+
+100% tests passed, 0 tests failed out of 19
+
+Total Test time (real) = 289.24 sec
+CTEST_EXIT=0

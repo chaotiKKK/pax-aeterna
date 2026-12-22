@@ -41,8 +41,8 @@ RACE_TACTIC_ARCHETYPES = (
 
 CHANGED_VALUES = (
     ("Schild gegen Halten", "TacticCounterHitPercent(Shield, Hold) / TacticCounterDamagePercent(Shield, Hold)",
-     "Treffer +4 %, Schaden +2 %", "Treffer +1 %, Schaden +0 %",
-     "Die Schild-Kante war in der Kristallin-gegen-Organisch-Zelle zu stark; die Gegenkante Halten gegen Schild wurde zugleich auf +1 Treffer und +4 Schaden angehoben."),
+     "Treffer +4 %, Schaden +2 %", "Treffer +1 %, Schaden +5 %",
+     "Die Schild-Kante war in der Kristallin-gegen-Organisch-Zelle zu stark; die Gegenkante Halten gegen Schild wurde zugleich auf +1 Treffer und +4 Schaden angehoben. Mit dem festen Halten-Feuerpunkt trifft Schirm eine stehende Halten-Linie mit +5 % Schaden."),
     ("Halten gegen Schild", "TacticCounterHitPercent(Hold, Shield) / TacticCounterDamagePercent(Hold, Shield)",
      "Treffer +0 %, Schaden +2 %", "Treffer +1 %, Schaden +4 %",
      "Organisch-Halten verlor gegen Kristallin-Schild; der Brace-Konter macht Halten handlungsfähig, ohne den Schild-Aggregatwert aus dem Band zu drücken."),
@@ -64,10 +64,26 @@ CHANGED_VALUES = (
      "Die Organisch-Plasma-Identität wird gestärkt, ohne die Schild-Plasma-Resistenz aufzugeben."),
     ("Kristallin-Prisma", "sh_kri_prisma.evasionPercent", "Basis", "11 %",
      "Das Prisma erhält eine kleine Ausweichkante, die zu seiner Glas-/Kristallidentität passt."),
-    ("Durchbruch-Schaden", "BreakthroughDamageBonusPercent", "10 %", "14 %",
-     "Durchbruch bleibt der aggressive Schließer, ohne die 33-67-%-Bänder zu verlassen."),
+    ("Durchbruch-Schaden", "BreakthroughDamageBonusPercent", "10 %", "8 %",
+     "Durchbruch bleibt der aggressive Schließer; mit dem festen Halten-Feuerpunkt geht der Schadensbonus auf 8 % zurück, während 110 % Tempo und der Schließabstand auf 50 % der Waffenreichweite den Vorstoß tragen."),
     ("Distanz-Ausweichen", "KeepRangeEvasionBonusPercent", "4 %", "3 %",
      "Distanz bleibt die stärkste Doktrin, wird aber nicht zur ausweichdominanten Pflichtwahl."),
+    ("Halten-Hüllendefensive", "HoldHullDefencePercent", "2 %", "6 %",
+     "Der feste Feuerpunkt der Doktrin Halten braucht eine gepanzerte Hülle; die Taktikmatrix hält mit 48 % den Korridor 45–52 % ein."),
+    ("Halten-Feuerpunkt", "HoldFiringPointPercent (vorher Literal 0.90 in FPaxCampaignCombat.cpp)", "0.90 (Literal)", "90 %",
+     "Der Feuerpunkt wird als Konstante geführt und von Kampf, Spielertext und Report gemeinsam gelesen; das Verhalten bleibt unverändert."),
+)
+
+STANCE_CONSTANT_NAMES = (
+    "HoldHitBonusPercent", "HoldHullDefencePercent", "HoldFiringPointPercent",
+    "BreakthroughDamageBonusPercent", "BreakthroughEvasionPenaltyPercent", "BreakthroughSpeedPercent",
+    "BreakthroughClosingRangePercent",
+    "ShieldAbsorptionBonusPercent", "ShieldDamagePenaltyPercent", "ShieldHullDefencePercent",
+    "ShieldShieldRegenBonusPercent", "ShieldSpeedPercent", "ShieldPlasmaDotResistancePercent",
+    "OrganicCocoonShieldDamageBonusPercent",
+    "KeepRangeEvasionBonusPercent", "KeepRangeDamagePenaltyPercent",
+    "KeepRangeStandoffInnerPercent", "KeepRangeStandoffOuterPercent",
+    "StandardSpeedPercent",
 )
 
 def read_json(path: pathlib.Path):
@@ -240,20 +256,89 @@ def write_cells_csv(path: pathlib.Path, cells):
             })
 
 
+def read_counter_table(balance_source, function_name):
+    body = re.search(
+        rf"int32_t {function_name}\(EPaxCampaignTactic Attacker,\s*EPaxCampaignTactic Defender\)\s*\{{(.*?)\n\}}",
+        balance_source, re.S)
+    if not body:
+        raise ValueError(f"{function_name} not found in FPaxCampaignAdvancedCombat.cpp")
+    explicit = {}
+    for match in re.finditer(
+            r"if \(Attacker == EPaxCampaignTactic::(\w+) && Defender == EPaxCampaignTactic::(\w+)\) return (-?\d+);",
+            body.group(1)):
+        explicit[(match.group(1), match.group(2))] = int(match.group(3))
+    if not explicit:
+        raise ValueError(f"{function_name}: no counter rows parsed from FPaxCampaignAdvancedCombat.cpp")
+    return {(attacker, defender): explicit.get((attacker, defender), 0)
+            for attacker in TACTICS for defender in TACTICS}
+
+
 def read_tactics():
     modules = read_json(ROOT / "Data/CombatBalance/modules.json")
     hulls = read_json(ROOT / "Data/CombatBalance/hulls.json")
     balance_source = (ROOT / "Source/PaxSim/FPaxCampaignAdvancedCombat.cpp").read_text(encoding="utf-8")
     constants = {}
-    for name in (
-        "HoldHitBonusPercent", "HoldHullDefencePercent", "BreakthroughDamageBonusPercent",
-        "ShieldAbsorptionBonusPercent", "ShieldDamagePenaltyPercent", "ShieldHullDefencePercent",
-        "KeepRangeEvasionBonusPercent", "KeepRangeDamagePenaltyPercent",
-        "ShieldPlasmaDotResistancePercent",
-    ):
+    for name in STANCE_CONSTANT_NAMES:
         match = re.search(rf"constexpr int32_t {name}\s*=\s*(-?\d+);", balance_source)
-        constants[name] = int(match.group(1)) if match else "n/a"
-    return modules, hulls, constants
+        if not match:
+            raise ValueError(f"{name} not found in FPaxCampaignAdvancedCombat.cpp")
+        constants[name] = int(match.group(1))
+    counters = {
+        "hit": read_counter_table(balance_source, "TacticCounterHitPercent"),
+        "damage": read_counter_table(balance_source, "TacticCounterDamagePercent"),
+    }
+    return modules, hulls, constants, counters
+
+
+def tactic_values_section(constants, counters):
+    def val(name):
+        return constants[name]
+
+    def signed_points(value):
+        if value == 0:
+            return "0"
+        return f"+{value}" if value > 0 else f"−{abs(value)}"
+
+    def signed_delta(value):
+        if value == 0:
+            return "0 %"
+        return f"{signed_points(value)} %"
+
+    def counter_label(attacker, defender):
+        hit = counters["hit"].get((attacker, defender), 0)
+        damage = counters["damage"].get((attacker, defender), 0)
+        parts = []
+        if hit:
+            parts.append(f"Treffer {signed_delta(hit)}")
+        if damage:
+            parts.append(f"Schaden {signed_delta(damage)}")
+        return ", ".join(parts) if parts else "—"
+
+    stance_rows = [
+        ["Hold", f"Treffer {signed_delta(val('HoldHitBonusPercent'))}, Hüllendefensive {signed_delta(val('HoldHullDefencePercent'))}, "
+                 f"fester Feuerpunkt {val('HoldFiringPointPercent')} % der Waffenreichweite, Tempo {val('StandardSpeedPercent')} %"],
+        ["Breakthrough", f"Schaden {signed_delta(val('BreakthroughDamageBonusPercent'))}, Tempo {val('BreakthroughSpeedPercent')} %, "
+                         f"Schließabstand {val('BreakthroughClosingRangePercent')} % der Waffenreichweite, "
+                         f"Ausweichen {signed_delta(-val('BreakthroughEvasionPenaltyPercent'))}"],
+        ["Shield", f"Absorption {signed_delta(val('ShieldAbsorptionBonusPercent'))}, Schaden {signed_delta(-val('ShieldDamagePenaltyPercent'))}, "
+                   f"Hüllendefensive {signed_delta(val('ShieldHullDefencePercent'))}, "
+                   f"Schildregeneration {signed_points(val('ShieldShieldRegenBonusPercent'))} Prozentpunkte je Runde, "
+                   f"Plasma-DoT-Resistenz {val('ShieldPlasmaDotResistancePercent')} %, Tempo {val('ShieldSpeedPercent')} %"],
+        ["KeepRange", f"Ausweichen {signed_delta(val('KeepRangeEvasionBonusPercent'))}, Schaden {signed_delta(-val('KeepRangeDamagePenaltyPercent'))}, "
+                      f"Standoff {val('KeepRangeStandoffInnerPercent')}–{val('KeepRangeStandoffOuterPercent')} %, "
+                      f"Tempo {val('StandardSpeedPercent')} %"],
+        ["Organisch-Kokon als Shield", f"Schaden {signed_delta(val('OrganicCocoonShieldDamageBonusPercent'))} (nur Hülle `sh_org_kokon`)"],
+    ]
+    counter_rows = []
+    for attacker in TACTICS:
+        counter_rows.append([attacker] + [counter_label(attacker, defender) for defender in TACTICS])
+    return "\n\n".join([
+        "### Taktik-Stance-Werte (aktueller Quellstand)",
+        markdown_table(["Taktik", "Wirkung im Kampf"], stance_rows),
+        "### Taktik-Konterwerte (aktueller Quellstand)",
+        "Zeilen sind der Angreifer, Spalten der Verteidiger; `—` heißt kein Konterbonus.",
+        markdown_table(["Angreifer \\ Verteidiger", *TACTICS], counter_rows),
+    ])
 
 
 def matrix_section(native):
@@ -418,8 +503,10 @@ def before_after_section(native, baseline):
         count_table,
         "### Geänderte Werte",
         change_table,
-        "Die Änderungen wurden als Kandidatenbündel gemessen; die Tabelle nennt die"
-        " Endwerte. Einzelne Zwischenstände mit gleichem Seed-Block stehen in"
+        "Die Tabelle nennt den aktuellen Stand der Stellschrauben in"
+        " `Source/PaxSim/FPaxCampaignAdvancedCombat.cpp`; die Matrixzahlen in den"
+        " Abschnitten 3–10 stammen aus dem in Abschnitt 12 genannten Lauf."
+        " Einzelne Zwischenstände mit gleichem Seed-Block stehen in"
         " `Saved/Automation/TacticBalance-Candidate-*` und werden hier nicht als"
         " unabhängige Evidenz ausgegeben.",
     ])
@@ -463,7 +550,7 @@ def main() -> int:
     native = read_json(args.native)
     baseline = read_json(args.baseline) if args.baseline.exists() else None
     production = read_json(args.production) if args.production.exists() else None
-    modules, hulls, constants = read_tactics()
+    modules, hulls, constants, counters = read_tactics()
     args.out.mkdir(parents=True, exist_ok=True)
 
     matrix = result_cells(native)
@@ -714,16 +801,14 @@ Problemzellen sichtbar; sie werden nicht als Durchschnittsdominanz verkauft.
 | Plasma | Schaden {modules_text['plasma']['damagePermille']} ‰, Treffer +{modules_text['plasma']['hitBonusPercent']} %, Cooldown {modules_text['plasma']['cooldownTicks']} |
 | Kristallin-Prisma | Ausweichen {hull_override.get('evasionPercent', 'kein Override')}{' %' if 'evasionPercent' in hull_override else ''}, Schild: {('Override ' + str(hull_override['shieldPermille']) + ' ‰') if 'shieldPermille' in hull_override else 'kein Override'} |
 | Organisch-Kokon | Ausweichen {hulls.get('hulls', {}).get('sh_org_kokon', {}).get('evasionPercent', 'kein Override')}{' %' if 'evasionPercent' in hulls.get('hulls', {}).get('sh_org_kokon', {}) else ''}, Schild-Override {hulls.get('hulls', {}).get('sh_org_kokon', {}).get('shieldPermille', 'kein Override')} ‰ |
-| Hold | Treffer +{constants['HoldHitBonusPercent']} %, Hüllendefensive +{constants['HoldHullDefencePercent']} % |
-| Breakthrough | Schaden +{constants['BreakthroughDamageBonusPercent']} % |
-| Shield | Absorption +{constants['ShieldAbsorptionBonusPercent']} %, Schaden −{constants['ShieldDamagePenaltyPercent']} %, Hüllendefensive +{constants['ShieldHullDefencePercent']} %, Plasma-DoT-Resistenz {constants['ShieldPlasmaDotResistancePercent']} % |
-| KeepRange | Ausweichen +{constants['KeepRangeEvasionBonusPercent']} %, Schaden −{constants['KeepRangeDamagePenaltyPercent']} % |
-| KeepRange-Konter gegen Hold | Schaden +10 % (Quelle: `FPaxCampaignAdvancedCombat.cpp`) |
-| Hold-Konter gegen Shield | Treffer +1 %, Schaden +4 % (Quelle: `FPaxCampaignAdvancedCombat.cpp`) |
-| Shield-Konter gegen Hold | Treffer +1 %, Schaden +0 % (Quelle: `FPaxCampaignAdvancedCombat.cpp`) |
-| Shield-Konter gegen Breakthrough | Treffer +3 %, Schaden +2 % (Quelle: `FPaxCampaignAdvancedCombat.cpp`) |
-| Breakthrough-Konter gegen KeepRange | Treffer +1 %, Schaden +2 % (Quelle: `FPaxCampaignAdvancedCombat.cpp`) |
-| Organisch-Kokon als Shield | Schaden +1 % (Quelle: `FPaxCampaignAdvancedCombat.cpp`) |
+
+{tactic_values_section(constants, counters)}
+
+Die Taktik- und Konterwerte sind der aktuelle Quellstand in
+`Source/PaxSim/FPaxCampaignAdvancedCombat.cpp`; die Matrixzahlen in den
+Abschnitten 3–10 stammen aus dem in Abschnitt 12 genannten Lauf. Die
+Spielertexte in `PaxCombatFeedbackScreen.cpp` werden aus `FPaxTacticBalance()`
+gespeist und folgen diesem Block.
 
 Die Werte stehen in `Data/CombatBalance/{{modules,hulls}}.json` und
 `Source/PaxSim/FPaxCampaignAdvancedCombat.cpp`; die generierte Datei

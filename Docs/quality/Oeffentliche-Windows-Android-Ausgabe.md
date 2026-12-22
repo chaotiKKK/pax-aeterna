@@ -29,6 +29,14 @@ Der erste Aufruf schreibt keine Dateien. Der zweite legt die Build-Kopie samt `P
 
 Den vollständigen Windows-Build als ZIP und den signierten Android-Build mit `arm64-v8a` und `x86_64` als eigenständige APK prüfen.
 
+Die Upload-APK lässt sich schon ohne Windows-Build und ohne GitHub-Zugang prüfen.
+
+```powershell
+py -3 Tools/ci/verify_release_apk.py --version 1.0.9 --android "<Buildordner>/PaxAeterna-1.0.9-Android.apk"
+```
+
+Die Prüfung verwendet `aapt` und `apksigner` aus dem Android SDK und Java. Bei mehreren SDKs lässt sich das Build-Tools-Verzeichnis per `--android-build-tools` angeben. Der Prüfer verlangt die veröffentlichte Paket-ID und das zugehörige Signierzertifikat, passende Versionsdaten, eine startbare Release-App, beide CPU-Architekturen und eingebettete Spieldaten. Der offizielle Publisher `publish_paired_release.py` führt diese Prüfung im Trockenlauf und vor einem Upload an der ausgewählten APK aus. Ein geplanter Signaturschlüsselwechsel braucht einen eigenen Update-Nachweis auf einem Gerät mit der installierten Vorgängerversion.
+
 ```powershell
 py -3 Tools/ci/verify_public_cook.py `
   --inputs F:/PaxPublicBuilds/PaxAeterna-0.6.2/PublicBuildInputs.json `
@@ -79,7 +87,7 @@ Für die öffentliche Ausgabe mit den drei neuen Kommandoschiffen das Projekt mi
 
 - Beide Plattformen aus derselben versiegelten Kopie kochen. Die Containerprüfung erwartet dasselbe Paketverzeichnis mit allen 55 Paketen für Windows und Android.
 - Die Meshy-Attribution dieser drei Schiffe als `CREDITS-MESHY-COMMAND-SHIPS.txt` ins Windows-Archiv aufnehmen und in den Release-Notizen angeben. Die publizierten Metadaten müssen das Profil `command-ships-v1` und `commandShipAttributionSha256` aus dem versiegelten Manifest führen. `assetNotice` enthält den vollständigen Text der Attribution.
-- Im gepaarten Paket die drei Kommandoschiffe in Werft und Karte laden. Zu den Laufzeitprüfungen gehören Titelstart, Geleitschutz und Einzelbefehle in der Kampagne sowie ein gemeinsamer Sector-Survival-Lauf. Die Release-Prüfung erwartet Nachweise für die tatsächlich veröffentlichten Dateien.
+- Im gepaarten Paket die drei Kommandoschiffe in Werft und Karte laden. Zu den Laufzeitprüfungen gehören Titelstart, Geleitschutz und Einzelbefehle in der Kampagne. Die Release-Prüfung erwartet Nachweise für die tatsächlich veröffentlichten Dateien.
 
 Die aktuellen Trockenläufe ergeben 1.213 Eingaben und 40 Meshy-Pakete für das Standardprofil sowie 1.232 Eingaben und 55 Meshy-Pakete mit Kommandoschiffen. Die gemeinsam enthaltenen 1.213 Dateieinträge wurden bytegleich geprüft. Der lokale Import und Unreal-Test belegen die drei neuen Modelle. Die vollständigen Cooks und Pakettests für eine neue Version stehen aus.
 

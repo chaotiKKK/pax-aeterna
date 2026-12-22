@@ -9,7 +9,6 @@ namespace PaxCampaignFlow
 	{
 		return World && World->WorldType == EWorldType::Game
 			&& !World->GetMapName().Contains(TEXT("DemoRound"))
-			&& !World->GetMapName().Contains(TEXT("SectorSurvival"))
 			&& !FParse::Param(FCommandLine::Get(), TEXT("PaxBenchmark"));
 	}
 }

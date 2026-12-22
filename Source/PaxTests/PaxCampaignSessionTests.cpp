@@ -445,13 +445,23 @@ bool FPaxCampaignAiProfileTest::RunTest(const FString& Parameters)
 		&& FPaxCampaign::AiTreatsEqualStrengthAsReady(2) && !FPaxCampaign::AiTreatsEqualStrengthAsReady(1)
 		&& FPaxCampaign::AiAttackMarginFor(0) == 1 && FPaxCampaign::AiAttackMarginFor(2) == 0);
 	UPaxCampaignSubsystem* Session = TestCampaign();
+	FPaxCampaignSetup BadGoal;
+	BadGoal.bExpandedCatalog = true; BadGoal.CampaignGoal = 4;
+	TestFalse(TEXT("An unknown campaign goal is rejected"), Session->NewCampaign(BadGoal));
+	FPaxCampaignSetup BadDifficulty;
+	BadDifficulty.bExpandedCatalog = true; BadDifficulty.AiDifficulty = 3;
+	TestFalse(TEXT("An unknown difficulty is rejected"), Session->NewCampaign(BadDifficulty));
 	FPaxCampaignSetup Setup;
 	if (!TestTrue(TEXT("Campaign starts for the AI profile"), Session->NewCampaign(Setup))) { return false; }
-	Session->SetAiAggression(7);
-	TestEqual(TEXT("The subsystem clamps the profile"), Session->GetAiAggression(), 2);
-	TestEqual(TEXT("The live domain uses the profile"), Session->GetCampaign()->GetAiAggression(), 2);
-	Session->SetAiAggression(-3);
-	TestEqual(TEXT("The lower bound is defensive"), Session->GetCampaign()->GetAiAggression(), 0);
+	TestEqual(TEXT("Legacy campaign keeps neutral difficulty"), Session->GetCampaign()->GetAiDifficultyFor(1), 1);
+	FPaxCampaignSetup Admiral;
+	Admiral.bExpandedCatalog = true; Admiral.CampaignGoal = 2; Admiral.AiDifficulty = 2;
+	if (!TestTrue(TEXT("Campaign with admiral and research goal starts"), Session->NewCampaign(Admiral))) { return false; }
+	TestEqual(TEXT("The live domain stores the difficulty"), Session->GetCampaign()->GetState().Setup.AiDifficulty, 2);
+	TestEqual(TEXT("Rival AI reads the stored difficulty"), Session->GetCampaign()->GetAiDifficultyFor(1), 2);
+	TestEqual(TEXT("An AI-run player empire uses the neutral level"), Session->GetCampaign()->GetAiDifficultyFor(0), 1);
+	TestEqual(TEXT("The live domain stores the campaign goal"), Session->GetCampaign()->GetState().Setup.CampaignGoal, 2);
+	TestEqual(TEXT("Goal progress follows the stored goal"), static_cast<int32>(Session->GetCampaign()->GetGoalProgress(0).Goal), static_cast<int32>(EPaxCampaignGoal::Research));
 	return true;
 }
 

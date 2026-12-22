@@ -261,8 +261,8 @@ class PublicCookArchiveTests(unittest.TestCase):
             verify(effect_files[1:])
 
     def test_iostore_bulk_rows_match_their_six_animation_packages(self):
-        players = "Survival/Models/Players/"
-        animations = [f"AN_Survival_{species}_{action}"
+        players = "Fleet/Models/Crew/"
+        animations = [f"AN_Crew_{species}_{action}"
                       for species in ("Crystal", "Organic", "Terran") for action in ("Idle", "Move")]
         listing = self.directory / "Android_ETC2.csv"
         rows = ["Filename,PackageName,ChunkType"]
@@ -277,7 +277,7 @@ class PublicCookArchiveTests(unittest.TestCase):
                          {f"{players}{animation}".casefold() for animation in animations})
 
     def test_bulk_alias_does_not_hide_an_unapproved_package_name(self):
-        approved = "/Game/Pax/Survival/Models/Players/AN_Survival_Crystal_Idle"
+        approved = "/Game/Pax/Fleet/Models/Crew/AN_Crew_Crystal_Idle"
         canonical = project_package(approved)
         self.assertEqual(project_package(f"{approved}.M.UBULK"), canonical)
         for suffix in (".m", ".m.uasset", ".m.uexp", ".m.m.ubulk"):

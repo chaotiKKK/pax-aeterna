@@ -31,3 +31,24 @@ function Get-PaxUnrealProcesses {
         $live -and -not $live.HasExited -and $live.ProcessName -eq [IO.Path]::GetFileNameWithoutExtension($_.Name)
     }
 }
+
+function Test-PaxForeignProjectProcess {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory=$true)]$Process,
+        [Parameter(Mandatory=$true)][string]$ProjectPath
+    )
+    # A process is foreign only when its command line clearly names a .uproject
+    # other than the given project. Processes without project evidence stay active.
+    $commandLine = [string]$Process.CommandLine
+    if ([string]::IsNullOrWhiteSpace($commandLine)) { return $false }
+    $self = [IO.Path]::GetFullPath($ProjectPath)
+    $foreign = $false
+    foreach ($match in [regex]::Matches($commandLine, '(?i)[A-Za-z]:[\\/][^"\s]*\.uproject')) {
+        $candidate = $match.Value
+        try { $candidate = [IO.Path]::GetFullPath($candidate) } catch { continue }
+        if ([string]::Equals($candidate, $self, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+        $foreign = $true
+    }
+    return $foreign
+}

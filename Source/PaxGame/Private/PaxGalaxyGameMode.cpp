@@ -536,11 +536,6 @@ void APaxGalaxyGameMode::PreLogin(const FString& Options, const FString& Address
 {
 	Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
 	if (!ErrorMessage.IsEmpty()) { return; }
-	if (UGameplayStatics::ParseOption(Options,PaxLanRequestedMode::Option)==PaxLanRequestedMode::Name(PaxLanRequestedMode::EMode::SectorSurvival))
-	{
-		ErrorMessage=TEXT("Dieser Host spielt eine Kampagne. Wähle den LAN-Beitritt im Kampagnenmenü.");
-		return;
-	}
 	if (!PaxCampaignFlow::IsEnabled(GetWorld())) { return; }
 	int32 Players = 0;
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)

@@ -545,6 +545,12 @@ bool FPaxActualBattleReportRoutingTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("The report route retains the exact concluded battle"),Fixture.Shell->GetSelectedBattleId(),BattleId);
     auto* Summary=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportSummary")));
     TestTrue(TEXT("A concluded battle displays its real report rather than live coordinate commands"),Summary&&!Summary->GetText().IsEmpty());
+    if (Summary && Report->EndReason==EPaxCampaignBattleEndReason::Destruction)
+    {
+        TestTrue(TEXT("A destruction report describes either side without claiming the opponent lost"),
+            Summary->GetText().ToString().Contains(TEXT("Eine Seite ausgeschaltet"))
+            && !Summary->GetText().ToString().Contains(TEXT("Gegenseite ausgeschaltet")));
+    }
     TestTrue(TEXT("The report exposes a two-sided scorecard"),Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportScorecard"))!=nullptr);
     for(const TCHAR* BarName:{TEXT("ReportScorePlayerSurvival"),TEXT("ReportScoreEnemySurvival"),
         TEXT("ReportScorePlayerAccuracy"),TEXT("ReportScoreEnemyAccuracy"),
@@ -563,6 +569,16 @@ bool FPaxActualBattleReportRoutingTest::RunTest(const FString& Parameters)
     };
     TestTrue(TEXT("The overview exposes the rule-based Actionable Debrief without AI text"),
         HasOverviewText(TEXT("Actionable Debrief"))&&HasOverviewText(TEXT("keine KI-Texte")));
+    TestNotNull(TEXT("The real report opens with its explained verdict card"),Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportVerdict")));
+    auto* VerdictTitle=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportVerdictTitle")));
+    auto* VerdictReason=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportVerdictReason")));
+    TestTrue(TEXT("The verdict names the outcome from the player perspective"),VerdictTitle
+        &&(VerdictTitle->GetText().ToString()==TEXT("SIEG")||VerdictTitle->GetText().ToString()==TEXT("NIEDERLAGE")||VerdictTitle->GetText().ToString()==TEXT("UNENTSCHIEDEN")));
+    TestTrue(TEXT("The verdict explains its grade with survival, accuracy and damage share"),VerdictReason
+        &&VerdictReason->GetText().ToString().Contains(TEXT("Begründung:"))&&VerdictReason->GetText().ToString().Contains(TEXT("Trefferquote")));
+    auto* HighlightsText=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportHighlightsText")));
+    TestTrue(TEXT("The real report lists highlights from the frozen battle"),Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportHighlights"))!=nullptr
+        &&HighlightsText&&!HighlightsText->GetText().IsEmpty());
     for(const TCHAR* DebriefName:{TEXT("ReportDebriefAmmo"),TEXT("ReportDebriefCrew"),
         TEXT("ReportDebriefMorale"),TEXT("ReportDebriefShield")})
     {
@@ -761,6 +777,142 @@ bool FPaxActionableDebriefScreenTest::RunTest(const FString& Parameters)
     };
     if(!RunCase(true)) {return false;}
     return RunCase(false);
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxBattleReportRewardTest,
+    "Pax.Campaign.Feedback.UI.BattleReportReward",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxBattleReportRewardTest::RunTest(const FString& Parameters)
+{
+    FEditorScriptExecutionGuard ScriptExecution;
+    FUnlockNavigationFixture Fixture;
+    if (!TestTrue(TEXT("A real campaign with combat telemetry initializes"),Fixture.Initialize(false,true))) {return false;}
+    Fixture.Session->SetAutoPauseMaskForTesting(0);Fixture.Session->SetEmpireAIForTesting(1,false);
+    auto& Domain=*const_cast<FPaxCampaign*>(Fixture.Session->GetCampaign());
+    UnlockAddActionableReport(Domain,false);
+    // Enrich the frozen presentation report with real per-ship figures so the
+    // highlights cover survival, enemy losses and the strongest own ship.
+    auto& State=const_cast<FPaxCampaignState&>(Domain.GetState());
+    auto& Report=State.BattleReports.back();
+    for (auto& Participant:Report.Participants)
+    {
+        if (Participant.ShipId==9001)
+        {
+            Participant.Shots=10;Participant.Hits=6;Participant.Misses=4;
+            Participant.ShieldDamageDealt=350;Participant.HullDamageDealt=200;Participant.Kills=1;
+            Participant.HullAtStart=100;Participant.HullAtEnd=64;
+        }
+        if (Participant.OwnerEmpireId==1) {Participant.bDestroyed=true;Participant.HullAtStart=80;Participant.HullAtEnd=0;}
+    }
+    for (auto& Side:Report.Sides)
+    {
+        if (Side.EmpireId==1) {Side.JoinedShips=1;Side.SurvivingShips=0;Side.DestroyedShips=1;}
+    }
+    const int32 ReportSystem=Report.SystemId;
+    const uint64 Hash=Domain.StateHash();
+    Fixture.Shell->ShowScreen(EPaxAppScreen::Battle);
+    for (const FVector2D Size:{FVector2D(960,540),FVector2D(1920,1080)})
+    {
+        for (int32 Frame=0;Frame<2;++Frame)
+        {
+            Fixture.Shell->NativeTick(FGeometry::MakeRoot(Size,FSlateLayoutTransform()),0.f);
+            Fixture.SlateRoot->SlatePrepass(1.f);
+        }
+        const FString SizeTag=FString::Printf(TEXT("%dx%d"),static_cast<int32>(Size.X),static_cast<int32>(Size.Y));
+        auto* Verdict=Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportVerdict"));
+        auto* VerdictTitle=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportVerdictTitle")));
+        auto* VerdictScore=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportVerdictScore")));
+        auto* VerdictReason=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportVerdictReason")));
+        auto* Summary=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportSummary")));
+        auto* HighlightsCard=Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportHighlights"));
+        auto* HighlightsText=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportHighlightsText")));
+        if (!TestNotNull(*FString::Printf(TEXT("The report opens with a verdict card (%s)"),*SizeTag),Verdict)
+            || !TestNotNull(*FString::Printf(TEXT("The verdict has a headline (%s)"),*SizeTag),VerdictTitle)
+            || !TestNotNull(*FString::Printf(TEXT("The verdict shows score and grade (%s)"),*SizeTag),VerdictScore)
+            || !TestNotNull(*FString::Printf(TEXT("The verdict explains its reasons (%s)"),*SizeTag),VerdictReason)
+            || !TestNotNull(*FString::Printf(TEXT("The summary identifies battle and winner (%s)"),*SizeTag),Summary)
+            || !TestNotNull(*FString::Printf(TEXT("The report shows highlights (%s)"),*SizeTag),HighlightsCard)
+            || !TestNotNull(*FString::Printf(TEXT("The highlights text is rendered (%s)"),*SizeTag),HighlightsText)) {return false;}
+        TestEqual(TEXT("A player victory is named in the verdict"),VerdictTitle->GetText().ToString(),FString(TEXT("SIEG")));
+        TestTrue(TEXT("The verdict shows the numeric grade"),VerdictScore->GetText().ToString().Contains(TEXT("Note"))&&VerdictScore->GetText().ToString().Contains(TEXT("/100")));
+        TestTrue(TEXT("The verdict explains the grade with survival, accuracy and damage share"),
+            VerdictReason->GetText().ToString().Contains(TEXT("Begründung:"))&&VerdictReason->GetText().ToString().Contains(TEXT("Schiffen überlebt"))
+            &&VerdictReason->GetText().ToString().Contains(TEXT("Trefferquote"))&&VerdictReason->GetText().ToString().Contains(TEXT("Schadensanteil")));
+        TestTrue(TEXT("The summary keeps battle site, end reason, duration and winner"),
+            Summary->GetText().ToString().Contains(TEXT("Eine Seite ausgeschaltet"))&&Summary->GetText().ToString().Contains(TEXT("Sieger:"))
+            &&Summary->GetText().ToString().Contains(TEXT("4.0 s")));
+        const FString HighlightValue=HighlightsText->GetText().ToString();
+        TestTrue(TEXT("The highlights name a lossless battle and the enemy losses"),
+            HighlightValue.Contains(TEXT("Verlustfrei"))&&HighlightValue.Contains(TEXT("Gegnerische Verluste")));
+        TestTrue(TEXT("The highlights name the strongest ship, its damage and its kills"),
+            HighlightValue.Contains(TEXT("550 Schaden"))&&HighlightValue.Contains(TEXT("Abschüsse: 1"))&&HighlightValue.Contains(TEXT("Hülle 100→64")));
+        int32 HighlightLineCount=1;
+        for (const TCHAR Character:HighlightsText->GetText().ToString()) {if (Character==TEXT('\n')) {++HighlightLineCount;}}
+        TestTrue(TEXT("The highlight list stays compact"),HighlightLineCount>=2&&HighlightLineCount<=3);
+        for (int32 Page=0;Page<4;++Page)
+        {TestNotNull(TEXT("All four report tabs remain available"),UnlockAction(Fixture.Shell.Get(),TEXT("ReportPage"),Page));}
+        UPaxShellActionButton* Actions[4]={UnlockAction(Fixture.Shell.Get(),TEXT("ReportFleet"),0),UnlockAction(Fixture.Shell.Get(),TEXT("ReportYard"),0),
+            UnlockAction(Fixture.Shell.Get(),TEXT("FeedbackBattleLocation"),ReportSystem),UnlockAction(Fixture.Shell.Get(),TEXT("ReportClose"),0)};
+        FBox2D Bounds[4];
+        for (int32 Index=0;Index<4;++Index)
+        {
+            if (!TestNotNull(TEXT("Every clear report action is available"),Actions[Index])) {return false;}
+            const FGeometry Geometry=FGeometry::MakeRoot(Size,FSlateLayoutTransform());
+            if (!TestTrue(TEXT("Every report action has a live arranged widget"),Actions[Index]->GetCachedWidget().IsValid()
+                &&UnlockArrangedBounds(Fixture.SlateRoot.ToSharedRef(),Geometry,Actions[Index]->GetCachedWidget().ToSharedRef(),Bounds[Index]))) {return false;}
+            TestTrue(TEXT("Every report action stays inside the viewport without scrolling"),
+                Bounds[Index].Min.X>=0&&Bounds[Index].Min.Y>=0&&Bounds[Index].Max.X<=Size.X+.1&&Bounds[Index].Max.Y<=Size.Y+.1);
+            bool bInScroll=false;
+            for (const UWidget* Parent=Actions[Index]->GetParent();Parent;Parent=Parent->GetParent()) {bInScroll|=Parent->IsA<UScrollBox>();}
+            TestFalse(TEXT("The report actions are pinned outside the scrolling report body"),bInScroll);
+        }
+        for (int32 A=0;A<4;++A)
+        {for (int32 B=A+1;B<4;++B) {TestFalse(TEXT("Pinned report actions never overlap each other"),Bounds[A].Intersect(Bounds[B]));}}
+    }
+    TestEqual(TEXT("Reading the reward report never changes the campaign state"),Domain.StateHash(),Hash);
+    // Shot records add the peak line instead of being silently truncated away.
+    {
+        auto& LiveReport=State.BattleReports.back();
+        FPaxCampaignShotRecord Hit;
+        Hit.Sequence=1;Hit.BattleId=LiveReport.BattleId;Hit.FireTick=LiveReport.StartedTick+16;
+        Hit.SourceShipId=9001;Hit.SourceEmpireId=0;Hit.TargetShipId=9101;Hit.TargetEmpireId=1;
+        Hit.WeaponModuleId=1;Hit.bHit=true;Hit.ShieldDamage=420;Hit.HullDamage=130;
+        State.CombatShotJournal.push_back(Hit);
+        FPaxCampaignShotRecord Miss=Hit;
+        Miss.Sequence=2;Miss.FireTick=LiveReport.StartedTick+8;Miss.bHit=false;Miss.ShieldDamage=0;Miss.HullDamage=0;
+        State.CombatShotJournal.push_back(Miss);
+    }
+    Fixture.Shell->Refresh();
+    Fixture.Shell->NativeTick(FGeometry::MakeRoot(FVector2D(960,540),FSlateLayoutTransform()),0.f);
+    Fixture.SlateRoot->SlatePrepass(1.f);
+    auto* PeakText=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportHighlightsText")));
+    TestTrue(TEXT("A damaging shot journal surfaces the hardest hit and keeps survival and best ship"),PeakText
+        &&PeakText->GetText().ToString().Contains(TEXT("Härtester Schlag bei t=1.6 s: 550 Schaden · Schüsse: 1"))
+        &&PeakText->GetText().ToString().Contains(TEXT("Verlustfrei"))&&PeakText->GetText().ToString().Contains(TEXT("Hülle 100→64"))
+        &&PeakText->GetText().ToString().Contains(TEXT("550 Schaden")));
+    int32 PeakLines=1;
+    if (PeakText) {for (const TCHAR Character:PeakText->GetText().ToString()) {if (Character==TEXT('\n')) {++PeakLines;}}}
+    TestEqual(TEXT("The highlight list never exceeds three lines"),PeakLines,3);
+    // The same frozen report explains the defeat from the opposing side.
+    Fixture.Session->SetLocalEmpireId(1);
+    Fixture.Shell->Refresh();
+    Fixture.Shell->NativeTick(FGeometry::MakeRoot(FVector2D(960,540),FSlateLayoutTransform()),0.f);
+    Fixture.SlateRoot->SlatePrepass(1.f);
+    auto* DefeatTitle=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportVerdictTitle")));
+    TestTrue(TEXT("The same frozen report explains a defeat from the other side"),DefeatTitle&&DefeatTitle->GetText().ToString()==TEXT("NIEDERLAGE"));
+    // A report without an own side record shows no invented grade.
+    Fixture.Session->SetLocalEmpireId(0);
+    for (auto& Side:State.BattleReports.back().Sides) {if (Side.EmpireId==0) {Side.EmpireId=7;break;}}
+    Fixture.Shell->Refresh();
+    Fixture.Shell->NativeTick(FGeometry::MakeRoot(FVector2D(960,540),FSlateLayoutTransform()),0.f);
+    Fixture.SlateRoot->SlatePrepass(1.f);
+    auto* UnratedScore=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportVerdictScore")));
+    auto* UnratedHighlights=Cast<UTextBlock>(Fixture.Shell->WidgetTree->FindWidget(TEXT("BattleReportHighlightsText")));
+    TestTrue(TEXT("A report without an own side record shows no invented grade or score"),UnratedScore
+        &&UnratedScore->GetText().ToString()==TEXT("Keine Bewertung")&&!UnratedScore->GetText().ToString().Contains(TEXT("Note")));
+    TestTrue(TEXT("A report without an own side record states the missing side in its highlights"),UnratedHighlights
+        &&UnratedHighlights->GetText().ToString().Contains(TEXT("Für dieses Gefecht fehlt eine eigene Seitenbilanz")));
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxForeignHullNavigationTest,

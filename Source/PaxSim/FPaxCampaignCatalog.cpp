@@ -223,7 +223,22 @@ const std::vector<FPaxCampaignModuleDefinition>& FPaxCampaignCatalog::Modules(in
      {
          if(D.Kind==EPaxCampaignModuleKind::Weapon && Balance->Damage>0)
          {
-             D.Damage=Balance->Damage;D.Range=Balance->Range;D.CooldownTicks=Balance->CooldownTicks;D.Salvos=Balance->Salvos;
+             // The current campaign profile gives players time to issue orders
+             // between volleys. Apply the same displayed and simulated value to
+             // all ship weapons; planetary bombardment keeps its own pacing.
+             // Kinetic weapons lack the laser accuracy bonus; compensating for
+             // armour rounding keeps the longer exchange fair to Terran ships.
+             const int32_t DamagePercent=D.Family=="kinetik"?49:D.Family=="plasma"?46:45;
+             D.Damage=D.Family=="bombardement" ? Balance->Damage : std::max(1,(Balance->Damage*DamagePercent+50)/100);
+             // Longer exchanges create more stacking burn applications and more
+             // burn rounds. Reduce that secondary effect separately so plasma
+             // does not gain a compounding advantage over other weapon families.
+             if(D.Family=="plasma")
+             {
+                 const int64_t Burn=RawStat(D.Stats,"plasmaNachschaden",0);
+                 if(Burn>0)SetStat(D.Stats,"plasmaNachschaden",std::max<int64_t>(1,(Burn*18+50)/100));
+             }
+             D.Range=Balance->Range;D.CooldownTicks=Balance->CooldownTicks;D.Salvos=Balance->Salvos;
          }
          if(Balance->ShieldStrength>=0)SetStat(D.Stats,"schildStaerke",Balance->ShieldStrength);
          if(Balance->ArmourStrength>=0)SetStat(D.Stats,"panzerung",Balance->ArmourStrength);

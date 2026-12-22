@@ -103,16 +103,15 @@ void DirectOrdersWithoutFuel()
     CHECK(Copy.ApplyCommand(Order).Error == EPaxCampaignError::NotOwner);
     CHECK(Copy.StateHash() == Before);
 
+    // A three-link flight is still fuel-free; the hard maximum is exercised
+    // separately on a larger galaxy in FrontierRangeTests.
     const auto Reachable = Copy.GetReachableSystemIds(0, 2);
-    const auto Distant = std::find_if(Copy.GetState().Systems.begin(), Copy.GetState().Systems.end(), [&](const auto& System) {
-        return System.Id != 2 && std::find(Reachable.begin(), Reachable.end(), System.Id) == Reachable.end();
-    });
-    CHECK(Distant != Copy.GetState().Systems.end());
+    CHECK(!Reachable.empty());
     Order.ShipIds = {1, 2};
-    Order.DestinationSystemId = Distant->Id;
+    Order.DestinationSystemId = Reachable.back();
     CHECK(Copy.ApplyCommand(Order));
-    CHECK(Copy.FindShip(1)->DestinationSystemId == Distant->Id);
-    CHECK(Copy.FindShip(2)->DestinationSystemId == Distant->Id);
+    CHECK(Copy.FindShip(1)->DestinationSystemId == Order.DestinationSystemId);
+    CHECK(Copy.FindShip(2)->DestinationSystemId == Order.DestinationSystemId);
     CHECK(Copy.FindShip(1)->Fuel == 0 && Copy.FindShip(2)->Fuel == 0);
     CHECK(Copy.StateHash() != Before);
 }
@@ -124,7 +123,7 @@ void LegacyFlightOrdersDoNotSpendFuelOrRequireHopPlanning()
     PlayerShip.Fuel = 0;
 
     const int32_t Origin = PlayerShip.SystemId;
-    const auto Connected = Game.GetReachableSystemIds(0, Origin);
+    const auto Connected = Game.GetNeighborSystemIds(Origin);
     const auto Distant = std::find_if(Game.GetState().Systems.begin(), Game.GetState().Systems.end(), [&](const auto& System) {
         return System.Id != Origin && std::find(Connected.begin(), Connected.end(), System.Id) == Connected.end();
     });

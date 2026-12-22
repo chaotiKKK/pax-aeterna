@@ -33,7 +33,7 @@ FPaxCampaignCommand SalvageCommand(int32 Player, int32 SystemId, int32 ShipId, E
 FString ResearchBoostText(int64 Ticks)
 {
     const int64 Seconds = FMath::CeilToInt64(Ticks * FPaxCampaign::TickSeconds);
-    return FString::Printf(TEXT("+%d FP/Min · %lld:%02lld Spielzeit"), static_cast<int32>(FPaxCampaign::SalvageResearchRateBonus / 100),
+    return FPaxLocalization::Format(TEXT("+%d FP/Min · %lld:%02lld Spielzeit"), static_cast<int32>(FPaxCampaign::SalvageResearchRateBonus / 100),
         Seconds / 60, Seconds % 60);
 }
 
@@ -62,16 +62,24 @@ void UPaxAppShellWidget::BuildSalvageSignal(UVerticalBox* Content)
     if (!SalvageSignal)
     {
         SalvageSignal = Button(Content, TEXT("Bergungssignal"), TEXT("SalvageFocus"), 0, 0, TEXT("SalvageSignal"), false);
-        FPaxUiTheme::SetToolTipText(SalvageSignal, FText::FromString(TEXT("Bekannten Fundort auf der Galaxiekarte öffnen")));
+        FPaxUiTheme::SetToolTipText(SalvageSignal, FText::FromString(FPaxLocalization::Translate(TEXT("Bekannten Fundort auf der Galaxiekarte öffnen"))));
         SalvageSignal->Activated.BindUObject(this, &UPaxAppShellWidget::HandleSalvageAction);
         CastChecked<USizeBox>(SalvageSignal->GetParent())->SetMinDesiredHeight(40);
+        SalvageSignalHint=Text(Content,TEXT(""),11,true,TEXT("SalvageSignalHint"));
+        SalvageSignalHint->SetWrapTextAt(230.f);
         Show(SalvageSignal->GetParent(), false);
+        Show(SalvageSignalHint,false);
         return;
     }
 
     auto* Size = SalvageSignal->GetParent();
     Size->RemoveFromParent();
     Content->AddChildToVerticalBox(Size)->SetPadding(FMargin(0, 0, 0, 2));
+    if (SalvageSignalHint)
+    {
+        SalvageSignalHint->RemoveFromParent();
+        Content->AddChildToVerticalBox(SalvageSignalHint)->SetPadding(FMargin(0,0,0,3));
+    }
 }
 
 void UPaxAppShellWidget::BuildSalvage(UOverlay* View)
@@ -97,6 +105,7 @@ void UPaxAppShellWidget::BuildSalvage(UOverlay* View)
         Content->AddChildToVerticalBox(SalvageStatus)->SetPadding(FMargin(0, 0, 0, 5));
         SalvageOptions = WidgetTree->ConstructWidget<UVerticalBox>();
         Content->AddChildToVerticalBox(SalvageOptions);
+        Text(SalvageOptions,TEXT("Nur eine der beiden Optionen ist möglich."),12,true,TEXT("SalvageChoiceNotice"));
 
         const auto& Reward = FPaxCampaign::SalvageMaterialsReward;
         auto* Rewards = WidgetTree->ConstructWidget<UVerticalBox>();
@@ -118,10 +127,12 @@ void UPaxAppShellWidget::BuildSalvage(UOverlay* View)
         AddReward(TEXT("Legierungen"), EPaxUiMetric::Alloys, Reward.Alloys);
         AddReward(CampaignCurrencyCaption(), EPaxUiMetric::Influence, Reward.Influence, TEXT("SalvageCurrencyLabel"));
         SalvageMaterials = Button(SalvageOptions, TEXT("Sofort bergen"), TEXT("SalvageMaterials"), 0, 0, TEXT("SalvageMaterials"), false,
-            FString::Printf(TEXT("Energie, Legierungen und %s sofort sichern."), CampaignCurrencyCaption()));
+            FPaxLocalization::Format(TEXT("Energie, Legierungen und %s sofort sichern."), *FPaxLocalization::Translate(CampaignCurrencyCaption())));
         Text(SalvageOptions, ResearchBoostText(FPaxCampaign::SalvageResearchDurationTicks), 12, true);
         SalvageResearch = Button(SalvageOptions, TEXT("Fund analysieren"), TEXT("SalvageResearch"), 0, 0, TEXT("SalvageResearch"), false,
             TEXT("Verstärkt ein aktives Forschungsprojekt. Die Dauer läuft ab dem Auftrag."));
+        SalvageResearchHint=Text(SalvageOptions,TEXT(""),11,true,TEXT("SalvageResearchHint"));
+        SalvageResearchHint->SetWrapTextAt(228.f);
         for (auto* Control : {SalvageMaterials.Get(), SalvageResearch.Get()})
         {
             Control->Activated.BindUObject(this, &UPaxAppShellWidget::HandleSalvageAction);
@@ -152,11 +163,27 @@ void UPaxAppShellWidget::RefreshSalvage()
     {
         const auto* System = Domain && SalvageContextSystem == 0 && Signal != Sites.end() ? Domain->FindSystem(Signal->SystemId) : nullptr;
         Show(SalvageSignal->GetParent(), System != nullptr);
+        Show(SalvageSignalHint,System != nullptr);
         Enable(SalvageSignal, System != nullptr, System ? System->Id : 0);
         if (System)
         {
             ChangeText(CastChecked<UTextBlock>(SalvageSignal->GetContent()),
-                FString::Printf(TEXT("Bergungssignal · %s"), UTF8_TO_TCHAR(System->Name.c_str())));
+                FPaxLocalization::Format(TEXT("Bergungssignal · %s"), UTF8_TO_TCHAR(System->Name.c_str())));
+            const auto& Reward=FPaxCampaign::SalvageMaterialsReward;
+            const bool bShipReady=std::any_of(Domain->GetState().Ships.begin(),Domain->GetState().Ships.end(),
+                [&](const FPaxCampaignShip& Ship)
+                {
+                    return Ship.OwnerEmpireId==Player && Ship.Hull>0 && Ship.SystemId==System->Id
+                        && Domain->CanCommand(SalvageCommand(Player,System->Id,Ship.Id,EPaxSalvageChoice::Materials)).Ok();
+                });
+            const TCHAR* RouteText=bShipReady ? TEXT("Schiff bereit: System öffnen und Bergung wählen.")
+                : Domain->IsSystemDiscovered(Player,System->Id) ? TEXT("Schiff zum Fund schicken; Lage prüfen.")
+                : TEXT("Unerkundet: Schiff zum Signal schicken.");
+            const FString Route=FPaxLocalization::Translate(RouteText);
+            ChangeText(SalvageSignalHint,Route+TEXT("\n")+FPaxLocalization::Format(
+                TEXT("Sofort %d Energie / %d Leg. / %d %s ODER +%d FP/Min · 3 Min. Spielzeit."),
+                Reward.Energy,Reward.Alloys,Reward.Influence,*FPaxLocalization::Translate(CampaignCurrencyCaption()),
+                static_cast<int32>(FPaxCampaign::SalvageResearchRateBonus/100)));
         }
     }
 
@@ -168,11 +195,16 @@ void UPaxAppShellWidget::RefreshSalvage()
     Show(SalvageOptions, bOpen);
     if (bOpen)
     {
+        const auto* Empire=Domain->FindEmpire(Player);
+        const bool bActiveResearch=Empire && Empire->ResearchTechId!=0 && !Domain->IsResearchPaused(Player);
+        ChangeText(SalvageResearchHint,FPaxLocalization::Translate(bActiveResearch
+            ? TEXT("Bonus läuft sofort und wirkt nur bei laufender Forschung.")
+            : TEXT("Keine Forschung aktiv: Die Bonuszeit läuft trotzdem sofort.")));
         if (auto* Currency = Cast<UTextBlock>(WidgetTree->FindWidget(TEXT("SalvageCurrencyLabel"))))
         {
             ChangeText(Currency, CampaignCurrencyCaption());
         }
-        const FText RewardHint = FText::FromString(FString::Printf(TEXT("Energie, Legierungen und %s sofort sichern."), CampaignCurrencyCaption()));
+        const FText RewardHint = FText::FromString(FPaxLocalization::Format(TEXT("Energie, Legierungen und %s sofort sichern."), *FPaxLocalization::Translate(CampaignCurrencyCaption())));
         if (!SalvageMaterials->GetToolTipText().EqualTo(RewardHint)) { FPaxUiTheme::SetToolTipText(SalvageMaterials, RewardHint); }
     }
     if (!bOpen)
@@ -181,7 +213,7 @@ void UPaxAppShellWidget::RefreshSalvage()
         Enable(SalvageResearch, false);
         if (AnalysisTicks > 0)
         {
-            ChangeText(SalvageStatus, TEXT("Analyse läuft · ") + ResearchBoostText(AnalysisTicks));
+            ChangeText(SalvageStatus, FPaxLocalization::Translate(TEXT("Analyse läuft · ")) + ResearchBoostText(AnalysisTicks));
             const FSlateColor Tint(FPaxUiTheme::MetricColor(EPaxUiMetric::Research));
             if (SalvageStatus->GetColorAndOpacity()!=Tint) { SalvageStatus->SetColorAndOpacity(Tint); }
         }
@@ -189,7 +221,7 @@ void UPaxAppShellWidget::RefreshSalvage()
     }
 
     int32 ShipId = 0;
-    FString Status = TEXT("Ein eigenes, einsatzbereites Schiff in dieses System bringen.");
+    FString Status = FPaxLocalization::Translate(TEXT("Ein eigenes, einsatzbereites Schiff in dieses System bringen."));
     const auto TryShip = [&](const FPaxCampaignShip& Ship)
     {
         if (Ship.OwnerEmpireId != Player || Ship.Hull <= 0 || Ship.SystemId != SalvageContextSystem) { return false; }
@@ -201,7 +233,7 @@ void UPaxAppShellWidget::RefreshSalvage()
         }
         ShipId = Ship.Id;
         const auto* Design = Domain->FindDesign(Ship.DesignId, Ship.DesignRevision);
-        Status = FString::Printf(TEXT("#%d · %s bereit"), Ship.Id, Design ? UTF8_TO_TCHAR(Design->Name.c_str()) : TEXT("Schiff"));
+        Status = FPaxLocalization::Format(TEXT("#%d · %s bereit"), Ship.Id, Design ? UTF8_TO_TCHAR(Design->Name.c_str()) : *FPaxLocalization::Translate(TEXT("Schiff")));
         return true;
     };
     const auto* Selected = Domain->FindShip(SelectedShipId);
@@ -216,7 +248,7 @@ void UPaxAppShellWidget::RefreshSalvage()
     const bool bWaiting = Campaign->IsCommandPending();
     const bool bReady = ShipId > 0 && !bWaiting && !Campaign->HasEnded();
     const bool bResearchReady = bReady && Domain->CanCommand(SalvageCommand(Player, SalvageContextSystem, ShipId, EPaxSalvageChoice::Research));
-    ChangeText(SalvageStatus, bWaiting ? TEXT("Warte auf den Host …") : Status);
+    ChangeText(SalvageStatus, bWaiting ? FPaxLocalization::Translate(TEXT("Warte auf den Host …")) : Status);
     const FSlateColor Tint(bReady ? FPaxUiTheme::Ready() : bWaiting ? FPaxUiTheme::Amber() : FPaxUiTheme::Secondary());
     if (SalvageStatus->GetColorAndOpacity()!=Tint) { SalvageStatus->SetColorAndOpacity(Tint); }
     Enable(SalvageMaterials, bReady, SalvageContextSystem, ShipId);

@@ -157,6 +157,95 @@ void ReversibleAndSaveable()
     CHECK(Game.FindShip(1)->Tactic == EPaxCampaignTactic::Hold);
 }
 
+void WaypointAndHoldObeyTheirPositions()
+{
+    auto Game=Encounter(true);
+    auto& Own=Ship(Game,1);
+    auto& Rival=Ship(Game,3);
+    const auto Range=WeaponRange(Game);
+    Own.BattleX=-std::min(12000,Range*2);Own.BattleY=0;Own.CooldownTicks=100;
+    Rival.BattleX=0;Rival.BattleY=0;Rival.DisabledUntilTick=Game.GetState().Tick+100;
+    CHECK(Game.DoTarget(0,1,3));
+    const auto X=Own.BattleX;
+    CHECK(Game.DoBattleMove(0,1,X,900));
+    auto Reloaded=Restore(Game,FPaxCampaign::CombatTelemetryFormatVersion);
+    Game.AdvanceTicks(1);
+    Reloaded.AdvanceTicks(1);
+    CHECK(Game.StateHash()==Reloaded.StateHash());
+    CHECK(Own.BattleX==X && Own.BattleY>0 && Own.BattleY<900);
+    CHECK(Own.MoveTargetX==X && Own.MoveTargetY==900 && Own.bManualBattleMove);
+    // A manual destination is always reached before the Hold fire control adjusts the point.
+    bool bReachedWaypoint=false;
+    for(int Tick=0;Tick<15 && !bReachedWaypoint;++Tick)
+    {
+        Game.AdvanceTicks(1);
+        bReachedWaypoint=Own.BattleX==X && Own.BattleY==900 && Own.bManualBattleMove;
+    }
+    CHECK(bReachedWaypoint);
+    // With the target out of weapon range, Hold establishes a firing point at 90 % of the range.
+    Game.AdvanceTicks(1);
+    CHECK(Own.Tactic==EPaxCampaignTactic::Hold && Own.bManualBattleMove);
+    CHECK(Own.MoveTargetX!=X || Own.MoveTargetY!=900);
+    Game.AdvanceTicks(19);
+    const int64_t DX=static_cast<int64_t>(Rival.BattleX)-Own.BattleX;
+    const int64_t DY=static_cast<int64_t>(Rival.BattleY)-Own.BattleY;
+    const int64_t DistanceSq=DX*DX+DY*DY;
+    CHECK(Own.BattleX==Own.MoveTargetX && Own.BattleY==Own.MoveTargetY && Own.bManualBattleMove);
+    CHECK(DistanceSq<=static_cast<int64_t>(Range)*Range && DistanceSq>=static_cast<int64_t>(Range*8/10)*Range*8/10);
+    // Hold keeps the firing point while the target stays in range.
+    const int32_t HeldX=Own.BattleX;
+    Game.AdvanceTicks(4);
+    CHECK(Own.BattleX==HeldX && Own.BattleY==Own.MoveTargetY && Own.bManualBattleMove);
+    // A target that leaves weapon range makes Hold establish a new firing point toward it.
+    Rival.BattleX=std::min(12000,Range*2);
+    Game.AdvanceTicks(1);
+    const int64_t NewDX=static_cast<int64_t>(Rival.BattleX)-Own.MoveTargetX;
+    const int64_t NewDY=static_cast<int64_t>(Rival.BattleY)-Own.MoveTargetY;
+    CHECK(Own.MoveTargetX>HeldX && Own.bManualBattleMove && NewDX*NewDX+NewDY*NewDY<=static_cast<int64_t>(Range)*Range);
+    Game.AdvanceTicks(2);
+    CHECK(Own.BattleX>HeldX);
+}
+
+void GunsEngageAReachableContactWithoutChangingTheAttackOrder()
+{
+    auto Game=Encounter(true);
+    auto& Own=Ship(Game,1);
+    auto& Priority=Ship(Game,3);
+    auto& Near=Ship(Game,4);
+    Near.SystemId=Own.SystemId;
+    Own.CooldownTicks=100;
+    Priority.DisabledUntilTick=Near.DisabledUntilTick=Game.GetState().Tick+100;
+    Game.AdvanceTicks(1);
+    CHECK(Near.BattleId==Own.BattleId && Priority.BattleId==Own.BattleId);
+    const auto Reach=Game.GetBattleWeaponReach(Own);
+    CHECK(Reach>0 && Reach<8000);
+    Own.BattleX=-6000;Own.BattleY=Priority.BattleY=Near.BattleY=0;
+    Priority.BattleX=Own.BattleX+Reach+1500;
+    Near.BattleX=Own.BattleX+Reach/3;
+    Priority.bCloaked=false;Near.bCloaked=false;
+    CHECK(Game.DoTarget(0,1,3));
+    const auto FiredAt=[&](int32_t Target)
+    {
+        const auto& Shots=Game.GetCombatShotJournal();
+        return std::any_of(Shots.begin(),Shots.end(),[&](const auto& Shot)
+        {
+            return Shot.SourceShipId==1 && Shot.TargetShipId==Target && Shot.FireTick==Game.GetState().Tick;
+        });
+    };
+    Own.CooldownTicks=0;
+    Game.AdvanceTicks(1);
+    CHECK(FiredAt(4) && !FiredAt(3));
+    CHECK(Own.AttackTargetShipId==3 && Own.TargetShipId==3 && Own.CooldownTicks>0);
+
+    Priority.BattleX=Own.BattleX+Reach/2;
+    Own.CooldownTicks=0;
+    auto Reloaded=Restore(Game,FPaxCampaign::CombatTelemetryFormatVersion);
+    Game.AdvanceTicks(1);
+    Reloaded.AdvanceTicks(1);
+    CHECK(FiredAt(3));
+    CHECK(Own.AttackTargetShipId==3 && Game.StateHash()==Reloaded.StateHash());
+}
+
 void ExplicitAttackReacquiresLostContact()
 {
     auto Game = Encounter(true);
@@ -469,6 +558,8 @@ int main()
     {
         DistinctMotionAndCounter();
         ReversibleAndSaveable();
+        WaypointAndHoldObeyTheirPositions();
+        GunsEngageAReachableContactWithoutChangingTheAttackOrder();
         ExplicitAttackReacquiresLostContact();
         CloakAndOldProfiles();
         EscortFollowsAndCanBeOverridden();

@@ -72,7 +72,8 @@ bool FPaxCampaignNetCommand::IsForCampaignGeneration(uint64 AuthorityGeneration)
 bool FPaxCampaignNetCommand::IsWellFormed() const
 {
 	if (Kind < 0 || (Kind > static_cast<int32>(EPaxCampaignCommandKind::EscortShip)
-		&& Kind != static_cast<int32>(EPaxCampaignCommandKind::AutoResolve))
+		&& Kind != static_cast<int32>(EPaxCampaignCommandKind::AutoResolve)
+		&& Kind != static_cast<int32>(EPaxCampaignCommandKind::DecisionEvent))
 		|| Tactic < 0 || (Tactic > static_cast<int32>(EPaxCampaignTactic::Shield) && !IsRangeTactic(*this))
 		|| Name.Len() > 64 || ModuleIds.Num() > 64
 		|| ShipIds.Num() > FPaxCampaign::MaxCommandShips
@@ -121,6 +122,12 @@ bool FPaxCampaignNetCommand::IsWellFormed() const
 			&& (BattleId <= 0 || PlanetId || DefinitionId || DesignId || Revision || ShipId
 				|| DestinationSystemId || TargetShipId || X || Y || !Name.IsEmpty()
 				|| !ModuleIds.IsEmpty() || !ShipIds.IsEmpty()
+				|| HullId != 2 || CoreId != 6 || Tactic != 0)) { return false; }
+		if (Kind == static_cast<int32>(EPaxCampaignCommandKind::DecisionEvent)
+			&& (DefinitionId < 1 || DefinitionId > static_cast<int32>(FPaxCampaign::MaxDecisionEvents)
+				|| Revision < 1 || Revision > 3 || PlanetId || DesignId || ShipId
+				|| DestinationSystemId || TargetShipId || X || Y || !Name.IsEmpty()
+				|| !ModuleIds.IsEmpty() || !ShipIds.IsEmpty() || BattleId
 				|| HullId != 2 || CoreId != 6 || Tactic != 0)) { return false; }
 	}
 	for (int32 Id : ModuleIds) { if (Id <= 0 || Id >= 1000000000) { return false; } }
@@ -243,7 +250,7 @@ bool UPaxCampaignSubsystem::ApplyNetworkSnapshot(const TArray<uint8>& Bytes)
 	}
 	RemoteCampaignGeneration = Generation;
 	ClockRemainder = Rest; Speed = Tempo; AutoPauseMask = Mask;
-	bRemotePaused = GlobalPause; bUserPaused = bEventPaused = false;
+	bRemotePaused = GlobalPause; bUserPaused = bEventPaused = bDecisionEventPaused = bPeerDisconnected = false;
 	EventPauseReason = Reason; bCommandPending = false;
 	bNetworkClientSynchronized = true; LastError.Empty(); NetworkStatus = ConnectedStatus;
 	bConnectionLost = false;
@@ -263,10 +270,18 @@ bool UPaxCampaignSubsystem::ApplyNetworkSnapshot(const TArray<uint8>& Bytes)
 void UPaxCampaignSubsystem::SetRemoteEmpireConnected(int32 EmpireId, bool bConnected)
 {
 	if (IsNetworkClient() || EmpireId < 0 || EmpireId > 1) { return; }
-	if (bConnected) { RemoteEmpires.Add(EmpireId); } else { RemoteEmpires.Remove(EmpireId); }
+	if (bConnected) { RemoteEmpires.Add(EmpireId); bPeerDisconnected = false; }
+	else { RemoteEmpires.Remove(EmpireId); bPeerDisconnected = HasActiveGame() && !HasEnded(); }
 	if (HasActiveGame() && !HasEnded()) { Campaign.SetEmpireAI(EmpireId, !bConnected); }
 	NetworkStatus = bConnected ? TEXT("LAN · zwei Spieler verbunden") : TEXT("LAN · Verbindung getrennt");
-	if (!bConnected && HasActiveGame()) { bEventPaused = true; EventPauseReason = TEXT("Spielerverbindung getrennt"); }
+	if (!bConnected && HasActiveGame())
+	{
+		bEventPaused = true;
+		// Keep the mandatory decision-event reason until the answer; the disconnect pause
+		// is restored by ProcessNewEvents as soon as the event is resolved.
+		const bool bDecisionOpen = Campaign.FindOpenDecisionEvent() != nullptr && bDecisionEventPaused;
+		if (!bDecisionOpen) { EventPauseReason = TEXT("Spielerverbindung getrennt"); }
+	}
 	OnCampaignChanged.Broadcast(); PublishNetworkSnapshot();
 }
 
@@ -274,7 +289,9 @@ void UPaxCampaignSubsystem::SetAuthorityPause(bool bPaused)
 {
 	if (IsNetworkClient()) { return; }
 	bUserPaused = bPaused;
-	if (!bPaused) { bEventPaused = false; EventPauseReason.Empty(); }
+	// A remote unpause request must not clear the host's mandatory decision event pause.
+	const bool bDecisionOpen = HasActiveGame() && Campaign.FindOpenDecisionEvent() != nullptr;
+	if (!bPaused && !bDecisionOpen) { bEventPaused = false; bDecisionEventPaused = false; EventPauseReason.Empty(); }
 	OnClockChanged.Broadcast(); PublishNetworkSnapshot();
 }
 

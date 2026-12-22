@@ -95,12 +95,19 @@ public:
         const float PlateLift=PaxUiMotion::StateLift(bHovered,bPressing,bEnabled,Blend,PressBlend);
         const bool bFocused=HasKeyboardFocus();
         FSlateBrush Plate;
-        const bool bMeshyPlate=FPaxUiTheme::MeshyArt(TEXT("T_MeshyButtonFace"),Plate);
+        const bool bMeshyPlate=Button&&Button->UsesMeshyFace()&&FPaxUiTheme::MeshyArt(TEXT("T_MeshyButtonFace"),Plate);
         const FLinearColor PlateTint=bEnabled?Tint:FillPulse;
         const FLinearColor PlateEdge=bEnabled?EdgePulse:FillPulse;
+        // The face art carries a square console frame (rim, internal line, corner
+        // sparks). Stretched across a wide row its internal line lands inside the
+        // caption, so it is nine-sliced into a slim trim inside the shell's own caption
+        // inset (same rule as the panel frame, shared constants in the header): all
+        // ornament ink stays in the outer ~3.5 px horizontally and ~2 px vertically,
+        // and captions start on clean plate at every button width. The panel-only
+        // centre markers are left off.
         const int32 ContentLayer=bMeshyPlate
             ?PaxInterfacePaint::MeshyPlate(Out,Layer,Geometry,Plate,PlateTint,PlateEdge,bPressing,bFocused,
-                Blend,Pulse,false,PlateScale,PlateLift)
+                Blend,Pulse,false,PlateScale,PlateLift,PaxShellButtonFaceTrimX,PaxShellButtonFaceTrimY,false)
             :PaxInterfacePaint::Hull(Out,Layer,Geometry,FillPulse,EdgePulse,bPressing,
                 bEnabled&&(Blend>.01f||bFocused||Pulse>.01f||Brush->OutlineSettings.Width>1.25f),bEnabled,false,&PaintCache,
                 PlateScale,PlateLift,FMath::Max(Blend,Pulse),bFocused);

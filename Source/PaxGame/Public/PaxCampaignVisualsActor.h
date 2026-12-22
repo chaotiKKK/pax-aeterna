@@ -223,6 +223,9 @@ public:
 	// Test/capture entry points. They call the production spawn, priority and
 	// clamping paths; they do not write campaign state.
 	void SpawnCombatReadoutSafeAreaFixtureForTesting();
+	// Capture fault hook: hide every live readout widget without ending the copy,
+	// so the measured readout rectangles become empty.
+	void HideCombatReadoutWidgetsForTesting();
 	// Distance from the lens to the last drawn shock front: proves the near front is
 	// in front of the hull instead of half buried in it.
 	double GetLastRippleViewDepthCm() const { return LastRippleViewDepthCm; }
@@ -244,10 +247,10 @@ public:
 	// Upper bound of the kill bloom as a share of the shock front's world radius: the
 	// family colour has to stay inside the ring, otherwise the annulus is only a rim on a
 	// bright ball and the ring stops being the shape that carries the kill.
-	static constexpr double MaxKillShareOfRing = .76;
-	// Authored world radius of the family bloom (glow sprite 3600 cm across), mirrored
+	static constexpr double MaxKillShareOfRing = .58;
+	// Authored world radius of the family bloom (glow sprite 2500 cm across), mirrored
 	// here so the ring-relative bound can be expressed in the same units the spawn uses.
-	static constexpr double PaxCampaignGlowRadiusCm = 1800.;
+	static constexpr double PaxCampaignGlowRadiusCm = 1250.;
 	// The instance layers (core flash, blast, shock discs) sit well inside the family
 	// bloom, otherwise a close framing fills the ring interior with the shared warm
 	// destruction and no family colour survives.
@@ -439,6 +442,8 @@ private:
 		float Duration = .9f, FVector2D* OutScreenDirection = nullptr);
 	void AdvanceDamageDirectionMarkers(float DeltaSeconds);
 	bool ProjectWorldToViewport(const FVector& WorldPosition, FVector2D& OutScreen) const;
+	void SeparateBattleShipVisuals();
+	FVector BattleVisualOffset(int32 ShipId) const;
 	void EnsureDamageDirectionWidget();
 	UInstancedStaticMeshComponent* EffectPool(EEffectKind Kind) const;
 	FVector ShotWorldPosition(int32 BattleId,int32 X,int32 Y) const;
@@ -481,6 +486,8 @@ private:
 	int32 ObserverEmpireOverride = INDEX_NONE;
 	UPROPERTY(Transient) TObjectPtr<APaxGalaxyMapActor> Map;
 	UPROPERTY(Transient) TMap<int32, TObjectPtr<UPaxShipVisualComponent>> ShipVisuals;
+	// Presentation-only displacements; authoritative positions and saves remain unchanged.
+	TMap<int32, FVector> BattleVisualOffsets;
 	UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> ExplosionEffect;
 	UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> ImpactEffect;
 	// A shield stop reads as a cool barrier ripple, never as hull damage.
@@ -609,6 +616,7 @@ private:
 		EPaxCombatReadoutKind Kind,int32 TargetShipId=0,int32 Damage=0,uint64 FireTick=0,
 		EPaxCombatReadoutMark Mark=EPaxCombatReadoutMark::None);
 	void AdvanceCombatReadouts(float DeltaSeconds);
+	void LayoutLargeBattleReadouts();
 	void ClearCombatReadouts();
 	bool IsPlayerShip(int32 ShipId) const;
 	TArray<FPaxDamageDirectionMarker> DamageDirectionMarkers;

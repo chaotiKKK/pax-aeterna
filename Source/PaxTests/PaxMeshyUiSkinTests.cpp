@@ -46,6 +46,19 @@ bool ContainsTexture(const FSlateDrawElementMap& Elements, const FSlateShaderRes
     }
     return false;
 }
+
+bool ContainsUvCell(const FSlateDrawElementMap& Elements, const FSlateShaderResourceProxy* Proxy,
+    FVector2f Min, FVector2f Max)
+{
+    if (!Proxy) { return false; }
+    for (const auto& Box : Elements.Get<static_cast<uint8>(EElementType::ET_Box)>())
+    {
+        if (Box.GetResourceProxy() != Proxy) { continue; }
+        const auto& UV = Box.GetBrushUVRegion();
+        if (UV.bIsValid && UV.Min.Equals(Min, .001f) && UV.Max.Equals(Max, .001f)) { return true; }
+    }
+    return false;
+}
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxMeshyUiSkinPaintTest, "Pax.Campaign.UI.MeshySkinPaint",
@@ -104,6 +117,19 @@ bool FPaxMeshyUiSkinPaintTest::RunTest(const FString&)
     Window->PaintWindow(Slate.GetCurrentTime(), .016f, Elements, FWidgetStyle(), true);
     const auto& Paint = Elements.GetUncachedDrawElements();
     TestTrue(TEXT("The actual action button paints the imported plate"), ContainsTexture(Paint, ButtonAsset));
+    // The button face is nine-sliced into a slim trim: the corner tile keeps the art
+    // border, the centre tile stretches clean plate, so the amber frame line stays at
+    // the button edge and never crosses a wide row's caption.
+    constexpr float FaceUv = 34.f / 256.f;
+    TestTrue(TEXT("The action button trims the plate art to its corner cell"),
+        ContainsUvCell(Paint, ButtonAsset, FVector2f(0.f, 0.f), FVector2f(FaceUv, FaceUv)));
+    TestTrue(TEXT("The action button stretches the clean art centre behind the caption"),
+        ContainsUvCell(Paint, ButtonAsset, FVector2f(FaceUv, FaceUv), FVector2f(1.f - FaceUv, 1.f - FaceUv)));
+    // Keep the trim inside the caption inset: the ornament ink occupies the outer
+    // half of the trim, so it can never reach a caption.
+    TestTrue(TEXT("The face trim stays inside the shell caption inset"),
+        PaxShellButtonFaceTrimX > 0.f && PaxShellButtonFaceTrimX <= PaxShellButtonCaptionInsetX
+        && PaxShellButtonFaceTrimY > 0.f && PaxShellButtonFaceTrimY <= PaxShellButtonCaptionInsetY);
     TestTrue(TEXT("The actual hull panel paints the imported frame"), ContainsTexture(Paint, PanelAsset));
     TestTrue(TEXT("The save glyph uses navigation atlas cell 14"), ContainsTexture(Paint, NavAsset, FVector2f(.5f, .75f)));
     TestTrue(TEXT("The pause glyph uses command atlas cell 5"), ContainsTexture(Paint, CommandAsset, FVector2f(.25f, .25f)));

@@ -88,7 +88,9 @@ int32 UPaxCombatReadoutWidget::NativePaint(const FPaintArgs& Args, const FGeomet
 				Ring.Add(FVector2D(Size.X - Inset, Size.Y * .5f));
 				Ring.Add(FVector2D(Size.X * .5f, Size.Y - Inset));
 				Ring.Add(FVector2D(Inset, Size.Y * .5f));
-				Ring.Add(Ring[0]);
+				// Close the loop with a fresh point: UE 5.8 asserts when Add reads from
+				// the same array that is being modified.
+				Ring.Add(FVector2D(Size.X * .5f, Inset));
 				FSlateDrawElement::MakeLines(OutDrawElements, LayerId, PaintGeometry, Ring,
 					ESlateDrawEffect::None, Ink, true, 1.7f);
 			}

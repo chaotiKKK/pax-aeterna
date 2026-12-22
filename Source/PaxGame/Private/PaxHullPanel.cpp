@@ -49,9 +49,14 @@ public:
         const bool bEnabled=ShouldBeEnabled(bParentEnabled);
         FSlateBrush Frame;
         const bool bMeshyFrame=FPaxUiTheme::MeshyArt(TEXT("T_MeshyPanelFrame"),Frame);
-        const int32 ContentLayer=bMeshyFrame
+        // Draw the frame art as a slim trim inside the panel's own padding so the
+        // frame line always encloses the content instead of scaling with the panel
+        // size. Panels with very thin padding keep the procedural hull plate.
+        const FVector2f Trim=PaxPanelFrameTrim(Owner.IsValid()?Owner->GetPadding():FMargin(0.f));
+        const bool bTrimmedFrame=bMeshyFrame&&Trim.X>0.f;
+        const int32 ContentLayer=bTrimmedFrame
             ?PaxInterfacePaint::MeshyPlate(Out,Layer,Geometry,Frame,bEnabled?Tint:FLinearColor(.55f,.60f,.66f,Tint.A*.55f),
-                EdgePulse,false,false,Glow,Pulse,true)
+                EdgePulse,false,false,Glow,Pulse,true,1.f,0.f,Trim.X,Trim.Y)
             :PaxInterfacePaint::Hull(Out,Layer,Geometry,Fill,EdgePulse,false,false,bEnabled,true,&PaintCache,1.f,0.f,Glow);
         return SCompoundWidget::OnPaint(Args,Geometry,Culling,Out,ContentLayer,Style,bParentEnabled);
     }
@@ -102,6 +107,21 @@ public:
     mutable PaxInterfacePaint::FHullPaintCache PaintCache;
 };
 }
+namespace
+{
+/** Gap between the frame trim and the content rect, in slate units. */
+constexpr float PaxPanelFrameClearance = 2.f;
+/** Below this thickness the frame art is not readable; the procedural plate is used. */
+constexpr float PaxPanelFrameMinTrim = 6.f;
+}
+
+FVector2f PaxPanelFrameTrim(const FMargin& Padding)
+{
+    const float X=FMath::Min(Padding.Left,Padding.Right)-PaxPanelFrameClearance;
+    const float Y=FMath::Min(Padding.Top,Padding.Bottom)-PaxPanelFrameClearance;
+    return X>=PaxPanelFrameMinTrim&&Y>=PaxPanelFrameMinTrim?FVector2f(X,Y):FVector2f(0.f,0.f);
+}
+
 void UPaxHullPanel::PulseValue()
 {
     if(auto* Hull=static_cast<SPaxHullPanel*>(MyBorder.Get())){Hull->PulseValue();}

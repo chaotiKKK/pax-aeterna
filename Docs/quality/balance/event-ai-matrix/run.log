@@ -1,0 +1,18 @@
+Pax AI matrix: 240 campaigns, 1..20 seeds, 8 systems, 120 min limit, threads=16
+level       goal             wins  losses draw ongoing  goalWins  meanMin  median  min   max   battles  firstBattleMin  pSys  rSys  pTech  pStock   rGoal  rDip rTrty rGift   rel   events
+Rekrut      Frei               0       0    0      20         0    120.0     0.0   0.0   0.0    262.4             6.6   2.2   2.2   65.8    9782     0/0   0.0     0   0.0    26     12.0
+Rekrut      Vorherrschaft      2      18    0       0         2     68.1    70.1  57.5  75.8     11.5             3.0   3.9   4.9   33.4    4489     5/5  38.4    20   2.0   100     12.0
+Rekrut      Forschung         20       0    0       0        20     64.2    64.2  64.2  64.2      0.0             0.0   1.0   4.0   48.0    4000   42/48  13.1    20   6.4   100     12.0
+Rekrut      Wirtschaft         7      13    0       0         7     58.5    57.6  57.6  60.9      0.0             0.0   1.0   2.7   45.2    37753809/4000  10.3    20   6.3   100     12.0
+Offizier    Frei               0       0    0      20         0    120.0     0.0   0.0   0.0     33.7             3.1   2.5   2.1   65.8   10130     0/0   0.0     0   0.0    26     12.0
+Offizier    Vorherrschaft      0      20    0       0         0     51.7    52.3  46.3  62.4     47.4             4.1   3.2   5.0   20.9    3701     5/5  31.8    20   3.0   100     12.0
+Offizier    Forschung          0      20    0       0         0     63.7    63.7  63.7  63.7      0.0             0.0   1.0   4.0   47.0    3971   48/48  13.4    20   7.5   100     12.0
+Offizier    Wirtschaft         0      20    0       0         0     52.3    52.0  52.0  52.8      0.0             0.0   1.0   4.0   42.0    34674000/4000  13.4    20   7.5   100     12.0
+Admiral     Frei               0       0    0      20         0    120.0     0.0   0.0   0.0     80.2             1.5   2.6   2.1   65.8   10242     0/0   0.0     0   0.0    26     12.0
+Admiral     Vorherrschaft      0      20    0       0         0     40.2    40.2  35.2  48.8      1.9             1.3   3.2   5.0   18.0    3172     5/5  25.2    20   5.8   100     12.0
+Admiral     Forschung          0      20    0       0         0     53.3    53.3  53.3  53.3      0.0             0.0   1.0   4.0   43.0    3422   48/48  13.9    20   7.9   100     12.0
+Admiral     Wirtschaft         0      20    0       0         0     43.8    43.7  43.5  44.3      0.0             0.0   1.0   4.0   38.4    30624001/4000  13.9    20   7.9   100     12.0
+elapsed=258.9s failed=no
+csv=D:/PaxAeterna-Work/Resume-20261216/Development/Docs/quality/balance/event-ai-matrix\ai-matrix.csv
+json=D:/PaxAeterna-Work/Resume-20261216/Development/Docs/quality/balance/event-ai-matrix\ai-matrix.json
+MATRIX_EXIT=0

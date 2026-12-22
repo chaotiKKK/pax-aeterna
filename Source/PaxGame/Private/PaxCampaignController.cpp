@@ -51,7 +51,6 @@ void APaxGalaxyPlayerController::BeginPlay()
 	bAutoManageActiveCameraTarget = false;
 	if (UPaxCampaignSubsystem* Session = CampaignSession())
 	{
-		Session->SetAuxiliaryModeActive(false);
 		if (IsLocalController())
 		{
 			Session->SetLocalEmpireId(CampaignEmpireId);
@@ -524,15 +523,17 @@ void APaxGalaxyPlayerController::RefreshFrontEndPresentation()
 		FActorSpawnParameters Params;Params.Owner=this;Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		TitleScene=GetWorld()->SpawnActor<APaxTitleSceneActor>(APaxTitleSceneActor::StaticClass(),FVector(0.,0.,-500000.),FRotator::ZeroRotator,Params);
 	}
-	if (!IsValid(TitleScene)) {return;}
+	if (!IsValid(TitleScene)) {if (AppShell) {AppShell->SetTitleSceneVisible(false);} return;}
 	if (bActive)
 	{
 		if (!TitleScene->IsPresentationActive()) {PreviousFrontEndViewTarget=GetViewTarget();}
 		TitleScene->SetPresentationActive(true,Settings&&Settings->GetReducedMenuMotion());
 		if (GetViewTarget()!=TitleScene) {SetViewTarget(TitleScene);}
+		AppShell->SetTitleSceneVisible(GetViewTarget()==TitleScene&&TitleScene->HasOrbitalScene());
 	}
 	else if (TitleScene->IsPresentationActive())
 	{
+		if (AppShell) {AppShell->SetTitleSceneVisible(false);}
 		TitleScene->SetPresentationActive(false);
 		if (GetViewTarget()==TitleScene)
 		{

@@ -399,7 +399,9 @@ bool UPaxCampaignSubsystem::LoadSlot(int32 Slot, bool bUpgradeForPlay)
 		for (int32 EmpireId : RemoteEmpires) { Campaign.SetEmpireAI(EmpireId, false); }
 	}
 	ClockRemainder = Rest; Speed = Tempo; bUserPaused = User; bEventPaused = Event; AutoPauseMask = Mask; EventPauseReason = Reason;
-	AutosaveElapsed = 0.0; Campaign.SetAiAggression(AiAggression);
+	bDecisionEventPaused = Event && Campaign.FindOpenDecisionEvent() != nullptr;
+	bPeerDisconnected = false;
+	AutosaveElapsed = 0.0;
 	PlayerEmpireId = Campaign.GetState().PlayerEmpireId;
 	bMenuPaused = bRemotePaused = bCommandPending = false;
 	bConnectionLost = false;

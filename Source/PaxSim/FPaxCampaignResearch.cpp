@@ -84,7 +84,10 @@ int64_t FPaxCampaign::GetBaseResearchRateFPPerMinute(int32_t EmpireId) const
     const auto* Empire=FindEmpire(EmpireId);if(!Empire)return 0;
     if(!State.Setup.bExpandedCatalog)return 24000;
     const int64_t Base=GetEffectiveStat(EmpireId,"forschung");
-    const int64_t Rate=Base*(100+GetEffectiveStat(EmpireId,"forschungBonus")+Modifier(Empire->Race,&FPaxCampaignTraitDefinition::ResearchPercent)+(Empire->Stock.Influence>0?GetEffectiveStat(EmpireId,"forschungsetat"):0));
+    int64_t Rate=Base*(100+GetEffectiveStat(EmpireId,"forschungBonus")+Modifier(Empire->Race,&FPaxCampaignTraitDefinition::ResearchPercent)+(Empire->Stock.Influence>0?GetEffectiveStat(EmpireId,"forschungsetat"):0));
+    // The goal rival studies at its difficulty tempo; the player empire and Free play keep 100 %.
+    if(State.Setup.CampaignGoal!=0 && EmpireId!=State.PlayerEmpireId)
+        Rate=Rate*AiGoalTempoPercentFor(GetAiDifficultyFor(EmpireId))/100;
     const int64_t Pace=State.Setup.ResearchPacingVersion==1 ? 4 : 1;
     return std::max<int64_t>(0,Rate)*Pace;
 }

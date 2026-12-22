@@ -55,7 +55,6 @@ public:
     FPaxGamepadHardwareObservation GetHardwareObservation(int32 Seat) const;
     bool IsApplicationActiveForInput() const { return bApplicationActive; }
     bool HasActiveGameViewport() const { return OwnsActiveViewport(); }
-    void PublishSurvivalInput();
 
     /** Plays one pad sting from the shared table; silent when no controller is routed. */
     void PlayHaptic(PaxHaptics::EKind Kind, float Scale = 1.f);

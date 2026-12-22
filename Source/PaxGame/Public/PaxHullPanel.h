@@ -27,3 +27,6 @@ private:
     bool bHoverReactive = false;
     bool bFocusContext = false;
 };
+
+/** Trim strip thickness for the meshy panel frame, derived from the content padding. Zero means the procedural plate fallback. */
+PAXGAME_API FVector2f PaxPanelFrameTrim(const FMargin& Padding);

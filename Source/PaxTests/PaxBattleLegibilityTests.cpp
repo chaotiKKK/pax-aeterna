@@ -1,4 +1,5 @@
 ﻿#include "Misc/AutomationTest.h"
+#include "Algo/Reverse.h"
 #include "Tests/AutomationEditorCommon.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/CameraTypes.h"
@@ -11,6 +12,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxCampaignVisualsActor.h"
+#include "PaxBattleScreenLayout.h"
 #include "PaxShipVisualComponent.h"
 #include "SceneView.h"
 #include "UObject/StrongObjectPtr.h"
@@ -195,6 +197,81 @@ namespace
             return bReadable;
         }
     };
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxBattleScreenSeparationTest,
+    "Pax.Campaign.Battle.Legibility.ScreenSeparation",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxBattleScreenSeparationTest::RunTest(const FString&)
+{
+    TArray<PaxBattleScreenLayout::FShipBounds> Inputs;
+    for (int32 Id = 1; Id <= 32; ++Id)
+    {
+        Inputs.Add({Id, FBox2D(FVector2D((Id % 4) * 10., (Id % 3) * 10.),
+            FVector2D((Id % 4) * 10. + 45., (Id % 3) * 10. + 32.))});
+    }
+    TMap<int32, double> Offsets;
+    PaxBattleScreenLayout::Separate(Inputs, Offsets);
+    if (!TestEqual(TEXT("Every visible hull receives a placement"), Offsets.Num(), Inputs.Num())) { return false; }
+    for (int32 A = 0; A < Inputs.Num(); ++A) for (int32 B = A + 1; B < Inputs.Num(); ++B)
+    {
+        const FBox2D& X = Inputs[A].Bounds; const FBox2D& Y = Inputs[B].Bounds;
+        const double AX = Offsets.FindChecked(Inputs[A].ShipId), BX = Offsets.FindChecked(Inputs[B].ShipId);
+        const bool bSeparate = X.Max.X + AX <= Y.Min.X + BX || Y.Max.X + BX <= X.Min.X + AX
+            || X.Max.Y <= Y.Min.Y || Y.Max.Y <= X.Min.Y;
+        TestTrue(TEXT("Projected hull bounds never overlap in a crowded formation"), bSeparate);
+    }
+    Algo::Reverse(Inputs);
+    TMap<int32, double> Reordered;
+    PaxBattleScreenLayout::Separate(Inputs, Reordered);
+    for (const auto& Pair : Offsets)
+    { TestTrue(TEXT("Ship order cannot change the visual layout"), FMath::IsNearlyEqual(Pair.Value, Reordered.FindChecked(Pair.Key))); }
+
+    FBattleLegibilityFixture Fixture;
+    if (!Fixture.Initialize(*this, 2)) { return false; }
+    auto& Domain = *Fixture.Session->GetCampaign();
+    auto& State = const_cast<FPaxCampaignState&>(Domain.GetState());
+    const auto* Battle = Domain.FindBattle(Fixture.BattleId);
+    if (!TestTrue(TEXT("The real battle contains two live hulls"), Battle && Battle->ShipIds.size() >= 2)) { return false; }
+    const int32 FirstId = Battle->ShipIds[0], SecondId = Battle->ShipIds[1];
+    for (auto& Ship : State.Ships)
+    {
+        if (Ship.Id == FirstId || Ship.Id == SecondId) { Ship.BattleX = 0; Ship.BattleY = 0; }
+    }
+    const uint64 Before = Domain.StateHash();
+    Fixture.Visuals->RefreshState();
+    Fixture.Visuals->SettleBattleCameraForTesting();
+    Fixture.Visuals->RefreshState();
+    auto CheckActualBounds = [&]()
+    {
+        FBox First, Second;
+        if (!Fixture.Visuals->GetShipWorldBounds(FirstId, First) || !Fixture.Visuals->GetShipWorldBounds(SecondId, Second)) { return false; }
+        FMinimalViewInfo View; Fixture.Visuals->GetBattleCamera()->GetCameraView(0.f, View);
+        View.AspectRatio = 1920.f / 1080.f;
+        FMatrix ViewMatrix, ProjectionMatrix, ViewProjection;
+        UGameplayStatics::CalculateViewProjectionMatricesFromMinimalView(View, TOptional<FMatrix>(), ViewMatrix, ProjectionMatrix, ViewProjection);
+        const FIntRect ViewRect(0, 0, 1920, 1080);
+        auto Project = [&](const FBox& Box)
+        {
+            FBox2D Out(ForceInit);
+            for (int32 Corner = 0; Corner < 8; ++Corner)
+            {
+                const FVector P((Corner & 1) ? Box.Max.X : Box.Min.X, (Corner & 2) ? Box.Max.Y : Box.Min.Y,
+                    (Corner & 4) ? Box.Max.Z : Box.Min.Z);
+                FVector2D Pixel;
+                if (FSceneView::ProjectWorldToScreen(P, ViewRect, ViewProjection, Pixel)) { Out += Pixel; }
+            }
+            return Out;
+        };
+        const FBox2D A = Project(First), B = Project(Second);
+        return A.bIsValid && B.bIsValid && (A.Max.X <= B.Min.X || B.Max.X <= A.Min.X
+            || A.Max.Y <= B.Min.Y || B.Max.Y <= A.Min.Y);
+    };
+    TestTrue(TEXT("Actual rendered hulls stay separated when authority positions coincide"), CheckActualBounds());
+    Fixture.Visuals->OrbitBattle(80.f, 0.f);
+    TestTrue(TEXT("Actual hulls stay separated after rotating the paused camera"), CheckActualBounds());
+    TestEqual(TEXT("Separating visual hulls never changes simulation or saves"), Domain.StateHash(), Before);
+    return true;
 }
 
 IMPLEMENT_COMPLEX_AUTOMATION_TEST(FPaxBattleDefaultExpandedFramingTest,

@@ -19,6 +19,7 @@
 #include "PaxHullPanel.h"
 #include "PaxGameUserSettings.h"
 #include "PaxShellActionButton.h"
+#include "PaxShipIdentity.h"
 #include "PaxUiTestSettings.h"
 #include "PaxUiTheme.h"
 #include "FPaxResearchCatalog.h"
@@ -317,12 +318,67 @@ bool FPaxCompactBattleOrdersTest::RunTest(const FString&)
     Session->SetAuthorityPause(true);
     PausedHold->OnClicked.Broadcast();
     Ship = Domain.FindShip(Selected);
-    TestTrue(TEXT("The fixed button issues the actual stand-still order to the selected participant"),
-        Ship && Ship->bManualBattleMove && Ship->MoveTargetX == Ship->BattleX && Ship->MoveTargetY == Ship->BattleY);
+    // "Halten" issues one fixed firing point: the current position, or, against a
+    // distant contact, one point at standoff range nearer to that contact. The order
+    // itself must set the manual hold pose on the selected participant.
+    const bool bHoldOrdered = Ship && Ship->Tactic == EPaxCampaignTactic::Hold && Ship->bManualBattleMove;
+    const bool bStandStill = Ship && Ship->MoveTargetX == Ship->BattleX && Ship->MoveTargetY == Ship->BattleY;
+    bool bFirePoint = false;
+    if (Ship && FMath::Abs(Ship->MoveTargetX) <= 12000 && FMath::Abs(Ship->MoveTargetY) <= 12000)
+    {
+        const int32 Range = Domain.GetBattleWeaponReach(*Ship);
+        const auto Distance = [](int32 X0, int32 Y0, int32 X1, int32 Y1)
+        {
+            return FMath::Sqrt(FMath::Square(static_cast<double>(X1 - X0)) + FMath::Square(static_cast<double>(Y1 - Y0)));
+        };
+        for (const auto& Other : Domain.GetState().Ships)
+        {
+            if (Range <= 0 || Other.Hull <= 0 || Other.BattleId != Ship->BattleId
+                || !Domain.IsHostile(Ship->OwnerEmpireId, Other.OwnerEmpireId)) { continue; }
+            const double StartDistance = Distance(Ship->BattleX, Ship->BattleY, Other.BattleX, Other.BattleY);
+            const double PointDistance = Distance(Ship->MoveTargetX, Ship->MoveTargetY, Other.BattleX, Other.BattleY);
+            if (PointDistance <= static_cast<double>(Range) + 1. && PointDistance < StartDistance - 1.) { bFirePoint = true; break; }
+        }
+    }
+    TestTrue(TEXT("The fixed button issues the actual hold order with one fixed fire point to the selected participant"),
+        bHoldOrdered && (bStandStill || bFirePoint));
     Shell->NativeTick(Geometry, .6f);
     auto* UpdatedLastShip = CompactAction(Shell, TEXT("BattleShip"), Selected);
     TestTrue(TEXT("A live order and subsequent clock refresh retain the same visible battle roster surface"),
         UpdatedLastShip && FindScroll(UpdatedLastShip) == Roster);
+
+    const int32 GroupBattleId = Battle->Id;
+    Shell->SetFleetSelection({Template.Id, Selected});
+    Shell->SetSelectedShipContext(Selected);
+    Shell->Refresh(); Shell->NativeTick(Geometry, .6f);
+    auto* GroupBreakthrough = CompactAction(Shell, TEXT("Tactic"), static_cast<int32>(EPaxCampaignTactic::Breakthrough));
+    if (!TestTrue(TEXT("Group tactic button is available for two selected battle ships"),
+        GroupBreakthrough && GroupBreakthrough->GetIsEnabled())) { return false; }
+    GroupBreakthrough->OnClicked.Broadcast();
+    const auto* First = Domain.FindShip(Template.Id);
+    const auto* Last = Domain.FindShip(Selected);
+    TestTrue(TEXT("One tactic order changes both selected ships atomically"), First && Last
+        && First->Tactic == EPaxCampaignTactic::Breakthrough && Last->Tactic == EPaxCampaignTactic::Breakthrough);
+    Shell->NativeTick(Geometry, .6f);
+    int32 EnemyId = 0;
+    Battle = Domain.FindBattle(GroupBattleId);
+    if (!TestNotNull(TEXT("Battle remains after atomic group order"), Battle)) { return false; }
+    for (int32 Id : Battle->ShipIds)
+        if (const auto* Enemy = Domain.FindShip(Id))
+            if (Enemy->Hull > 0 && Enemy->OwnerEmpireId != 0) { EnemyId = Id; break; }
+    auto* GroupTarget = CompactAction(Shell, TEXT("Target"), EnemyId);
+    if (!TestTrue(TEXT("A common target is available for the selected ships"),
+        EnemyId > 0 && GroupTarget && GroupTarget->GetIsEnabled())) { return false; }
+    GroupTarget->OnClicked.Broadcast();
+    First = Domain.FindShip(Template.Id); Last = Domain.FindShip(Selected);
+    TestTrue(TEXT("One target order reaches both selected ships"), First && Last
+        && First->TargetShipId == EnemyId && Last->TargetShipId == EnemyId);
+    Shell->NativeTick(Geometry, .6f);
+    auto* GroupRetreat = CompactAction(Shell, TEXT("Retreat"));
+    if (!TestTrue(TEXT("Group retreat is available"), GroupRetreat && GroupRetreat->GetIsEnabled())) { return false; }
+    GroupRetreat->OnClicked.Broadcast();
+    First = Domain.FindShip(Template.Id); Last = Domain.FindShip(Selected);
+    TestTrue(TEXT("One retreat order reaches both selected ships"), First && Last && First->bRetreating && Last->bRetreating);
     return true;
 }
 
@@ -418,6 +474,29 @@ bool FPaxBattleConditionMetersTest::RunTest(const FString&)
     TestTrue(TEXT("The battle exposes an enemy condition readout as well"), EnemyId > 0
         && Find(FString::Printf(TEXT("BattleVitalReadout_%d"), EnemyId)) != nullptr);
 
+    auto* FireSource = const_cast<FPaxCampaignShip*>(Domain.FindShip(OwnId));
+    auto* FireTarget = const_cast<FPaxCampaignShip*>(Domain.FindShip(EnemyId));
+    if (!TestNotNull(TEXT("The battle exposes a real hostile fire-control contact"), FireTarget)) { return false; }
+    const int32 Reach = Domain.GetBattleWeaponReach(*FireSource);
+    if (!TestTrue(TEXT("The fixture has finite, operational weapons"), Reach > 0 && Reach < 20000)) { return false; }
+    FireSource->BattleX = -10000; FireSource->BattleY = 0;
+    FireTarget->BattleX = 10000; FireTarget->BattleY = 0; FireTarget->bCloaked = false;
+    FPaxCampaignCommand Focus;
+    Focus.Kind = EPaxCampaignCommandKind::Target; Focus.ShipId = OwnId; Focus.TargetShipId = EnemyId;
+    if (!TestTrue(TEXT("An explicit attack remains valid beyond current weapon reach"),
+        Session->ApplyAuthorityCommand(Focus, 0).Ok())) { return false; }
+    Shell->Refresh();
+    auto* FireState = Cast<UTextBlock>(Find(TEXT("BattleFireControlTarget")));
+    if (!TestNotNull(TEXT("The inspector shows the ordered contact"), FireState)) { return false; }
+    TestTrue(TEXT("A tracked but distant priority contact is visibly out of range"),
+        FireState->GetText().ToString().Contains(FPaxLocalization::Translate(TEXT("Außer Reichweite"))));
+    FireTarget->BattleX = FireSource->BattleX + Reach / 2;
+    Shell->Refresh();
+    FireState = Cast<UTextBlock>(Find(TEXT("BattleFireControlTarget")));
+    if (!TestNotNull(TEXT("The inspector retains the live fire-control line"), FireState)) { return false; }
+    TestTrue(TEXT("The same ordered target is marked acquired once it is in range"),
+        FireState->GetText().ToString().Contains(FPaxLocalization::Translate(TEXT("Ziel erfasst"))));
+
     auto* Damaged = const_cast<FPaxCampaignShip*>(Domain.FindShip(OwnId));
     Damaged->Hull = 1;
     Damaged->Shield = 0;
@@ -497,13 +576,18 @@ bool FPaxShipInspectorNameSyncTest::RunTest(const FString& Parameters)
     };
     const FString NameA=DesignName(Candidates[0]);const FString NameB=DesignName(Candidates[1]);
     if(!TestTrue(TEXT("Both real ship titles are non-empty and distinct"),!NameA.IsEmpty()&&!NameB.IsEmpty()&&NameA!=NameB)){return false;}
+    // The live inspector title is the shared ship identity: class name plus callsign.
+    const FString LabelA=FPaxShipIdentity::Label(*Domain,Candidates[0],NameA);
+    const FString LabelB=FPaxShipIdentity::Label(*Domain,Candidates[1],NameB);
+    if(!TestTrue(TEXT("Both ship identities carry their own class name and differ"),
+        LabelA.StartsWith(NameA+TEXT(" "))&&LabelB.StartsWith(NameB+TEXT(" "))&&LabelA!=LabelB)){return false;}
 
     Shell->SetSelectedShipContext(Candidates[0]);Shell->NativeTick(Geometry,.6f);
-    if(!TestTrue(TEXT("The inspector shows the first selected ship name"),InspectorContains(NameA)&&!InspectorContains(NameB)))return false;
+    if(!TestTrue(TEXT("The inspector shows the first selected ship identity"),InspectorContains(LabelA)&&!InspectorContains(LabelB)))return false;
 
     Shell->SetSelectedShipContext(Candidates[1]);Shell->NativeTick(Geometry,.6f);
-    if(!TestTrue(TEXT("Switching the selected ship replaces the inspector title immediately with the new name"),
-        InspectorContains(NameB)&&!InspectorContains(NameA)))return false;
+    if(!TestTrue(TEXT("Switching the selected ship replaces the inspector title immediately with the new identity"),
+        InspectorContains(LabelB)&&!InspectorContains(LabelA)))return false;
 
     // A refit changes the selected ship's design while keeping its ship ID.
     // The live header refresh must update the name label without waiting for a
@@ -513,9 +597,11 @@ bool FPaxShipInspectorNameSyncTest::RunTest(const FString& Parameters)
     for(auto& Ship:State.Ships){if(Ship.Id==Candidates[1]){ShipB=&Ship;break;}}
     if(!TestTrue(TEXT("The selected ship and the first ship design are available for the refit check"),ShipB&&DesignA)){return false;}
     ShipB->DesignId=DesignA->Id;ShipB->DesignRevision=DesignA->Revision;
+    const FString LabelRefit=FPaxShipIdentity::Label(*Domain,Candidates[1],NameA);
     Session->OnClockChanged.Broadcast();Shell->NativeTick(Geometry,.6f);
     TestTrue(TEXT("A refit without a ship-ID change updates the inspector title on the live refresh"),
-        InspectorContains(NameA)&&!InspectorContains(NameB));
+        LabelRefit.StartsWith(NameA+TEXT(" "))&&LabelRefit!=LabelB
+        &&InspectorContains(LabelRefit)&&!InspectorContains(LabelB));
     return true;
 }
 
@@ -563,25 +649,33 @@ bool FPaxPlanetLiveInspectorTest::RunTest(const FString& Parameters)
     Build.EmpireId = Player;
     Build.PlanetId = Home->Id;
     Build.DefinitionId = Yard->Id;
-    if (!TestTrue(TEXT("The campaign accepts the real planetary shipyard order"), Session->SubmitCommand(Build))) { return false; }
-    Shell->NativeTick(Geometry, .6f);
-    auto FindBuildProgress = [Shell]() -> UProgressBar*
+    // The shell already carries a research banner bar; the job bar is the one that
+    // appears in the planet inspector with the accepted order.
+    const auto CollectProgressBars = [Shell]()
     {
         TArray<UWidget*> Widgets;
         Shell->WidgetTree->GetAllWidgets(Widgets);
+        TArray<UProgressBar*> Bars;
         for (UWidget* Widget : Widgets)
         {
-            if (auto* Progress = Cast<UProgressBar>(Widget)) { return Progress; }
+            if (auto* Progress = Cast<UProgressBar>(Widget)) { Bars.Add(Progress); }
         }
-        return nullptr;
+        return Bars;
     };
-    auto* BuildProgress = FindBuildProgress();
-    if (!TestNotNull(TEXT("Accepted order has a live progress bar"), BuildProgress)) { return false; }
+    const TArray<UProgressBar*> BarsBeforeOrder = CollectProgressBars();
+    if (!TestTrue(TEXT("The campaign accepts the real planetary shipyard order"), Session->SubmitCommand(Build))) { return false; }
+    Shell->NativeTick(Geometry, .6f);
+    UProgressBar* BuildProgress = nullptr;
+    for (UProgressBar* Bar : CollectProgressBars())
+    {
+        if (!BarsBeforeOrder.Contains(Bar)) { BuildProgress = Bar; break; }
+    }
+    if (!TestNotNull(TEXT("Accepted order has a new live job progress bar"), BuildProgress)) { return false; }
     const float InitialProgress = BuildProgress->GetPercent();
     Session->AdvanceForTesting(FPaxCampaign::TickSeconds * 4);
     Session->OnClockChanged.Broadcast();
     Shell->NativeTick(Geometry, .6f);
-    TestTrue(TEXT("The existing job bar advances without being rebuilt"), BuildProgress == FindBuildProgress()
+    TestTrue(TEXT("The existing job bar advances without being rebuilt"), CollectProgressBars().Contains(BuildProgress)
         && BuildProgress->GetPercent() > InitialProgress);
     return true;
 }
@@ -764,6 +858,18 @@ bool FPaxOpeningShipyardJobRevealTest::RunTest(const FString&)
     Initial->OnClicked.Broadcast();Settle();
     auto* Build=CompactAction(Shell.Get(),TEXT("Build"),Yard->Id,true);
     if (!TestTrue(TEXT("The goal exposes the real enabled build command"),Build&&Build->GetIsEnabled())) {return false;}
+    UScrollBox* OfferScroll=nullptr;
+    for (UWidget* Parent=Build;Parent;Parent=Parent->GetParent())
+    { if (auto* Candidate=Cast<UScrollBox>(Parent)) {OfferScroll=Candidate;break;} }
+    FBox2D OfferBounds,OfferViewport;
+    if (TestNotNull(TEXT("The linked build offer belongs to the planet scroll area"),OfferScroll)
+        && TestTrue(TEXT("The offer and its viewport have arranged geometry"),
+            CompactWidgetBounds(Shell.Get(),Build,LayoutSize,OfferBounds)
+            && CompactWidgetBounds(Shell.Get(),OfferScroll,LayoutSize,OfferViewport)))
+    {
+        TestTrue(TEXT("The opening goal reveals the shipyard offer without manual scrolling"),
+            OfferBounds.Min.Y>=OfferViewport.Min.Y-2. && OfferBounds.Max.Y<=OfferViewport.Max.Y+2.);
+    }
     Build->OnClicked.Broadcast();Settle();
     const auto* Domain=Session->GetCampaign();
     const FPaxCampaignJob* Job=nullptr;
@@ -855,6 +961,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxOpeningGoalChainTest,"Pax.Campaign.UI.Openi
 bool FPaxOpeningGoalChainTest::RunTest(const FString& Parameters)
 {
     FEditorScriptExecutionGuard ScriptExecution;
+    for (int32 RacePreset=2;RacePreset<=4;++RacePreset)
+    {
     TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GetTransientPackage()));
     TStrongObjectPtr<UPaxCampaignSubsystem> Session(NewObject<UPaxCampaignSubsystem>(Instance.Get()));
     TStrongObjectPtr<UPaxAppShellWidget> Shell(CreateWidget<UPaxAppShellWidget>(Instance.Get(),UPaxAppShellWidget::StaticClass()));
@@ -863,7 +971,7 @@ bool FPaxOpeningGoalChainTest::RunTest(const FString& Parameters)
     Shell->BindCampaign(Session.Get());Shell->SkipStudioIntro();
     FPaxCampaignSetup Setup;
     Setup.bExpandedCatalog=true;Setup.PhysicalWorldVersion=1;Setup.CombatFeedbackVersion=1;Setup.ResearchPacingVersion=1;
-    Setup.PlayerRace=*FPaxCampaignCatalog::RacePreset(2);
+    Setup.PlayerRace=*FPaxCampaignCatalog::RacePreset(RacePreset);
     if (!TestTrue(TEXT("A real opening campaign is created"),Session->NewCampaign(Setup))) {return false;}
     Session->SetAutoPauseMaskForTesting(0);
     Session->SetEmpireAIForTesting(1,false);
@@ -976,6 +1084,11 @@ bool FPaxOpeningGoalChainTest::RunTest(const FString& Parameters)
     if (!TestTrue(TEXT("The real shipyard job is accepted for the goal planet"),HomeId>0&&Session->ApplyAuthorityCommand(BuildCmd,0).Ok())) {return false;}
     for (int32 Step=0;Step<2048&&!Domain->HasShipyard(Player,HomeId);++Step) {Session->AdvanceForTesting(FPaxCampaign::TickSeconds);}
     if (!TestTrue(TEXT("The real shipyard completes on the goal planet"),Domain->HasShipyard(Player,HomeId))) {return false;}
+    Galaxy();
+    auto* ReadyYard=CompactAction(Shell.Get(),TEXT("OpeningYard"),INDEX_NONE);
+    if (!TestNotNull(TEXT("The completed yard opens the ship construction screen"),ReadyYard)) {return false;}
+    ReadyYard->OnClicked.Broadcast();
+    TestEqual(TEXT("The yard goal opens construction"),Shell->GetScreen(),EPaxAppScreen::Shipyard);
     const FPaxCampaignDesign* Chosen=nullptr;
     for (const auto& Design:Domain->GetState().Designs)
     {
@@ -985,19 +1098,40 @@ bool FPaxOpeningGoalChainTest::RunTest(const FString& Parameters)
     FPaxCampaignCommand ShipCmd;ShipCmd.Kind=EPaxCampaignCommandKind::Ship;ShipCmd.EmpireId=Player;ShipCmd.PlanetId=HomeId;
     ShipCmd.DesignId=Chosen->Id;ShipCmd.Revision=Chosen->Revision;
     if (!TestTrue(TEXT("The real ship build order is accepted"),Session->ApplyAuthorityCommand(ShipCmd,0).Ok())) {return false;}
+    int32 ShipJobId=0;
+    for (const auto& Job:Domain->GetState().Jobs)
+    {if (Job.OwnerEmpireId==Player&&Job.PlanetId==HomeId&&Job.Kind==EPaxCampaignJobKind::Ship) {ShipJobId=Job.Id;break;}}
+    Shell->NativeTick(Geometry,.6f);
+    auto* JobLabel=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(FName(*FString::Printf(TEXT("ShipyardJob%d"),ShipJobId))));
+    const auto* Home=Domain->FindPlanet(HomeId);
+    const auto* HomeSystem=Home?Domain->FindSystem(Home->SystemId):nullptr;
+    const FString Location=Home&&HomeSystem?FString::Printf(TEXT("%s %d"),UTF8_TO_TCHAR(HomeSystem->Name.c_str()),Home->OrbitIndex+1):FString();
+    if (TestNotNull(TEXT("The real ship order has a visible named readout"),JobLabel))
+    {
+        const FString Before=JobLabel->GetText().ToString();
+        TestTrue(TEXT("The readout identifies the actual design, revision, planet and remaining time"),
+            Before.Contains(UTF8_TO_TCHAR(Chosen->Name.c_str()))&&Before.Contains(TEXT("R1"))
+            &&!Location.IsEmpty()&&Before.Contains(Location)&&Before.EndsWith(TEXT(" s")));
+        // AdvanceForTesting does not emit the realtime UI clock notification.
+        Session->AdvanceForTesting(1.0);Session->OnClockChanged.Broadcast();Shell->NativeTick(Geometry,.6f);
+        JobLabel=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(FName(*FString::Printf(TEXT("ShipyardJob%d"),ShipJobId))));
+        TestTrue(FString::Printf(TEXT("The displayed remaining time updates while construction runs: %s -> %s"),
+            *Before,JobLabel?*JobLabel->GetText().ToString():TEXT("missing")),JobLabel&&JobLabel->GetText().ToString()!=Before);
+    }
     for (int32 Step=0;Step<4096&&!(Domain->FindEmpire(Player)->OpeningMilestones&OpeningShip);++Step) {Session->AdvanceForTesting(FPaxCampaign::TickSeconds);}
     if (!TestTrue(TEXT("The ship completes through the real clock"),(Domain->FindEmpire(Player)->OpeningMilestones&OpeningShip)!=0)) {return false;}
     Galaxy();
     auto* Toggle=CompactAction(Shell.Get(),TEXT("OpeningToggle"),INDEX_NONE);
     if (!TestTrue(TEXT("The completed opening chain collapses once into the completion header"),
-        Toggle&&!Toggle->IsSelectionMarked()&&ToggleCaption(Shell.Get()).Contains(TEXT("Startphase abgeschlossen · 3/3   +")))) {return false;}
+        Toggle&&!Toggle->IsSelectionMarked()&&ToggleCaption(Shell.Get()).Contains(TEXT("Startphase · 3/3 ✓   +"))
+        &&Toggle->GetToolTipText().ToString().Contains(TEXT("Startphase abgeschlossen")))) {return false;}
     TestFalse(TEXT("Collapsed completed goals do not occupy arranged galaxy space"),HasArrangedText(TEXT("Erreicht")));
     Toggle->OnClicked.Broadcast();Shell->NativeTick(Geometry,.6f);
     auto* ColonyFinal=CompactAction(Shell.Get(),TEXT("OpeningColony"),INDEX_NONE);
     auto* ResearchFinal=CompactAction(Shell.Get(),TEXT("OpeningResearch"),INDEX_NONE);
     auto* ShipFinal=CompactAction(Shell.Get(),TEXT("OpeningBuildYard"),INDEX_NONE);
     if (!TestTrue(TEXT("Reopening completed goals shows all three as Completed without another automatic collapse"),
-        ToggleCaption(Shell.Get()).Contains(TEXT("Startphase abgeschlossen · 3/3   −"))
+        ToggleCaption(Shell.Get()).Contains(TEXT("Startphase · 3/3 ✓   −"))
         &&ColonyFinal&&!ColonyFinal->GetIsEnabled()&&ColonyFinal->GetToolTipText().ToString()==TEXT("Erreicht")
         &&ResearchFinal&&!ResearchFinal->GetIsEnabled()&&ResearchFinal->GetToolTipText().ToString()==TEXT("Erreicht")
         &&ShipFinal&&!ShipFinal->GetIsEnabled()&&ShipFinal->GetToolTipText().ToString()==TEXT("Erreicht")
@@ -1005,7 +1139,7 @@ bool FPaxOpeningGoalChainTest::RunTest(const FString& Parameters)
         &&HasArrangedText(TEXT("Erreicht")))) {return false;}
     Shell->NativeTick(Geometry,.6f);
     TestTrue(TEXT("The reopened completion list stays open on later refreshes"),
-        ToggleCaption(Shell.Get()).Contains(TEXT("Startphase abgeschlossen · 3/3   −"))&&HasArrangedText(TEXT("Erreicht")));
+        ToggleCaption(Shell.Get()).Contains(TEXT("Startphase · 3/3 ✓   −"))&&HasArrangedText(TEXT("Erreicht")));
 
     const FString Directory=FPaths::ProjectSavedDir()/TEXT("QualityUpgrade/OpeningGoalChain")/FGuid::NewGuid().ToString(EGuidFormats::Digits);
     ON_SCOPE_EXIT {IFileManager::Get().DeleteDirectory(*Directory,false,true);};
@@ -1022,15 +1156,16 @@ bool FPaxOpeningGoalChainTest::RunTest(const FString& Parameters)
     const FGeometry LoadedGeometry=FGeometry::MakeRoot(LayoutSize,FSlateLayoutTransform());
     LoadedShell->ShowScreen(EPaxAppScreen::Galaxy);LoadedShell->NativeTick(LoadedGeometry,.6f);
     TestTrue(TEXT("A loaded completed chain opens collapsed with the completion header"),
-        ToggleCaption(LoadedShell).Contains(TEXT("Startphase abgeschlossen · 3/3   +")));
+        ToggleCaption(LoadedShell).Contains(TEXT("Startphase · 3/3 ✓   +")));
     auto* LoadedToggle=CompactAction(LoadedShell,TEXT("OpeningToggle"),INDEX_NONE);
     if (!TestNotNull(TEXT("Loaded completion header remains clickable"),LoadedToggle)) {return false;}
     LoadedToggle->OnClicked.Broadcast();LoadedShell->NativeTick(LoadedGeometry,.6f);
     TestTrue(TEXT("The loaded completed chain reopens with all goals Completed"),
-        ToggleCaption(LoadedShell).Contains(TEXT("Startphase abgeschlossen · 3/3   −"))
+        ToggleCaption(LoadedShell).Contains(TEXT("Startphase · 3/3 ✓   −"))
         &&CompactAction(LoadedShell,TEXT("OpeningColony"),INDEX_NONE)
         &&CompactAction(LoadedShell,TEXT("OpeningResearch"),INDEX_NONE)
         &&CompactAction(LoadedShell,TEXT("OpeningBuildYard"),INDEX_NONE));
+    }
     return true;
 }
 
@@ -1903,6 +2038,22 @@ bool FPaxStudioFrontEndTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Skip dismisses the studio phase"),Shell->IsStudioIntroActive());
     TestEqual(TEXT("Skip reaches the title without starting a campaign"),Shell->GetScreen(),EPaxAppScreen::Title);
     TestFalse(TEXT("Skip cannot activate the title action behind it"),Session->HasActiveGame());
+    if (const auto* MenuBackdrop=Shell->WidgetTree->FindWidget(TEXT("MeshyMenuBackdrop")))
+    {
+        TestEqual(TEXT("The dense menu backdrop never obscures the title composition"),
+            MenuBackdrop->GetVisibility(),ESlateVisibility::Collapsed);
+    }
+    if (auto* Panorama=Shell->WidgetTree->FindWidget(TEXT("TitleFallbackBackdrop")))
+    {
+        TestEqual(TEXT("The title artwork is available before the orbital camera takes over"),
+            Panorama->GetVisibility(),ESlateVisibility::HitTestInvisible);
+        Shell->SetTitleSceneVisible(true);
+        TestEqual(TEXT("The illustration gives way to the live orbital camera"),
+            Panorama->GetVisibility(),ESlateVisibility::Collapsed);
+        Shell->SetTitleSceneVisible(false);
+        TestEqual(TEXT("The illustration returns when the orbital view is unavailable"),
+            Panorama->GetVisibility(),ESlateVisibility::HitTestInvisible);
+    }
     auto* Timed=CreateWidget<UPaxAppShellWidget>(Instance,UPaxAppShellWidget::StaticClass());Timed->BindCampaign(Session);const auto TimedRoot=Timed->TakeWidget();
     Timed->NativeTick(FGeometry::MakeRoot(FVector2D::ZeroVector,FSlateLayoutTransform()),90.f);
     TestTrue(TEXT("Unarranged cold startup cannot consume the intro"),Timed->IsStudioIntroActive());
@@ -2010,7 +2161,7 @@ bool FPaxStudioFrontEndTest::RunTest(const FString& Parameters)
                 DesiredTextWidth>0.&&LabelRect.GetSize().X>=DesiredTextWidth+6.
                 &&LabelRect.Min.X>=ActionRect.Min.X&&LabelRect.Max.X<=ActionRect.Max.X);
         }
-        TestEqual(TEXT("960x540 has every title action, including Save in both states"),VisibleActions,bCampaignActive?8:7);
+        TestEqual(TEXT("960x540 has every title action, including Save in both states"),VisibleActions,bCampaignActive?7:6);
     };
     CheckSmallTitle(false);
     TArray<UWidget*> Widgets;Shell->WidgetTree->GetAllWidgets(Widgets);

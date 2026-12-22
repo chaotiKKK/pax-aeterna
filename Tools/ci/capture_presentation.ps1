@@ -7,7 +7,7 @@ param(
     [ValidateRange(0,10000)][int]$PlanetId=0,
     [string]$AssaultSaveDirectory='',
     [ValidateRange(0,1000000000)][int]$AssaultTransportId=0,
-    [ValidateSet('','Dock','Departure','RaidApproach','RaidSalvo','RaidCrossfire','RaidFirstBreak','RaidSecondBreak')][string]$TitlePhase='',
+    [ValidateSet('','RaidApproach','RaidSalvo','RaidCrossfire','RaidFirstBreak','RaidSecondBreak')][string]$TitlePhase='',
     [string]$Executable='',
     [switch]$Tactical,
     [switch]$CombatKill,
@@ -32,12 +32,36 @@ param(
     [switch]$Developed,
     [switch]$CompleteEditorShaders,
     [switch]$StudioWordmark,
+    # Keep an active campaign behind the title so all seven actions are visible.
+    [switch]$Campaign,
+    # Open the contextual help overlay before the screenshot (Title, NewGame, Empire, Galaxy).
+    [switch]$HelpOverlay,
+    # Scroll New Game to the difficulty and campaign-goal block.
+    [switch]$SetupOptions,
+    [ValidateSet(-1,0,1,2,3)][int]$CampaignGoal=-1,
+    # Fixture progress for the goal strip: 1 = 75 % warning, 2 = 90 % warning (Galaxy capture).
+    [ValidateSet(0,1,2)][int]$GoalWarning=0,
+    # Comma-separated diplomacy ability ids run on the Empire page before the screenshot (e.g. '8009,8021,8010,8011').
+    [string]$DiplomacySteps='',
+    # Deliberate fault to prove that the capture guard rejects a bad run: Black, Offscreen or Readout.
+    [ValidateSet('','Black','Offscreen','Readout')][string]$Fault='',
+    # Explicit exception: ignore engine processes whose command line names a different .uproject.
+    [switch]$AllowOtherProjectProcesses,
     [string]$Project = (Join-Path $PSScriptRoot '..\..\PaxAeterna.uproject')
 )
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Get-PaxUnrealProcesses.ps1')
 . (Join-Path $PSScriptRoot 'Invoke-PaxBenchmarkProcess.ps1')
-if (@(Get-PaxUnrealProcesses).Count) {throw 'Another engine/build/Blender process is active'}
+$activeProcesses = @(Get-PaxUnrealProcesses)
+if ($AllowOtherProjectProcesses -and $activeProcesses.Count) {
+    $canonicalProject = (Resolve-Path -LiteralPath $Project).Path
+    $foreignProcesses = @($activeProcesses | Where-Object { Test-PaxForeignProjectProcess -Process $_ -ProjectPath $canonicalProject })
+    $activeProcesses = @($activeProcesses | Where-Object { $foreignProcesses -notcontains $_ })
+    if ($foreignProcesses.Count) {
+        Write-Host ("Guard exception: ignoring {0} engine process(es) of other projects (PID {1})." -f $foreignProcesses.Count, (($foreignProcesses | ForEach-Object { $_.ProcessId }) -join ', '))
+    }
+}
+if ($activeProcesses.Count) {throw 'Another engine/build/Blender process is active'}
 if ($PlanetId -and $Mode -ne 'Planet') {throw 'PlanetId requires Planet mode.'}
 if ($Frames -gt 1 -and $Mode -ne 'Battle') {throw 'A burst frame series requires Battle mode.'}
 if ($ReadoutSafeArea -and $Mode -ne 'Battle') {throw 'ReadoutSafeArea requires Battle mode.'}
@@ -66,6 +90,13 @@ if ([bool]$AssaultSaveDirectory -ne ($AssaultTransportId -gt 0) -or ($AssaultSav
     throw 'A saved assault requires a tactical Planet view, a transport and an absolute fixture directory with slot-1.paxsave.'
 }
 if ($CompleteEditorShaders -and $Executable) {throw 'CompleteEditorShaders is an editor-only validation setting'}
+if ($Campaign -and $Mode -ne 'Title') {throw 'Campaign requires Title mode.'}
+if ($HelpOverlay -and $Mode -notin @('Title','NewGame','Empire','Galaxy')) {throw 'HelpOverlay supports Title, NewGame, Empire and Galaxy.'}
+if ($SetupOptions -and $Mode -ne 'NewGame') {throw 'SetupOptions requires NewGame mode.'}
+if ($CampaignGoal -ge 0 -and $Mode -notin @('Title','NewGame','Empire','Galaxy','Outcome')) {throw 'CampaignGoal requires Title, NewGame, Empire, Galaxy or Outcome.'}
+if ($GoalWarning -gt 0 -and ($Mode -ne 'Galaxy' -or $CampaignGoal -lt 1)) {throw 'GoalWarning requires Galaxy mode with CampaignGoal 1..3.'}
+if ($DiplomacySteps -and ($Mode -ne 'Empire' -or $DiplomacySteps -notmatch '^\d+(,\d+)*$')) {throw 'DiplomacySteps requires Empire mode and a comma-separated list of ability ids.'}
+if ($Fault -and ($Mode -ne 'Battle' -or ($Fault -eq 'Offscreen' -and $Frames -le 1))) {throw 'Fault requires Battle mode; Offscreen also needs a frame series.'}
 $Output=[IO.Path]::GetFullPath($Output)
 $launchInput = if ($Executable) { $Executable } else { $Project }
 $launchInput = (Resolve-Path -LiteralPath $launchInput).Path
@@ -114,6 +145,13 @@ if ($AssaultSaveDirectory) {
     $arguments+=@("-PaxCaptureAssaultSaveDir=$AssaultSaveDirectory","-PaxCaptureAssaultTransportId=$AssaultTransportId")
 }
 if ($Developed) {$arguments+='-PaxCaptureDevelopedSystem'}
+if ($Campaign) {$arguments+='-PaxCaptureCampaign=1'}
+if ($HelpOverlay) {$arguments+='-PaxCaptureHelp=1'}
+if ($SetupOptions) {$arguments+='-PaxCaptureSetupOptions=1'}
+if ($CampaignGoal -ge 0) {$arguments+="-PaxCaptureGoal=$CampaignGoal"}
+if ($GoalWarning -gt 0) {$arguments+="-PaxCaptureGoalWarning=$GoalWarning"}
+if ($DiplomacySteps) {$arguments+="-PaxCaptureDiplomacy=$DiplomacySteps"}
+if ($Fault) {$arguments+="-PaxCaptureFault=$Fault"}
 if ($CompleteEditorShaders) {
     $arguments+='-ini:Engine:[SystemSettings]:r.ShaderCompiler.JobCacheDDC=0'
     $arguments=$arguments | ForEach-Object {if($_ -like '-ExecCmds=*'){$_+',r.ShaderCompiler.JobCacheDDC'}else{$_}}
@@ -122,7 +160,12 @@ $exitCode=Invoke-PaxBenchmarkProcess -Executable $program -Arguments $arguments 
 if ($exitCode -ne 0) {throw "Capture exited $exitCode; inspect the real runner and engine evidence"}
 if (-not (Test-Path -LiteralPath ($Output+'.json')) -or -not (Test-Path -LiteralPath ($Output+'.png'))) {throw 'Capture artifacts missing'}
 $result=Get-Content -LiteralPath ($Output+'.json') -Raw | ConvertFrom-Json
+if ($null -ne $result.captureGuard -and (-not $result.captureGuard.valid -or $result.captureGuard.imagesBlack -gt 0)) {
+    throw "Capture guard rejected the run: $($result.captureGuard.failure)"
+}
 if (-not $result.valid -or $result.mode -ne $Mode -or $result.theme -ne $Theme -or $result.viewport[0] -ne $Width -or $result.viewport[1] -ne $Height) {throw 'Actual capture did not match the requested view'}
+if ($null -eq $result.captureGuard -or -not $result.captureGuard.valid) {throw 'Capture guard evidence is missing'}
+if ($HelpOverlay -and -not $result.helpOpen) {throw 'The help overlay was not open in the capture.'}
 if ($PlanetId -and ($result.selectedPlanetId -ne $PlanetId -or $result.planetSurfaceMaterial -eq 'None')) {throw 'Planet capture did not show the requested planet surface.'}
 if ($AssaultSaveDirectory -and (!$result.assaultLoaded -or !$result.assaultCeaseOnScreen -or
     $result.assaultTransportId -ne $AssaultTransportId -or $result.assaultLandingDeadline -le $result.assaultTick -or
@@ -137,6 +180,48 @@ if ($Mode -ceq 'Keyboard' -and (!$result.keyboardVisible -or $result.confirmVisi
 if ($Mode -ceq 'Dropdown' -and !$result.dropdownOpen){throw 'The requested combo popup was not open'}
 if ($Mode -ceq 'ShipyardBuild' -and !$result.yardBuildVisible){throw 'The build tab and its build order control were not visible'}
 if ($Mode -ceq 'Outcome' -and (!$result.terminalVisualFixture -or !$result.outcomeVisible)){throw 'The outcome panel was not visible in its explicit terminal fixture'}
+if ($Mode -ceq 'Outcome' -and $CampaignGoal -gt 0 -and $result.outcomeReason -ne 2){throw 'The outcome was not a campaign goal verdict'}
+if ($Mode -ceq 'Galaxy' -and $GoalWarning -gt 0 -and (!$result.goalStripVisible -or $result.goalWarningLevel -ne $GoalWarning -or $result.goalTitle -notlike 'Partieziel*')){throw 'The campaign goal strip was not visible at the requested warning level'}
+if ($Mode -ceq 'Galaxy' -and $GoalWarning -gt 0) {
+    if ([string]::IsNullOrWhiteSpace($result.goalRivalStatus) -or $result.goalRivalStatus -notmatch '^(Rivale|Rival)') { throw 'The rival goal line was not recorded in the capture.' }
+    $expectedRivalWarning = if ($CampaignGoal -in @(2,3)) { $GoalWarning } else { 0 }
+    if ($result.goalRivalWarningLevel -ne $expectedRivalWarning) { throw "The rival goal warning level was $($result.goalRivalWarningLevel), expected $expectedRivalWarning." }
+}
+if ($DiplomacySteps) {
+    # Derive the exact end state from the fixed diplomacy rules and the requested steps, so the
+    # capture must show the real result of every command instead of any visible change.
+    $expValue=20; $expLevel=0; $expDelta=0; $expReason=0
+    $offerLevels=@{8009=1;8010=2;8011=3;8012=4}
+    $thresholds=@{1=20;2=35;3=55;4=75}
+    $acceptDelta=@{1=8;2=12;3=15;4=18}
+    $acceptReason=@{1=1;2=2;3=3;4=4}
+    $declineReason=@{1=5;2=6;3=7;4=8}
+    foreach ($stepText in ($DiplomacySteps -split ',')) {
+        $step=[int]$stepText
+        if ($offerLevels.ContainsKey($step)) {
+            $offered=$offerLevels[$step]
+            if ($offered -ne $expLevel+1) {throw "Diplomacy step $step does not follow level $expLevel"}
+            if ($expValue -ge $thresholds[$offered]) {
+                $next=[Math]::Min(100,$expValue+$acceptDelta[$offered]); $expDelta=$next-$expValue; $expValue=$next; $expLevel=$offered; $expReason=$acceptReason[$offered]
+            } else {
+                $next=[Math]::Max(0,$expValue-4); $expDelta=$next-$expValue; $expValue=$next; $expReason=$declineReason[$offered]
+            }
+        } elseif ($step -eq 8021) {
+            $next=[Math]::Min(100,$expValue+12); $expDelta=$next-$expValue; $expValue=$next; $expReason=9
+        } elseif ($step -eq 8014) {
+            $next=[Math]::Max(0,$expValue-30); $expDelta=$next-$expValue; $expValue=$next; $expLevel=0; $expReason=12
+        } else {throw "Diplomacy step $step is not a fixture action"}
+    }
+    $signedDelta=if ($expDelta -gt 0) {"+$expDelta"} else {"$expDelta"}
+    if (-not $result.diplomacyCardVisible -or $result.relationRival -ne 1 -or
+        $result.relationLevel -ne $expLevel -or $result.relationValue -ne $expValue -or
+        $result.relationDelta -ne $expDelta -or $result.relationReason -ne $expReason -or
+        $result.diplomacyValueText -notlike "*$expValue / 100*" -or
+        [string]::IsNullOrEmpty($result.diplomacyDeltaText) -or
+        ($expDelta -ne 0 -and $result.diplomacyDeltaText -notlike "*$signedDelta*")) {
+        throw "The diplomacy fixture did not show the expected relation (level $expLevel, value $expValue, delta $expDelta, reason $expReason)"
+    }
+}
 if ($Mode -eq 'Salvage') {
     $expectedShips = if ($Mode -eq 'Salvage') { 1 } else { 2 }
     if ($result.navigationSystem -le 0 -or $result.navigationFuel -ne 0 -or $result.navigationShips -ne 1) {
@@ -234,9 +319,13 @@ if ($Mode -ceq 'Inspector') {
         $result.inspectorFailure -ne '' -or $result.actualScreen -cne 'Galaxy' -or
         [string]::IsNullOrWhiteSpace($result.inspectorNameA) -or [string]::IsNullOrWhiteSpace($result.inspectorNameB) -or
         $result.inspectorNameA -ceq $result.inspectorNameB -or
-        $result.inspectorTitleA -cne $result.inspectorNameA -or
-        $result.inspectorTitleB -cne $result.inspectorNameB -or
-        $result.inspectorTitleAfterRefit -cne $result.inspectorNameA -or
+        # Titles carry the ship identity (class name plus callsign), so each title
+        # must start with the class name of the ship it shows while staying distinct.
+        -not $result.inspectorTitleA.StartsWith($result.inspectorNameA + ' ') -or
+        -not $result.inspectorTitleB.StartsWith($result.inspectorNameB + ' ') -or
+        -not $result.inspectorTitleAfterRefit.StartsWith($result.inspectorNameA + ' ') -or
+        $result.inspectorTitleA -ceq $result.inspectorTitleB -or
+        $result.inspectorTitleAfterRefit -ceq $result.inspectorTitleB -or
         [int]$result.inspectorSelectionShipId -le 0 -or [int]$result.inspectorSwitchShipId -le 0 -or
         [int]$result.inspectorSelectionShipId -eq [int]$result.inspectorSwitchShipId -or
         [int]$result.inspectorSwitchShipId -ne [int]$result.inspectorRefitShipId -or

@@ -19,7 +19,9 @@ namespace PaxBriefing
         Research,
         IdleShipyard,
         FrontierCrisis,
-        FreePortRaid
+        FreePortRaid,
+        DecisionEvent,
+        CampaignGoalRivalWarning
     };
 
     enum class EPaxBriefingSeverity : uint8 { Critical, Warning, Opportunity, Info };

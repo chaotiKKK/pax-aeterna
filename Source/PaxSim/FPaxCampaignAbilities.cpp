@@ -17,10 +17,10 @@ const std::vector<FPaxCampaignAbilityDefinition>& FPaxCampaignAbilityCatalog::De
         {8006,"gedankenkontrolle","Schiff übernehmen","Übernimmt ein nicht gegen Kapern geschütztes gegnerisches Schiff.","gedankenkontrolle",1,EPaxAbilityTarget::EnemyShip,80,40,100,960},
         {8007,"bombardement","Planet bombardieren","Ein ausgerüstetes Bombardementschiff greift die planetare Verteidigung an.","planetenschaden",1,EPaxAbilityTarget::EnemyPlanet,10,5,0,16,true},
         {8008,"planetvernichtung","Planet zerstören","Eine ausgerüstete Superwaffe zerstört die Zielwelt.","planetZerstoerung",1,EPaxAbilityTarget::EnemyPlanet,300,100,50,480,true},
-        {8009,"kontakt","Kontakt anbieten","Eröffnet diplomatische Beziehungen; andere Spieler entscheiden selbst.","diplomatieOptionen",1,EPaxAbilityTarget::Empire,0,0,5,0},
-        {8010,"handelsvertrag","Handelsvertrag anbieten","Vereinbart Handel mit dem Zielreich.","diplomatieOptionen",3,EPaxAbilityTarget::Empire,0,0,15,0},
-        {8011,"buendnis","Bündnis anbieten","Vereinbart Frieden und gemeinsame Flottenoperationen.","buendnisflotten",1,EPaxAbilityTarget::Empire,0,0,30,0},
-        {8012,"foederation","Föderation anbieten","Vereinbart Frieden und gegenseitige Technologieteilung.","technologieTeilen",1,EPaxAbilityTarget::Empire,0,0,50,0},
+        {8009,"kontakt","Kontakt anbieten","Eröffnet diplomatische Beziehungen. Der Gegner stimmt ab Beziehungswert 20 zu, sonst lehnt er ab (-4).","diplomatieOptionen",1,EPaxAbilityTarget::Empire,0,0,5,0},
+        {8010,"handelsvertrag","Handelsvertrag anbieten","Bietet einen Handelsvertrag an (setzt Kontakt voraus). Zustimmung ab Beziehungswert 35, sonst Ablehnung (-4).","diplomatieOptionen",3,EPaxAbilityTarget::Empire,0,0,15,0},
+        {8011,"buendnis","Bündnis anbieten","Bietet ein Bündnis an (setzt Handelsvertrag voraus). Zustimmung ab Beziehungswert 55, sonst Ablehnung (-4).","buendnisflotten",1,EPaxAbilityTarget::Empire,0,0,30,0},
+        {8012,"foederation","Föderation anbieten","Bietet eine Föderation an (setzt Bündnis voraus). Zustimmung ab Beziehungswert 75, sonst Ablehnung (-4).","technologieTeilen",1,EPaxAbilityTarget::Empire,0,0,50,0},
         {8013,"annehmen","Diplomatieangebot annehmen","Nimmt ein noch gültiges Angebot des Zielreichs an.","",0,EPaxAbilityTarget::Empire,0,0,0,0},
         {8014,"krieg","Krieg erklären","Beendet Verträge mit dem Zielreich und erlaubt offene Angriffe.","",0,EPaxAbilityTarget::Empire,0,0,0,0},
         {8015,"technologieteilung","Technologie teilen","Überträgt einem Föderationspartner ein erreichbares Projekt.","technologieTeilen",1,EPaxAbilityTarget::Empire,0,0,10,40},
@@ -28,7 +28,8 @@ const std::vector<FPaxCampaignAbilityDefinition>& FPaxCampaignAbilityCatalog::De
         {8017,"feldreparatur","Feldreparatur","Repariert ein eigenes Schiff auch außerhalb einer Werft.","feldreparatur",1,EPaxAbilityTarget::OwnShip,20,15,0,80},
         {8018,"versorgung","Schiff versorgen","Ergänzt Treibstoff und Munition eines eigenen Schiffes.","systemversorgung",1,EPaxAbilityTarget::OwnShip,10,10,0,40},
         {8019,"invasion","Planet einnehmen","Landungstruppen übernehmen eine geschwächte feindliche Kolonie.","truppentransport",1,EPaxAbilityTarget::EnemyPlanet,30,20,10,120,true},
-        {8020,"integration","Kolonie integrieren","Beseitigt Besatzungsunruhe auf einer eroberten eigenen Kolonie.","integration",1,EPaxAbilityTarget::OwnPlanet,10,0,20,80}
+        {8020,"integration","Kolonie integrieren","Beseitigt Besatzungsunruhe auf einer eroberten eigenen Kolonie.","integration",1,EPaxAbilityTarget::OwnPlanet,10,0,20,80},
+        {8021,"geschenk","Geschenk senden","Übermittelt 25 Einfluss als Geste und hebt den Beziehungswert um 12.","",1,EPaxAbilityTarget::Empire,0,0,25,240}
     };
     return Values;
 }
@@ -58,6 +59,38 @@ EPaxCampaignRelation OfferedLevel(int32_t Id)
 {
     return Id==8009 ? EPaxCampaignRelation::Contact:Id==8010 ? EPaxCampaignRelation::Trade:
         Id==8011 ? EPaxCampaignRelation::Alliance:EPaxCampaignRelation::Federation;
+}
+EPaxCampaignDiplomacyReason OfferReason(EPaxCampaignRelation Level,bool bAccepted)
+{
+    if(bAccepted) switch(Level)
+    {
+    case EPaxCampaignRelation::Contact: return EPaxCampaignDiplomacyReason::ContactAccepted;
+    case EPaxCampaignRelation::Trade: return EPaxCampaignDiplomacyReason::TradeAccepted;
+    case EPaxCampaignRelation::Alliance: return EPaxCampaignDiplomacyReason::AllianceAccepted;
+    case EPaxCampaignRelation::Federation: return EPaxCampaignDiplomacyReason::FederationAccepted;
+    default: return EPaxCampaignDiplomacyReason::None;
+    }
+    switch(Level)
+    {
+    case EPaxCampaignRelation::Contact: return EPaxCampaignDiplomacyReason::ContactDeclined;
+    case EPaxCampaignRelation::Trade: return EPaxCampaignDiplomacyReason::TradeDeclined;
+    case EPaxCampaignRelation::Alliance: return EPaxCampaignDiplomacyReason::AllianceDeclined;
+    case EPaxCampaignRelation::Federation: return EPaxCampaignDiplomacyReason::FederationDeclined;
+    default: return EPaxCampaignDiplomacyReason::None;
+    }
+}
+void ApplyDiplomacyChange(FPaxCampaignRelation& Relation,int32_t Delta,EPaxCampaignDiplomacyReason Reason,uint64_t Tick)
+{
+    const int32_t Before=Relation.Value;
+    Relation.Value=std::clamp(Before+Delta,0,FPaxCampaign::DiplomacyMaxValue);
+    Relation.LastDelta=Relation.Value-Before;
+    Relation.LastReason=Reason;
+    Relation.LastChangeTick=Tick;
+}
+FPaxCampaignRelation* FindRelationEntry(std::vector<FPaxCampaignRelation>& Relations,int32_t EmpireA,int32_t EmpireB)
+{
+    for(auto& R:Relations) if((R.EmpireA==EmpireA&&R.EmpireB==EmpireB)||(R.EmpireA==EmpireB&&R.EmpireB==EmpireA))return &R;
+    return nullptr;
 }
 int32_t AbilityTargetEmpire(const FPaxCampaign& Game,const FPaxCampaignCommand& C,const FPaxCampaignAbilityDefinition& D)
 {
@@ -148,13 +181,21 @@ FPaxCampaignResult FPaxCampaign::CanAbility(const FPaxCampaignCommand& C) const
     }
     if((C.DefinitionId==8007 || C.DefinitionId==8008) && InstalledStat(*SourceDesign,C.DefinitionId==8007 ? "planetenschaden":"planetZerstoerung")<=0)
         return Fail(EPaxCampaignError::InvalidDesign,"Das Schiff benötigt die passende ausgerüstete Bombardementwaffe.");
-    if(DiplomaticOffer(C.DefinitionId) && GetRelation(C.EmpireId,C.X)>=OfferedLevel(C.DefinitionId)) return Fail(EPaxCampaignError::Locked,"Dieser Vertrag besteht bereits.");
+    if(DiplomaticOffer(C.DefinitionId))
+    {
+        const EPaxCampaignRelation Offered=OfferedLevel(C.DefinitionId);
+        const EPaxCampaignRelation Current=GetRelation(C.EmpireId,C.X);
+        if(Current>=Offered) return Fail(EPaxCampaignError::Locked,"Dieser Vertrag besteht bereits.");
+        if(static_cast<int32_t>(Offered)>static_cast<int32_t>(Current)+1)
+            return Fail(EPaxCampaignError::Locked,"Zuerst die vorherige Stufe anbieten: Kontakt, Handelsvertrag, Bündnis, Föderation.");
+    }
     if(C.DefinitionId==8013)
     {
         const auto R=std::find_if(State.Relations.begin(),State.Relations.end(),[&](const FPaxCampaignRelation& Value){return ((Value.EmpireA==C.EmpireId && Value.EmpireB==C.X)||(Value.EmpireB==C.EmpireId && Value.EmpireA==C.X)) && Value.PendingFromEmpireId==C.X && Value.OfferExpiresTick>State.Tick;});
         if(R==State.Relations.end()) return Fail(EPaxCampaignError::InvalidTarget,"Kein gültiges Angebot dieses Reichs.");
     }
     if(C.DefinitionId==8014 && GetRelation(C.EmpireId,C.X)==EPaxCampaignRelation::War) return Fail(EPaxCampaignError::Locked,"Mit diesem Reich besteht bereits Krieg.");
+    if(C.DefinitionId==8021 && GetRelationValue(C.EmpireId,C.X)>=DiplomacyMaxValue) return Fail(EPaxCampaignError::Locked,"Die Beziehung ist bereits am Höchstwert.");
     if(C.DefinitionId==8015 && (GetRelation(C.EmpireId,C.X)!=EPaxCampaignRelation::Federation || !HasTech(C.EmpireId,C.Y) || !CanReceiveTech(*this,C.X,C.Y)))
         return Fail(EPaxCampaignError::InvalidTarget,"Ein erreichbares eigenes Projekt und einen Föderationspartner wählen.");
     if(C.DefinitionId==8016 && (GetRelation(C.EmpireId,C.X)<EPaxCampaignRelation::Trade || C.Y<1 || C.Y>10000 || FindEmpire(C.X)->Stock.Alloys<C.Y || Empire->Stock.Influence<D->InfluenceCost+C.Y || Empire->Stock.Alloys>MaxStock-C.Y || FindEmpire(C.X)->Stock.Influence>MaxStock-C.Y))
@@ -284,13 +325,51 @@ FPaxCampaignResult FPaxCampaign::ExecuteAbility(const FPaxCampaignCommand& C,boo
     case EPaxCampaignAbility::OfferContact: case EPaxCampaignAbility::OfferTrade:
     case EPaxCampaignAbility::OfferAlliance: case EPaxCampaignAbility::OfferFederation:
     case EPaxCampaignAbility::AcceptDiplomacy: case EPaxCampaignAbility::DeclareWar:
+    case EPaxCampaignAbility::SendGift:
     {
         auto It=std::find_if(State.Relations.begin(),State.Relations.end(),[&](const auto& R){return (R.EmpireA==C.EmpireId && R.EmpireB==C.X)||(R.EmpireB==C.EmpireId && R.EmpireA==C.X);});
         if(It==State.Relations.end()) {FPaxCampaignRelation R;R.EmpireA=std::min(C.EmpireId,C.X);R.EmpireB=std::max(C.EmpireId,C.X);State.Relations.push_back(R);It=State.Relations.end()-1;}
-        if(C.DefinitionId==8014) {for(auto& Ship:State.Ships)if(Ship.OwnerEmpireId==C.EmpireId&&Ship.Hull>0)Ship.Morale=static_cast<int32_t>(std::clamp<int64_t>(Ship.Morale+GetEffectiveStat(C.EmpireId,"kriegsmoral",-1),0,100));It->Level=EPaxCampaignRelation::War;It->PendingFromEmpireId=-1;It->PendingLevel=0;It->OfferExpiresTick=0;}
-        else if(C.DefinitionId==8013) {It->Level=static_cast<EPaxCampaignRelation>(It->PendingLevel);It->PendingFromEmpireId=-1;It->PendingLevel=0;It->OfferExpiresTick=0;}
-        else if(FindEmpire(C.X)->bAI) {It->Level=OfferedLevel(C.DefinitionId);It->PendingFromEmpireId=-1;It->PendingLevel=0;It->OfferExpiresTick=0;}
+        if(C.DefinitionId==8014)
+        {
+            for(auto& Ship:State.Ships)if(Ship.OwnerEmpireId==C.EmpireId&&Ship.Hull>0)Ship.Morale=static_cast<int32_t>(std::clamp<int64_t>(Ship.Morale+GetEffectiveStat(C.EmpireId,"kriegsmoral",-1),0,100));
+            It->Level=EPaxCampaignRelation::War;It->PendingFromEmpireId=-1;It->PendingLevel=0;It->OfferExpiresTick=0;
+            ApplyDiplomacyChange(*It,DiplomacyWarDelta,EPaxCampaignDiplomacyReason::WarDeclared,State.Tick);
+        }
+        else if(C.DefinitionId==8021)
+            ApplyDiplomacyChange(*It,DiplomacyGiftDelta,EPaxCampaignDiplomacyReason::Gift,State.Tick);
+        else if(C.DefinitionId==8013)
+        {
+            const EPaxCampaignRelation Level=static_cast<EPaxCampaignRelation>(It->PendingLevel);
+            const int32_t Sender=It->PendingFromEmpireId;
+            It->Level=Level;It->PendingFromEmpireId=-1;It->PendingLevel=0;It->OfferExpiresTick=0;
+            ApplyDiplomacyChange(*It,DiplomacyAcceptDeltaFor(Level),EPaxCampaignDiplomacyReason::OfferAccepted,State.Tick);
+            auto& AcceptorUsage=DiplomacyUsageFor(C.EmpireId);++AcceptorUsage.Accepted;++AcceptorUsage.Treaties;
+            if(Sender>=0 && Sender!=C.EmpireId) { ++DiplomacyUsageFor(Sender).Treaties; }
+        }
+        else if(FindEmpire(C.X)->bAI)
+        {
+            // The rival AI answers every offer by fixed rules: accept at or above the
+            // level threshold, otherwise decline and lose relation value.
+            const EPaxCampaignRelation Offered=OfferedLevel(C.DefinitionId);
+            if(It->Value>=DiplomacyThresholdFor(Offered))
+            {
+                It->Level=Offered;It->PendingFromEmpireId=-1;It->PendingLevel=0;It->OfferExpiresTick=0;
+                ApplyDiplomacyChange(*It,DiplomacyAcceptDeltaFor(Offered),OfferReason(Offered,true),State.Tick);
+                ++DiplomacyUsageFor(C.EmpireId).Treaties;
+                // Both treaty partners count the treaty, like an explicit accept (8013).
+                if(C.X>=0 && C.X!=C.EmpireId) ++DiplomacyUsageFor(C.X).Treaties;
+            }
+            else
+                ApplyDiplomacyChange(*It,DiplomacyDeclineDelta,OfferReason(Offered,false),State.Tick);
+        }
         else {It->PendingFromEmpireId=C.EmpireId;It->PendingLevel=static_cast<int32_t>(OfferedLevel(C.DefinitionId));It->OfferExpiresTick=State.Tick+1200;}
+        {
+            auto& Usage=DiplomacyUsageFor(C.EmpireId);++Usage.Actions;
+            if(C.DefinitionId==8014) ++Usage.Wars;
+            else if(C.DefinitionId==8021) ++Usage.Gifts;
+            else if(C.DefinitionId==8016) ++Usage.Deals;
+            else if(C.DefinitionId>=8009 && C.DefinitionId<=8012) ++Usage.Offers;
+        }
         Emit(EPaxCampaignEventKind::DiplomacyChanged,C.EmpireId,C.X+1); break;
     }
     case EPaxCampaignAbility::ShareTechnology:
@@ -305,11 +384,15 @@ FPaxCampaignResult FPaxCampaign::ExecuteAbility(const FPaxCampaignCommand& C,boo
         }
         if(Other->ResearchTechId==C.Y) {Other->ResearchTechId=Other->ResearchProgress=0;Other->bResearchPaused=false;}
         Other->ResearchProjects.erase(std::remove_if(Other->ResearchProjects.begin(),Other->ResearchProjects.end(),[&](const auto& P){return P.TechId==C.Y;}),Other->ResearchProjects.end());
+        if(auto* Relation=FindRelationEntry(State.Relations,C.EmpireId,C.X)) {ApplyDiplomacyChange(*Relation,DiplomacyDealDelta,EPaxCampaignDiplomacyReason::TechShare,State.Tick);Emit(EPaxCampaignEventKind::DiplomacyChanged,C.EmpireId,C.X+1);}
         Emit(EPaxCampaignEventKind::ResearchCompleted,C.X,C.Y); break;
     }
     case EPaxCampaignAbility::ResourceTrade:
     {
-        auto* Other=Find(State.Empires,C.X); Empire->Stock.Influence-=C.Y;Empire->Stock.Alloys+=C.Y;Other->Stock.Influence+=C.Y;Other->Stock.Alloys-=C.Y;break;
+        { auto& Usage=DiplomacyUsageFor(C.EmpireId); ++Usage.Actions; ++Usage.Deals; }
+        auto* Other=Find(State.Empires,C.X); Empire->Stock.Influence-=C.Y;Empire->Stock.Alloys+=C.Y;Other->Stock.Influence+=C.Y;Other->Stock.Alloys-=C.Y;
+        if(auto* Relation=FindRelationEntry(State.Relations,C.EmpireId,C.X)) {ApplyDiplomacyChange(*Relation,DiplomacyDealDelta,EPaxCampaignDiplomacyReason::TradeDeal,State.Tick);Emit(EPaxCampaignEventKind::DiplomacyChanged,C.EmpireId,C.X+1);}
+        break;
     }
     case EPaxCampaignAbility::FieldRepair: TargetShip->Hull=std::min(TargetShip->MaxHull,TargetShip->Hull+std::max(1,TargetShip->MaxHull/3)); TargetShip->DotDamage=0;TargetShip->DotUntilTick=0;break;
     case EPaxCampaignAbility::Resupply:
@@ -508,5 +591,68 @@ void FPaxCampaign::AdvancePlanetSieges()
         if(Planet->Defense==0 && Planet->Population<=1 && Planet->Buildings.empty()) {continue;}
         Action.DefinitionId=8007;
         if(CanAbility(Action)){DoAbility(Action);}
+    }
+}
+
+FPaxCampaignDiplomacyUsage& FPaxCampaign::DiplomacyUsageFor(int32_t EmpireId)
+{
+    if(EmpireId<0) EmpireId=0;
+    if(static_cast<size_t>(EmpireId)>=DiplomacyUsage.size()) DiplomacyUsage.resize(static_cast<size_t>(EmpireId)+1);
+    return DiplomacyUsage[static_cast<size_t>(EmpireId)];
+}
+
+FPaxCampaignDiplomacyUsage FPaxCampaign::GetDiplomacyUsage(int32_t EmpireId) const
+{
+    if(EmpireId<0 || static_cast<size_t>(EmpireId)>=DiplomacyUsage.size()) return {};
+    return DiplomacyUsage[static_cast<size_t>(EmpireId)];
+}
+
+void FPaxCampaign::AdvanceAiDiplomacy(int32_t EmpireId)
+{
+    const auto* Empire=FindEmpire(EmpireId);
+    if(!Empire || !Empire->bAI || !State.Setup.bExpandedCatalog) return;
+    // The rival uses the same fixed diplomacy commands as the player: raise the next treaty
+    // when the value meets its threshold, trade a limited surplus from a trade treaty on, and
+    // send gifts otherwise. The rival never declares war on its own.
+    for(const auto& Other:State.Empires)
+    {
+        if(Other.Id==EmpireId) continue;
+        auto* Relation=FindRelationEntry(State.Relations,EmpireId,Other.Id);
+        if(!Relation)
+        {
+            FPaxCampaignRelation Fresh;Fresh.EmpireA=std::min(EmpireId,Other.Id);Fresh.EmpireB=std::max(EmpireId,Other.Id);
+            State.Relations.push_back(Fresh);Relation=&State.Relations.back();
+        }
+        // An open own offer waits for the answer (or its countdown): no second action meanwhile.
+        if(Relation->PendingFromEmpireId==EmpireId) continue;
+        auto Try=[&](int32_t AbilityId,int32_t Amount=0)
+        {
+            FPaxCampaignCommand C;C.Kind=EPaxCampaignCommandKind::Ability;C.EmpireId=EmpireId;C.DefinitionId=AbilityId;C.X=Other.Id;C.Y=Amount;
+            if(!CanAbility(C).Ok()) return false;
+            return ExecuteAbility(C,false).Ok();
+        };
+        const int32_t Level=static_cast<int32_t>(Relation->Level);
+        if(Level<static_cast<int32_t>(EPaxCampaignRelation::Federation))
+        {
+            const EPaxCampaignRelation Next=static_cast<EPaxCampaignRelation>(Level+1);
+            const int32_t OfferId=Level==0?8009:Level==1?8010:Level==2?8011:8012;
+            if(Relation->Value>=DiplomacyThresholdFor(Next) && Try(OfferId)) continue;
+        }
+        // Resource trade needs a trade treaty; it trades at most 100 surplus alloys for
+        // influence only while influence clearly exceeds alloys, keeping a 50 influence reserve.
+        // The rival checks once per minute so the deal stays a deliberate action, not a loop.
+        if(Relation->Level>=EPaxCampaignRelation::Trade && Empire->Stock.Influence>Empire->Stock.Alloys+60
+            && State.Tick%600==0 && State.Tick>=Empire->AbilityReadyTick)
+        {
+            const int64_t MaxAmount=std::min<int64_t>({100,Other.Stock.Alloys,Empire->Stock.Influence-5-50,
+                static_cast<int64_t>(MaxStock)-Empire->Stock.Alloys,static_cast<int64_t>(MaxStock)-Other.Stock.Influence});
+            if(MaxAmount>=10 && Try(8016,static_cast<int32_t>(MaxAmount))) continue;
+        }
+        // Gifts follow the difficulty cadence (120/60/24 s); the ability cooldown still applies.
+        if(Relation->Value<DiplomacyMaxValue && Empire->Stock.Influence>=50 && State.Tick>=Empire->AbilityReadyTick
+            && IsAiDecisionTick(State.Tick,AiGoalGiftIntervalFor(GetAiDifficultyFor(EmpireId))))
+        {
+            if(Try(8021)) continue;
+        }
     }
 }

@@ -6,7 +6,6 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/StaticMesh.h"
-#include "Engine/StaticMeshSocket.h"
 #include "Engine/EngineTypes.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -24,7 +23,7 @@
 namespace
 {
     // Looking along +Y makes camera-right point along -X.
-    const FVector PlanetCenter(-1200., 0., 350.);
+    const FVector PlanetCenter(-1850., 0., -660.);
     constexpr double PlanetRadius = 1850.;
     constexpr double StationRadius = 270.;
     constexpr double TrafficScale = StationRadius / 570.;
@@ -32,14 +31,9 @@ namespace
     const FRotator CameraOrientation(-8., 90., 0.);
     constexpr double ReferenceAspectRatio = 16. / 9.;
     constexpr double CameraFov = 55.;
-    constexpr double AmbientCycle = 64.;
-    constexpr double DockApproachStart = 4.;
-    constexpr double DockStart = 16.;
-    constexpr double FinalApproachStart = 12.;
-    constexpr double DepartureStart = 27.;
-    constexpr double DepartureTurn = 31.;
-    constexpr double DepartureEnd = 39.;
-    constexpr double RaidCycle = 20.0;
+    // The title runs this authored flight and effects track at half speed.
+    constexpr double RaidTimeScale = 2.;
+    constexpr double RaidCycle = 16.;
     constexpr double RaiderStart = 3.2;
     constexpr double WingDelay = .56;
     constexpr double DefenseStart = 5.20;
@@ -47,25 +41,25 @@ namespace
     constexpr double RaidEnd = 13.8;
     constexpr double LaserFlightSeconds = .28;
     constexpr double MuzzleSeconds = .16;
-    constexpr double DefenseTurretRadius = 22.;
-    constexpr double DefenseTurretMuzzleLength = 18.;
+    constexpr double DefenderRadius = 38.;
+    constexpr double DefenderMuzzleLength = 36.;
     constexpr double LeadBreakShot = 7.34;
     constexpr double WingBreakShot = 11.31;
     constexpr double HullBreakTimes[] = {LeadBreakShot+LaserFlightSeconds,WingBreakShot+LaserFlightSeconds};
-    constexpr double HullRadii[] = {103.*TrafficScale*1.30,92.*TrafficScale*1.30};
+    constexpr double HullRadii[] = {103.*TrafficScale,92.*TrafficScale};
     constexpr int32 HullFactions[] = {0,2};
     constexpr double ImpactSeconds = .34;
     constexpr double RuptureSeconds = .76;
-    const FLinearColor StationBolt(.20f,.92f,1.0f);
+    const FLinearColor DefenderBolt(.20f,.92f,1.0f);
     const FLinearColor RaiderBolt(1.0f,.26f,.075f);
     const FLinearColor RuptureColor(1.0f,.43f,.11f);
     struct FTitleShot
     {
         double FireAt;
         int32 RaiderIndex;
-        bool bStation;
+        bool bDefender;
         bool bBreaksHull = false;
-        int32 BatteryIndex = 0;
+        int32 DefenderIndex = 0;
     };
     constexpr FTitleShot RaidShots[] = {
         {4.99,0,false},{5.20,0,true},{5.34,0,true,false,1},{5.66,1,false},
@@ -75,11 +69,6 @@ namespace
         {10.14,1,true},{10.32,1,true,false,1},
         {11.15,1,true},{WingBreakShot,1,true,true,1}
     };
-    // PMA-2's ring center and outward axis in the untouched NASA VTAD import.
-    const FVector StationPma2Center(.008816857, 44.058625261, -10.851058463);
-    const FVector StationPma2Outward(0., 1., 0.);
-    constexpr double DockGuideClearance = 1.2;
-
     void SetVisible(UStaticMeshComponent& Mesh, bool bVisible)
     {
         if (Mesh.IsVisible() != bVisible) { Mesh.SetVisibility(bVisible); }
@@ -96,16 +85,11 @@ namespace
         return CameraOrientation.RotateVector(FVector(Forward,Right,Up)*TrafficScale);
     }
 
-    FVector RaidBattery(int32 Index)
+    FVector DefenderPosition(int32 Index, double Seconds)
     {
-        // Put the mounts on the camera-facing outer truss, clear of the central ISS modules.
-        return Index==0 ? RaidOffset(-280.,300.,100.) : RaidOffset(-280.,420.,-100.);
-    }
-
-    FVector DefenseTurretMuzzle(int32 Index,const FVector& Target)
-    {
-        const FVector Base=RaidBattery(Index);
-        return Base+(Target-Base).GetSafeNormal()*DefenseTurretMuzzleLength;
+        const double Drift = FMath::Sin(Seconds * .42 + Index);
+        return RaidOffset(920. + Index * 190., -470. + Index * 220. + 55. * Drift,
+            710. + Index * 125. + 40. * Drift);
     }
 
     FVector RaidAttackOffset(int32 Index,double Age)
@@ -120,20 +104,19 @@ namespace
     FTransform RaidPose(int32 Index,double Seconds)
     {
         const double Wing=Index;
-        const FVector Entry=RaidOffset(-230.+Wing*70.,910.+Wing*70.,665.-Wing*285.);
-        // Keep a readable standoff from the ISS while giving each raider room for
-        // a sharp, camera-facing weave during the point-defense exchange.
-        const FVector Attack=RaidOffset(-438.+Wing*60.,512.+Wing*220.,725.-Wing*180.);
-        const FVector Exit=RaidOffset(85.,775.+Wing*190.,640.-Wing*240.);
-        const FVector Battery=RaidBattery(0);
+        // Keep the entire interception beyond the station's rear bounds and above the trusses.
+        const FVector Entry=RaidOffset(1110.+Wing*220.,1360.+Wing*40.,830.-Wing*245.);
+        const FVector Attack=RaidOffset(1020.+Wing*180.,565.+Wing*220.,890.-Wing*240.);
+        const FVector Exit=RaidOffset(1430.,1310.+Wing*220.,765.-Wing*220.);
+        const FVector Interceptor=DefenderPosition(0, Seconds);
         FVector Position=Attack;
-        FVector Heading=Battery-Attack;
+        FVector Heading=Interceptor-Attack;
         double Bank=0.;
         if (Seconds<DefenseStart)
         {
             const double Progress=(Seconds-RaiderStart-Wing*WingDelay)/(DefenseStart-RaiderStart-Wing*WingDelay);
-            Position=FlightPoint(Entry,Attack,Progress,RaidOffset(-160.,Wing*80.,55.));
-            Heading=FMath::Lerp((Attack-Entry).GetSafeNormal(),(Battery-Attack).GetSafeNormal(),
+            Position=FlightPoint(Entry,Attack,Progress,RaidOffset(-70.,Wing*65.,35.));
+            Heading=FMath::Lerp((Attack-Entry).GetSafeNormal(),(Interceptor-Attack).GetSafeNormal(),
                 FMath::SmoothStep(.35,1.,Progress));
             Bank=(Wing==0. ? -18. : 18.)*FMath::Sin(FMath::Clamp(Progress,0.,1.)*UE_PI);
         }
@@ -141,7 +124,7 @@ namespace
         {
             const double Age=Seconds-DefenseStart;
             Position+=RaidAttackOffset(Index,Age);
-            Heading=Battery-Position;
+            Heading=Interceptor-Position;
             Bank=(Wing==0. ? -34. : 42.)*FMath::Sin(Age*2.35+Wing*.4);
         }
         else
@@ -149,8 +132,8 @@ namespace
             const double Progress=(Seconds-RetreatStart)/(RaidEnd-RetreatStart);
             const double HoldAge=RetreatStart-DefenseStart;
             const FVector Departure=Attack+RaidAttackOffset(Index,HoldAge);
-            Position=FlightPoint(Departure,Exit,Progress,RaidOffset(-85.,45.,130.));
-            Heading=FMath::Lerp((Battery-Departure).GetSafeNormal(),(Exit-Departure).GetSafeNormal(),FMath::SmoothStep(0.,.55,Progress));
+            Position=FlightPoint(Departure,Exit,Progress,RaidOffset(85.,45.,80.));
+            Heading=FMath::Lerp((Interceptor-Departure).GetSafeNormal(),(Exit-Departure).GetSafeNormal(),FMath::SmoothStep(0.,.55,Progress));
             Bank=FMath::Lerp((Wing==0. ? -34. : 42.)*FMath::Sin(HoldAge*2.35+Wing*.4),-44.,FMath::SmoothStep(0.,.42,Progress));
         }
         FRotator Rotation=Heading.Rotation();Rotation.Roll=Bank;
@@ -197,9 +180,8 @@ APaxTitleSceneActor::APaxTitleSceneActor()
     Clouds=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TitleClouds"));Clouds->SetupAttachment(Stage);
     Atmosphere=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TitleAtmosphere"));Atmosphere->SetupAttachment(Stage);
     Station=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TitleStation"));Station->SetupAttachment(StationFrame);
-    DefenseTurret=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TitleDefenseTurret"));DefenseTurret->SetupAttachment(StationFrame);
-    SecondDefenseTurret=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TitleSecondDefenseTurret"));SecondDefenseTurret->SetupAttachment(StationFrame);
-    Transport=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TitleDockingTransport"));Transport->SetupAttachment(StationFrame);
+    DefenseCruiser=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TitleDefenseCruiser"));DefenseCruiser->SetupAttachment(StationFrame);
+    SecondDefenseCruiser=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TitleSecondDefenseCruiser"));SecondDefenseCruiser->SetupAttachment(StationFrame);
     Raider=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TitleRaider"));Raider->SetupAttachment(StationFrame);
     WingRaider=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TitleWingRaider"));WingRaider->SetupAttachment(StationFrame);
     RaiderExhaust=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TitleRaiderExhaust"));RaiderExhaust->SetupAttachment(StationFrame);
@@ -224,24 +206,23 @@ APaxTitleSceneActor::APaxTitleSceneActor()
     Camera->bOverrideAspectRatioAxisConstraint=true;
     Camera->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
     Camera->SetRelativeLocation(CameraPosition);Camera->SetRelativeRotation(CameraOrientation);
-    CameraBaseRelativeLocation=CameraPosition;CameraBaseRelativeRotation=CameraOrientation;
     const TArray<USceneComponent*> MovableComponents={Stage.Get(),StationFrame.Get(),Planet.Get(),Clouds.Get(),
-        Atmosphere.Get(),Station.Get(),DefenseTurret.Get(),SecondDefenseTurret.Get(),Transport.Get(),Raider.Get(),WingRaider.Get(),RaiderExhaust.Get(),WingExhaust.Get(),
+        Atmosphere.Get(),Station.Get(),DefenseCruiser.Get(),SecondDefenseCruiser.Get(),Raider.Get(),WingRaider.Get(),RaiderExhaust.Get(),WingExhaust.Get(),
         DefensePulse.Get(),SecondDefensePulse.Get(),RaiderPulse.Get(),DefensePulseCore.Get(),SecondDefensePulseCore.Get(),RaiderPulseCore.Get(),
         DefenseMuzzle.Get(),SecondDefenseMuzzle.Get(),RaiderMuzzle.Get(),ImpactCore.Get(),ImpactRing.Get(),RuptureBurst.Get(),
         Stars.Get(),KeyLight.Get(),FillLight.Get()};
     for (USceneComponent* Component:MovableComponents)
     {Component->SetMobility(EComponentMobility::Movable);}
-    KeyLight->SetIntensity(24.f);KeyLight->SetLightColor(FLinearColor(1.f,.96f,.9f));
+    KeyLight->SetIntensity(19.f);KeyLight->SetLightColor(FLinearColor(1.f,.96f,.9f));
     KeyLight->SetSpecularScale(.18f);
-    KeyLight->SetRelativeRotation(FRotator(-25.f,30.f,0.f));KeyLight->SetCastShadows(false);
-    FillLight->SetIntensity(5.f);FillLight->SetLightColor(FLinearColor(.38f,.6f,1.f));
-    FillLight->SetRelativeRotation(FRotator(20.f,-120.f,0.f));FillLight->SetCastShadows(false);
+    KeyLight->SetRelativeRotation(FRotator(-32.f,52.f,0.f));KeyLight->SetCastShadows(false);
+    FillLight->SetIntensity(6.f);FillLight->SetLightColor(FLinearColor(.60f,.76f,1.f));
+    FillLight->SetRelativeRotation(FRotator(-8.f,112.f,0.f));FillLight->SetCastShadows(false);
     for (auto* Light:{KeyLight.Get(),FillLight.Get()})
     {Light->SetLightingChannels(false,false,true);Light->SetVisibility(false);Light->SetAtmosphereSunLight(false);}
     Stars->SetCollisionEnabled(ECollisionEnabled::NoCollision);Stars->SetCastShadow(false);Stars->SetCanEverAffectNavigation(false);
-    for (auto* Mesh : {Transport.Get(),Raider.Get(),WingRaider.Get(),RaiderExhaust.Get(),WingExhaust.Get(),
-        DefensePulse.Get(),SecondDefensePulse.Get(),RaiderPulse.Get(),DefensePulseCore.Get(),SecondDefensePulseCore.Get(),
+    for (auto* Mesh : {Raider.Get(),WingRaider.Get(),RaiderExhaust.Get(),WingExhaust.Get(),
+        DefenseCruiser.Get(),SecondDefenseCruiser.Get(),DefensePulse.Get(),SecondDefensePulse.Get(),RaiderPulse.Get(),DefensePulseCore.Get(),SecondDefensePulseCore.Get(),
         RaiderPulseCore.Get(),DefenseMuzzle.Get(),SecondDefenseMuzzle.Get(),
         RaiderMuzzle.Get(),ImpactCore.Get(),ImpactRing.Get()})
     {
@@ -264,13 +245,13 @@ void APaxTitleSceneActor::BuildScene()
 #endif
     SetNormalizedMesh(Planet,Mesh,Surface,PlanetRadius);
     UMaterialInstanceDynamic* AtmosphereMaterial=TitleLayer(this,TEXT("M_PaxAtmosphere"));
-    if (AtmosphereMaterial) {AtmosphereMaterial->SetVectorParameterValue(TEXT("Color"),FLinearColor(.06f,.28f,.75f));AtmosphereMaterial->SetScalarParameterValue(TEXT("Density"),.38f);}
+    if (AtmosphereMaterial) {AtmosphereMaterial->SetVectorParameterValue(TEXT("Color"),FLinearColor(.16f,.56f,1.3f));AtmosphereMaterial->SetScalarParameterValue(TEXT("Density"),.82f);}
     // Keep the translucent shell facets outside the denser imported core.
     UStaticMesh* ShellMesh=ImportedEarth?Mesh:UPaxAssetLibrary::LoadPlanetMesh(1);
     SetNormalizedMesh(Atmosphere,ShellMesh,AtmosphereMaterial,PlanetRadius*1.026);
     Atmosphere->SetForcedLodModel(1);
     UMaterialInstanceDynamic* CloudMaterial=TitleLayer(this,TEXT("M_Title_Clouds"),true);
-    if (CloudMaterial) {CloudMaterial->SetVectorParameterValue(TEXT("Color"),FLinearColor::White);CloudMaterial->SetScalarParameterValue(TEXT("Density"),.1f);CloudMaterial->SetScalarParameterValue(TEXT("Speed"),0.f);}
+    if (CloudMaterial) {CloudMaterial->SetVectorParameterValue(TEXT("Color"),FLinearColor::White);CloudMaterial->SetScalarParameterValue(TEXT("Density"),.24f);CloudMaterial->SetScalarParameterValue(TEXT("Speed"),0.f);}
     SetNormalizedMesh(Clouds,ShellMesh,CloudMaterial,PlanetRadius*1.008);
     Clouds->SetVisibility(CloudMaterial!=nullptr);
     Clouds->SetForcedLodModel(1);
@@ -285,44 +266,26 @@ void APaxTitleSceneActor::BuildScene()
     if(ImportedStation){Station->SetForcedLodModel(3);}
 #endif
     Station->SetRelativeLocation(FVector::ZeroVector);
-    Station->SetRelativeRotation(FRotator(19., 21., 9.));
-    const FString CargoPackage=TEXT("/Game/Pax/Meshy/TrafficAndArks/SM_MeshyTraffic_ISSCargoShuttle");
-    auto* Cargo=ImportedStation&&FPackageName::DoesPackageExist(CargoPackage)
-        ?LoadObject<UStaticMesh>(nullptr,*(CargoPackage+TEXT(".SM_MeshyTraffic_ISSCargoShuttle"))):nullptr;
-    const auto* Collar=Cargo?Cargo->FindSocket(TEXT("DockingCollar")):nullptr;
-    if (Collar && FVector::DotProduct(Collar->RelativeRotation.Vector(),-FVector::ForwardVector)>.999)
-    {
-        // Look at the PMA-2 side of the station so the last approach is visible.
-        Station->SetRelativeRotation(FRotator(19.,-135.,-18.));
-        SetNormalizedMesh(Transport,Cargo,nullptr,72.*TrafficScale);
-        Transport->SetLightingChannels(false,true,true);
-        const FTransform StationLocal=Station->GetRelativeTransform();
-        const FVector Outward=StationLocal.TransformVectorNoScale(StationPma2Outward).GetSafeNormal();
-        const FVector Up=StationLocal.TransformVectorNoScale(FVector::UpVector);
-        const FQuat Rotation=FRotationMatrix::MakeFromXZ(Outward,Up).ToQuat();
-        const FVector Ring=StationLocal.TransformPosition(StationPma2Center);
-        const FVector CollarOffset=Rotation.RotateVector(Collar->RelativeLocation*Transport->GetRelativeScale3D());
-        // The three visible guide prongs project beyond the flat contact ring.
-        CargoDockPose=FTransform(Rotation,Ring+Outward*DockGuideClearance-CollarOffset);
-    }
-    else
-    {
-        SetNormalizedMesh(Transport,UPaxAssetLibrary::LoadShipMesh(2),
-            UPaxMaterialLibrary::CreateHullInstance(this,FLinearColor(.44f,.55f,.62f),FLinearColor(.24f,.82f,1.f)),112.*TrafficScale);
-    }
+    Station->SetRelativeRotation(FRotator(19.,-135.,-18.));
     InitializeRaidVisuals();
     UpdateFraming(ReferenceAspectRatio);
-    // A local station fill preserves the Earth's day/night boundary while
-    // revealing foreground trusses and modules against the planet's night side.
+
+    // Keep the solar wings and trusses legible independently of the Earth's terminator.
     Station->SetLightingChannels(false,true,true);
-    auto* StationFill=NewObject<UPointLightComponent>(this,TEXT("TitleStationReadability"));
-    AddInstanceComponent(StationFill);StationFill->SetupAttachment(Stage);
+    auto* StationFill=NewObject<UPointLightComponent>(this,TEXT("TitleStationFill"));
+    AddInstanceComponent(StationFill);
+    StationFill->SetupAttachment(Stage);
     StationFill->SetMobility(EComponentMobility::Movable);
-    StationFill->SetRelativeLocation(CameraPosition+FVector(500,300,500));
-    StationFill->SetIntensityUnits(ELightUnits::Lumens);StationFill->SetIntensity(480000.f);
-    StationFill->SetAttenuationRadius(4500.f);StationFill->SetLightColor(FLinearColor(.74f,.84f,1.f));
-    StationFill->SetLightingChannels(false,true,false);StationFill->SetCastShadows(false);
-    StationFill->SetVisibility(bPresentationActive);StationFill->RegisterComponent();
+    StationFill->SetRelativeLocation(CameraPosition+CameraOrientation.RotateVector(FVector(230.,-220.,420.)));
+    StationFill->SetIntensityUnits(ELightUnits::Lumens);
+    StationFill->SetIntensity(7200.f);
+    StationFill->SetAttenuationRadius(1700.f);
+    StationFill->SetLightColor(FColor(196,218,255));
+    StationFill->SetLightingChannels(false,true,false);
+    StationFill->SetCastShadows(false);
+    StationFill->SetVisibility(bPresentationActive);
+    StationFill->RegisterComponent();
+
     Stars->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere")));
     Stars->SetMaterial(0,UPaxMaterialLibrary::CreateStarInstance(this,FLinearColor(.48f,.61f,.8f),3.f));
     FRandomStream Random(714301);
@@ -340,12 +303,18 @@ void APaxTitleSceneActor::BuildScene()
         AddInstanceComponent(Nebula);Nebula->SetupAttachment(Stage);Nebula->SetMobility(EComponentMobility::Movable);
         Nebula->SetCollisionEnabled(ECollisionEnabled::NoCollision);Nebula->SetCastShadow(false);Nebula->SetCanEverAffectNavigation(false);
         Nebula->SetStaticMesh(Plane);Nebula->SetMaterial(0,UPaxMaterialLibrary::CreateNebulaInstance(this,
-            Index==0?FLinearColor(.04f,.10f,.19f):FLinearColor(.095f,.075f,.14f),.32f));
-        Nebula->SetRelativeTransform(FTransform(FRotator(0.,0.,90.+Index*28.),FVector(Index==0?-7500.:9000.,16000.,1500.),FVector(240.,150.,1.)));
+            Index==0?FLinearColor(.018f,.062f,.15f):FLinearColor(.064f,.040f,.075f),Index==0?.79f:.55f));
+        const FVector Center=Index==0?FVector(-2800.,15500.,2050.):FVector(-9800.,16000.,-1900.);
+        Nebula->SetRelativeTransform(FTransform(FRotator(0.,0.,90.),Center,FVector(205.,115.,1.)));
         Nebula->RegisterComponent();
     }
     UpdateScene();
 }
+bool APaxTitleSceneActor::HasOrbitalScene() const
+{
+    return Planet->GetStaticMesh() && Station->GetStaticMesh();
+}
+
 void APaxTitleSceneActor::UpdateScene()
 {
     const double T=PresentationSeconds;
@@ -370,7 +339,7 @@ void APaxTitleSceneActor::UpdateFraming(double AspectRatio)
     const FQuat ViewRotation = CameraOrientation.Quaternion();
     const double TanX = FMath::Tan(FMath::DegreesToRadians(CameraFov * .5));
     const double TanY = TanX / AspectRatio;
-    const double CenterX = .46, CenterY = -.26;
+    const double CenterX = .42, CenterY = -.23;
     const double HalfWidth = .40, HalfHeight = .46;
     double Distance = 750.;
     for (int32 Corner = 0; Corner < 8; ++Corner)
@@ -387,10 +356,8 @@ void APaxTitleSceneActor::UpdateFraming(double AspectRatio)
     const FVector Frame = CameraPosition + ViewRotation.RotateVector(
         FVector(Distance, CenterX * Distance * TanX, CenterY * Distance * TanY)) - Center;
     StationFrame->SetRelativeLocation(Frame);
-    CameraBaseRelativeLocation=CameraPosition-Frame;
-    Camera->SetRelativeLocation(CameraBaseRelativeLocation);
-    Camera->SetRelativeRotation(CameraBaseRelativeRotation);
-    UpdateCameraImpact(FMath::Fmod(PresentationSeconds,RaidCycle));
+    Camera->SetRelativeLocation(CameraPosition-Frame);
+    Camera->SetRelativeRotation(CameraOrientation);
 }
 
 void APaxTitleSceneActor::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
@@ -406,58 +373,6 @@ void APaxTitleSceneActor::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResul
     Camera->GetCameraView(DeltaTime, OutResult);
 }
 
-void APaxTitleSceneActor::AnimateDockedCargo(double T)
-{
-    const FTransform& DockPose=CargoDockPose.GetValue();
-    const FQuat DockFacing=DockPose.GetRotation();
-    const FVector Dock=DockPose.GetLocation();
-    const FVector Outward=DockFacing.GetForwardVector();
-    const FVector Up=DockFacing.GetUpVector();
-    const FVector Side=DockFacing.GetRightVector();
-    const FVector ApproachSpace=Dock+Outward*(250.*TrafficScale);
-    FVector Position=Dock;
-    FQuat Facing=DockFacing;
-    if (T<DockStart)
-    {
-        AmbientPhase=EAmbientPhase::TransportApproach;
-        if (T<FinalApproachStart)
-        {
-            const FVector Entry=ApproachSpace+(Outward*240.+Side*460.-Up*80.)*TrafficScale;
-            const double Progress=(T-DockApproachStart)/(FinalApproachStart-DockApproachStart);
-            Position=FlightPoint(Entry,ApproachSpace,Progress,Up*(110.*TrafficScale));
-            const FQuat TransitFacing=FRotationMatrix::MakeFromXZ(ApproachSpace-Entry,Up).ToQuat();
-            Facing=FQuat::Slerp(TransitFacing,DockFacing,FMath::SmoothStep(.35,1.,Progress));
-        }
-        else
-        {
-            const double Progress=(T-FinalApproachStart)/(DockStart-FinalApproachStart);
-            Position=FMath::Lerp(ApproachSpace,Dock,FMath::SmoothStep(0.,1.,Progress));
-        }
-    }
-    else if (T<DepartureStart)
-    {
-        AmbientPhase=EAmbientPhase::TransportDocked;
-    }
-    else
-    {
-        AmbientPhase=EAmbientPhase::TransportDeparture;
-        if (T<DepartureTurn)
-        {
-            const double Progress=(T-DepartureStart)/(DepartureTurn-DepartureStart);
-            Position=FMath::Lerp(Dock,ApproachSpace,FMath::SmoothStep(0.,1.,Progress));
-        }
-        else
-        {
-            const FVector Exit=ApproachSpace+(Outward*350.-Side*580.+Up*110.)*TrafficScale;
-            const double Progress=(T-DepartureTurn)/(DepartureEnd-DepartureTurn);
-            Position=FlightPoint(ApproachSpace,Exit,Progress,Up*(90.*TrafficScale));
-            const FQuat TransitFacing=FRotationMatrix::MakeFromXZ(Exit-ApproachSpace,Up).ToQuat();
-            Facing=FQuat::Slerp(DockFacing,TransitFacing,FMath::SmoothStep(0.,.7,Progress));
-        }
-    }
-    Transport->SetRelativeLocationAndRotation(Position,Facing);
-}
-
 void APaxTitleSceneActor::InitializeRaidVisuals()
 {
     const auto LoadHull=[](const FString& Path)->UStaticMesh*
@@ -468,44 +383,39 @@ void APaxTitleSceneActor::InitializeRaidVisuals()
     UStaticMesh* LeadMesh=LoadHull(TEXT("/Game/Pax/Meshy/CruisersAndRaid/SM_MeshyRaidCutlass.SM_MeshyRaidCutlass"));
     if (!LeadMesh) {LeadMesh=LoadHull(FPaxShipVisualCatalog::OptionalHullAssetPath(3009));}
     UStaticMesh* WingMesh=LoadHull(FPaxShipVisualCatalog::OptionalHullAssetPath(3034));
-    UStaticMesh* TurretMesh=LoadHull(TEXT("/Game/Pax/TitleAssets/Meshy20261128/SM_ISSPointDefenseTurret.SM_ISSPointDefenseTurret"));
+    UStaticMesh* DefenderMesh=LoadHull(TEXT("/Game/Pax/Meshy/CruisersAndRaid/SM_MeshyCruiser_Terran.SM_MeshyCruiser_Terran"));
     SetNormalizedMesh(Raider,LeadMesh?LeadMesh:UPaxAssetLibrary::LoadShipMesh(0),LeadMesh?nullptr:
         UPaxMaterialLibrary::CreateHullInstance(this,FLinearColor(.30f,.27f,.36f),RaiderBolt),HullRadii[0]);
     SetNormalizedMesh(WingRaider,WingMesh?WingMesh:UPaxAssetLibrary::LoadShipMesh(1),WingMesh?nullptr:
         UPaxMaterialLibrary::CreateHullInstance(this,FLinearColor(.37f,.34f,.61f),FLinearColor(.78f,.33f,1.f)),HullRadii[1]);
     for (auto* Hull:{Raider.Get(),WingRaider.Get()}) {Hull->SetLightingChannels(false,true,true);}
-    SetNormalizedMesh(DefenseTurret,TurretMesh,nullptr,DefenseTurretRadius);
-    SetNormalizedMesh(SecondDefenseTurret,TurretMesh,nullptr,DefenseTurretRadius);
-    for (int32 Index=0;Index<2;++Index)
+    if (!DefenderMesh) {DefenderMesh=UPaxAssetLibrary::LoadShipMesh(2);}
+    for (auto* Defender:{DefenseCruiser.Get(),SecondDefenseCruiser.Get()})
     {
-        auto* Turret=Index==0?DefenseTurret.Get():SecondDefenseTurret.Get();
-        Turret->SetRelativeLocation(RaidBattery(Index));
-        Turret->SetRelativeRotation(FRotator::ZeroRotator);
-        Turret->SetLightingChannels(false,true,true);
-        Turret->SetCastShadow(false);
+        SetNormalizedMesh(Defender,DefenderMesh,nullptr,DefenderRadius);
+        Defender->SetVisibility(false);
+        Defender->SetCastShadow(false);
     }
 #if PLATFORM_ANDROID || PLATFORM_IOS
-    for (auto* Component:{Transport.Get(),Raider.Get(),WingRaider.Get()})
+    for (auto* Component:{Raider.Get(),WingRaider.Get(),DefenseCruiser.Get(),SecondDefenseCruiser.Get()})
         if (UStaticMesh* Mesh=Component->GetStaticMesh()) {Component->SetForcedLodModel(Mesh->GetNumLODs());}
 #endif
 
     UStaticMesh* Sphere=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     UStaticMesh* BeamCoreMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-    auto* StationGlow=UPaxMaterialLibrary::CreateStarInstance(this,StationBolt,7.f);
+    auto* DefenderGlow=UPaxMaterialLibrary::CreateStarInstance(this,DefenderBolt,7.f);
     auto* RaiderGlow=UPaxMaterialLibrary::CreateStarInstance(this,RaiderBolt,6.f);
-    auto* StationCore=UPaxMaterialLibrary::CreateEmissiveMID(this,StationBolt*12.f,TEXT("Color"));
+    auto* DefenderCore=UPaxMaterialLibrary::CreateEmissiveMID(this,DefenderBolt*12.f,TEXT("Color"));
     auto* RaiderCoreMaterial=UPaxMaterialLibrary::CreateEmissiveMID(this,RaiderBolt*12.f,TEXT("Color"));
     SetNormalizedMesh(RaiderExhaust,Sphere,RaiderGlow,1.);
     SetNormalizedMesh(WingExhaust,Sphere,UPaxMaterialLibrary::CreateStarInstance(this,FLinearColor(.36f,.48f,1.f),8.f),1.);
     for (auto* Beam:{DefensePulse.Get(),SecondDefensePulse.Get(),DefenseMuzzle.Get(),SecondDefenseMuzzle.Get()})
-        SetNormalizedMesh(Beam,Sphere,StationGlow,1.);
+        SetNormalizedMesh(Beam,Sphere,DefenderGlow,1.);
     for (auto* Beam:{RaiderPulse.Get(),RaiderMuzzle.Get()})
         SetNormalizedMesh(Beam,Sphere,RaiderGlow,1.);
-    SetNormalizedMesh(DefensePulseCore,BeamCoreMesh,StationCore,1.);
-    SetNormalizedMesh(SecondDefensePulseCore,BeamCoreMesh,StationCore,1.);
+    SetNormalizedMesh(DefensePulseCore,BeamCoreMesh,DefenderCore,1.);
+    SetNormalizedMesh(SecondDefensePulseCore,BeamCoreMesh,DefenderCore,1.);
     SetNormalizedMesh(RaiderPulseCore,BeamCoreMesh,RaiderCoreMaterial,1.);
-    for (auto* Core:{DefensePulseCore.Get(),SecondDefensePulseCore.Get(),RaiderPulseCore.Get()})
-        Core->SetDepthPriorityGroup(SDPG_Foreground);
     SetNormalizedMesh(ImpactCore,Sphere,UPaxMaterialLibrary::CreateStarInstance(this,FLinearColor(1.f,.57f,.26f),6.f),1.);
     if (auto* Ring=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pax/VFX/M_PaxRippleRing.M_PaxRippleRing")))
     {
@@ -525,7 +435,7 @@ void APaxTitleSceneActor::InitializeRaidVisuals()
 void APaxTitleSceneActor::ClearRaidVisuals()
 {
     for (auto* Mesh:{Raider.Get(),WingRaider.Get(),RaiderExhaust.Get(),WingExhaust.Get(),
-        DefensePulse.Get(),SecondDefensePulse.Get(),RaiderPulse.Get(),DefensePulseCore.Get(),SecondDefensePulseCore.Get(),
+        DefenseCruiser.Get(),SecondDefenseCruiser.Get(),DefensePulse.Get(),SecondDefensePulse.Get(),RaiderPulse.Get(),DefensePulseCore.Get(),SecondDefensePulseCore.Get(),
         RaiderPulseCore.Get(),DefenseMuzzle.Get(),SecondDefenseMuzzle.Get(),
         RaiderMuzzle.Get(),ImpactCore.Get(),ImpactRing.Get()})
         SetVisible(*Mesh,false);
@@ -569,15 +479,15 @@ void APaxTitleSceneActor::AnimateRaid(double T,double Previous)
 
     const auto Endpoints=[](const FTitleShot& Shot)
     {
-        const FVector Battery=RaidBattery(Shot.BatteryIndex);
-        const FVector Craft=RaidPose(Shot.RaiderIndex,Shot.FireAt+(Shot.bStation?LaserFlightSeconds:0.)).GetLocation();
-        const FVector Rim=Craft+(Battery-Craft).GetSafeNormal()*HullRadii[Shot.RaiderIndex]*.65;
-        const FVector Target=Shot.bBreaksHull?Craft:Rim;
-        const FVector Muzzle=Shot.bStation?DefenseTurretMuzzle(Shot.BatteryIndex,Target):Battery;
-        return Shot.bStation?TPair<FVector,FVector>(Muzzle,Target)
-                            :TPair<FVector,FVector>(Rim,Battery);
+        const FVector Defender=DefenderPosition(Shot.DefenderIndex, Shot.FireAt+(Shot.bDefender?0.:LaserFlightSeconds));
+        const FVector Craft=RaidPose(Shot.RaiderIndex,Shot.FireAt+(Shot.bDefender?LaserFlightSeconds:0.)).GetLocation();
+        const FVector LineOfFire=(Craft-Defender).GetSafeNormal();
+        const FVector DefenderBow=Defender+LineOfFire*DefenderMuzzleLength;
+        const FVector RaiderBow=Craft-LineOfFire*HullRadii[Shot.RaiderIndex]*.65;
+        return Shot.bDefender?TPair<FVector,FVector>(DefenderBow,Shot.bBreaksHull?Craft:RaiderBow)
+                            :TPair<FVector,FVector>(RaiderBow,DefenderBow);
     };
-    const FTitleShot* StationShots[2]={};
+    const FTitleShot* DefenderShots[2]={};
     const FTitleShot* AttackerShot=nullptr;
     const FTitleShot* Impact=nullptr;
     double DebrisClock=Previous;
@@ -586,7 +496,7 @@ void APaxTitleSceneActor::AnimateRaid(double T,double Previous)
         const auto& Shot=RaidShots[Index];
         const double HitAt=Shot.FireAt+LaserFlightSeconds;
         if (!Hulls[Shot.RaiderIndex]->GetStaticMesh()) {continue;}
-        if (T>=Shot.FireAt && T<HitAt) { (Shot.bStation?StationShots[Shot.BatteryIndex]:AttackerShot)=&Shot; }
+        if (T>=Shot.FireAt && T<HitAt) { (Shot.bDefender?DefenderShots[Shot.DefenderIndex]:AttackerShot)=&Shot; }
         if (T>=HitAt && T-HitAt<(Shot.bBreaksHull?RuptureSeconds:ImpactSeconds)
             && (!Impact||!Impact->bBreaksHull||Shot.bBreaksHull)) {Impact=&Shot;}
         const bool bFired=Previous<Shot.FireAt && T>=Shot.FireAt && T-Shot.FireAt<.24;
@@ -598,7 +508,7 @@ void APaxTitleSceneActor::AnimateRaid(double T,double Previous)
             const FVector Position=ShotPath.Value;
             const FVector ImpulseDirection=StationFrame->GetComponentTransform()
                 .TransformVectorNoScale((ShotPath.Value-ShotPath.Key).GetSafeNormal()).GetSafeNormal();
-            const uint64 Cycle=uint64(FMath::FloorToDouble(PresentationSeconds/RaidCycle));
+            const uint64 Cycle=uint64(FMath::FloorToDouble(PresentationSeconds/(RaidTimeScale*RaidCycle)));
             RaidDebris.Burst(HullFactions[Shot.RaiderIndex],StationFrame->GetComponentTransform().TransformPosition(Position),
                 HullRadii[Shot.RaiderIndex]*2.35,(Cycle<<32)|uint64(Index+1),12,ImpulseDirection);
             if (RuptureBurst->GetAsset() && T-HitAt<.24)
@@ -612,7 +522,7 @@ void APaxTitleSceneActor::AnimateRaid(double T,double Previous)
         {
             if (auto* Audio=UPaxGameAudioSubsystem::Get(this))
             {
-                if (bFired) {Audio->PlayCue(Shot.bStation?EPaxAudioCue::TitleDefenseLaser:EPaxAudioCue::TitleRaiderLaser,TEXT("TitleRaidFire"),Index);}
+                if (bFired) {Audio->PlayCue(Shot.bDefender?EPaxAudioCue::TitleDefenseLaser:EPaxAudioCue::TitleRaiderLaser,TEXT("TitleRaidFire"),Index);}
                 if (bHit && T-HitAt<.24)
                 {
                     Audio->PlayCue(Shot.bBreaksHull?EPaxAudioCue::TitleHullRupture:EPaxAudioCue::ShieldImpact,TEXT("TitleRaidImpact"),Index);
@@ -622,24 +532,19 @@ void APaxTitleSceneActor::AnimateRaid(double T,double Previous)
     }
     RaidDebris.Advance(float(T-DebrisClock));
 
-    const auto AimTurret=[&](int32 Index,const FTitleShot* ActiveShot)
+    for (int32 Index=0;Index<2;++Index)
     {
-        auto* Turret=Index==0?DefenseTurret.Get():SecondDefenseTurret.Get();
-        if (!Turret||!Turret->GetStaticMesh()) {return;}
-        int32 TargetIndex=ActiveShot?ActiveShot->RaiderIndex:Index;
-        if (!Hulls[TargetIndex]->IsVisible()) {TargetIndex=1-TargetIndex;}
-        if (!Hulls[TargetIndex]->IsVisible()) {return;}
-        const FVector Target=ActiveShot
-            ?RaidPose(TargetIndex,ActiveShot->FireAt+LaserFlightSeconds).GetLocation()
-            :Hulls[TargetIndex]->GetRelativeLocation();
-        const FVector Direction=(Target-Turret->GetRelativeLocation()).GetSafeNormal();
-        if (!Direction.IsNearlyZero())
-        {
-            Turret->SetRelativeRotation(FRotationMatrix::MakeFromXZ(Direction,FVector::UpVector).Rotator());
-        }
-    };
-    AimTurret(0,StationShots[0]);
-    AimTurret(1,StationShots[1]);
+        auto& Defender=*(Index==0?DefenseCruiser:SecondDefenseCruiser);
+        const auto* Shot=DefenderShots[Index];
+        const double Time=Shot?Shot->FireAt:T;
+        const double Entry=FMath::SmoothStep(0.,1.,(T-RaiderStart)/1.2);
+        const double Exit=FMath::SmoothStep(0.,1.,(T-HullBreakTimes[1])/(RaidEnd-HullBreakTimes[1]));
+        const FVector Position=DefenderPosition(Index,Time)+RaidOffset(0.,-3020.*(1.-Entry)-2850.*Exit,85.*Exit);
+        const int32 TargetIndex=Hulls[Index]->IsVisible()?Index:1-Index;
+        const FVector Direction=Shot?(Endpoints(*Shot).Value-Position):RaidPose(TargetIndex,T).GetLocation()-Position;
+        Defender.SetRelativeLocationAndRotation(Position,FRotationMatrix::MakeFromXZ(Direction,FVector::UpVector).Rotator());
+        SetVisible(Defender,Defender.GetStaticMesh()!=nullptr);
+    }
 
     const auto DrawBeam=[&](UStaticMeshComponent& Beam,UStaticMeshComponent& Core,UStaticMeshComponent& Muzzle,const FTitleShot* Shot)
     {
@@ -655,23 +560,23 @@ void APaxTitleSceneActor::AnimateRaid(double T,double Previous)
         const FVector Direction=(Path.Value-Path.Key).GetSafeNormal();
         const double MeshRadius=FMath::Max(1.,double(Beam.GetStaticMesh()->GetBounds().BoxExtent.GetMax()));
         Beam.SetRelativeLocationAndRotation((Tip+Tail)*.5,Direction.Rotation());
-        const double Thickness=Shot->bStation?13.:10.;
+        const double Thickness=Shot->bDefender?5.4:4.7;
         Beam.SetRelativeScale3D(FVector(FMath::Max(1.,FVector::Dist(Tip,Tail)*.5),Thickness,Thickness)/MeshRadius);
         const FVector CoreExtent=Core.GetStaticMesh()->GetBounds().BoxExtent;
         const double CoreRadius=FMath::Max(1.,double(FMath::Min(CoreExtent.X,CoreExtent.Y)));
         const double CoreHalfLength=FMath::Max(1.,double(CoreExtent.Z));
-        const double CoreThickness=Shot->bStation?7.:5.5;
+        const double CoreThickness=Shot->bDefender?2.45:2.;
         Core.SetRelativeLocationAndRotation((Tip+Tail)*.5,FRotationMatrix::MakeFromZ(Direction).Rotator());
         Core.SetRelativeScale3D(FVector(CoreThickness/CoreRadius,CoreThickness/CoreRadius,
             FVector::Dist(Tip,Tail)/(2.*CoreHalfLength)));
         if (Muzzle.IsVisible())
         {
             Muzzle.SetRelativeLocation(Path.Key);
-            Muzzle.SetRelativeScale3D(FVector(FMath::Lerp(18.,5.,Age/MuzzleSeconds)/MeshRadius));
+            Muzzle.SetRelativeScale3D(FVector(FMath::Lerp(12.,3.,Age/MuzzleSeconds)/MeshRadius));
         }
     };
-    DrawBeam(*DefensePulse,*DefensePulseCore,*DefenseMuzzle,StationShots[0]);
-    DrawBeam(*SecondDefensePulse,*SecondDefensePulseCore,*SecondDefenseMuzzle,StationShots[1]);
+    DrawBeam(*DefensePulse,*DefensePulseCore,*DefenseMuzzle,DefenderShots[0]);
+    DrawBeam(*SecondDefensePulse,*SecondDefensePulseCore,*SecondDefenseMuzzle,DefenderShots[1]);
     DrawBeam(*RaiderPulse,*RaiderPulseCore,*RaiderMuzzle,AttackerShot);
 
     SetVisible(*ImpactRing,Impact&&ImpactRing->GetStaticMesh());
@@ -694,7 +599,7 @@ void APaxTitleSceneActor::AnimateRaid(double T,double Previous)
             ImpactRing->SetRelativeScale3D(FVector(FMath::Lerp(bRupture?.51:.24,bRupture?2.35:1.02,Progress)));
             if (auto* Material=Cast<UMaterialInstanceDynamic>(ImpactRing->GetMaterial(0)))
             {
-                const FLinearColor Color=bRupture?RuptureColor:(Impact->bStation?StationBolt:RaiderBolt);
+                const FLinearColor Color=bRupture?RuptureColor:(Impact->bDefender?DefenderBolt:RaiderBolt);
                 Material->SetVectorParameterValue(TEXT("Color"),Color*float(1.-FMath::SmoothStep(.23,1.,Progress)));
             }
         }
@@ -703,86 +608,20 @@ void APaxTitleSceneActor::AnimateRaid(double T,double Previous)
 
 void APaxTitleSceneActor::UpdateAmbientScene()
 {
-    const double T = FMath::Fmod(PresentationSeconds, AmbientCycle);
-    const bool bActive = bPresentationActive && !bReduceMotion;
-    const bool bTransport = bActive && Transport->GetStaticMesh() && T >= DockApproachStart && T < DepartureEnd;
-    const double RaidTime=FMath::Fmod(PresentationSeconds,RaidCycle);
-    const double Previous=RaidTime-(PresentationSeconds-LastRaidUpdateSeconds);
+    const double RaidTime=FMath::Fmod(PresentationSeconds/RaidTimeScale,RaidCycle);
+    const double Previous=RaidTime-(PresentationSeconds-LastRaidUpdateSeconds)/RaidTimeScale;
     LastRaidUpdateSeconds=PresentationSeconds;
-    SetVisible(*Transport, bTransport);
-    AmbientPhase = EAmbientPhase::Quiet;
-    const FQuat ViewRotation = CameraOrientation.Quaternion();
-    const auto TrafficOffset = [&ViewRotation](double Forward, double Right, double Up)
+    AmbientPhase=EAmbientPhase::Quiet;
+    if (bPresentationActive && !bReduceMotion && RaidTime>=RaiderStart && RaidTime<RaidEnd)
     {
-        return ViewRotation.RotateVector(FVector(Forward, Right, Up) * TrafficScale);
-    };
-
-    if (bTransport && CargoDockPose.IsSet())
-    {
-        AnimateDockedCargo(T);
+        AnimateRaid(RaidTime,Previous);
     }
-    else if (bTransport)
+    else
     {
-        const FVector Entry = TrafficOffset(-330., 950., -310.);
-        const FVector Dock = TrafficOffset(-140., 45., -135.);
-        const FVector Exit = TrafficOffset(370., 1150., -380.);
-        const FQuat DockFacing = (Dock - Entry).Rotation().Quaternion();
-        FVector Position = Dock;
-        FQuat Facing = DockFacing;
-        if (T < DockStart)
-        {
-            AmbientPhase = EAmbientPhase::TransportApproach;
-            Position = FlightPoint(Entry, Dock, (T - DockApproachStart) / (DockStart - DockApproachStart),
-                TrafficOffset(-150., 0., -85.));
-        }
-        else if (T < DepartureStart)
-        {
-            AmbientPhase = EAmbientPhase::TransportDocked;
-        }
-        else
-        {
-            AmbientPhase = EAmbientPhase::TransportDeparture;
-            const double Alpha = (T - DepartureStart) / (DepartureEnd - DepartureStart);
-            Position = FlightPoint(Dock, Exit, Alpha, TrafficOffset(-180., 0., -110.));
-            Facing = FQuat::Slerp(DockFacing, (Exit - Dock).Rotation().Quaternion(), FMath::SmoothStep(0., .7, Alpha));
-        }
-        Transport->SetRelativeLocationAndRotation(Position, Facing);
+        ClearRaidVisuals();
     }
-
-    TrafficPhase=AmbientPhase;
-    if (bActive && RaidTime>=RaiderStart && RaidTime<RaidEnd) {AnimateRaid(RaidTime,Previous);}
-    else {ClearRaidVisuals();}
-    UpdateCameraImpact(RaidTime);
 }
 
-void APaxTitleSceneActor::UpdateCameraImpact(double RaidSeconds)
-{
-    FVector LocationImpulse=FVector::ZeroVector;
-    FRotator RotationImpulse=FRotator::ZeroRotator;
-    if (bPresentationActive&&!bReduceMotion)
-    {
-        constexpr double ImpulseLife=.72;
-        for (const FTitleShot& Shot:RaidShots)
-        {
-            const double Age=RaidSeconds-(Shot.FireAt+LaserFlightSeconds);
-            if (Age<0.||Age>=ImpulseLife) {continue;}
-            const double Envelope=FMath::Exp(-Age*4.5)*(Shot.bBreaksHull?1.:(Shot.bStation?.26:.18));
-            const double Phase=Age*2.*UE_PI*4.0;
-            const double Wave=FMath::Cos(Phase);
-            LocationImpulse+=FVector(-6.4*Envelope*Wave,
-                2.6*Envelope*FMath::Sin(Phase),1.4*Envelope*FMath::Cos(Phase*.72));
-            RotationImpulse.Pitch+=.25*Envelope*FMath::Sin(Phase);
-            RotationImpulse.Yaw+=.35*Envelope*Wave;
-            RotationImpulse.Roll+=1.2*Envelope*Wave;
-        }
-    }
-    LocationImpulse=LocationImpulse.GetClampedToMaxSize(8.);
-    RotationImpulse.Pitch=FMath::Clamp(RotationImpulse.Pitch,-.25,.25);
-    RotationImpulse.Yaw=FMath::Clamp(RotationImpulse.Yaw,-.25,.25);
-    RotationImpulse.Roll=FMath::Clamp(RotationImpulse.Roll,-.82,.82);
-    Camera->SetRelativeLocation(CameraBaseRelativeLocation+LocationImpulse);
-    Camera->SetRelativeRotation(CameraBaseRelativeRotation+RotationImpulse);
-}
 void APaxTitleSceneActor::SetPresentationActive(bool bActive,bool bReducedMotion)
 {
     if (bPresentationActive==bActive&&bReduceMotion==bReducedMotion&&(!bActive||bBuilt)) {return;}
@@ -790,7 +629,7 @@ void APaxTitleSceneActor::SetPresentationActive(bool bActive,bool bReducedMotion
     if (bActive&&!bBuilt) {BuildScene();}
     SetActorHiddenInGame(!bActive);SetActorTickEnabled(bActive&&!bReducedMotion);
     KeyLight->SetVisibility(bActive);FillLight->SetVisibility(bActive);
-    for(UPointLightComponent* Light:TInlineComponentArray<UPointLightComponent*>(this))Light->SetVisibility(bActive);
+    for (auto* LocalLight:TInlineComponentArray<UPointLightComponent*>(this)) {LocalLight->SetVisibility(bActive);}
     if (bActive) {UpdateScene();}
     else {UpdateAmbientScene();}
 }

@@ -11,7 +11,6 @@
 #include "PhysicsEngine/BodySetup.h"
 #include "PaxShipVisualCatalog.h"
 #include "PaxShipVisualComponent.h"
-#include "PaxSurvivalShipPresentation.h"
 #include "FPaxCampaign.h"
 #include "UObject/SoftObjectPath.h"
 
@@ -21,21 +20,20 @@ struct FMeshyHullCase
 {
     int32 HullId;
     const TCHAR* Package;
-    int32 SurvivalArchetypeId;
     int32 ExactHardpoints;
     bool bCruiser=false;
 };
 
 constexpr FMeshyHullCase OptionalHulls[] = {
-    {3009, TEXT("/Game/Pax/Generated/Meshy/VisualOverhaul_20261127/Meshes/SM_MeshyCorvette_Terran"), 1, 0},
-    {3051, TEXT("/Game/Pax/Generated/Meshy/VisualOverhaul_20261127/Meshes/SM_MeshyCorvette_Organic"), 11, 0},
-    {3034, TEXT("/Game/Pax/Generated/Meshy/VisualOverhaul_20261127/Meshes/SM_MeshyCorvette_Crystalline"), 21, 0},
-    {3008, TEXT("/Game/Pax/Meshy/CommandShips/SM_MeshyCommand_Terran"), 0, 10},
-    {3043, TEXT("/Game/Pax/Meshy/CommandShips/SM_MeshyCommand_Organic"), 0, 17},
-    {3035, TEXT("/Game/Pax/Meshy/CommandShips/SM_MeshyCommand_Crystalline"), 0, 10},
-    {3010, TEXT("/Game/Pax/Meshy/CruisersAndRaid/SM_MeshyCruiser_Terran"), 0, 14, true},
-    {3053, TEXT("/Game/Pax/Meshy/CruisersAndRaid/SM_MeshyCruiser_Organic"), 0, 14, true},
-    {3028, TEXT("/Game/Pax/Meshy/CruisersAndRaid/SM_MeshyCruiser_Crystalline"), 0, 15, true},
+    {3009, TEXT("/Game/Pax/Generated/Meshy/VisualOverhaul_20261127/Meshes/SM_MeshyCorvette_Terran"), 0},
+    {3051, TEXT("/Game/Pax/Generated/Meshy/VisualOverhaul_20261127/Meshes/SM_MeshyCorvette_Organic"), 0},
+    {3034, TEXT("/Game/Pax/Generated/Meshy/VisualOverhaul_20261127/Meshes/SM_MeshyCorvette_Crystalline"), 0},
+    {3008, TEXT("/Game/Pax/Meshy/CommandShips/SM_MeshyCommand_Terran"), 10},
+    {3043, TEXT("/Game/Pax/Meshy/CommandShips/SM_MeshyCommand_Organic"), 17},
+    {3035, TEXT("/Game/Pax/Meshy/CommandShips/SM_MeshyCommand_Crystalline"), 10},
+    {3010, TEXT("/Game/Pax/Meshy/CruisersAndRaid/SM_MeshyCruiser_Terran"), 14, true},
+    {3053, TEXT("/Game/Pax/Meshy/CruisersAndRaid/SM_MeshyCruiser_Organic"), 14, true},
+    {3028, TEXT("/Game/Pax/Meshy/CruisersAndRaid/SM_MeshyCruiser_Crystalline"), 15, true},
 };
 
 UPaxShipVisualComponent* NewAssembly(UWorld* World)
@@ -83,9 +81,6 @@ bool FPaxMeshyCorvetteContract::RunTest(const FString&)
         const FString Expected=FString(Hull.Package)+TEXT(".")+FPackageName::GetLongPackageAssetName(Hull.Package);
         TestEqual(FString::Printf(TEXT("Hull %d uses its exact admitted optional object path"),Hull.HullId),
                   FPaxShipVisualCatalog::OptionalHullAssetPath(Hull.HullId),Expected);
-        if(Hull.SurvivalArchetypeId)
-            TestEqual(TEXT("Survival retains the same existing campaign hull ID"),
-                      FPaxSurvivalShipPresentation::PlayerHullId(Hull.SurvivalArchetypeId),Hull.HullId);
         FPaxHullVisualRecipe Stock;
         if(TestTrue(TEXT("The canonical stock recipe still resolves"),FPaxShipVisualCatalog::GetHull(Hull.HullId,Stock)))
         {
@@ -167,7 +162,7 @@ bool FPaxMeshyCorvetteImportedPackages::RunTest(const FString&)
         TestTrue(TEXT("The existing equipment retains its faction material"),Cast<UMaterialInstanceDynamic>(Visual->GetMeshes()[1]->GetMaterial(0))!=nullptr);
         TestTrue(TEXT("Optional geometry keeps exact original selection and display bounds"),SameBounds(Baseline->GetLocalVisualBounds(),Visual->GetLocalVisualBounds()));
         Baseline->SetDisplayMaxDimension(280.f);Visual->SetDisplayMaxDimension(280.f);
-        TestTrue(TEXT("The Survival and physical display scales remain identical"),Baseline->GetRelativeScale3D().Equals(Visual->GetRelativeScale3D(),.0001));
+        TestTrue(TEXT("The optional mesh and physical display scales remain identical"),Baseline->GetRelativeScale3D().Equals(Visual->GetRelativeScale3D(),.0001));
         for(int32 Slot=0;Slot<Weapons.Num();++Slot)
         {
             FTransform Before,After;

@@ -1,4 +1,5 @@
 #include "PaxCampaignVisualsActor.h"
+#include "PaxBattleScreenLayout.h"
 
 #include "Blueprint/UserWidget.h"
 #include "Camera/CameraComponent.h"
@@ -403,6 +404,7 @@ void APaxCampaignVisualsActor::ClearVisuals()
 		}
 	}
 	ShipVisuals.Reset();
+	BattleVisualOffsets.Reset();
 	Observed.Reset();
 	ShipPoses.Reset();
 	SelectedParticipants.Reset();
@@ -471,6 +473,7 @@ void APaxCampaignVisualsActor::SetBattleView(int32 BattleId)
 		UpdateAdaptiveBattleFraming();
 		return;
 	}
+	BattleVisualOffsets.Reset();
 	SelectedBattleId = Campaign != nullptr && Campaign->GetCampaign()->FindBattle(BattleId) != nullptr ? BattleId : 0;
 	if (SelectedBattleId > 0) { RigidDebris.LoadOptionalMeshes(*this); }
 	bBattleCameraPinned=false;
@@ -578,6 +581,8 @@ void APaxCampaignVisualsActor::UpdateBattleCamera()
 	BattleCamera->SetRelativeRotation(Rotation+BattleShakeRotation);
 	BattleCamera->Activate();
 	UpdateBattleBackdropPlanet();
+	SeparateBattleShipVisuals();
+	if (Campaign && (Campaign->IsPaused() || BattleHitStopRemaining > 0.f)) { LayoutLargeBattleReadouts(); }
 	// Paused camera inspection still updates the readable bracket thickness.
 	if (!BattleCamera->GetComponentLocation().Equals(PreviousLocation,.01)) { UpdateSelectionMarkers(); }
 }
@@ -892,12 +897,12 @@ void APaxCampaignVisualsActor::RefreshState()
             // astronomical data. Cartographic symbols remain a separate pool.
             // The battle is a tactical display: retain class proportions while
             // making individual hulls legible at the adaptive mid-range camera.
-            // The 32x presentation scale leaves real room for the target switch
+            // The 38x presentation scale leaves real room for the target switch
             // journey instead of reading as a field of pixel-sized contacts.
             const bool TacticalBattle=State.Setup.CombatFeedbackVersion==1&&SelectedBattleId>0;
             const bool TacticalSystem=Map&&Map->IsPhysicalSystemModel()&&Map->GetFocusedSystemId()==Ship.SystemId&&SelectedBattleId==0;
             const float Projected=PhysicalScale?float(Size*.001/PaxPhysicalWorld::AuKm*Map->GetWorldUnitsPerAU()*Map->GetActorScale3D().GetAbsMax())
-                :TacticalBattle?Size*32.f:TacticalSystem?Size*3.7f:Size;
+                :TacticalBattle?Size*38.f:TacticalSystem?Size*3.7f:Size;
 			Visual->SetDisplayMaxDimension(Projected,PhysicalScale);
 		}
 		else { Visual->SetDisplayLength(DisplayLength(Design->HullId)); }
@@ -907,6 +912,7 @@ void APaxCampaignVisualsActor::RefreshState()
 		const bool bVisible = bIntelContact&&(SelectedBattleId == 0 || bParticipant)&&(!Isolated||SelectedBattleId>0||(Ship.SystemId==Map->GetFocusedSystemId()&&!Ship.TransitTicks));
 		Visual->SetVisibility(bVisible, true);
 		UpdateEngineTrail(Ship.Id, Visual, bVisible && SelectedBattleId > 0 && bParticipant);
+		BattleVisualOffsets.Remove(Ship.Id);
 		Visual->SetWorldLocation(ShipPosition(Ship, bParticipant, Fraction));
 		FVector Facing = FVector(Ship.OwnerEmpireId % 2 == 0 ? 1.0 : -1.0, 0.0, 0.0);
 		if (Ship.TransitTicks > 0) { Facing = SystemPosition(Ship.DestinationSystemId) - SystemPosition(Ship.SystemId); }
@@ -973,6 +979,7 @@ void APaxCampaignVisualsActor::RefreshState()
 			else if(Mesh->GetCollisionEnabled()!=ECollisionEnabled::NoCollision) { Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
 		}
 	}
+	SeparateBattleShipVisuals();
 	ObserveEffects(); // Dead hulls still exist here for the final actual impact.
 	TArray<int32> RemoveIds;
 	for (const auto& Entry : ShipVisuals) { if (!Alive.Contains(Entry.Key)) { RemoveIds.Add(Entry.Key); } }
@@ -983,6 +990,7 @@ void APaxCampaignVisualsActor::RefreshState()
 		ReleaseEngineTrail(ShipId);
 		ShipVisuals.Remove(ShipId);
 		ShipPoses.Remove(ShipId);
+		BattleVisualOffsets.Remove(ShipId);
 	}
 	UpdateBattleCamera();
 	UpdateAdaptiveBattleFraming();
@@ -1044,6 +1052,80 @@ void APaxCampaignVisualsActor::ClearEffects()
 	for(UInstancedStaticMeshComponent* Pool:EffectPools){if(Pool&&Pool->GetInstanceCount()>0){Pool->MarkRenderStateDirty();}}
 	ActiveEffects = 0;
 	NextEffectSlot = 0;
+}
+
+FVector APaxCampaignVisualsActor::BattleVisualOffset(int32 ShipId) const
+{
+    const FVector* Offset = BattleVisualOffsets.Find(ShipId);
+    return Offset ? *Offset : FVector::ZeroVector;
+}
+
+void APaxCampaignVisualsActor::SeparateBattleShipVisuals()
+{
+    if (SelectedBattleId <= 0 || !IsValid(BattleCamera) || !IsValid(Campaign) || !Campaign->HasActiveGame()) { return; }
+    const auto& Domain = *Campaign->GetCampaign();
+    const FPaxCampaignBattle* Battle = Domain.FindBattle(SelectedBattleId);
+    if (!Battle) { return; }
+    FVector2D Viewport(1920.,1080.);
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameViewportClient* Client = World->GetGameViewport())
+        {
+            FVector2D Size;
+            Client->GetViewportSize(Size);
+            if (Size.X > 1. && Size.Y > 1.) { Viewport = Size; }
+        }
+    }
+    const double TanHalf = FMath::Tan(FMath::DegreesToRadians(double(BattleCamera->FieldOfView) * .5));
+    if (!FMath::IsFinite(TanHalf) || TanHalf <= KINDA_SMALL_NUMBER) { return; }
+    const FTransform CameraTransform = BattleCamera->GetComponentTransform();
+    const FVector Right = BattleCamera->GetRightVector();
+    TArray<PaxBattleScreenLayout::FShipBounds> Projected;
+    TMap<int32, double> Depths;
+    for (const int32 ShipId : Battle->ShipIds)
+    {
+        const auto* Ship = Domain.FindShip(ShipId);
+        auto* Entry = ShipVisuals.Find(ShipId);
+        UPaxShipVisualComponent* Visual = Entry ? Entry->Get() : nullptr;
+        if (!Ship || Ship->Hull <= 0 || Ship->BattleId != SelectedBattleId || !IsValid(Visual) || !Visual->IsVisible()) { continue; }
+        // Make repeated camera updates idempotent; RefreshState removes this
+        // offset when it places each hull back at the authority position.
+        if (const FVector* Previous = BattleVisualOffsets.Find(ShipId)) { Visual->AddWorldOffset(-*Previous); }
+        BattleVisualOffsets.Remove(ShipId);
+        FBox Bounds;
+        if (!GetShipWorldBounds(ShipId, Bounds)) { continue; }
+        FBox2D Rect(ForceInit);
+        bool bInFront = true;
+        for (int32 Corner = 0; Corner != 8; ++Corner)
+        {
+            const FVector World((Corner & 1) ? Bounds.Max.X : Bounds.Min.X,
+                (Corner & 2) ? Bounds.Max.Y : Bounds.Min.Y, (Corner & 4) ? Bounds.Max.Z : Bounds.Min.Z);
+            const FVector Local = CameraTransform.InverseTransformPosition(World);
+            if (Local.X <= 1.) { bInFront = false; break; }
+            // Horizontal FOV; square pixels use the same focal length in X/Y.
+            const double Focal = Viewport.X / (2. * TanHalf);
+            Rect += FVector2D(Viewport.X * .5 + Focal * Local.Y / Local.X,
+                Viewport.Y * .5 - Focal * Local.Z / Local.X);
+        }
+        const double Depth = CameraTransform.InverseTransformPosition(Visual->GetComponentLocation()).X;
+        if (bInFront && Rect.bIsValid && Depth > 1. && Rect.GetSize().X < Viewport.X * 4.
+            && Rect.GetSize().Y < Viewport.Y * 4.)
+        {
+            Projected.Add({ShipId, Rect});
+            Depths.Add(ShipId, Depth);
+        }
+    }
+    TMap<int32, double> PixelOffsets;
+    PaxBattleScreenLayout::Separate(MoveTemp(Projected), PixelOffsets);
+    for (const auto& Pair : PixelOffsets)
+    {
+        auto* Entry = ShipVisuals.Find(Pair.Key);
+        const double* Depth = Depths.Find(Pair.Key);
+        if (!Entry || !IsValid(Entry->Get()) || !Depth) { continue; }
+        const FVector Offset = Right * (Pair.Value * 2. * TanHalf * *Depth / Viewport.X);
+        Entry->Get()->AddWorldOffset(Offset);
+        BattleVisualOffsets.Add(Pair.Key, Offset);
+    }
 }
 
 bool APaxCampaignVisualsActor::ProjectWorldToViewport(const FVector& WorldPosition, FVector2D& OutScreen) const
@@ -1393,6 +1475,7 @@ void APaxCampaignVisualsActor::Tick(float DeltaSeconds)
 		// clock, so speed changes do not make the eased framing snap.
 		AdvanceBattleCameraTravel(FMath::Max(0.f,DeltaSeconds));
 		AdvanceEffects(PresentationDelta);
+		LayoutLargeBattleReadouts();
 		RigidDebris.Advance(PresentationDelta);
 		PresentationDelta=0.f;
 	}
@@ -1412,4 +1495,53 @@ void APaxCampaignVisualsActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Campaign = nullptr;
 	Map = nullptr;
 	Super::EndPlay(EndPlayReason);
+}
+
+
+namespace PaxBattleScreenLayout
+{
+void Separate(TArray<FShipBounds> Ships, TMap<int32, double>& OutOffsets)
+{
+    OutOffsets.Reset();
+    Ships.RemoveAll([](const FShipBounds& S)
+    {
+        return S.ShipId <= 0 || !S.Bounds.bIsValid
+            || !FMath::IsFinite(S.Bounds.Min.X) || !FMath::IsFinite(S.Bounds.Min.Y)
+            || !FMath::IsFinite(S.Bounds.Max.X) || !FMath::IsFinite(S.Bounds.Max.Y);
+    });
+    Ships.Sort([](const FShipBounds& A, const FShipBounds& B)
+    {
+        return A.Bounds.Min.X == B.Bounds.Min.X ? A.ShipId < B.ShipId : A.Bounds.Min.X < B.Bounds.Min.X;
+    });
+    // A vertical grid tracks the rightmost placed hull. It is conservative:
+    // any overlapping vertical intervals share at least one row. Unlike an
+    // all-pairs pass, work grows with the visible footprint rather than fleet².
+    constexpr double RowHeight = 32.;
+    constexpr double Gap = 8.;
+    constexpr int32 MaxRow = 4096;
+    TMap<int32, double> Rightmost;
+    double TotalOffset = 0.;
+    for (const FShipBounds& Ship : Ships)
+    {
+        const int32 FirstRow = FMath::FloorToInt(FMath::Clamp(Ship.Bounds.Min.Y / RowHeight, double(-MaxRow), double(MaxRow)));
+        const int32 LastRow = FMath::FloorToInt(FMath::Clamp(Ship.Bounds.Max.Y / RowHeight, double(-MaxRow), double(MaxRow)));
+        double Offset = 0.;
+        for (int32 Row = FirstRow; Row <= LastRow; ++Row)
+        {
+            if (const double* Edge = Rightmost.Find(Row)) { Offset = FMath::Max(Offset, *Edge + Gap - Ship.Bounds.Min.X); }
+        }
+        OutOffsets.Add(Ship.ShipId, Offset);
+        TotalOffset += Offset;
+        const double NewRight = Ship.Bounds.Max.X + Offset;
+        for (int32 Row = FirstRow; Row <= LastRow; ++Row)
+        {
+            if (double* Edge = Rightmost.Find(Row)) { *Edge = FMath::Max(*Edge, NewRight); }
+            else { Rightmost.Add(Row, NewRight); }
+        }
+    }
+    // Translate the whole result equally, preserving every clearance while
+    // keeping the centre of the composition close to the actual formation.
+    const double MeanOffset = Ships.IsEmpty() ? 0. : TotalOffset / Ships.Num();
+    for (auto& Pair : OutOffsets) { Pair.Value -= MeanOffset; }
+}
 }

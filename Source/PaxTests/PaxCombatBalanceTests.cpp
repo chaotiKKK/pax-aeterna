@@ -27,6 +27,7 @@ struct FPaxTacticBattleResult
 {
     int32 Winner = -2, PlayerEmpire = 0;
     uint64 Ticks = 0, Damage = 0;
+    EPaxCampaignBattleEndReason EndReason = EPaxCampaignBattleEndReason::Unrecorded;
     uint64 PlayerShots = 0, PlayerHits = 0, EnemyShots = 0, EnemyHits = 0;
 };
 struct FPaxTacticStartFormation
@@ -189,6 +190,7 @@ bool RunTacticBattle(int32 RaceIndex, EPaxCampaignTactic PlayerTactic, EPaxCampa
     Out.Winner = Report.WinnerEmpireId;
     Out.PlayerEmpire = PlayerEmpire;
     Out.Ticks = Report.EndedTick - Report.StartedTick;
+    Out.EndReason = Report.EndReason;
     for (const auto& Side : Report.Sides)
     {
         Out.Damage += Side.ShieldDamage + Side.HullDamage;
@@ -287,9 +289,19 @@ bool FPaxCombatBalanceLayerTest::RunTest(const FString&)
     const auto* BalanceTorpedo = FPaxCombatBalance::Module("waf_torpedo_8");
     if (TestNotNull(TEXT("Torpedo balance entry"), BalanceTorpedo))
     {
-        TestEqual(TEXT("Catalog torpedo damage comes from the balance layer"), Torpedo8->Damage, BalanceTorpedo->Damage);
+        TestEqual(TEXT("Catalog torpedo displays the current battle pacing damage"),
+            Torpedo8->Damage, FMath::Max(1, (BalanceTorpedo->Damage * 45 + 50) / 100));
         TestEqual(TEXT("Catalog torpedo range comes from the balance layer"), Torpedo8->Range, BalanceTorpedo->Range);
         TestEqual(TEXT("Catalog torpedo cooldown comes from the balance layer"), Torpedo8->CooldownTicks, BalanceTorpedo->CooldownTicks);
+    }
+
+    const auto* Plasma = ModuleByKey("waf_plasma_1");
+    const auto* BurnStat = FPaxResearchCatalog::StatByKey("plasmaNachschaden");
+    if (TestNotNull(TEXT("Plasma starter weapon"), Plasma) && TestNotNull(TEXT("Plasma burn stat"), BurnStat))
+    {
+        int64 Burn = 0;
+        for (const auto& Entry : Plasma->Stats) if (Entry.StatId == BurnStat->Id) { Burn = Entry.Value; }
+        TestEqual(TEXT("Longer battles keep plasma burn from compounding uncontrollably"), Burn, int64(2));
     }
 
     const auto& Budget = FPaxCombatBalance::Budget();
@@ -324,6 +336,76 @@ bool FPaxCombatBalanceLayerTest::RunTest(const FString&)
     TestTrue(TEXT("Hit chance is a percentage"), Estimate.HitChancePercent >= 0 && Estimate.HitChancePercent <= 100);
     TestEqual(TEXT("Estimate sees the target hull"), Estimate.TargetHull, BaseHull);
     TestEqual(TEXT("Estimate sees the target shield"), Estimate.TargetShield, BaseShield);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxHoldReacquiresFirePointTest, "Pax.Campaign.Combat.HoldReacquiresFirePoint",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxHoldReacquiresFirePointTest::RunTest(const FString&)
+{
+    FPaxCampaignSetup Setup; Setup.Seed = 42; Setup.SystemCount = 8; Setup.bExpandedCatalog = true;
+    Setup.PlayerRace = *FPaxCampaignCatalog::RacePreset(2);
+    Setup.PhysicalWorldVersion = Setup.CombatFeedbackVersion = Setup.FreeTravelVersion = 1;
+    Setup.RangeTacticsVersion = Setup.EscortVersion = Setup.CombatBalanceVersion = 1;
+    FPaxCampaign Game;
+    if (!TestTrue(TEXT("Campaign starts"), Game.NewGame(Setup).Ok())) { return false; }
+    Game.SetEmpireAI(0, false); Game.SetEmpireAI(1, false);
+    auto& State = const_cast<FPaxCampaignState&>(Game.GetState());
+    FPaxCampaignShip Player, Enemy; bool HasPlayer = false, HasEnemy = false;
+    for (const auto& Ship : State.Ships)
+    {
+        const auto* Design = Game.FindDesign(Ship.DesignId, Ship.DesignRevision);
+        if (!Design || Game.GetDesignWeaponProfile(*Design).WeaponCount <= 0) { continue; }
+        if (Ship.OwnerEmpireId == 0 && !HasPlayer) { Player = Ship; HasPlayer = true; }
+        if (Ship.OwnerEmpireId == 1 && !HasEnemy) { Enemy = Ship; HasEnemy = true; }
+    }
+    if (!TestTrue(TEXT("Both sides have real armed starter ships"), HasPlayer && HasEnemy)) { return false; }
+    State.Ships.clear(); State.Fleets.clear(); State.Jobs.clear();
+    Player.Id = 1; Enemy.Id = 2; Enemy.SystemId = Player.SystemId;
+    State.Ships.push_back(Player); State.Ships.push_back(Enemy); State.NextShipId = 3;
+    Game.AdvanceTicks(1);
+    auto* A = const_cast<FPaxCampaignShip*>(Game.FindShip(1));
+    auto* B = const_cast<FPaxCampaignShip*>(Game.FindShip(2));
+    if (!TestTrue(TEXT("Battle was detected"), A && B && A->BattleId > 0 && A->BattleId == B->BattleId)) { return false; }
+    A->BattleX = 0; A->BattleY = 0; B->BattleX = 1000; B->BattleY = 0;
+    A->TargetShipId = 2; B->TargetShipId = 1;
+    if (!TestTrue(TEXT("Both sides can hold"), Game.DoTactic(0, 1, EPaxCampaignTactic::Hold).Ok()
+        && Game.DoTactic(1, 2, EPaxCampaignTactic::Hold).Ok())) { return false; }
+    const int32 Reach = FMath::Max(Game.GetBattleWeaponReach(*A), Game.GetBattleWeaponReach(*B));
+    B->BattleX = Reach + 17; B->MoveTargetX = B->BattleX; B->MoveTargetY = B->BattleY;
+    A->MoveTargetX = A->BattleX; A->MoveTargetY = A->BattleY;
+    A->Hull = B->Hull = 9; A->Shield = B->Shield = 0;
+    const int32 StartA = A->BattleX, StartB = B->BattleX;
+    Game.AdvanceTicks(1);
+    TestTrue(TEXT("Idle survivors establish a new firing point after the last contact leaves range"),
+        Game.FindShip(1)->BattleX > StartA || Game.FindShip(2)->BattleX < StartB);
+    for (int32 Tick = 0; Tick < 500 && Game.GetBattleReports().empty(); ++Tick) { Game.AdvanceTicks(1); }
+    const auto& Reports = Game.GetBattleReports();
+    TestTrue(TEXT("Former hold stalemate ends by combat before the safety time limit"), !Reports.empty()
+        && Reports.back().EndReason != EPaxCampaignBattleEndReason::Timeout
+        && Reports.back().EndedTick - Reports.back().StartedTick < 500);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCombatDecisionWindowTest, "Pax.Campaign.Combat.DecisionWindow",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxCombatDecisionWindowTest::RunTest(const FString&)
+{
+    // Real starter hulls and weapons for each playable race, both sides active.
+    for (int32 Race = 0; Race < 3; ++Race)
+    {
+        FPaxTacticBattleResult Result;
+        FString Error;
+        if (!TestTrue(FString::Printf(TEXT("Race %d reaches a battle result: %s"), Race, *Error),
+            RunTacticBattle(Race, EPaxCampaignTactic::Hold, EPaxCampaignTactic::Hold, false, 0, 0, Result, Error)))
+        { AddError(Error); return false; }
+        TestTrue(FString::Printf(TEXT("Race %d has time for several volleys"), Race), Result.Ticks >= 25);
+        TestTrue(FString::Printf(TEXT("Race %d has actual shots from both sides"), Race),
+            Result.PlayerShots > 0 && Result.EnemyShots > 0 && Result.Damage > 0);
+        TestTrue(FString::Printf(TEXT("Race %d resolves without timing out"), Race),
+            Result.EndReason != EPaxCampaignBattleEndReason::Timeout
+            && Result.Ticks < FPaxCampaign::MaxBattleDurationTicks);
+    }
     return true;
 }
 
@@ -825,7 +907,6 @@ bool RunCampaignBattle(UPaxCampaignSubsystem& Session, const TArray<FRaceProfile
     Session.SetUserPaused(false);
     Session.SetMenuPaused(false);
     Session.SetAuthorityPause(false);
-    Session.SetAuxiliaryModeActive(false);
     Session.SetSpeed(1);
     Session.SetEmpireAIForTesting(0, false);
     Session.SetEmpireAIForTesting(1, false);

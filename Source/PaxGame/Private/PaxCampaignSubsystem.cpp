@@ -8,7 +8,6 @@
 #include "PaxGameUserSettings.h"
 #include "PaxStartupGuard.h"
 #include "PaxCampaignFlow.h"
-#include "PaxSectorSurvivalGameState.h"
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -35,6 +34,9 @@ namespace
 		case EPaxCampaignEventKind::AbilityFailed: return TEXT("Operation fehlgeschlagen");
 		case EPaxCampaignEventKind::DiplomacyChanged: return TEXT("Diplomatischer Status geändert");
 		case EPaxCampaignEventKind::JumpDetected: return TEXT("Fremden Sprung erkannt");
+		case EPaxCampaignEventKind::CampaignGoalWarning: return TEXT("Partieziel in Reichweite");
+		case EPaxCampaignEventKind::DecisionEventOpened: return TEXT("Ereignis: Entscheidung nötig");
+		case EPaxCampaignEventKind::DecisionEventResolved: return TEXT("Ereignis entschieden");
 		default: return TEXT("Wichtiges Ereignis");
 		}
 	}
@@ -76,7 +78,6 @@ void UPaxCampaignSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		PresentationOrbitScale = SavedOrbitScale;
 	}
-	if (const auto* Preferences = UPaxGameUserSettings::GetPaxSettings()) { AiAggression = Preferences->GetAiAggression(); }
 	TickHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &ThisClass::TickCampaign));
 	if (GEngine)
 	{
@@ -84,7 +85,6 @@ void UPaxCampaignSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 			[this](UWorld* World, UNetDriver*, ENetworkFailure::Type, const FString& Error)
 			{
 				if (World && World != GetWorld()) { return; }
-				if(bAuxiliaryModeActive||(GetWorld()&&GetWorld()->GetGameState<APaxSectorSurvivalGameState>())){return;}
 				LastError = TEXT("Verbindung fehlgeschlagen: ") + Error;
 				NetworkStatus = LastError;
 				bCommandPending = false;
@@ -116,15 +116,13 @@ bool UPaxCampaignSubsystem::NewCampaign(const FPaxCampaignSetup& Setup)
 	if (!Result) { LastError = UTF8_TO_TCHAR(Result.Message.c_str()); return false; }
 	Campaign = MoveTemp(Candidate);
 	++CampaignGeneration;
-	Campaign.SetPresentationOrbitScale(PresentationOrbitScale);
-	if (const auto* Preferences = UPaxGameUserSettings::GetPaxSettings()) { AiAggression = Preferences->GetAiAggression(); }
-	Campaign.SetAiAggression(AiAggression);
-	AutosaveElapsed = 0.0;
+			Campaign.SetPresentationOrbitScale(PresentationOrbitScale);
+		AutosaveElapsed = 0.0;
 	for (int32 EmpireId : RemoteEmpires) { Campaign.SetEmpireAI(EmpireId, false); }
 	PlayerEmpireId = 0;
 	ClockRemainder = ClockNotificationElapsed = NetworkPublishElapsed = 0.0;
 	Speed = 1;
-	bUserPaused = bMenuPaused = bEventPaused = bRemotePaused = bCommandPending = false;
+	bUserPaused = bMenuPaused = bEventPaused = bDecisionEventPaused = bPeerDisconnected = bRemotePaused = bCommandPending = false;
 	bNetworkClientSynchronized = false;
 	bConnectionLost = false;
 	EventPauseReason.Empty(); LastError.Empty();
@@ -223,7 +221,9 @@ void UPaxCampaignSubsystem::AcknowledgeEventPause()
 		if (APaxGalaxyPlayerController* PC = Cast<APaxGalaxyPlayerController>(GetWorld()->GetFirstPlayerController())) { PC->RequestCampaignPause(false); }
 		return;
 	}
-	bEventPaused = false; EventPauseReason.Empty();
+	// An open decision event keeps the mandatory pause until the player answers it.
+	if (HasActiveGame() && Campaign.FindOpenDecisionEvent()) { return; }
+	bEventPaused = false; bDecisionEventPaused = false; EventPauseReason.Empty();
 	OnClockChanged.Broadcast(); PublishNetworkSnapshot();
 }
 
@@ -441,6 +441,8 @@ void UPaxCampaignSubsystem::SetAutoPause(int32 Kind, bool bEnabled)
 bool UPaxCampaignSubsystem::ProcessNewEvents()
 {
 	bool bChanged = false;
+	const FString DecisionOpenedReason = EventLabel(EPaxCampaignEventKind::DecisionEventOpened);
+	bool bDecisionResolved = false;
 	for (const FPaxCampaignEvent& Event : Campaign.GetState().Events)
 	{
 		if (Event.Sequence <= LastObservedEvent) { continue; }
@@ -451,9 +453,30 @@ bool UPaxCampaignSubsystem::ProcessNewEvents()
 		const auto* EventEmpire = Event.EmpireId >= 0 ? Campaign.FindEmpire(Event.EmpireId) : nullptr;
 		const bool bGoalContinues = Event.Kind == EPaxCampaignEventKind::ResearchCompleted
 			&& EventEmpire && EventEmpire->ResearchGoalTechId != 0;
-		if (bRelevant && !bGoalContinues && GetAutoPause(static_cast<int32>(Event.Kind)))
+		if (bRelevant && Event.Kind == EPaxCampaignEventKind::DecisionEventOpened)
+		{
+			// A decision event always stops the clock until the player answers the card.
+			bEventPaused = true; bDecisionEventPaused = true; EventPauseReason = DecisionOpenedReason; ClockRemainder = 0.0;
+		}
+		else if (bRelevant && Event.Kind == EPaxCampaignEventKind::DecisionEventResolved)
+		{
+			bDecisionResolved = true;
+		}
+		else if (bRelevant && !bGoalContinues && GetAutoPause(static_cast<int32>(Event.Kind)))
 		{
 			bEventPaused = true; EventPauseReason = EventLabel(Event.Kind); ClockRemainder = 0.0;
+		}
+	}
+	if (bDecisionResolved && !Campaign.FindOpenDecisionEvent() && bDecisionEventPaused)
+	{
+		bDecisionEventPaused = false;
+		if (EventPauseReason == DecisionOpenedReason)
+		{
+			if (bPeerDisconnected && HasActiveGame() && !HasEnded())
+			{
+				bEventPaused = true; EventPauseReason = TEXT("Spielerverbindung getrennt");
+			}
+			else { bEventPaused = false; EventPauseReason.Empty(); }
 		}
 	}
 	return bChanged;
@@ -507,13 +530,6 @@ void UPaxCampaignSubsystem::AdvanceForTesting(double RealSeconds)
 	AdvanceClock(RealSeconds);
 }
 
-void UPaxCampaignSubsystem::SetAiAggression(int32 Value)
-{
-	AiAggression = FMath::Clamp(Value, 0, 2);
-	Campaign.SetAiAggression(AiAggression);
-	OnCampaignChanged.Broadcast();
-}
-
 void UPaxCampaignSubsystem::AccumulateAutosave(double RealSeconds)
 {
 	if (!HasActiveGame() || HasEnded() || IsNetworkClient() || IsPaused() || bHostTravelPending
@@ -529,7 +545,7 @@ void UPaxCampaignSubsystem::AccumulateAutosave(double RealSeconds)
 bool UPaxCampaignSubsystem::TickCampaign(float RealSeconds)
 {
 	UWorld* World = GetWorld();
-	if (bAuxiliaryModeActive || !PaxCampaignFlow::IsEnabled(World)) { return true; }
+	if (!PaxCampaignFlow::IsEnabled(World)) { return true; }
 	if (bHostTravelPending && World->GetNetMode() == NM_ListenServer)
 	{
 		bHostTravelPending = false; NetworkStatus = TEXT("LAN-Host bereit"); OnCampaignChanged.Broadcast();

@@ -1,5 +1,7 @@
 #include "FPaxCampaign.h"
 #include "FPaxCampaignInternal.h"
+#include "FPaxTacticBalance.h"
+#include <limits>
 #include <set>
 using namespace PaxCampaignInternal;
 
@@ -104,6 +106,41 @@ FPaxCampaignResult FPaxCampaign::DoTactic(int32_t EmpireId,int32_t ShipId,EPaxCa
     {
         Ship->MoveTargetX=Ship->BattleX;
         Ship->MoveTargetY=Ship->BattleY;
+        if(State.Setup.RangeTacticsVersion==1)
+        {
+            const auto CanTrack=[&](const FPaxCampaignShip* Contact)
+            {
+                return Contact && Contact->Hull>0 && Contact->BattleId==Ship->BattleId
+                    && IsHostile(Ship->OwnerEmpireId,Contact->OwnerEmpireId) && CanDetectBattleShip(*Ship,*Contact);
+            };
+            const int32_t Range=GetStandoffWeaponRange(*Ship);
+            if(Range>0)
+            {
+                const auto* Target=FindShip(Ship->TargetShipId);
+                if(!CanTrack(Target))
+                {
+                    Target=nullptr;
+                    int64_t NearestDistance=std::numeric_limits<int64_t>::max();
+                    for(const auto Id:FindBattle(Ship->BattleId)->ShipIds)
+                    {
+                        const auto* Contact=FindShip(Id);
+                        if(!CanTrack(Contact))continue;
+                        const auto Distance=DistanceSq(*Ship,*Contact);
+                        if(!Target || Distance<NearestDistance || (Distance==NearestDistance && Contact->Id<Target->Id))
+                        {Target=Contact;NearestDistance=Distance;}
+                    }
+                }
+                if(Target && DistanceSq(*Ship,*Target)>static_cast<int64_t>(Range)*Range)
+                {
+                    // Set one firing position for this order, rather than recalculating it
+                    // every tick and sending the ship back to its starting point.
+                    const double DX=Target->BattleX-Ship->BattleX,DY=Target->BattleY-Ship->BattleY;
+                    const double Advance=1.-Range*(FPaxTacticBalance().HoldFiringPointPercent/100.0)/std::hypot(DX,DY);
+                    Ship->MoveTargetX=Ship->BattleX+static_cast<int32_t>(std::llround(DX*Advance));
+                    Ship->MoveTargetY=Ship->BattleY+static_cast<int32_t>(std::llround(DY*Advance));
+                }
+            }
+        }
         ClearNavigation(*Ship);
     }
     return {};

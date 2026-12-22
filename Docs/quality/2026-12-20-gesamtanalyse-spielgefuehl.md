@@ -1,0 +1,25 @@
+# Gesamtanalyse: Spielgefühl, Lesbarkeit und nächste Schritte
+
+## Vorgehen und Grenzen
+
+Untersucht wurden der aktuelle Quellstand und vorhandene Qualitäts- und Balanceberichte. Eine isolierte Windows-Kampagne wurde mit Terranern, Seed 42, acht Systemen, Admiral, Forschungsziel und Grenzsektor gespielt. Das Testfenster lag auf dem rechten Bildschirm. In dieser Runde wurden Start, Galaxiekarte, Reichslagebericht, Forschung, Werft und ein echtes Gefecht betrachtet. Dies ist keine vollständig durchgespielte Partie und keine aktuelle Abnahme aller Systeme oder Plattformen. Die früheren Messungen unten sind eigene, ältere Projektergebnisse und keine Wiederholung auf dem neuesten Stand.
+
+## Prioritäten
+
+1. **Spielerische Entscheidungen im Gefecht:** Im beobachteten frühen Kampf dauerte das eigentliche Gefecht 2,8 Sekunden (zwei eigene Schiffe gegen ein gegnerisches). Pause und Befehle waren verfügbar, aber das Zeitfenster für sichtbare Reaktionen ist knapp. Ein einzelnes Gefecht belegt keine allgemeine Kampfzeit. Eine ältere Taktikmatrix (`balance/Balance-Report.md`, 1. Dezember) misst über viele kontrollierte Begegnungen rund 36–39 Simulationstakte im Mittel. Als nächsten Schritt mehrere Flottengrößen und Völker live messen, inklusive Zeit bis zum ersten Treffer, Zeit für Befehle und Verlusten; darauf aufbauend Waffen-, Widerstands- und Bewegungswerte gemeinsam balancieren und die Rassen-/Taktikmatrix erneut rechnen.
+2. **Langfristiger Gegner und Partieziel:** Der ältere Bericht `2026-12-20-rang1-partieziel-schwierigkeit.md` beschreibt 240 KI-Messpartien: Frei/Vorherrschaft blieben nach 120 simulierten Minuten offen; ein spezieller Mess-Bot gewann Forschungs- und Wirtschaftspartien jeweils 20/20. Dieser Bot ist kein normaler Gegner. Im aktuell gelesenen Code erforscht die Standard-KI das billigste verfügbare Projekt; Kolonisierung und Grenzstrategie sind vorhanden. Ob die früheren Langzeitbefunde auf dem aktuellen Stand weiterhin gelten, muss erneut gemessen werden. Priorität haben gezielte Forschung für Expansion, nachvollziehbare Gegenstrategien und vollständige Siegpfade, mit Tests für alle Ziele und Schwierigkeitsstufen.
+3. **Vertrauen in die Beratung:** Im Grenzsektor meldete der Lagebericht eine sofort nutzbare Koloniechance, obwohl das Startziel die volle Verwaltungskapazität korrekt anzeigte. Der Lagebericht prüft jetzt die vorhandene Kolonisierungsregel samt Schiffsstatus, Kapazität und Planetentechnik, bevor er eine solche Chance anzeigt. Die Tests sollen auch die drei Bauweisen, Reise- und Gefechtszustand abdecken.
+4. **Übersicht im Kampf:** Ohne ausgewähltes Schiff verdeckte das Radar im beobachteten mittleren Fenster Teile der rechten Gefechtsliste. Das Layout berücksichtigt die Liste nun bereits vor einer Auswahl und blendet das Radar bei Platzmangel aus. Die Prüfungen decken mittlere und kompakte Fenster ab.
+5. **Visuelle Hierarchie:** Das Spiel besitzt bereits eine räumliche Galaxie, Planeten und eine eigene Gefechtsdarstellung. Im beobachteten Gefecht konkurrieren kleine Schiffssilhouetten, Radar und rechte Liste um Aufmerksamkeit. Als nächste visuelle Arbeit sind Kamerarahmung, Silhouetten und besser lesbare Treffer-/Schildzustände an echten Gefechten verschiedener Größen zu prüfen. Neue 3D-Modelle sollten erst nach einer konkreten Asset-Lücke beauftragt werden.
+6. **Spielgefühl über den Auftakt hinaus:** Die Kampagne bietet Forschung, Kolonisierung, Schiffe, Grenzereignisse und mehrere Siegziele. Für den Mittel- und Endspielrhythmus fehlen in dieser Runde eigene vollständige menschliche Durchläufe. Sinnvoll sind Zeitmarken für Forschung, Expansion, wiederholte Angriffe und Siegpfade sowie Spieltests pro Volk; daraus lassen sich Leerlauf, Überforderung und folgenarme Entscheidungen gezielt eingrenzen.
+
+## Weitere Prüfung
+
+Audio wurde in dieser Runde nicht abgenommen; Android, LAN/Koop, Controller und eine vollständige menschliche Partie bis zum Sieg ebenfalls nicht. Frühere Auftakttests und deren Grenzen stehen in `2026-12-20-kampagnenauftakt-spieltest.md`. Die vorliegende Analyse ist eine priorisierte Bestandsaufnahme und keine Behauptung, alle Spielinhalte vollständig durchgespielt zu haben.
+
+## Abnahme dieser Änderungen
+
+- UE-5.8-Editorbuild `Editor-WholeGame-Audit-Fixes3.log`: `Result: Succeeded`.
+- `WholeGame-Audit-Tests3/index.json`: 8/8 gezielte Tests bestanden. Darin enthalten sind Regeln und UI des Lageberichts, drei Volksgruppen sowie Radarfreiraum, Gefechtsanzeigen, Startziele und englische Lokalisierung.
+- Nach dem Build im Spiel geprüft: Bei einer neuen Grenzsektor-Partie wurde bei voller Verwaltung keine falsche Koloniechance angezeigt. Beim automatisch pausierten Angriff blieb die rechte Schiffsliste schon ohne ausgewähltes Schiff frei; Aufnahme `WholeGame-Audit-Live2/Gefecht.jpg`.
+- Die Radarverschiebung löst die Überdeckung der Liste; bei mittlerer Fenstergröße bleibt das Radar aber im eigentlichen Gefechtsbild nahe an Schiffen. Auch die beiden Aktionen über der Liste sind dort eng. Kamerarahmung und kompakte Aktionsanordnung bleiben deshalb offen.

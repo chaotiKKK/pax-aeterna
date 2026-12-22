@@ -7,6 +7,7 @@
 #include <set>
 #include "FGalaxyGenerator.h"
 #include "FPaxSimTypes.h"
+#include "FPaxResearchCatalog.h"
 #include "CampaignV1Fixture.inc"
 
 #define CHECK(Expression) do { if (!(Expression)) throw std::runtime_error(#Expression); } while (false)
@@ -606,12 +607,164 @@ void ExpiredFrontierRoundTrips()
         CHECK(!Restored.ValidateState().Ok());
     }
 }
+FPaxCampaignSetup GoalSetup(int Goal, int Difficulty, int Seed = 7)
+{
+    FPaxCampaignSetup Setup;
+    Setup.bExpandedCatalog = true;
+    Setup.PhysicalWorldVersion = 1;
+    Setup.CombatFeedbackVersion = 1;
+    Setup.ResearchPacingVersion = 1;
+    Setup.SalvageVersion = 1;
+    Setup.AstronomicalDaysPerSimSecondMillionths = FPaxCampaignSetup::CurrentAstronomicalDaysPerSimSecondMillionths;
+    Setup.FreeTravelVersion = 1;
+    Setup.RangeTacticsVersion = 1;
+    Setup.EscortVersion = 1;
+    Setup.CombatBalanceVersion = 1;
+    Setup.FreePortVersion = 1;
+    Setup.GalaxyFogOfWarVersion = 1;
+    Setup.Seed = Seed; Setup.SystemCount = 8;
+    Setup.CampaignGoal = Goal; Setup.AiDifficulty = Difficulty;
+    return Setup;
+}
+bool IsGoalBuildingKey(const std::string& Key)
+{
+    return Key.find("labor") != std::string::npos || Key.find("mine") != std::string::npos || Key.find("kraft") != std::string::npos;
+}
+bool IsArkHullKey(const FPaxCampaignDesign* Design)
+{
+    if (!Design) return false;
+    const auto* Hull = FPaxCampaignCatalog::Hull(Design->HullId);
+    return Design->HullId == 1 || (Hull && (Hull->Key == "sh_kolonie" || Hull->Key == "sh_org_samenkapsel" || Hull->Key == "sh_kri_garten"));
+}
+void RivalGoalCadence()
+{
+    // The goal rival starts goal buildings exactly at its difficulty cadence (90/60/45 s).
+    // Granting the Forschungszentrum technology makes a goal building available from tick 0,
+    // so the first building job shows when the cadence actually fires.
+    int FirstTicks[3] = {-1, -1, -1};
+    for (int Difficulty = 0; Difficulty <= 2; ++Difficulty)
+    {
+        FPaxCampaign Game;
+        CHECK(Game.NewGame(GoalSetup(2, Difficulty)).Ok());
+        CHECK(Game.FindEmpire(1) && Game.FindEmpire(1)->bAI);
+        const_cast<FPaxCampaignEmpire&>(*Game.FindEmpire(1)).CompletedTechIds.push_back(1051);
+        for (int Tick = 1; Tick <= 1200 && FirstTicks[Difficulty] < 0; ++Tick)
+        {
+            Game.AdvanceTicks(1);
+            for (const auto& Job : Game.GetState().Jobs)
+            {
+                if (Job.OwnerEmpireId != 1 || Job.Kind != EPaxCampaignJobKind::Building) continue;
+                const auto* Definition = FPaxResearchCatalog::Building(Job.DefinitionId);
+                if (Definition && IsGoalBuildingKey(Definition->Key)) { FirstTicks[Difficulty] = Tick; break; }
+            }
+        }
+        std::printf("cadence difficulty %d first goal building tick %d\n", Difficulty, FirstTicks[Difficulty]);
+        CHECK(FirstTicks[Difficulty] == FPaxCampaign::AiGoalInvestmentIntervalFor(Difficulty));
+    }
+    CHECK(FirstTicks[2] < FirstTicks[1] && FirstTicks[1] < FirstTicks[0]);
+}
+void RivalGoalTempo()
+{
+    // Research rate and resource income of the goal rival follow the difficulty tempo (80/100/120 %);
+    // the player empire and Free play stay at 100 %.
+    int64_t Rates[3] = {0, 0, 0}, PlayerRates[3] = {0, 0, 0}, FreeRates[3] = {0, 0, 0};
+    int64_t Income[3] = {0, 0, 0};
+    int64_t PlayerIncome[3] = {0, 0, 0};
+    for (int Difficulty = 0; Difficulty <= 2; ++Difficulty)
+    {
+        FPaxCampaign Research;
+        CHECK(Research.NewGame(GoalSetup(2, Difficulty)).Ok());
+        Rates[Difficulty] = Research.GetResearchRateFPPerMinute(1);
+        PlayerRates[Difficulty] = Research.GetResearchRateFPPerMinute(0);
+        FPaxCampaign FreeGame;
+        CHECK(FreeGame.NewGame(GoalSetup(0, Difficulty)).Ok());
+        FreeRates[Difficulty] = FreeGame.GetResearchRateFPPerMinute(1);
+        CHECK(FreeGame.GetResearchRateFPPerMinute(0) == PlayerRates[Difficulty]);
+        FPaxCampaign Economy;
+        CHECK(Economy.NewGame(GoalSetup(3, Difficulty)).Ok());
+        CHECK(Economy.SetEmpireAI(1, false).Ok());
+        const int64_t StartRival = Economy.FindEmpire(1)->Stock.Energy + Economy.FindEmpire(1)->Stock.Alloys + Economy.FindEmpire(1)->Stock.Influence;
+        const int64_t StartPlayer = Economy.FindEmpire(0)->Stock.Energy + Economy.FindEmpire(0)->Stock.Alloys + Economy.FindEmpire(0)->Stock.Influence;
+        Economy.AdvanceTicks(600);
+        Income[Difficulty] = Economy.FindEmpire(1)->Stock.Energy + Economy.FindEmpire(1)->Stock.Alloys + Economy.FindEmpire(1)->Stock.Influence - StartRival;
+        PlayerIncome[Difficulty] = Economy.FindEmpire(0)->Stock.Energy + Economy.FindEmpire(0)->Stock.Alloys + Economy.FindEmpire(0)->Stock.Influence - StartPlayer;
+    }
+    std::printf("tempo rates %lld/%lld/%lld player rates %lld free rates %lld/%lld/%lld income %lld/%lld/%lld player income %lld/%lld/%lld\n", (long long)Rates[0], (long long)Rates[1], (long long)Rates[2], (long long)PlayerRates[1], (long long)FreeRates[0], (long long)FreeRates[1], (long long)FreeRates[2], (long long)Income[0], (long long)Income[1], (long long)Income[2], (long long)PlayerIncome[0], (long long)PlayerIncome[1], (long long)PlayerIncome[2]);
+    CHECK(Rates[0] * 100 == Rates[1] * 80 && Rates[2] * 100 == Rates[1] * 120);
+    CHECK(PlayerRates[0] == PlayerRates[1] && PlayerRates[1] == PlayerRates[2]);
+    CHECK(FreeRates[0] == FreeRates[1] && FreeRates[1] == FreeRates[2] && FreeRates[1] == Rates[1]);
+    CHECK(PlayerIncome[0] == PlayerIncome[1] && PlayerIncome[1] == PlayerIncome[2]);
+    CHECK(Income[0] < Income[1] && Income[1] < Income[2]);
+    CHECK(Income[0] * 100 >= Income[1] * 75 && Income[0] * 100 <= Income[1] * 85);
+    CHECK(Income[2] * 100 >= Income[1] * 110 && Income[2] * 100 <= Income[1] * 125);
+}
+void RivalGoalColonyTarget()
+{
+    FPaxCampaign Game;
+    CHECK(Game.NewGame(GoalSetup(1, 1, 7)).Ok());
+    const auto& State0 = Game.GetState();
+    int32_t ArkId = 0, ArkSystem = 0;
+    for (const auto& Ship : State0.Ships)
+    {
+        if (Ship.OwnerEmpireId != 1 || Ship.Hull <= 0) continue;
+        if (IsArkHullKey(Game.FindDesign(Ship.DesignId, Ship.DesignRevision)))
+        { ArkId = Ship.Id; ArkSystem = Ship.SystemId; break; }
+    }
+    CHECK(ArkId != 0 && ArkSystem != 0);
+    auto SystemOwnedByRival = [&](int32_t SystemId) {
+        for (const auto& Planet : State0.Planets) if (Planet.OwnerEmpireId == 1 && !Planet.bDestroyed && Planet.SystemId == SystemId) return true;
+        return false;
+    };
+    CHECK(SystemOwnedByRival(ArkSystem));
+    const int64_t ColonyClass = Game.GetEffectiveStat(1, "kolonieKlasse", -1);
+    int32_t SameSystem = 0, ForeignReachable = 0;
+    for (const auto& Planet : State0.Planets)
+    {
+        if (Planet.OwnerEmpireId >= 0 || Planet.bDestroyed) continue;
+        if (Game.GetColonyClassRequirement(Planet.Id) > ColonyClass) continue;
+        if (Planet.SystemId == ArkSystem) { if (!SameSystem) SameSystem = Planet.Id; }
+        else if (!SystemOwnedByRival(Planet.SystemId) && Game.IsColonizationFrontier(1, Planet.SystemId) && Game.CanMove(1, ArkId, Planet.SystemId)) { if (!ForeignReachable) ForeignReachable = Planet.Id; }
+    }
+    CHECK(SameSystem != 0 && ForeignReachable != 0);
+    std::printf("colony target: ark %d system %d own second planet %d foreign %d\n", ArkId, ArkSystem, SameSystem, ForeignReachable);
+    // The second planet in the own system is colonizable right now, but the rule picks the new system.
+    CHECK(Game.CanColonize(1, SameSystem, ArkId).Ok());
+    const int32_t Chosen = Game.ChooseGoalColonyTarget(1, ArkId);
+    CHECK(Chosen == ForeignReachable);
+    CHECK(Chosen != SameSystem && !SystemOwnedByRival(Game.FindPlanet(Chosen)->SystemId));
+
+    // Fallback without a reachable new system: the rule declines and the AI colonizes the
+    // second planet in its own system.
+    FPaxCampaign Fallback;
+    CHECK(Fallback.NewGame(GoalSetup(1, 1, 7)).Ok());
+    auto& FallbackState = const_cast<FPaxCampaignState&>(Fallback.GetState());
+    for (auto& Planet : FallbackState.Planets)
+        if (Planet.OwnerEmpireId < 0 && Planet.SystemId != ArkSystem) { Planet.OwnerEmpireId = 0; }
+    CHECK(Fallback.ChooseGoalColonyTarget(1, ArkId) == 0);
+    Fallback.AdvanceTicks(50);
+    const auto* OwnSecond = Fallback.FindPlanet(SameSystem);
+    CHECK(OwnSecond && OwnSecond->OwnerEmpireId == 1);
+    CHECK(Fallback.FindShip(ArkId)->Hull == 0);
+
+    // The AI uses the rule on its first AI tick: the idle ark navigates to the new system and
+    // leaves the second planet in its own system untouched.
+    FPaxCampaign Live;
+    CHECK(Live.NewGame(GoalSetup(1, 1, 7)).Ok());
+    Live.AdvanceTicks(50);
+    const auto* LiveArk = Live.FindShip(ArkId);
+    const auto* ChosenPlanet = Live.FindPlanet(ForeignReachable);
+    CHECK(LiveArk && LiveArk->TransitTicks > 0 && LiveArk->DestinationSystemId == ChosenPlanet->SystemId);
+    CHECK(Live.FindPlanet(SameSystem)->OwnerEmpireId == -1);
+}
 }
 
 int main()
 {
     int Failed = 0;
     const std::pair<const char*, std::function<void()>> Tests[] = {
+        {"rival goal investment follows the difficulty cadence",RivalGoalCadence},
+        {"goal colony ships prefer a new system over a second planet",RivalGoalColonyTarget},
+        {"rival research and income follow the difficulty tempo",RivalGoalTempo},
         {"invalid commands are atomic",InvalidAtomic}, {"research gates and reactor power",GatesAndPower},
         {"paid timed immutable jobs and refits",JobsAndRevisions}, {"fixed ticks and independent races",TickAndRace},
         {"live combat deterministic continuation and retreat",Combat}, {"bounded complete atomic codec",Codec},

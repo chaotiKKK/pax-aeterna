@@ -70,6 +70,17 @@ EPaxCampaignRelation FPaxCampaign::GetRelation(int32_t EmpireA,int32_t EmpireB) 
     for(const auto& R:State.Relations)if((R.EmpireA==EmpireA&&R.EmpireB==EmpireB)||(R.EmpireA==EmpireB&&R.EmpireB==EmpireA))return R.Level;
     return EPaxCampaignRelation::War;
 }
+const FPaxCampaignRelation* FPaxCampaign::FindRelation(int32_t EmpireA,int32_t EmpireB) const
+{
+    for(const auto& R:State.Relations)if((R.EmpireA==EmpireA&&R.EmpireB==EmpireB)||(R.EmpireA==EmpireB&&R.EmpireB==EmpireA))return &R;
+    return nullptr;
+}
+int32_t FPaxCampaign::GetRelationValue(int32_t EmpireA,int32_t EmpireB) const
+{
+    if(EmpireA==EmpireB)return DiplomacyMaxValue;
+    const auto* R=FindRelation(EmpireA,EmpireB);
+    return R?R->Value:DiplomacyStartValue;
+}
 bool FPaxCampaign::IsHostile(int32_t EmpireA,int32_t EmpireB) const
 {return EmpireA!=EmpireB && GetRelation(EmpireA,EmpireB)<EPaxCampaignRelation::Contact;}
 bool FPaxCampaign::IsSystemDiscovered(int32_t EmpireId,int32_t SystemId) const
@@ -82,48 +93,26 @@ bool FPaxCampaign::IsSystemDiscovered(int32_t EmpireId,int32_t SystemId) const
 std::vector<int32_t> FPaxCampaign::GetReachableSystemIds(int32_t EmpireId,int32_t SystemId) const
 {
     if(!FindEmpire(EmpireId)||!Find(State.Systems,SystemId))return {};
-    if(!State.Setup.bExpandedCatalog)return GetNeighborSystemIds(SystemId);
-    const int32_t Range=std::clamp(static_cast<int32_t>(GetEffectiveStat(EmpireId,"sprungweite")),1,32);
-    std::map<int32_t,int32_t> Distance;Distance[SystemId]=0;std::vector<int32_t> Queue{SystemId};
-    for(size_t I=0;I<Queue.size();++I)
+    const int32_t Range=State.Setup.FreeTravelVersion==1 ? 3
+        : (State.Setup.bExpandedCatalog ? std::clamp(static_cast<int32_t>(GetEffectiveStat(EmpireId,"sprungweite")),1,3) : 1);
+    auto Out=GetSystemsWithinJumps(SystemId,Range);
+    if(Range<3 && State.Setup.bExpandedCatalog && GetEffectiveStat(EmpireId,"torvernetzung"))
     {
-        const int32_t From=Queue[I];if(Distance[From]>=Range)continue;
-        for(int32_t To:GetNeighborSystemIds(From))if(!Distance.count(To)){Distance[To]=Distance[From]+1;Queue.push_back(To);}
-    }
-    if(GetEffectiveStat(EmpireId,"torvernetzung"))
-    {
-        const auto HasGate = [&](int32_t CandidateSystemId)
+        const auto HasGate=[&](int32_t Candidate)
         {
-            for (const auto& Planet : State.Planets)
-            {
-                if (Planet.SystemId != CandidateSystemId || Planet.OwnerEmpireId != EmpireId)
+            for(const auto& P:State.Planets)if(P.SystemId==Candidate && P.OwnerEmpireId==EmpireId)
+                for(const auto& B:P.Buildings)
                 {
-                    continue;
+                    const auto* D=FPaxResearchCatalog::Building(B.TypeId);
+                    if(D && (D->Key.find("sprungtor")!=std::string::npos || D->Key.find("tornetz")!=std::string::npos)) return true;
                 }
-                for (const auto& Building : Planet.Buildings)
-                {
-                    const auto* Definition = FPaxResearchCatalog::Building(Building.TypeId);
-                    if (Definition && (Definition->Key.find("sprungtor") != std::string::npos
-                                       || Definition->Key.find("tornetz") != std::string::npos))
-                    {
-                        return true;
-                    }
-                }
-            }
             return false;
         };
-        if (HasGate(SystemId))
-        {
-            for (const auto& System : State.Systems)
-            {
-                if (System.Id != SystemId && HasGate(System.Id))
-                {
-                    Distance[System.Id] = 1;
-                }
-            }
-        }
+        if(HasGate(SystemId)) for(const int32_t Id:GetSystemsWithinJumps(SystemId,3))
+            if(HasGate(Id) && !Contains(Out,Id)) Out.push_back(Id);
+        std::sort(Out.begin(),Out.end());
     }
-    std::vector<int32_t> Out;for(const auto& D:Distance)if(D.first!=SystemId)Out.push_back(D.first);return Out;
+    return Out;
 }
 FPaxCampaignResult FPaxCampaign::CanFleetCommand(const FPaxCampaignCommand& C) const
 {

@@ -21,6 +21,9 @@
 #include "PaxBuildingVisualsActor.h"
 #include "PaxShipVisualComponent.h"
 #include "PaxShellActionButton.h"
+#include "PaxCampaignGoal.h"
+#include "PaxGameUserSettings.h"
+#include "PaxHelpContent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/Border.h"
 #include "Components/InputComponent.h"
@@ -312,6 +315,138 @@ namespace
     {
         SlateGamepadKey(App,Key,true);SlateGamepadKey(App,Key,false);
     }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxPolishInteractionIntegration,"Pax.Campaign.UI.PolishInteraction",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxPolishInteractionIntegration::RunTest(const FString&)
+{
+    FControllerInputFixture Fixture;
+    // Isolated settings file so the test proves real persistence, not only memory state.
+    TStrongObjectPtr<UPaxUiTestSettings> Settings(NewObject<UPaxUiTestSettings>());
+    Settings->SetToDefaults();
+    Settings->IsolatedFile=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Automation"),
+        FGuid::NewGuid().ToString()+TEXT("-PolishInteraction.ini"));
+    UPaxGameUserSettings* PreviousSettings=GEngine?Cast<UPaxGameUserSettings>(GEngine->GameUserSettings):nullptr;
+    if (GEngine) { GEngine->GameUserSettings=Settings.Get(); }
+    ON_SCOPE_EXIT
+    {
+        if (GEngine) { GEngine->GameUserSettings=PreviousSettings; }
+        IFileManager::Get().Delete(*Settings->IsolatedFile,false,true);
+    };
+    if (!TestTrue(TEXT("Local campaign starts for the polish interaction test"), Fixture.Initialize())) { return false; }
+    auto* PC=Fixture.Controller; auto* Shell=PC->GetAppShell();
+    PaxUiMotion::SetSurfaceMotionOverrideForTesting(0);
+    ON_SCOPE_EXIT { PaxUiMotion::SetSurfaceMotionOverrideForTesting(-1); };
+    auto* Prefs=UPaxGameUserSettings::GetPaxSettings();
+    if (!TestTrue(TEXT("The isolated Pax game settings are active"), Prefs==Settings.Get())) { return false; }
+    const int32 SavesBefore=Settings->SaveCount;
+    Shell->SetCueClockForTesting(100.0);
+    double Clock=100.0;
+    auto AdvanceClock=[&]() { Clock+=1.0; Shell->SetCueClockForTesting(Clock); };
+    FSlateApplication& App=FSlateApplication::Get();
+    auto FindNamedButton=[&](const FString& Name)->UPaxShellActionButton*
+    {
+        return Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(FName(*Name)));
+    };
+    auto HasVisibleText=[&](const FString& Text)->bool
+    {
+        TArray<UWidget*> Widgets; Shell->WidgetTree->GetAllWidgets(Widgets);
+        for(UWidget* Widget:Widgets)
+        {
+            const auto* Label=Cast<UTextBlock>(Widget);
+            if(Label&&Label->IsVisible()&&Label->GetText().ToString()==Text) { return true; }
+        }
+        return false;
+    };
+    auto SendKey=[&](const FKey& Key)
+    {
+        const FKeyEvent Event(Key,FModifierKeysState(),0,false,0,0);
+        App.ProcessKeyDownEvent(Event); App.ProcessKeyUpEvent(Event);
+    };
+    auto OwnsFocus=[&](UPaxShellActionButton* Button)
+    {
+        return Button && (Button->HasAnyUserFocus()||Button->HasFocusedDescendants());
+    };
+    auto SummaryShown=[&](UTextBlock* Summary,const FString& Expected)->bool
+    {
+        if(!Summary||!Summary->IsVisible()||!Summary->GetCachedWidget().IsValid()) { return false; }
+        const FVector2D Size=Summary->GetCachedGeometry().GetLocalSize();
+        return Summary->GetText().ToString().Contains(Expected) && Size.X>60.f && Size.Y>8.f;
+    };
+    auto StoredOnDisk=[&]()
+    {
+        TStrongObjectPtr<UPaxUiTestSettings> Reloaded(NewObject<UPaxUiTestSettings>());
+        Reloaded->SetToDefaults();
+        Reloaded->LoadConfig(nullptr,*Settings->IsolatedFile);
+        return FIntPoint(Reloaded->GetAiAggression(),Reloaded->GetCampaignGoal());
+    };
+    // 1. The workspace footer button "?" opens the help modal and its close action ends it.
+    Fixture.ShowScreen(EPaxAppScreen::Galaxy);
+    Fixture.PaintAt(FVector2D::ZeroVector);
+    AdvanceClock();
+    auto* HelpButton=FindNamedButton(TEXT("HelpOpen"));
+    if (!TestNotNull(TEXT("Workspace footer exposes the help button"),HelpButton)
+        || !TestTrue(TEXT("Help button is clickable"),SlateClickWidget(Fixture,HelpButton))) { return false; }
+    Fixture.PaintAt(FVector2D::ZeroVector);
+    TestTrue(TEXT("The ? button opens the help modal"),Shell->IsHelpOpen());
+    TestTrue(TEXT("The help modal shows its title"),HasVisibleText(FPaxHelpContent::Title()));
+    auto* CloseHelp=FindShellButton(Shell,TEXT("CloseModal"));
+    if (!TestNotNull(TEXT("Help modal exposes its close action"),CloseHelp)) { return false; }
+    AdvanceClock();
+    if (!TestTrue(TEXT("Close action is clickable"),SlateClickWidget(Fixture,CloseHelp))) { return false; }
+    Fixture.PaintAt(FVector2D::ZeroVector);
+    TestFalse(TEXT("Closing the modal ends help"),Shell->IsHelpOpen());
+    // 2. F1 opens and closes help on the title screen.
+    Fixture.ShowScreen(EPaxAppScreen::Title);
+    Fixture.PaintAt(FVector2D::ZeroVector);
+    auto* TitleNew=FindNamedButton(TEXT("TitleNew"));
+    if (!TestNotNull(TEXT("Title shows its new-game action"),TitleNew)) { return false; }
+    if (!TestTrue(TEXT("Title action takes keyboard focus"),App.SetKeyboardFocus(TitleNew->TakeWidget(),EFocusCause::SetDirectly))) { return false; }
+    AdvanceClock();
+    SendKey(EKeys::F1);
+    Fixture.PaintAt(FVector2D::ZeroVector);
+    TestTrue(TEXT("F1 opens help on the title screen"),Shell->IsHelpOpen());
+    TestTrue(TEXT("Title help shows the help title"),HasVisibleText(FPaxHelpContent::Title()));
+    AdvanceClock();
+    SendKey(EKeys::F1);
+    Fixture.PaintAt(FVector2D::ZeroVector);
+    TestFalse(TEXT("F1 again closes help"),Shell->IsHelpOpen());
+    // 3. Setup difficulty and campaign goal save, update the visible summary and keep focus.
+    Fixture.ShowScreen(EPaxAppScreen::NewGame);
+    Fixture.PaintAt(FVector2D::ZeroVector);
+    AdvanceClock();
+    const int32 TestGoal=1;
+    auto* GoalButton=FindNamedButton(FString::Printf(TEXT("SetupGoal%d"),TestGoal));
+    if (!TestNotNull(TEXT("Campaign goal setup button exists"),GoalButton)) { return false; }
+    if (!TestTrue(TEXT("Goal setup button takes keyboard focus"),App.SetKeyboardFocus(GoalButton->TakeWidget(),EFocusCause::SetDirectly))) { return false; }
+    TestTrue(TEXT("Goal button owns focus before activation"),GoalButton->HasAnyUserFocus());
+    SendKey(EKeys::Enter);
+    Fixture.PaintAt(FVector2D::ZeroVector);
+    TestEqual(TEXT("Goal click stores the setting"),Prefs->GetCampaignGoal(),TestGoal);
+    TestTrue(TEXT("Goal click saves the settings file"),Settings->SaveCount>SavesBefore);
+    TestEqual(TEXT("Saved settings file holds the campaign goal"),StoredOnDisk().Y,TestGoal);
+    const auto* GoalSummary=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("SetupGoalSummary")));
+    TestTrue(TEXT("Goal summary is updated and visibly arranged"),
+        SummaryShown(const_cast<UTextBlock*>(GoalSummary),FPaxCampaignGoalTracker::Description(static_cast<EPaxCampaignGoal>(TestGoal))));
+    auto* NewGoalButton=FindNamedButton(FString::Printf(TEXT("SetupGoal%d"),TestGoal));
+    TestTrue(TEXT("Rebuilt goal button keeps keyboard focus"),OwnsFocus(NewGoalButton));
+    const int32 TestDifficulty=0;
+    auto* DifficultyButton=FindNamedButton(FString::Printf(TEXT("SetupDifficulty%d"),TestDifficulty));
+    if (!TestNotNull(TEXT("Difficulty setup button exists"),DifficultyButton)) { return false; }
+    if (!TestTrue(TEXT("Difficulty setup button takes keyboard focus"),App.SetKeyboardFocus(DifficultyButton->TakeWidget(),EFocusCause::SetDirectly))) { return false; }
+    TestTrue(TEXT("Difficulty button owns focus before activation"),DifficultyButton->HasAnyUserFocus());
+    SendKey(EKeys::Enter);
+    Fixture.PaintAt(FVector2D::ZeroVector);
+    TestEqual(TEXT("Difficulty click stores the setting"),Prefs->GetAiAggression(),TestDifficulty);
+    TestEqual(TEXT("Saved settings file holds the difficulty"),StoredOnDisk().X,TestDifficulty);
+    TestEqual(TEXT("Saved settings file keeps the campaign goal"),StoredOnDisk().Y,TestGoal);
+    const auto* DifficultySummary=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("SetupDifficultySummary")));
+    TestTrue(TEXT("Difficulty summary is updated and visibly arranged"),
+        SummaryShown(const_cast<UTextBlock*>(DifficultySummary),TEXT("defensiv")));
+    auto* NewDifficultyButton=FindNamedButton(FString::Printf(TEXT("SetupDifficulty%d"),TestDifficulty));
+    TestTrue(TEXT("Rebuilt difficulty button keeps keyboard focus"),OwnsFocus(NewDifficultyButton));
+    return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxGalaxyOverviewNavigation,"Pax.Campaign.Input.GalaxyOverviewNavigation",
@@ -2259,8 +2394,8 @@ bool FPaxPhysicalSchematicDefense::RunTest(const FString&)
     return true;
 }
 
-// Direct flight targets are previewed without range or fuel planning. A real
-// right click must send the selected ship to any system and leave its fuel alone.
+// Direct flights within three links are previewed without fuel planning. A real
+// right click sends the selected ship to a non-adjacent legal target.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxDirectFlightPreviewTest,"Pax.Campaign.Visual.UiMotion.DirectFlightPreview",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FPaxDirectFlightPreviewTest::RunTest(const FString&)
@@ -2292,7 +2427,7 @@ bool FPaxDirectFlightPreviewTest::RunTest(const FString&)
         Command.DestinationSystemId=Destination;Command.ShipIds={ShipId};
         return Domain.PreviewTravel(Command);
     };
-    const auto Connected=Domain.GetReachableSystemIds(Empire,Origin);
+    const auto Connected=Domain.GetNeighborSystemIds(Origin);
     int32 Target=0;FPaxCampaignTravelPreview Expected;
     for (const auto& System:Domain.GetState().Systems)
     {
@@ -2300,7 +2435,7 @@ bool FPaxDirectFlightPreviewTest::RunTest(const FString&)
         auto Preview=PreviewFor(System.Id);
         if (Preview.Result&&Preview.SlowestTransitTicks>0) {Target=System.Id;Expected=Preview;break;}
     }
-    if (!TestTrue(TEXT("A system beyond the connection lines is a valid direct flight target"),Target>0)
+    if (!TestTrue(TEXT("A non-adjacent system within range is a valid direct flight target"),Target>0)
         ||!TestTrue(TEXT("The preview target is a real system"),Domain.FindSystem(Target)!=nullptr)
         ||!TestTrue(TEXT("The preview lists its ships"),!Expected.Ships.empty())) {return false;}
     const FString TargetName=UTF8_TO_TCHAR(Domain.FindSystem(Target)->Name.c_str());

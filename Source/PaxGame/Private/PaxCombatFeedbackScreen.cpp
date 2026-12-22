@@ -4,16 +4,19 @@
 #include "PaxGameAudioSubsystem.h"
 #include "PaxHullPanel.h"
 #include "PaxShellActionButton.h"
+#include "PaxShipIdentity.h"
 #include "PaxUiTheme.h"
+#include "FPaxTacticBalance.h"
 #include "Blueprint/WidgetTree.h"
+#include "Components/ButtonSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
+#include "Components/SizeBox.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Components/EditableTextBox.h"
 #include "Components/ProgressBar.h"
-#include "Components/SizeBox.h"
 #include <algorithm>
 
 namespace
@@ -26,7 +29,7 @@ namespace
     FString FeedbackShip(const FPaxCampaign& Domain,int32 ShipId)
     {
         const auto* Ship=Domain.FindShip(ShipId);const auto* Design=Ship?Domain.FindDesign(Ship->DesignId,Ship->DesignRevision):nullptr;
-        return Design?FString::Printf(TEXT("%s #%d"),*FeedbackUi(Design->Name),ShipId):FPaxLocalization::Format(TEXT("Schiff #%d"),ShipId);
+        return Design?FString::Printf(TEXT("%s „%s“ #%d"),*FeedbackUi(Design->Name),*FPaxShipIdentity::CallsignFor(Domain,ShipId),ShipId):FPaxLocalization::Format(TEXT("Schiff #%d"),ShipId);
     }
     FString FeedbackKind(EPaxCampaignEventKind Kind)
     {
@@ -43,6 +46,7 @@ namespace
         case EPaxCampaignEventKind::BattleEnded:Key=TEXT("Gefechtsbericht bereit");break;
         case EPaxCampaignEventKind::ShipDestroyed:Key=TEXT("Schiff verloren");break;
         case EPaxCampaignEventKind::FlagshipLost:Key=TEXT("Kommandoschiff verloren");break;
+        case EPaxCampaignEventKind::CampaignGoalWarning:Key=TEXT("Partieziel in Reichweite");break;
         default:break;
         }
         return FPaxLocalization::Translate(Key);
@@ -52,7 +56,7 @@ namespace
         const TCHAR* Key=TEXT("Nicht aufgezeichnet");
         switch(Reason)
         {
-        case EPaxCampaignBattleEndReason::Destruction:Key=TEXT("Gegenseite ausgeschaltet");break;
+        case EPaxCampaignBattleEndReason::Destruction:Key=TEXT("Eine Seite ausgeschaltet");break;
         case EPaxCampaignBattleEndReason::MutualDestruction:Key=TEXT("Gegenseitige Vernichtung");break;
         case EPaxCampaignBattleEndReason::Retreat:Key=TEXT("Rückzug");break;
         case EPaxCampaignBattleEndReason::Diplomacy:Key=TEXT("Diplomatisches Ende");break;
@@ -148,8 +152,7 @@ namespace
         if(Telemetry.MaxShieldAdaptationPercent>=15) {Value+=3;}
         Score.Value=FMath::Clamp(Value,0,100);
         Score.Grade=Score.Value>=85?TEXT("A"):Score.Value>=70?TEXT("B"):Score.Value>=50?TEXT("C"):TEXT("D");
-        Score.Detail=FString::Printf(TEXT("%s · %d/%d Schiffe überlebt · Trefferquote %d %% · Schadensanteil %d %%"),
-            Report.WinnerEmpireId==Player?TEXT("Sieg"):Report.WinnerEmpireId<0?TEXT("Unentschieden"):TEXT("Niederlage"),
+        Score.Detail=FPaxLocalization::Format(TEXT("Begründung: %d von %d Schiffen überlebt · Trefferquote %d %% · Schadensanteil %d %%."),
             Side->SurvivingShips,Side->JoinedShips,Accuracy,DamageShare);
         return Score;
     }
@@ -244,46 +247,215 @@ namespace
     }
     FString ReportVeteran(const FPaxCampaign& Domain,const int32 ShipId)
     {
-        int32 Battles=0,Wins=0,Survived=0,Kills=0;uint64 Dealt=0,Taken=0;
-        for(const auto& Report:Domain.GetBattleReports())
-        {
-            for(const auto& Participant:Report.Participants)
-            {
-                if(Participant.ShipId!=ShipId) {continue;}
-                ++Battles;Wins+=Report.WinnerEmpireId==Participant.OwnerEmpireId?1:0;
-                Survived+=!Participant.bDestroyed&&!Participant.bCaptured?1:0;
-                Kills+=Participant.Kills;Dealt+=Participant.ShieldDamageDealt+Participant.HullDamageDealt;Taken+=Participant.DamageTaken;break;
-            }
-        }
-        if(Battles==0) {return FString::Printf(TEXT("VETERAN #%d · erster aufgezeichneter Einsatz"),ShipId);}
-        return FString::Printf(TEXT("VETERAN #%d · %d Einsätze · %d Siege · %d× überlebt · %d Abschüsse · %llu Schaden · %llu erlitten"),
-            ShipId,Battles,Wins,Survived,Kills,static_cast<unsigned long long>(Dealt),static_cast<unsigned long long>(Taken));
+        const FPaxShipVeteranRecord Record=FPaxShipIdentity::VeteranRecord(Domain,ShipId);
+        const FString Call=FPaxShipIdentity::CallsignFor(Domain,ShipId);
+        const FString Rank=FPaxShipIdentity::RankLabel(Record.Rank);
+        if(Record.Battles==0) {return FString::Printf(TEXT("„%s“ · %s #%d · erster aufgezeichneter Einsatz"),*Call,*Rank,ShipId);}
+        return FString::Printf(TEXT("„%s“ · %s #%d · %d Einsätze · %d Siege · %d× überlebt · %d Abschüsse · %llu Schaden · %llu erlitten"),
+            *Call,*Rank,ShipId,Record.Battles,Record.Wins,Record.Survived,Record.Kills,
+            static_cast<unsigned long long>(Record.DamageDealt),static_cast<unsigned long long>(Record.DamageTaken));
     }
 
+    FString ReportParticipantLabel(const FPaxCampaign& Domain,const FPaxCampaignBattleParticipantReport& Participant)
+    {
+        const auto* Design=Domain.FindDesign(Participant.DesignId,Participant.DesignRevision);
+        const FString Call=FPaxShipIdentity::CallsignFor(Domain,Participant.ShipId);
+        return Design?FString::Printf(TEXT("%s „%s“"),*FeedbackUi(Design->Name),*Call)
+            :FString::Printf(TEXT("Schiff #%d"),Participant.ShipId);
+    }
+    // Presentation-only highlights from the frozen report. Every line is a fact
+    // of this engagement; nothing is extrapolated or invented when data is thin.
+    // Priority: survival, best ship, hardest hit, enemy losses. The list stops
+    // at three lines while it fills, so no computed line is dead. Weapon detail
+    // and the full pulse list stay on the Analyse and Verlauf tabs.
+    TArray<FString> ReportHighlights(const FPaxCampaign& Domain,const FPaxCampaignBattleReport& Report,const int32 Player)
+    {
+        TArray<FString> Lines;
+        const auto* Side=ReportSide(Report,Player);
+        const auto Add=[&Lines](const FString& Line){Lines.Add(TEXT("• ")+Line);};
+        if(!Side)
+        {
+            Add(FPaxLocalization::Translate(TEXT("Für dieses Gefecht fehlt eine eigene Seitenbilanz; die Gegenseite bleibt in der Seitenbilanz sichtbar.")));
+            return Lines;
+        }
+        if(Side->JoinedShips>0&&Side->SurvivingShips>=Side->JoinedShips&&Side->DestroyedShips==0&&Side->CapturedShips==0)
+        {Add(Side->JoinedShips==1?FPaxLocalization::Translate(TEXT("Verlustfrei: Ihr Schiff überlebte das Gefecht."))
+            :FPaxLocalization::Format(TEXT("Verlustfrei: alle %d eigenen Schiffe überlebten das Gefecht."),Side->JoinedShips));}
+        else
+        {Add(FPaxLocalization::Format(TEXT("Überlebt: %d von %d eigenen Schiffen · %llu Schaden verursacht"),
+            Side->SurvivingShips,Side->JoinedShips,static_cast<unsigned long long>(Side->ShieldDamage+Side->HullDamage)));}
+        const FPaxCampaignBattleParticipantReport* BestShip=nullptr;
+        uint64 BestDamage=0;int32 BestKills=0;
+        for(const auto& Participant:Report.Participants)
+        {
+            if(Participant.OwnerEmpireId!=Player) {continue;}
+            const uint64 Dealt=Participant.ShieldDamageDealt+Participant.HullDamageDealt;
+            if(Dealt==0&&Participant.Kills==0) {continue;}
+            if(!BestShip||Dealt>BestDamage||(Dealt==BestDamage&&Participant.Kills>BestKills))
+            {BestShip=&Participant;BestDamage=Dealt;BestKills=Participant.Kills;}
+        }
+        if(BestShip)
+        {Add(FPaxLocalization::Format(TEXT("%s: %llu Schaden · Abschüsse: %d · Hülle %d→%d"),
+            *ReportParticipantLabel(Domain,*BestShip),static_cast<unsigned long long>(BestDamage),BestShip->Kills,
+            BestShip->HullAtStart,BestShip->HullAtEnd));}
+        const FPaxReportTimelineBucket* Peak=nullptr;uint64 PeakDamage=0;
+        for(const auto& Bucket:ReportTimeline(Domain,Report,Player))
+        {
+            const uint64 Dealt=Bucket.ShieldDamage+Bucket.HullDamage;
+            if(Dealt>PeakDamage) {PeakDamage=Dealt;Peak=&Bucket;}
+        }
+        if(Peak&&PeakDamage>0)
+        {Add(FPaxLocalization::Format(TEXT("Härtester Schlag bei t=%.1f s: %llu Schaden · Schüsse: %llu"),
+            Peak->Tick*FPaxCampaign::TickSeconds,static_cast<unsigned long long>(PeakDamage),static_cast<unsigned long long>(Peak->Shots)));}
+        const FPaxCampaignBattleSideReport* EnemySide=nullptr;
+        for(const auto& Candidate:Report.Sides) {if(Candidate.EmpireId!=Player) {EnemySide=&Candidate;break;}}
+        const int32 EnemyLost=EnemySide?EnemySide->DestroyedShips+EnemySide->CapturedShips:0;
+        if(EnemyLost>0&&Lines.Num()<3)
+        {Add(FPaxLocalization::Format(TEXT("Gegnerische Verluste: %d von %d Schiffen ausgeschaltet"),EnemyLost,EnemySide?EnemySide->JoinedShips:0));}
+        if(Lines.Num()<3)
+        {
+            const uint64 Dealt=Side->ShieldDamage+Side->HullDamage;
+            if(Dealt>0)
+            {Add(FPaxLocalization::Format(TEXT("Schadensbilanz: %llu Schild · %llu Hülle verursacht"),
+                static_cast<unsigned long long>(Side->ShieldDamage),static_cast<unsigned long long>(Side->HullDamage)));}
+            else
+            {Add(FPaxLocalization::Format(TEXT("Dauer %.1f s · %s"),(Report.EndedTick>=Report.StartedTick?Report.EndedTick-Report.StartedTick:0)*FPaxCampaign::TickSeconds,*FeedbackEndReason(Report.EndReason)));}
+        }
+        return Lines;
+    }
+
+    // Inline rows (fleet detail, ship inspector) use Compact/CompactEn: one short
+    // line with the stance core values from FPaxTacticBalance(), max. 52 characters.
+    // Hint/HintEn carry the full stance and counter list for tooltips and the HUD card.
     struct FTacticCopy
     {
         EPaxCampaignTactic Tactic;
         const TCHAR* Title;
-        const TCHAR* Doctrine;
-        const TCHAR* Meta;
-        const TCHAR* Hint;
+        FString Doctrine, DoctrineEn;
+        FString Meta, MetaEn;
+        FString Hint, HintEn;
+        FString Compact, CompactEn;
     };
+    FString TacticSigned(int32_t Value)
+    {
+        return Value<0 ? FString::Printf(TEXT("−%d"),-Value) : FString::Printf(TEXT("+%d"),Value);
+    }
+    FString TacticDelta(int32_t Value)
+    {
+        return Value==0 ? FString(TEXT("0 %")) : TacticSigned(Value)+TEXT(" %");
+    }
+    FString TacticCounterDe(EPaxCampaignTactic Attacker, EPaxCampaignTactic Defender)
+    {
+        const int32_t Hit=FPaxTacticCounterHitPercent(Attacker,Defender);
+        const int32_t Damage=FPaxTacticCounterDamagePercent(Attacker,Defender);
+        TArray<FString> Parts;
+        if(Hit!=0) { Parts.Add(FString::Printf(TEXT("%s %% Treffer"),*TacticSigned(Hit))); }
+        if(Damage!=0) { Parts.Add(FString::Printf(TEXT("%s %% Schaden"),*TacticSigned(Damage))); }
+        return FString::Join(Parts,TEXT(", "));
+    }
+    FString TacticCounterEn(EPaxCampaignTactic Attacker, EPaxCampaignTactic Defender)
+    {
+        const int32_t Hit=FPaxTacticCounterHitPercent(Attacker,Defender);
+        const int32_t Damage=FPaxTacticCounterDamagePercent(Attacker,Defender);
+        TArray<FString> Parts;
+        if(Hit!=0) { Parts.Add(FString::Printf(TEXT("%s %% accuracy"),*TacticSigned(Hit))); }
+        if(Damage!=0) { Parts.Add(FString::Printf(TEXT("%s %% damage"),*TacticSigned(Damage))); }
+        return FString::Join(Parts,TEXT(", "));
+    }
+    FString TacticCounterSentence(EPaxCampaignTactic Attacker, bool bEnglish)
+    {
+        static const EPaxCampaignTactic Defenders[] = {EPaxCampaignTactic::Hold,EPaxCampaignTactic::Breakthrough,EPaxCampaignTactic::Shield,EPaxCampaignTactic::KeepRange};
+        static const TCHAR* NamesDe[] = {TEXT("Halten"),TEXT("Durchbruch"),TEXT("Schirm"),TEXT("Distanz")};
+        static const TCHAR* NamesEn[] = {TEXT("hold"),TEXT("breakthrough"),TEXT("shield"),TEXT("keep range")};
+        TArray<FString> Entries;
+        for(int32_t Index=0;Index<UE_ARRAY_COUNT(Defenders);++Index)
+        {
+            const EPaxCampaignTactic Defender=Defenders[Index];
+            if(Defender==Attacker) { continue; }
+            const FString Bonus=bEnglish ? TacticCounterEn(Attacker,Defender) : TacticCounterDe(Attacker,Defender);
+            if(Bonus.IsEmpty()) { continue; }
+            Entries.Add(FString::Printf(TEXT("%s (%s)"),bEnglish ? NamesEn[Index] : NamesDe[Index],*Bonus));
+        }
+        if(Entries.IsEmpty()) { return bEnglish ? FString(TEXT("no own counter bonus.")) : FString(TEXT("kein eigener Konterbonus.")); }
+        const FString Joined=FString::Join(Entries,TEXT(", "));
+        if(bEnglish) { return FString::Printf(TEXT("Counters: %s."),*Joined); }
+        return FString::Printf(TEXT("Konter: %s."),*Joined);
+    }
+    TArray<FTacticCopy> BuildTacticCopies()
+    {
+        // The numbers come from FPaxTacticBalance() and the FPaxTacticCounter* tables,
+        // the same values the battle resolver applies in FPaxCampaignAdvancedCombat.cpp.
+        const FPaxTacticBalanceValues& V=FPaxTacticBalance();
+        const FString BreakthroughEvasionDe=V.BreakthroughEvasionPenaltyPercent>0
+            ? FString::Printf(TEXT("−%d %% Ausweichen"),V.BreakthroughEvasionPenaltyPercent)
+            : (V.BreakthroughEvasionPenaltyPercent<0 ? FString::Printf(TEXT("+%d %% Ausweichen"),-V.BreakthroughEvasionPenaltyPercent) : FString(TEXT("kein Ausweichabzug")));
+        const FString BreakthroughEvasionEn=V.BreakthroughEvasionPenaltyPercent>0
+            ? FString::Printf(TEXT("−%d %% evasion"),V.BreakthroughEvasionPenaltyPercent)
+            : (V.BreakthroughEvasionPenaltyPercent<0 ? FString::Printf(TEXT("+%d %% evasion"),-V.BreakthroughEvasionPenaltyPercent) : FString(TEXT("no evasion penalty")));
+        const FString KeepRangeDamageDe=V.KeepRangeDamagePenaltyPercent>0
+            ? FString::Printf(TEXT("−%d %% Schaden"),V.KeepRangeDamagePenaltyPercent)
+            : (V.KeepRangeDamagePenaltyPercent<0 ? FString::Printf(TEXT("+%d %% Schaden"),-V.KeepRangeDamagePenaltyPercent) : FString(TEXT("kein Schadensabzug")));
+        const FString KeepRangeDamageEn=V.KeepRangeDamagePenaltyPercent>0
+            ? FString::Printf(TEXT("−%d %% damage"),V.KeepRangeDamagePenaltyPercent)
+            : (V.KeepRangeDamagePenaltyPercent<0 ? FString::Printf(TEXT("+%d %% damage"),-V.KeepRangeDamagePenaltyPercent) : FString(TEXT("no damage penalty")));
+        TArray<FTacticCopy> Copies;
+        Copies.Add({EPaxCampaignTactic::Hold,TEXT("HALTEN"),
+            FString::Printf(TEXT("%s Treffer · %s Hülle"),*TacticDelta(V.HoldHitBonusPercent),*TacticDelta(-V.HoldHullDefencePercent)),
+            FString::Printf(TEXT("%s accuracy · %s hull"),*TacticDelta(V.HoldHitBonusPercent),*TacticDelta(-V.HoldHullDefencePercent)),
+            FString::Printf(TEXT("Fester Feuerpunkt bei %d %% Reichweite"),V.HoldFiringPointPercent),
+            FString::Printf(TEXT("Fixed firing point at %d %% weapon range"),V.HoldFiringPointPercent),
+            FString::Printf(TEXT("Halten: %s Trefferchance und %s eingehender Hüllenschaden; hält einen festen Feuerpunkt bei %d %% der Waffenreichweite. %s"),
+                *TacticDelta(V.HoldHitBonusPercent),*TacticDelta(-V.HoldHullDefencePercent),V.HoldFiringPointPercent,*TacticCounterSentence(EPaxCampaignTactic::Hold,false)),
+            FString::Printf(TEXT("Hold: %s accuracy and %s incoming hull damage; holds a fixed firing point at %d %% of weapon range. %s"),
+                *TacticDelta(V.HoldHitBonusPercent),*TacticDelta(-V.HoldHullDefencePercent),V.HoldFiringPointPercent,*TacticCounterSentence(EPaxCampaignTactic::Hold,true)),
+            FString::Printf(TEXT("Halten: %s Treffer · %s Hülle · Feuerpunkt %d %%"),
+                *TacticDelta(V.HoldHitBonusPercent),*TacticDelta(-V.HoldHullDefencePercent),V.HoldFiringPointPercent),
+            FString::Printf(TEXT("Hold: %s accuracy · %s hull · firing point %d %%"),
+                *TacticDelta(V.HoldHitBonusPercent),*TacticDelta(-V.HoldHullDefencePercent),V.HoldFiringPointPercent)});
+        Copies.Add({EPaxCampaignTactic::Breakthrough,TEXT("DURCHBRUCH"),
+            FString::Printf(TEXT("%s Schaden · %d %% Tempo"),*TacticDelta(V.BreakthroughDamageBonusPercent),V.BreakthroughSpeedPercent),
+            FString::Printf(TEXT("%s damage · %d %% speed"),*TacticDelta(V.BreakthroughDamageBonusPercent),V.BreakthroughSpeedPercent),
+            FString::Printf(TEXT("Schließt auf %d %% Waffenreichweite"),V.BreakthroughClosingRangePercent),
+            FString::Printf(TEXT("Closes to %d %% weapon range"),V.BreakthroughClosingRangePercent),
+            FString::Printf(TEXT("Durchbruch: %s %% Angriffsschaden, %d %% Tempo, schließt auf %d %% der Waffenreichweite, %s. %s"),
+                *TacticSigned(V.BreakthroughDamageBonusPercent),V.BreakthroughSpeedPercent,V.BreakthroughClosingRangePercent,*BreakthroughEvasionDe,*TacticCounterSentence(EPaxCampaignTactic::Breakthrough,false)),
+            FString::Printf(TEXT("Breakthrough: %s %% attack damage, %d %% speed, closes to %d %% of weapon range, %s. %s"),
+                *TacticSigned(V.BreakthroughDamageBonusPercent),V.BreakthroughSpeedPercent,V.BreakthroughClosingRangePercent,*BreakthroughEvasionEn,*TacticCounterSentence(EPaxCampaignTactic::Breakthrough,true)),
+            FString::Printf(TEXT("Durchbruch: %s Schaden · %d %% Tempo"),
+                *TacticDelta(V.BreakthroughDamageBonusPercent),V.BreakthroughSpeedPercent),
+            FString::Printf(TEXT("Breakthrough: %s damage · %d %% speed"),
+                *TacticDelta(V.BreakthroughDamageBonusPercent),V.BreakthroughSpeedPercent)});
+        Copies.Add({EPaxCampaignTactic::Shield,TEXT("SCHIRM"),
+            FString::Printf(TEXT("%s Schaden · %s Hülle"),*TacticDelta(-V.ShieldDamagePenaltyPercent),*TacticDelta(-V.ShieldHullDefencePercent)),
+            FString::Printf(TEXT("%s damage · %s hull"),*TacticDelta(-V.ShieldDamagePenaltyPercent),*TacticDelta(-V.ShieldHullDefencePercent)),
+            FString::Printf(TEXT("%s Schildregen · %d %% Tempo"),*TacticSigned(V.ShieldShieldRegenBonusPercent),V.ShieldSpeedPercent),
+            FString::Printf(TEXT("%s shield regen · %d %% speed"),*TacticSigned(V.ShieldShieldRegenBonusPercent),V.ShieldSpeedPercent),
+            FString::Printf(TEXT("Schirm: %s Angriffsschaden, %s eingehender Hüllenschaden, %s Prozentpunkte Schildregeneration je Runde und %s Plasma-Nachschaden; %d %% Tempo. %s"),
+                *TacticDelta(-V.ShieldDamagePenaltyPercent),*TacticDelta(-V.ShieldHullDefencePercent),*TacticSigned(V.ShieldShieldRegenBonusPercent),*TacticDelta(-V.ShieldPlasmaDotResistancePercent),V.ShieldSpeedPercent,*TacticCounterSentence(EPaxCampaignTactic::Shield,false)),
+            FString::Printf(TEXT("Shield: %s attack damage, %s incoming hull damage, %s percentage points shield regeneration per round and %s plasma burn; %d %% speed. %s"),
+                *TacticDelta(-V.ShieldDamagePenaltyPercent),*TacticDelta(-V.ShieldHullDefencePercent),*TacticSigned(V.ShieldShieldRegenBonusPercent),*TacticDelta(-V.ShieldPlasmaDotResistancePercent),V.ShieldSpeedPercent,*TacticCounterSentence(EPaxCampaignTactic::Shield,true)),
+            FString::Printf(TEXT("Schirm: %s Schaden · %s Hülle · %s Schildregen"),
+                *TacticDelta(-V.ShieldDamagePenaltyPercent),*TacticDelta(-V.ShieldHullDefencePercent),*TacticSigned(V.ShieldShieldRegenBonusPercent)),
+            FString::Printf(TEXT("Shield: %s damage · %s hull · %s shield regen"),
+                *TacticDelta(-V.ShieldDamagePenaltyPercent),*TacticDelta(-V.ShieldHullDefencePercent),*TacticSigned(V.ShieldShieldRegenBonusPercent))});
+        Copies.Add({EPaxCampaignTactic::KeepRange,TEXT("DISTANZ"),
+            FString::Printf(TEXT("%s Ausweichen · %d %% Tempo"),*TacticDelta(V.KeepRangeEvasionBonusPercent),V.StandardSpeedPercent),
+            FString::Printf(TEXT("%s evasion · %d %% speed"),*TacticDelta(V.KeepRangeEvasionBonusPercent),V.StandardSpeedPercent),
+            FString::Printf(TEXT("Standoff %d–%d %% · %s"),V.KeepRangeStandoffInnerPercent,V.KeepRangeStandoffOuterPercent,*KeepRangeDamageDe),
+            FString::Printf(TEXT("Standoff %d–%d %% · %s"),V.KeepRangeStandoffInnerPercent,V.KeepRangeStandoffOuterPercent,*KeepRangeDamageEn),
+            FString::Printf(TEXT("Distanz: hält %d–%d %% der Waffenreichweite, %s Ausweichen, %s. %s"),
+                V.KeepRangeStandoffInnerPercent,V.KeepRangeStandoffOuterPercent,*TacticDelta(V.KeepRangeEvasionBonusPercent),*KeepRangeDamageDe,*TacticCounterSentence(EPaxCampaignTactic::KeepRange,false)),
+            FString::Printf(TEXT("Keep range: holds %d–%d %% of weapon range, %s evasion, %s. %s"),
+                V.KeepRangeStandoffInnerPercent,V.KeepRangeStandoffOuterPercent,*TacticDelta(V.KeepRangeEvasionBonusPercent),*KeepRangeDamageEn,*TacticCounterSentence(EPaxCampaignTactic::KeepRange,true)),
+            FString::Printf(TEXT("Distanz: %s Ausweichen · Standoff %d–%d %%"),
+                *TacticDelta(V.KeepRangeEvasionBonusPercent),V.KeepRangeStandoffInnerPercent,V.KeepRangeStandoffOuterPercent),
+            FString::Printf(TEXT("Keep range: %s evasion · standoff %d–%d %%"),
+                *TacticDelta(V.KeepRangeEvasionBonusPercent),V.KeepRangeStandoffInnerPercent,V.KeepRangeStandoffOuterPercent)});
+        return Copies;
+    }
     const FTacticCopy& TacticCopy(EPaxCampaignTactic Tactic)
     {
-        static const FTacticCopy Copies[] = {
-            {EPaxCampaignTactic::Hold, TEXT("HALTEN"), TEXT("+10 % Treffer · −10 % Hülle"),
-                TEXT("Rückt bis Waffenreichweite vor · hält Position"),
-                TEXT("Halten: +10 % Trefferchance und −10 % eingehender Hüllenschaden; rückt bis zur Waffenreichweite vor und hält dann die Position.")},
-            {EPaxCampaignTactic::Breakthrough, TEXT("DURCHBRUCH"), TEXT("+25 % Schaden · 130 % Tempo"),
-                TEXT("−5 % Ausweichen · schließt auf"),
-                TEXT("Durchbruch: +25 % Angriffsschaden, 130 % Tempo und kürzerer Gefechtsabstand; −5 % Ausweichen, weil der Vorstoß die Deckung öffnet.")},
-            {EPaxCampaignTactic::Shield, TEXT("SCHIRM"), TEXT("−10 % Schaden · +5 Schildregen"),
-                TEXT("+15 % Absorption · 80 % Tempo"),
-                TEXT("Schirm: −10 % Angriffsschaden, +5 Prozentpunkte Schildregeneration, +15 % Absorption und −10 % eingehender Hüllenschaden; 80 % Tempo.")},
-            {EPaxCampaignTactic::KeepRange, TEXT("DISTANZ"), TEXT("+10 % Ausweichen · −5 % Schaden"),
-                TEXT("Standoff 72–90 % · weicht Nahkämpfen aus"),
-                TEXT("Distanz: hält das Ziel in Reichweite der weitreichendsten einsatzbereiten Raumwaffe, +10 % Ausweichen, −5 % Angriffsschaden; weicht aus, wenn es zu nah kommt.")},
-        };
+        static const TArray<FTacticCopy> Copies=BuildTacticCopies();
         for(const FTacticCopy& Copy:Copies) {if(Copy.Tactic==Tactic) {return Copy;}}
         return Copies[0];
     }
@@ -302,6 +474,7 @@ namespace
         case EPaxCampaignEventKind::BattleEnded:return TEXT("Bericht");
         case EPaxCampaignEventKind::ShipDestroyed:return TEXT("Verlust");
         case EPaxCampaignEventKind::FlagshipLost:return TEXT("Flaggschiffverlust");
+        case EPaxCampaignEventKind::CampaignGoalWarning:return TEXT("Partieziel");
         default:return TEXT("Ereignis");
         }
     }
@@ -568,9 +741,10 @@ void UPaxAppShellWidget::BuildBattleReportScorecard(UVerticalBox* Parent,const F
     for(const auto& Side:Report.Sides) {if(Side.EmpireId!=Player) {EnemyId=Side.EmpireId;break;}}
     const auto PlayerScore=ReportScorecardSide(*Campaign->GetCampaign(),Report,Player,true,TotalDamage);
     const auto EnemyScore=ReportScorecardSide(*Campaign->GetCampaign(),Report,EnemyId,false,TotalDamage);
-    const float BarMinWidth=bCompactViewport?64.f:100.f;
     const float ValueWidth=bCompactViewport?36.f:42.f;
-    const float LabelWidth=bCompactViewport?78.f:96.f;
+    // The report column is only 264 to 300 px wide. Each caption gets its own
+    // full-width wrapping line and each metric is split into a value row and a
+    // bar row, so numbers and labels can never print over each other.
 
     auto* Card=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("BattleReportScorecard"));
     FPaxUiTheme::ApplyPanel(Card,true);
@@ -579,20 +753,17 @@ void UPaxAppShellWidget::BuildBattleReportScorecard(UVerticalBox* Parent,const F
     Card->SetContent(Body);
     Parent->AddChildToVerticalBox(Card)->SetPadding(FMargin(0,2,0,8));
 
-    auto* ScoreHeader=WidgetTree->ConstructWidget<UHorizontalBox>();
-    Body->AddChildToVerticalBox(ScoreHeader)->SetPadding(FMargin(0,0,0,5));
-    auto* PlayerCaption=Text(nullptr,FString::Printf(TEXT("%s · %s"),*PlayerScore.Role,*PlayerScore.Race),14);
-    PlayerCaption->SetAutoWrapText(false);PlayerCaption->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
-    PlayerCaption->SetColorAndOpacity(FPaxUiTheme::Cyan());
-    ScoreHeader->AddChildToHorizontalBox(PlayerCaption)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
     auto* CenterCaption=Text(nullptr,TEXT("GEFECHTSVERGLEICH"),11,true);
-    CenterCaption->SetAutoWrapText(false);CenterCaption->SetJustification(ETextJustify::Center);
-    auto* CenterSlot=ScoreHeader->AddChildToHorizontalBox(CenterCaption);
-    CenterSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));CenterSlot->SetPadding(FMargin(8,0));CenterSlot->SetVerticalAlignment(VAlign_Center);
-    auto* EnemyCaption=Text(nullptr,FString::Printf(TEXT("%s · %s"),*EnemyScore.Race,*EnemyScore.Role),14);
-    EnemyCaption->SetAutoWrapText(false);EnemyCaption->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);EnemyCaption->SetJustification(ETextJustify::Right);
+    CenterCaption->SetAutoWrapText(true);CenterCaption->SetJustification(ETextJustify::Center);
+    Body->AddChildToVerticalBox(CenterCaption)->SetPadding(FMargin(0,0,0,3));
+    auto* PlayerCaption=Text(nullptr,FString::Printf(TEXT("%s · %s"),*PlayerScore.Role,*PlayerScore.Race),13,true);
+    PlayerCaption->SetAutoWrapText(true);
+    PlayerCaption->SetColorAndOpacity(FPaxUiTheme::Cyan());
+    Body->AddChildToVerticalBox(PlayerCaption)->SetPadding(FMargin(0,0,0,1));
+    auto* EnemyCaption=Text(nullptr,FString::Printf(TEXT("%s · %s"),*EnemyScore.Role,*EnemyScore.Race),13,true);
+    EnemyCaption->SetAutoWrapText(true);EnemyCaption->SetJustification(ETextJustify::Right);
     EnemyCaption->SetColorAndOpacity(FPaxUiTheme::Coral());
-    ScoreHeader->AddChildToHorizontalBox(EnemyCaption)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+    Body->AddChildToVerticalBox(EnemyCaption)->SetPadding(FMargin(0,0,0,4));
 
     auto AddBar=[&](UHorizontalBox* Row,const int32 Percent,const bool bPlayer,const FName Name)
     {
@@ -601,7 +772,7 @@ void UPaxAppShellWidget::BuildBattleReportScorecard(UVerticalBox* Parent,const F
         Bar->SetFillColorAndOpacity(bPlayer?FPaxUiTheme::Cyan():FPaxUiTheme::Coral());
         Bar->SetPercent(FMath::Clamp(Percent/100.f,0.f,1.f));
         Bar->SetBarFillType(EProgressBarFillType::LeftToRight);
-        auto* Size=WidgetTree->ConstructWidget<USizeBox>();Size->SetHeightOverride(8.f);Size->SetMinDesiredWidth(BarMinWidth);Size->SetContent(Bar);
+        auto* Size=WidgetTree->ConstructWidget<USizeBox>();Size->SetHeightOverride(8.f);Size->SetContent(Bar);
         auto* Slot=Row->AddChildToHorizontalBox(Size);Slot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));Slot->SetVerticalAlignment(VAlign_Center);
         Slot->SetPadding(bPlayer?FMargin(0,0,4,0):FMargin(4,0,0,0));
     };
@@ -615,15 +786,16 @@ void UPaxAppShellWidget::BuildBattleReportScorecard(UVerticalBox* Parent,const F
     };
     auto AddMetric=[&](const TCHAR* Caption,const int32 PlayerPercent,const int32 EnemyPercent,const TCHAR* PlayerBarName,const TCHAR* EnemyBarName,const TCHAR* PlayerValueName,const TCHAR* EnemyValueName)
     {
-        auto* Row=WidgetTree->ConstructWidget<UHorizontalBox>();
-        Body->AddChildToVerticalBox(Row)->SetPadding(FMargin(0,2));
-        AddBar(Row,PlayerPercent,true,FName(PlayerBarName));
-        AddValue(Row,PlayerPercent,true,FName(PlayerValueName));
-        auto* Label=Text(nullptr,Caption,11,true);Label->SetAutoWrapText(false);Label->SetJustification(ETextJustify::Center);
-        auto* LabelSize=WidgetTree->ConstructWidget<USizeBox>();LabelSize->SetWidthOverride(LabelWidth);LabelSize->SetContent(Label);
-        auto* LabelSlot=Row->AddChildToHorizontalBox(LabelSize);LabelSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));LabelSlot->SetVerticalAlignment(VAlign_Center);
-        AddValue(Row,EnemyPercent,false,FName(EnemyValueName));
-        AddBar(Row,EnemyPercent,false,FName(EnemyBarName));
+        auto* ValueRow=WidgetTree->ConstructWidget<UHorizontalBox>();
+        Body->AddChildToVerticalBox(ValueRow)->SetPadding(FMargin(0,5,0,0));
+        AddValue(ValueRow,PlayerPercent,true,FName(PlayerValueName));
+        auto* Label=Text(nullptr,Caption,11,true);Label->SetAutoWrapText(true);Label->SetJustification(ETextJustify::Center);
+        auto* LabelSlot=ValueRow->AddChildToHorizontalBox(Label);LabelSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));LabelSlot->SetVerticalAlignment(VAlign_Center);
+        AddValue(ValueRow,EnemyPercent,false,FName(EnemyValueName));
+        auto* BarRow=WidgetTree->ConstructWidget<UHorizontalBox>();
+        Body->AddChildToVerticalBox(BarRow)->SetPadding(FMargin(0,2,0,0));
+        AddBar(BarRow,PlayerPercent,true,FName(PlayerBarName));
+        AddBar(BarRow,EnemyPercent,false,FName(EnemyBarName));
     };
     AddMetric(TEXT("Überlebt"),PlayerScore.SurvivalPercent,EnemyScore.SurvivalPercent,
         TEXT("ReportScorePlayerSurvival"),TEXT("ReportScoreEnemySurvival"),TEXT("ReportScorePlayerSurvivalValue"),TEXT("ReportScoreEnemySurvivalValue"));
@@ -632,23 +804,32 @@ void UPaxAppShellWidget::BuildBattleReportScorecard(UVerticalBox* Parent,const F
     AddMetric(TEXT("Schadensanteil"),PlayerScore.DamageSharePercent,EnemyScore.DamageSharePercent,
         TEXT("ReportScorePlayerDamage"),TEXT("ReportScoreEnemyDamage"),TEXT("ReportScorePlayerDamageValue"),TEXT("ReportScoreEnemyDamageValue"));
 
-    auto* Footer=WidgetTree->ConstructWidget<UHorizontalBox>();
-    Body->AddChildToVerticalBox(Footer)->SetPadding(FMargin(0,5,0,0));
+    auto* Footer=WidgetTree->ConstructWidget<UVerticalBox>();
+    Body->AddChildToVerticalBox(Footer)->SetPadding(FMargin(0,6,0,0));
     auto* PlayerFigures=Text(nullptr,FString::Printf(TEXT("%d/%d Schiffe · %llu Schaden · %llu Treffer"),
         PlayerScore.Surviving,PlayerScore.Joined,static_cast<unsigned long long>(PlayerScore.Damage),static_cast<unsigned long long>(PlayerScore.Hits)),11,true);
-    PlayerFigures->SetAutoWrapText(false);PlayerFigures->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
-    Footer->AddChildToHorizontalBox(PlayerFigures)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+    PlayerFigures->SetAutoWrapText(true);
+    Footer->AddChildToVerticalBox(PlayerFigures)->SetPadding(FMargin(0,0,0,1));
     auto* EnemyFigures=Text(nullptr,FString::Printf(TEXT("%llu Treffer · %llu Schaden · %d/%d Schiffe"),
         static_cast<unsigned long long>(EnemyScore.Hits),static_cast<unsigned long long>(EnemyScore.Damage),EnemyScore.Surviving,EnemyScore.Joined),11,true);
-    EnemyFigures->SetAutoWrapText(false);EnemyFigures->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);EnemyFigures->SetJustification(ETextJustify::Right);
-    Footer->AddChildToHorizontalBox(EnemyFigures)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+    EnemyFigures->SetAutoWrapText(true);EnemyFigures->SetJustification(ETextJustify::Right);
+    Footer->AddChildToVerticalBox(EnemyFigures);
 }
 
-void UPaxAppShellWidget::BuildBattleReport(UVerticalBox* Parent,int32 BattleId)
+void UPaxAppShellWidget::BuildBattleReport(UVerticalBox* Parent,int32 BattleId,UVerticalBox* ActionsHost)
 {
     const auto& Domain=*Campaign->GetCampaign();const auto* Report=Domain.GetBattleReport(BattleId);
     if(!Report)
-    {Text(Parent,TEXT("Für dieses frühere Gefecht wurden keine Detaildaten aufgezeichnet."),16,true);return;}
+    {
+        Text(Parent,TEXT("Für dieses frühere Gefecht wurden keine Detaildaten aufgezeichnet."),16,true);
+        if(ActionsHost)
+        {
+            auto* Row=WidgetTree->ConstructWidget<UHorizontalBox>();
+            ActionsHost->AddChildToVerticalBox(Row);
+            GridButton(Row,TEXT("Schließen"),TEXT("ReportClose"),0,EPaxUiTone::Navigation,false,FName(TEXT("ReportActionClose")));
+        }
+        return;
+    }
     if(BattleReportBattleId!=BattleId)
     {
         // A report switch closes the previous report before the new one opens.
@@ -656,29 +837,89 @@ void UPaxAppShellWidget::BuildBattleReport(UVerticalBox* Parent,int32 BattleId)
         BattleReportBattleId=BattleId;
         PlayReportCue(EPaxReportInteraction::Open,BattleId);
     }
-    FString Winner=TEXT("Kein Sieger");
-    if(const auto* Empire=Domain.FindEmpire(Report->WinnerEmpireId)) {Winner=FeedbackUi(Empire->Race.Name);}
     const int32 Player=Campaign->GetPlayerEmpireId();
+    const bool bPlayerWin=Report->WinnerEmpireId==Player;
+    const bool bDraw=Report->WinnerEmpireId<0;
+    const TCHAR* VerdictKey=bPlayerWin?TEXT("Sieg"):bDraw?TEXT("Unentschieden"):TEXT("Niederlage");
+    const FString VerdictCaption=FPaxLocalization::Translate(VerdictKey).ToUpper();
+    const FLinearColor VerdictTone=bPlayerWin?FPaxUiTheme::Ready():bDraw?FPaxUiTheme::Amber():FPaxUiTheme::Coral();
+    FString Winner=FPaxLocalization::Translate(TEXT("Kein Sieger"));
+    if(Report->WinnerEmpireId>=0)
+    {
+        const auto* Empire=Domain.FindEmpire(Report->WinnerEmpireId);
+        const FString Race=Empire?FeedbackUi(Empire->Race.Name):FPaxLocalization::Translate(TEXT("Unbekanntes Reich"));
+        Winner=FString::Printf(TEXT("%s (%s)"),*Race,Report->WinnerEmpireId==Player?*FPaxLocalization::Translate(TEXT("Ihre Seite")):*FPaxLocalization::Translate(TEXT("Gegenseite")));
+    }
+    const double Duration=(Report->EndedTick>=Report->StartedTick?static_cast<double>(Report->EndedTick-Report->StartedTick):0.0)*FPaxCampaign::TickSeconds;
     const FPaxReportScore Score=ScoreReport(Domain,*Report,Player);
-    FString Summary=FString::Printf(TEXT("%s · %s\nSieger: %s\nDauer %.1f s"),*FeedbackSystem(Domain,Report->SystemId),*FeedbackEndReason(Report->EndReason),*Winner,(Report->EndedTick-Report->StartedTick)*FPaxCampaign::TickSeconds);
-    Summary+=FString::Printf(TEXT("\nGEFECHTSURTEIL %d/100 (%s)"),Score.Value,Score.Grade);
-    auto* OverviewTab=Button(Parent,TEXT("Übersicht"),TEXT("ReportPage"),0);
-    FPaxUiTheme::ApplyButton(OverviewTab,EPaxUiTone::Navigation,BattleReportPage==0);
-    auto* ParticipantsTab=Button(Parent,TEXT("Teilnehmer"),TEXT("ReportPage"),1);
-    FPaxUiTheme::ApplyButton(ParticipantsTab,EPaxUiTone::Navigation,BattleReportPage==1);
-    auto* AnalysisTab=Button(Parent,TEXT("Analyse"),TEXT("ReportPage"),2);
-    FPaxUiTheme::ApplyButton(AnalysisTab,EPaxUiTone::Navigation,BattleReportPage==2);
-    auto* TimelineTab=Button(Parent,TEXT("Verlauf"),TEXT("ReportPage"),3);
-    FPaxUiTheme::ApplyButton(TimelineTab,EPaxUiTone::Navigation,BattleReportPage==3);
+    const FString Summary=FPaxLocalization::Format(TEXT("%s · %s · %.1f s"),*FeedbackSystem(Domain,Report->SystemId),*FeedbackEndReason(Report->EndReason),Duration)
+        +TEXT("\n")+FPaxLocalization::Format(TEXT("Sieger: %s"),*Winner);
+    // Two tab rows use the narrow report column better than four stacked rows.
+    auto* Tabs=WidgetTree->ConstructWidget<UVerticalBox>();
+    Parent->AddChildToVerticalBox(Tabs)->SetPadding(FMargin(0,0,0,4));
+    auto AddTabRow=[&](const TCHAR* LeftLabel,int32 LeftPage,const TCHAR* LeftName,const TCHAR* RightLabel,int32 RightPage,const TCHAR* RightName)
+    {
+        auto* Row=WidgetTree->ConstructWidget<UHorizontalBox>();
+        Tabs->AddChildToVerticalBox(Row)->SetPadding(FMargin(0,2,0,0));
+        GridButton(Row,LeftLabel,TEXT("ReportPage"),LeftPage,EPaxUiTone::Navigation,BattleReportPage==LeftPage,FName(LeftName));
+        GridButton(Row,RightLabel,TEXT("ReportPage"),RightPage,EPaxUiTone::Navigation,BattleReportPage==RightPage,FName(RightName));
+    };
+    AddTabRow(TEXT("Übersicht"),0,TEXT("ReportTabOverview"),TEXT("Teilnehmer"),1,TEXT("ReportTabParticipants"));
+    AddTabRow(TEXT("Analyse"),2,TEXT("ReportTabAnalysis"),TEXT("Verlauf"),3,TEXT("ReportTabTimeline"));
     if(BattleReportPage==0)
     {
+    // The verdict card leads with the explained outcome, then the facts.
+    auto* VerdictCard=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("BattleReportVerdict"));
+    FPaxUiTheme::ApplyPanel(VerdictCard,true);
+    VerdictCard->SetPadding(FMargin(12,10));
+    Parent->AddChildToVerticalBox(VerdictCard)->SetPadding(FMargin(0,2,0,8));
+    auto* VerdictBody=WidgetTree->ConstructWidget<UVerticalBox>();
+    VerdictCard->SetContent(VerdictBody);
+    auto* VerdictEyebrow=Text(VerdictBody,TEXT("GEFECHTSURTEIL"),11,true);
+    VerdictEyebrow->SetJustification(ETextJustify::Center);
+    auto* VerdictTitle=Text(VerdictBody,VerdictCaption,bCompactViewport?20:26,false,TEXT("BattleReportVerdictTitle"));
+    VerdictTitle->SetFont(FPaxUiTheme::Font(bCompactViewport?20:26,true,true));
+    VerdictTitle->SetAutoWrapText(false);
+    VerdictTitle->SetJustification(ETextJustify::Center);
+    VerdictTitle->SetColorAndOpacity(VerdictTone);
+    if(auto* TitleSlot=Cast<UVerticalBoxSlot>(VerdictTitle->Slot)) {TitleSlot->SetPadding(FMargin(0,2,0,2));}
+    const bool bHasOwnSide=ReportSide(*Report,Player)!=nullptr;
+    auto* VerdictScore=Text(VerdictBody,bHasOwnSide?FPaxLocalization::Format(TEXT("Note %s · %d/100"),Score.Grade,Score.Value)
+        :FPaxLocalization::Translate(TEXT("Keine Bewertung")),13,false,TEXT("BattleReportVerdictScore"));
+    VerdictScore->SetJustification(ETextJustify::Center);
     if(!BattleReportSummaryText)
-    {BattleReportSummaryText=Text(Parent,Summary,18,true);BattleReportSummaryText->Rename(TEXT("BattleReportSummary"),WidgetTree.Get());}
-    else {BattleReportSummaryText->RemoveFromParent();Parent->AddChildToVerticalBox(BattleReportSummaryText);BattleReportSummaryText->SetText(FText::FromString(Summary));}
+    {
+        BattleReportSummaryText=Text(VerdictBody,Summary,bCompactViewport?12:13,true);
+        BattleReportSummaryText->Rename(TEXT("BattleReportSummary"),WidgetTree.Get());
+    }
+    else
+    {
+        BattleReportSummaryText->RemoveFromParent();
+        FPaxUiTheme::ApplyText(BattleReportSummaryText,bCompactViewport?12:13,true);
+        VerdictBody->AddChildToVerticalBox(BattleReportSummaryText);
+        BattleReportSummaryText->SetText(FText::FromString(Summary));
+    }
+    BattleReportSummaryText->SetJustification(ETextJustify::Center);
+    auto* VerdictReason=Text(VerdictBody,Score.Detail,13,false,TEXT("BattleReportVerdictReason"));
+    VerdictReason->SetJustification(ETextJustify::Center);
+    if(auto* ReasonSlot=Cast<UVerticalBoxSlot>(VerdictReason->Slot)) {ReasonSlot->SetPadding(FMargin(0,4,0,0));}
+    // Player-facing highlights from the frozen report.
+    auto* HighlightsCard=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("BattleReportHighlights"));
+    FPaxUiTheme::ApplyPanel(HighlightsCard,true);
+    HighlightsCard->SetPadding(FMargin(12,8));
+    Parent->AddChildToVerticalBox(HighlightsCard)->SetPadding(FMargin(0,0,0,8));
+    auto* HighlightsBody=WidgetTree->ConstructWidget<UVerticalBox>();
+    HighlightsCard->SetContent(HighlightsBody);
+    auto* HighlightsHeading=Text(HighlightsBody,TEXT("HÖHEPUNKTE"),11,false);
+    FPaxUiTheme::ApplyText(HighlightsHeading,11,false,true);
+    HighlightsHeading->SetColorAndOpacity(FPaxUiTheme::Cyan());
+    HighlightsHeading->SetAutoWrapText(false);
+    const FString HighlightText=FString::Join(ReportHighlights(Domain,*Report,Player),TEXT("\n"));
+    auto* HighlightsValue=Text(HighlightsBody,HighlightText,12,false,TEXT("BattleReportHighlightsText"));
+    if(auto* ValueSlot=Cast<UVerticalBoxSlot>(HighlightsValue->Slot)) {ValueSlot->SetPadding(FMargin(0,4,0,0));}
     BuildBattleReportScorecard(Parent,*Report);
     if(Report->bStatisticsTruncated) {Text(Parent,TEXT("Die statistische Obergrenze wurde erreicht. Summen sind unvollständig."),14,true);}
     Heading(Parent,TEXT("Nachbesprechung"),TEXT("Automatische Auswertung"));
-    Text(Parent,Score.Detail,13,true);
     for(const FString& Line:ReportDebrief(Domain,*Report,Player)) {Text(Parent,FString(TEXT("• "))+Line,13,true);}
     Heading(Parent,TEXT("Actionable Debrief"),TEXT("Regelbasiert aus eingefrorenen Gefechtswerten · keine KI-Texte · keine automatische Regeländerung"));
     const TArray<FString> Actionable=ReportActionableDebrief(Domain.GetCombatTelemetry(*Report,Player));
@@ -795,10 +1036,68 @@ void UPaxAppShellWidget::BuildBattleReport(UVerticalBox* Parent,int32 BattleId)
     Heading(Parent,TEXT("Schnellaktionen"),TEXT("Direkt zum nächsten Schritt"));
     Text(Parent,TEXT("Flotte prüfen, beschädigte Schiffe reparieren oder in der Werft einen konkreten Konter entwerfen. Der Bericht bleibt schreibgeschützt."),13,true);
     }
-    Button(Parent,TEXT("Flotte öffnen"),TEXT("ReportFleet"));
-    Button(Parent,TEXT("Werft öffnen"),TEXT("ReportYard"));
-    Button(Parent,TEXT("Gefechtsort ansehen"),TEXT("FeedbackBattleLocation"),Report->SystemId);
-    Button(Parent,TEXT("Bericht schließen"),TEXT("ReportClose"));
+    if(ActionsHost) {BuildBattleReportActions(ActionsHost,*Report);}
+    else
+    {
+        Button(Parent,TEXT("Flotte öffnen"),TEXT("ReportFleet"));
+        Button(Parent,TEXT("Werft öffnen"),TEXT("ReportYard"));
+        Button(Parent,TEXT("Gefechtsort ansehen"),TEXT("FeedbackBattleLocation"),Report->SystemId);
+        Button(Parent,TEXT("Bericht schließen"),TEXT("ReportClose"));
+    }
+}
+
+void UPaxAppShellWidget::BuildBattleReportActions(UVerticalBox* Host,const FPaxCampaignBattleReport& Report)
+{
+    if(!Host) {return;}
+    Host->ClearChildren();
+    auto* Caption=Text(Host,TEXT("NÄCHSTE SCHRITTE"),10,false);
+    FPaxUiTheme::ApplyText(Caption,10,false,true);
+    Caption->SetColorAndOpacity(FPaxUiTheme::Amber());
+    Caption->SetAutoWrapText(false);
+    if(auto* CaptionSlot=Cast<UVerticalBoxSlot>(Caption->Slot)) {CaptionSlot->SetPadding(FMargin(2,0,0,2));}
+    auto AddRow=[this,Host]()
+    {
+        auto* Row=WidgetTree->ConstructWidget<UHorizontalBox>();
+        Host->AddChildToVerticalBox(Row)->SetPadding(FMargin(0,0,0,2));
+        return Row;
+    };
+    auto* Row1=AddRow();
+    GridButton(Row1,TEXT("Flotte öffnen"),TEXT("ReportFleet"),0,EPaxUiTone::Action,false,FName(TEXT("ReportActionFleet")));
+    GridButton(Row1,TEXT("Werft öffnen"),TEXT("ReportYard"),0,EPaxUiTone::Navigation,false,FName(TEXT("ReportActionYard")));
+    auto* Row2=AddRow();
+    // Both captions stay short so the half-width cells fit at every resolution.
+    GridButton(Row2,TEXT("Ort ansehen"),TEXT("FeedbackBattleLocation"),Report.SystemId,EPaxUiTone::Navigation,false,FName(TEXT("ReportActionLocation")));
+    GridButton(Row2,TEXT("Schließen"),TEXT("ReportClose"),0,EPaxUiTone::Navigation,false,FName(TEXT("ReportActionClose")));
+}
+
+UPaxShellActionButton* UPaxAppShellWidget::GridButton(UHorizontalBox* Row,const FString& Label,FName Action,int32 Id,EPaxUiTone Tone,bool bSelected,FName Name)
+{
+    auto* Control=WidgetTree->ConstructWidget<UPaxShellActionButton>(UPaxShellActionButton::StaticClass(),Name);
+    Control->InitializeAction(Action,Id,0);
+    FPaxUiTheme::ApplyButton(Control,Tone,bSelected);
+    Control->Activated.BindUObject(this,&UPaxAppShellWidget::HandleAction);
+    auto* LabelWidget=Text(nullptr,Label,13);
+    LabelWidget->SetColorAndOpacity(FSlateColor::UseForeground());
+    LabelWidget->SetAutoWrapText(false);
+    LabelWidget->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
+    LabelWidget->SetJustification(ETextJustify::Center);
+    LabelWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
+    Control->SetContent(LabelWidget);
+    if(auto* LabelLayout=Cast<UButtonSlot>(LabelWidget->Slot))
+    {
+        LabelLayout->SetHorizontalAlignment(HAlign_Fill);
+        LabelLayout->SetVerticalAlignment(VAlign_Center);
+        LabelLayout->SetPadding(FMargin(PaxShellButtonCaptionInsetX,PaxShellButtonCaptionInsetY));
+    }
+    FPaxUiTheme::SetToolTipText(Control,FText::FromString(FPaxLocalization::Translate(Label)));
+    auto* Size=WidgetTree->ConstructWidget<USizeBox>();
+    Size->SetMinDesiredHeight(PLATFORM_ANDROID?FPaxUiTheme::AndroidTouchTarget:32.f);
+    Size->SetContent(Control);
+    auto* Layout=Row->AddChildToHorizontalBox(Size);
+    Layout->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+    Layout->SetPadding(FMargin(2,0));
+    Layout->SetVerticalAlignment(VAlign_Center);
+    return Control;
 }
 
 FString UPaxAppShellWidget::DescribeShipOrder(const FPaxCampaignShip& Ship) const
@@ -839,7 +1138,14 @@ FString UPaxAppShellWidget::DescribeShipOrder(const FPaxCampaignShip& Ship) cons
 
 FString UPaxAppShellWidget::DescribeTactic(EPaxCampaignTactic Tactic) const
 {
-    return FPaxLocalization::Translate(TacticCopy(Tactic).Hint);
+    const FTacticCopy& Copy=TacticCopy(Tactic);
+    return FPaxLocalization::CurrentLanguage()==1 ? Copy.HintEn : Copy.Hint;
+}
+
+FString UPaxAppShellWidget::DescribeTacticCompact(EPaxCampaignTactic Tactic) const
+{
+    const FTacticCopy& Copy=TacticCopy(Tactic);
+    return FPaxLocalization::CurrentLanguage()==1 ? Copy.CompactEn : Copy.Compact;
 }
 
 FString UPaxAppShellWidget::DescribeTacticTitle(EPaxCampaignTactic Tactic) const
@@ -849,12 +1155,14 @@ FString UPaxAppShellWidget::DescribeTacticTitle(EPaxCampaignTactic Tactic) const
 
 FString UPaxAppShellWidget::DescribeTacticDoctrine(EPaxCampaignTactic Tactic) const
 {
-    return FPaxLocalization::Translate(TacticCopy(Tactic).Doctrine);
+    const FTacticCopy& Copy=TacticCopy(Tactic);
+    return FPaxLocalization::CurrentLanguage()==1 ? Copy.DoctrineEn : Copy.Doctrine;
 }
 
 FString UPaxAppShellWidget::DescribeTacticMeta(EPaxCampaignTactic Tactic) const
 {
-    return FPaxLocalization::Translate(TacticCopy(Tactic).Meta);
+    const FTacticCopy& Copy=TacticCopy(Tactic);
+    return FPaxLocalization::CurrentLanguage()==1 ? Copy.MetaEn : Copy.Meta;
 }
 
 FString UPaxAppShellWidget::GetBattleTacticTitle() const

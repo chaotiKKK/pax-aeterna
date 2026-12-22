@@ -406,7 +406,10 @@ void APaxCampaignVisualsActor::BeginBattleCameraTravel(const FVector& TargetPan,
     BattleCameraTravelStartPan = BattlePan;
     BattleCameraTravelEndPan = TargetPan;
     BattleCameraTravelStartDistance = BattleDistance;
-    BattleCameraTravelEndDistance = TargetDistance;
+    // Avoid imperceptible zoom-in corrections that can make repeated target
+    // changes tremble. Staying slightly farther out also preserves safe framing.
+    BattleCameraTravelEndDistance = TargetDistance < BattleDistance && BattleDistance - TargetDistance < 10.f
+        ? BattleDistance : TargetDistance;
     BattleCameraTravelSafeDistance = TravelSafeDistance;
     BattleCameraTravelStartFocusWorld = GetBattleFocusWorldPosition();
     BattleCameraTravelElapsed = 0.f;

@@ -68,7 +68,8 @@ void UPaxAppShellWidget::ConfigureMenuNavigation()
 
 void UPaxAppShellWidget::RevealFocusedRow(UWidget* Row)
 {
-    if (!Row || !Row->GetCachedWidget().IsValid() || !MenuScrollOwner) { return; }
+    if (!Row || !Row->GetCachedWidget().IsValid()) { return; }
+    if (!MenuScrollOwner && !DecisionEventScrollOwner.IsValid()) { return; }
     PendingFocusReveal = Row;
     FocusRevealAttempts = 0;
 }
@@ -112,9 +113,11 @@ void UPaxAppShellWidget::TickFocusReveal()
     {
         if (auto* Found = Cast<UScrollBox>(Parent)) { Scroll = Found; break; }
     }
-    // Only the one interactive section scroll may move. The page-level deck is a
-    // clipped viewport whose offset the compact fold contract measures.
-    if (!Scroll || Scroll != MenuScrollOwner || Scroll->GetScrollOffsetOfEnd() <= 1.f)
+    // Only the one interactive section scroll (or the decision card's own scroll) may
+    // move. The page-level deck is a clipped viewport whose offset the compact fold
+    // contract measures.
+    const bool bOwnedScroll = Scroll && (Scroll == MenuScrollOwner || Scroll == DecisionEventScrollOwner.Get());
+    if (!bOwnedScroll || Scroll->GetScrollOffsetOfEnd() <= 1.f)
     {
         PendingFocusReveal.Reset();
         return;

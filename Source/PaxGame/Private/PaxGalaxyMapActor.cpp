@@ -13,8 +13,10 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
 #include "UnrealClient.h"
+#include "Widgets/SWindow.h"
 #include "Logging/LogMacros.h"
 #include "UObject/ConstructorHelpers.h"
 #include "UObject/UObjectGlobals.h" // LoadObject (Laufzeit-Asset-Lookup ohne Konstruktor-Kontext)
@@ -33,6 +35,14 @@
 #include "PaxGalaxyPlayerController.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
+
+namespace
+{
+// Known captions sit below-right of their star; unknown marks stay tight on the star.
+const FVector KnownSystemLabelOffset(700.0, -1700.0, 180.0);
+const FVector UnknownSystemLabelOffset(560.0, -520.0, 160.0);
+const FColor UnknownSystemLabelColor(126, 168, 192);
+}
 
 APaxGalaxyMapActor::APaxGalaxyMapActor()
 {
@@ -115,7 +125,7 @@ void APaxGalaxyMapActor::BuildGalaxy(int32 Seed, int32 SystemCount)
 	StarsComponent->ClearInstances();
 	GalaxySeed = Seed;
 	for (UTextRenderComponent* Label : SystemLabels) { if(Label) { Label->DestroyComponent(); } }
-	SystemLabels.Reset();SystemLabelAnchors.Reset();CaptionPixelOffsets.Reset();CaptionSuppressed.Reset();bCaptionLayoutValid=false;
+	SystemLabels.Reset();SystemLabelAnchors.Reset();SystemLabelRelations.Reset();CaptionObstacleOverride.Reset();CaptionPixelOffsets.Reset();CaptionSuppressed.Reset();bCaptionLayoutValid=false;
     NavigationGrid->ClearInstances();
 	NavigationGrid->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));
 	NavigationGrid->SetMaterial(0,UPaxMaterialLibrary::CreateStarInstance(this,FLinearColor(.012f,.045f,.075f),1.f));
@@ -231,13 +241,10 @@ void APaxGalaxyMapActor::BindCampaign(UPaxCampaignSubsystem* InCampaign)
 		}
 		if(DisplayedDiscoveredSystems.Num()!=State.Systems.size())DisplayedDiscoveredSystems.Init(255,State.Systems.size());
 		if(DisplayedDiscoveredSystems.IsValidIndex(Index))DisplayedDiscoveredSystems[Index]=bKnown?1:0;
-		if (SystemLabels.IsValidIndex(Index) && IsValid(SystemLabels[Index]))
-		{
-			SystemLabels[Index]->SetText(FText::FromString(bKnown?UTF8_TO_TCHAR(System.Name.c_str()):TEXT("UNERFORSCHT")));
-			SystemLabels[Index]->SetRelativeLocation(Local + FVector(700.0, -1700.0, 180.0));
-            if(SystemLabelAnchors.IsValidIndex(Index)) {SystemLabelAnchors[Index]=Local+FVector(700.,-1700.,180.);}
-			bCaptionLayoutValid=false;
-		}
+		RefreshSystemLabel(Index,UTF8_TO_TCHAR(System.Name.c_str()),bKnown,static_cast<uint8>(PaxMapPresentation::ERelation::Unclaimed),0,Local);
+		if(SystemLabels.IsValidIndex(Index)&&IsValid(SystemLabels[Index])&&SystemLabelAnchors.IsValidIndex(Index))
+		{SystemLabels[Index]->SetRelativeLocation(SystemLabelAnchors[Index]);}
+		bCaptionLayoutValid=false;
 	}
     MarkNavigationDirty();
 	BuildRoutes();
@@ -254,6 +261,40 @@ void APaxGalaxyMapActor::BindCampaign(UPaxCampaignSubsystem* InCampaign)
 int32 APaxGalaxyMapActor::GetObserverEmpireId() const
 {
     return ObserverEmpireOverride>=0?ObserverEmpireOverride:Campaign?Campaign->GetPlayerEmpireId():0;
+}
+
+void APaxGalaxyMapActor::SetCaptionObstacleOverrideForTesting(const TArray<FBox2D>& InAbsoluteBounds)
+{
+    CaptionObstacleOverride=InAbsoluteBounds;
+    bCaptionLayoutValid=false;
+}
+
+void APaxGalaxyMapActor::RefreshSystemLabel(int32 Index,const FString& Name,bool bKnown,uint8 Relation,int32 OwnCount,const FVector& Local)
+{
+    if(!SystemLabels.IsValidIndex(Index)||!IsValid(SystemLabels[Index])) {return;}
+    using PaxMapPresentation::ERelation;
+    const ERelation RelationKind=static_cast<ERelation>(Relation);
+    FString Caption;
+    if(bKnown)
+    {
+        Caption=Name;
+        if(RelationKind==ERelation::Own) {Caption=FString::Printf(TEXT("%s  ·  %d EIGEN"),*Name,FMath::Max(1,OwnCount));}
+        else if(RelationKind==ERelation::Contested) {Caption+=TEXT("  ·  UMKÄMPFT");}
+        else if(RelationKind==ERelation::Hostile) {Caption+=TEXT("  ·  FEINDLICH");}
+        else if(RelationKind==ERelation::Contact) {Caption+=TEXT("  ·  FREMD");}
+    }
+    else {Caption=JumpPreviewHovered==StarSystemIds[Index]?TEXT("UNERFORSCHT"):TEXT("?");}
+    const auto Tint=PaxMapPresentation::ColorFor(RelationKind);
+    const FColor Color=bKnown?FColor(Tint.Red,Tint.Green,Tint.Blue):UnknownSystemLabelColor;
+    auto* Label=SystemLabels[Index].Get();
+    if(Label->Text.ToString()!=Caption) {Label->SetText(FText::FromString(Caption));}
+    if(Label->TextRenderColor!=Color) {Label->SetTextRenderColor(Color);}
+    const FVector Anchor=Local+(bKnown?KnownSystemLabelOffset:UnknownSystemLabelOffset);
+    if(SystemLabelAnchors.Num()!=SystemLabels.Num()) {SystemLabelAnchors.SetNum(SystemLabels.Num());}
+    if(!SystemLabelAnchors[Index].Equals(Anchor,.01)) {SystemLabelAnchors[Index]=Anchor;bCaptionLayoutValid=false;}
+    if(SystemLabelRelations.Num()!=StarSystemIds.Num()) {SystemLabelRelations.Init(0,StarSystemIds.Num());}
+    if(SystemLabelRelations.IsValidIndex(Index))
+    {SystemLabelRelations[Index]=bKnown?uint8(RelationKind==ERelation::Own?3:RelationKind==ERelation::Contested?2:RelationKind==ERelation::Hostile?2:1):uint8(0);}
 }
 
 void APaxGalaxyMapActor::SetObserverEmpireId(int32 EmpireId)
@@ -534,36 +575,15 @@ void APaxGalaxyMapActor::MarkNavigationDirty()
                 }
             }
         }
-        auto* Label=SystemLabels[Index].Get();
         const FString Name=UTF8_TO_TCHAR(System.Name.c_str());
         const FColonyControl Control=bKnown?Colonies.FindRef(System.Id):FColonyControl{};
         using PaxMapPresentation::ERelation;
         ERelation Relation=ERelation::Unclaimed;
-        FString Caption=bKnown?Name:TEXT("UNERFORSCHT");
-        if (Control.Own && Control.Hostile)
-        {
-            Relation=ERelation::Contested;
-            Caption+=TEXT("  ·  UMKÄMPFT");
-        }
-        else if (Control.Own)
-        {
-            Relation=ERelation::Own;
-            Caption=FString::Printf(TEXT("%s  ·  %d EIGEN"),*Name,Control.Own);
-        }
-        else if (Control.Hostile)
-        {
-            Relation=ERelation::Hostile;
-            Caption+=TEXT("  ·  FEINDLICH");
-        }
-        else if (Control.Contact)
-        {
-            Relation=ERelation::Contact;
-            Caption+=TEXT("  ·  FREMD");
-        }
-        const auto Tint=PaxMapPresentation::ColorFor(Relation);
-        const FColor Color=bKnown?FColor(Tint.Red,Tint.Green,Tint.Blue):FColor(70,112,128);
-        if (Label->Text.ToString()!=Caption) {Label->SetText(FText::FromString(Caption));}
-        if (Label->TextRenderColor!=Color) {Label->SetTextRenderColor(Color);}
+        if (Control.Own && Control.Hostile) {Relation=ERelation::Contested;}
+        else if (Control.Own) {Relation=ERelation::Own;}
+        else if (Control.Hostile) {Relation=ERelation::Hostile;}
+        else if (Control.Contact) {Relation=ERelation::Contact;}
+        RefreshSystemLabel(Index,Name,bKnown,static_cast<uint8>(Relation),Control.Own,FVector(System.X*MapScale,System.Y*MapScale,0.));
     }
     const bool bSystemFocused=DetailSystemId>0;
     for(int32 Index=0;Index<RouteSplineMeshes.Num()&&Index<RouteSystemEndpoints.Num();++Index)
@@ -886,9 +906,20 @@ void APaxGalaxyMapActor::RebuildRoutePlanVisuals()
 void APaxGalaxyMapActor::SetJumpPreviewTargets(const TArray<int32>& ReachableSystemIds, int32 HoveredSystemId)
 {
     if (JumpPreviewHovered == HoveredSystemId && JumpPreviewReachable == ReachableSystemIds) { return; }
+    const int32 PreviousHovered = JumpPreviewHovered;
     JumpPreviewHovered = HoveredSystemId;
     JumpPreviewReachable = ReachableSystemIds;
     ApplyJumpPreviewScales();
+    if (PreviousHovered == HoveredSystemId) { return; }
+    // Unknown systems stay a quiet "?" mark until the pointer singles one out.
+    for (const int32 SystemId : {PreviousHovered, JumpPreviewHovered})
+    {
+        if (SystemId <= 0) { continue; }
+        const int32 Index = StarSystemIds.IndexOfByKey(SystemId);
+        if (Index == INDEX_NONE || !DisplayedDiscoveredSystems.IsValidIndex(Index) || DisplayedDiscoveredSystems[Index] != 0) { continue; }
+        const FVector Local = StarPositions.IsValidIndex(Index) ? MapRoot->GetComponentTransform().InverseTransformPosition(StarPositions[Index]) : FVector::ZeroVector;
+        RefreshSystemLabel(Index, FString(), false, static_cast<uint8>(PaxMapPresentation::ERelation::Unclaimed), 0, Local);
+    }
 }
 
 float APaxGalaxyMapActor::GetJumpPreviewStarScale(int32 SystemId) const
@@ -943,6 +974,18 @@ void APaxGalaxyMapActor::UpdateGalaxyCaptionPlacement()
     const auto AbsoluteToPixel=[&](const FVector2D& Absolute)
     {return ViewportGeometry.AbsoluteToLocal(Absolute)*ViewportPixels/ViewportUnits;};
     TArray<FBox2D> AbsoluteBounds,Obstacles;Shell->CollectMapHudBounds(AbsoluteBounds);
+    if(FSlateApplication::IsInitialized())
+    {
+        // Open tooltips are separate Slate windows; keep captions clear of them too.
+        for(const TSharedRef<SWindow>& Window:FSlateApplication::Get().GetTopLevelWindows())
+        {
+            if(!Window->IsVisible()||Window->GetType()!=EWindowType::ToolTip) {continue;}
+            const FSlateRect Client=Window->GetClientRectInScreen();
+            if(Client.Right-Client.Left>1.f&&Client.Bottom-Client.Top>1.f)
+            {AbsoluteBounds.Add(FBox2D(FVector2D(Client.Left,Client.Top),FVector2D(Client.Right,Client.Bottom)));}
+        }
+    }
+    AbsoluteBounds.Append(CaptionObstacleOverride);
     for(const FBox2D& Bounds:AbsoluteBounds)
     {
         FBox2D Pixels(ForceInit);
@@ -959,6 +1002,8 @@ void APaxGalaxyMapActor::UpdateGalaxyCaptionPlacement()
         NewMetrics=HashCombine(NewMetrics,GetTypeHash(Label->Font.Get()));
         if(SystemLabelAnchors.IsValidIndex(Index)) {NewMetrics=HashCombine(NewMetrics,GetTypeHash(SystemLabelAnchors[Index]));}
     }
+    NewMetrics=HashCombine(NewMetrics,GetTypeHash(Selection?Selection->GetSelectedSystemId():0));
+    NewMetrics=HashCombine(NewMetrics,GetTypeHash(JumpPreviewHovered));
     bool bSameBounds=CaptionHudBounds.Num()==Obstacles.Num();
     for(int32 Index=0;bSameBounds&&Index<Obstacles.Num();++Index)
     {bSameBounds=CaptionHudBounds[Index].Min.Equals(Obstacles[Index].Min,.01)&&CaptionHudBounds[Index].Max.Equals(Obstacles[Index].Max,.01);}
@@ -974,7 +1019,7 @@ void APaxGalaxyMapActor::UpdateGalaxyCaptionPlacement()
         return;
     }
     if(CaptionViewRect!=ViewRect) {CaptionPixelOffsets.Reset();}
-    CaptionPixelOffsets.SetNumZeroed(SystemLabels.Num());CaptionSuppressed.SetNumZeroed(SystemLabels.Num());CaptionScreenBounds.Init(FBox2D(ForceInit), SystemLabels.Num());
+    CaptionPixelOffsets.SetNumZeroed(SystemLabels.Num());CaptionSuppressed.Init(1,SystemLabels.Num());CaptionScreenBounds.Init(FBox2D(ForceInit), SystemLabels.Num());
     const FMatrix ViewProjection=ProjectionData.ComputeViewProjectionMatrix();
     const FMatrix InverseViewRotation=ProjectionData.ViewRotationMatrix.InverseFast();
     const auto ProjectBounds=[&](const UTextRenderComponent* Label,const FVector& Baseline,FBox2D& Out)
@@ -991,42 +1036,72 @@ void APaxGalaxyMapActor::UpdateGalaxyCaptionPlacement()
         }
         return Out.bIsValid;
     };
-    const auto IsClear=[&](const FBox2D& Bounds)
-    {
-        return Bounds.Min.X>=ViewRect.Min.X+4.&&Bounds.Min.Y>=ViewRect.Min.Y+4.
-            &&Bounds.Max.X<=ViewRect.Max.X-4.&&Bounds.Max.Y<=ViewRect.Max.Y-4.
-            &&!Obstacles.ContainsByPredicate([&](const FBox2D& Obstacle){return Bounds.Intersect(Obstacle.ExpandBy(4.));});
-    };
     const FBox2D VisibleViewport(FVector2D(ViewRect.Min),FVector2D(ViewRect.Max));
+    struct FLabelSlot { int32 Index; int32 Priority; FBox2D Original; };
+    TArray<FLabelSlot,TInlineAllocator<32>> Slots;
+    TArray<uint8,TInlineAllocator<32>> Slotted;
+    Slotted.SetNumZeroed(SystemLabels.Num());
     for(int32 Index=0;Index<SystemLabels.Num();++Index)
     {
         auto* Label=SystemLabels[Index].Get();if(!IsValid(Label)||!SystemLabelAnchors.IsValidIndex(Index)) {continue;}
         const FVector Baseline=MapTransform.TransformPosition(SystemLabelAnchors[Index]);
-        FBox2D Original;bool bVisible=ProjectBounds(Label,Baseline,Original)&&Original.Intersect(VisibleViewport);
-        FVector2D Offset=FVector2D::ZeroVector;
-        if(bVisible&&!IsClear(Original))
+        FBox2D Original;if(!ProjectBounds(Label,Baseline,Original)||!Original.Intersect(VisibleViewport)) {continue;}
+        int32 Priority=SystemLabelRelations.IsValidIndex(Index)?SystemLabelRelations[Index]:1;
+        if(StarSystemIds.IsValidIndex(Index))
         {
-            TArray<FVector2D,TInlineAllocator<48>> Candidates;
-            const FVector2D Previous=CaptionPixelOffsets[Index];
-            if(!Previous.IsNearlyZero()&&IsClear(Original.ShiftBy(Previous))) {Candidates.Add(Previous);}
-            if(Candidates.IsEmpty())
+            if(JumpPreviewHovered==StarSystemIds[Index]) {Priority+=8;}
+            if(Selection&&Selection->GetSelectedSystemId()==StarSystemIds[Index]) {Priority+=4;}
+        }
+        Slotted[Index]=1;Slots.Add({Index,Priority,Original});
+    }
+    // Own, selected and hovered captions claim their authored anchor first;
+    // unknown marks then arrange themselves around them and the HUD.
+    Slots.Sort([](const FLabelSlot& A,const FLabelSlot& B)
+    {return A.Priority!=B.Priority?A.Priority>B.Priority:A.Index<B.Index;});
+    TArray<FBox2D,TInlineAllocator<32>> Placed;
+    const auto IsFree=[&](const FBox2D& Bounds)
+    {
+        return Bounds.Min.X>=ViewRect.Min.X+4.&&Bounds.Min.Y>=ViewRect.Min.Y+4.
+            &&Bounds.Max.X<=ViewRect.Max.X-4.&&Bounds.Max.Y<=ViewRect.Max.Y-4.
+            &&!Obstacles.ContainsByPredicate([&](const FBox2D& Obstacle){return Bounds.Intersect(Obstacle.ExpandBy(4.));})
+            &&!Placed.ContainsByPredicate([&](const FBox2D& Other){return Bounds.Intersect(Other.ExpandBy(4.));});
+    };
+    const float RingRadii[]={6.f,12.f,18.f,24.f,30.f,36.f,44.f,52.f,60.f};
+    const double RingAngles[]={0.,180.,-32.,32.,212.,148.,-64.,64.,244.,116.,-90.,90.};
+    for(const FLabelSlot& Slot:Slots)
+    {
+        const int32 Index=Slot.Index;
+        auto* Label=SystemLabels[Index].Get();
+        const FVector Baseline=MapTransform.TransformPosition(SystemLabelAnchors[Index]);
+        const uint8 Relation=SystemLabelRelations.IsValidIndex(Index)?SystemLabelRelations[Index]:1;
+        const bool bHovered=StarSystemIds.IsValidIndex(Index)&&JumpPreviewHovered==StarSystemIds[Index];
+        // A quiet "?" stays glued to its star; full captions may step aside further.
+        const float MaxRadius=(Relation==0&&!bHovered)?24.f:60.f;
+        FVector2D Offset=FVector2D::ZeroVector;
+        bool bVisible=IsFree(Slot.Original);
+        if(!bVisible)
+        {
+            TArray<FVector2D,TInlineAllocator<128>> Candidates;
+            const FVector2D Previous=CaptionPixelOffsets.IsValidIndex(Index)?CaptionPixelOffsets[Index]:FVector2D::ZeroVector;
+            if(!Previous.IsNearlyZero()&&Previous.SizeSquared()<=FMath::Square(MaxRadius)&&IsFree(Slot.Original.ShiftBy(Previous)))
+            {Candidates.Add(Previous);}
+            else
             {
-                for(const FBox2D& Obstacle:Obstacles)
+                for(const float Radius:RingRadii)
                 {
-                    Candidates.Add(FVector2D(Obstacle.Max.X+6.-Original.Min.X,0.));
-                    Candidates.Add(FVector2D(Obstacle.Min.X-6.-Original.Max.X,0.));
-                    Candidates.Add(FVector2D(0.,Obstacle.Max.Y+6.-Original.Min.Y));
-                    Candidates.Add(FVector2D(0.,Obstacle.Min.Y-6.-Original.Max.Y));
+                    if(Radius>MaxRadius+.5f) {break;}
+                    for(const double Degrees:RingAngles)
+                    {
+                        const double Radians=FMath::DegreesToRadians(Degrees);
+                        Candidates.Add(FVector2D(FMath::RoundToDouble(FMath::Cos(Radians)*Radius),FMath::RoundToDouble(FMath::Sin(Radians)*Radius)));
+                    }
                 }
-                Candidates.Add(FVector2D(ViewRect.Min.X+6.-Original.Min.X,0.));
-                Candidates.Add(FVector2D(ViewRect.Max.X-6.-Original.Max.X,0.));
-                Candidates.Add(FVector2D(0.,ViewRect.Min.Y+6.-Original.Min.Y));
-                Candidates.Add(FVector2D(0.,ViewRect.Max.Y-6.-Original.Max.Y));
-                Candidates.Sort([](const FVector2D& A,const FVector2D& B){return A.SizeSquared()<B.SizeSquared();});
             }
-            bVisible=false;
             for(const FVector2D& Candidate:Candidates)
-            {if(IsClear(Original.ShiftBy(Candidate))) {Offset=Candidate;bVisible=true;break;}}
+            {
+                if(!IsFree(Slot.Original.ShiftBy(Candidate))) {continue;}
+                Offset=Candidate;bVisible=true;break;
+            }
         }
         FVector Position=Baseline;
         if(bVisible&&!Offset.IsNearlyZero())
@@ -1034,15 +1109,32 @@ void APaxGalaxyMapActor::UpdateGalaxyCaptionPlacement()
             const FVector View=ProjectionData.ViewRotationMatrix.TransformVector(Baseline-ProjectionData.ViewOrigin);
             const double Depth=ProjectionData.IsPerspectiveProjection()?View.Z:1.;
             const double LensX=ProjectionData.ProjectionMatrix.M[0][0],LensY=ProjectionData.ProjectionMatrix.M[1][1];
-            if(Depth<=0.||FMath::IsNearlyZero(LensX)||FMath::IsNearlyZero(LensY)) {bVisible=false;}
+            if(Depth<=0.||FMath::IsNearlyZero(LensX)||FMath::IsNearlyZero(LensY)) {bVisible=false;Offset=FVector2D::ZeroVector;}
             else {Position+=InverseViewRotation.TransformVector(FVector(2.*Offset.X*Depth/(ViewRect.Width()*LensX),-2.*Offset.Y*Depth/(ViewRect.Height()*LensY),0.));}
         }
         if(!Label->GetComponentLocation().Equals(Position,.001)) {Label->SetWorldLocation(Position);}
-        if(Label->IsVisible()!=bVisible) {Label->SetVisibility(bVisible);}
         FBox2D FinalBounds(ForceInit);
-        if(bVisible&&ProjectBounds(Label,Position,FinalBounds)) {FinalBounds=FinalBounds.ExpandBy(4.);}
-        CaptionScreenBounds[Index]=FinalBounds;
+        if(bVisible&&ProjectBounds(Label,Position,FinalBounds)&&FinalBounds.Intersect(VisibleViewport))
+        {
+            Placed.Add(FinalBounds);CaptionScreenBounds[Index]=FinalBounds.ExpandBy(4.);
+        }
+        else
+        {
+            bVisible=false;Offset=FVector2D::ZeroVector;
+            if(!Label->GetComponentLocation().Equals(Baseline,.001)) {Label->SetWorldLocation(Baseline);}
+        }
+        if(Label->IsVisible()!=bVisible) {Label->SetVisibility(bVisible);}
         CaptionPixelOffsets[Index]=Offset;CaptionSuppressed[Index]=bVisible?0:1;
+    }
+    for(int32 Index=0;Index<SystemLabels.Num();++Index)
+    {
+        auto* Label=SystemLabels[Index].Get();if(!IsValid(Label)||Slotted.IsValidIndex(Index)&&Slotted[Index]) {continue;}
+        if(SystemLabelAnchors.IsValidIndex(Index))
+        {
+            const FVector Baseline=MapTransform.TransformPosition(SystemLabelAnchors[Index]);
+            if(!Label->GetComponentLocation().Equals(Baseline,.001)) {Label->SetWorldLocation(Baseline);}
+        }
+        if(Label->IsVisible()) {Label->SetVisibility(false);}
     }
     CaptionViewOrigin=ProjectionData.ViewOrigin;CaptionViewRotation=ProjectionData.ViewRotationMatrix;
     CaptionProjection=ProjectionData.ProjectionMatrix;CaptionViewRect=ViewRect;CaptionMapTransform=MapTransform;
@@ -1120,13 +1212,17 @@ void APaxGalaxyMapActor::Tick(float DeltaSeconds)
 			}
 		}
 		const double FrustumWidthPerDepth = 2.0 * FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(LabelCamera->FieldOfView, 5.0f, 170.0f) * 0.5f));
-		for (UTextRenderComponent* Label : SystemLabels)
+		for (int32 Index = 0; Index < SystemLabels.Num(); ++Index)
 		{
+			UTextRenderComponent* Label = SystemLabels[Index].Get();
 			if (!IsValid(Label)) { continue; }
 			if (!Label->GetComponentQuat().Equals(Facing, 0.0001)) { Label->SetWorldRotation(Facing); }
 			const double Depth = FVector::DotProduct(Label->GetComponentLocation() - LabelCamera->GetComponentLocation(), LabelCamera->GetForwardVector());
 			if (Depth <= 0.0) { continue; }
-			const float WorldSize = static_cast<float>(FMath::Clamp(17.0 * FrustumWidthPerDepth * Depth / ViewWidth, 32.0, 3200.0));
+			// "?" stays a small mark; hovered fog and known captions keep their reading size.
+			const FString Caption = Label->Text.ToString();
+			const double Pixels = Caption == TEXT("?") ? 12.0 : Caption == TEXT("UNERFORSCHT") ? 13.0 : 17.0;
+			const float WorldSize = static_cast<float>(FMath::Clamp(Pixels * FrustumWidthPerDepth * Depth / ViewWidth, 32.0, 3200.0));
 			// Avoid rebuilding glyph geometry for subpixel camera motion.
 			if (FMath::Abs(Label->WorldSize - WorldSize) > FMath::Max(0.5f, WorldSize * 0.01f)) { Label->SetWorldSize(WorldSize); }
 		}

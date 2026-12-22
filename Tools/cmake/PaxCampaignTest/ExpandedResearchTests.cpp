@@ -189,8 +189,8 @@ void ModuleInheritance()
  CHECK(std::any_of(Transport->Stats.begin(),Transport->Stats.end(),[&](const auto& V){return V.StatId==Stat->Id&&V.Value==2;}));
  const auto* Bomber=FPaxCampaignCatalog::Module(20000+Tech("waf_bomber_2"),0);CHECK(Bomber);CHECK(Bomber->Family=="bomber");CHECK(Bomber->Damage==69);
  const auto* StealthFighter=FPaxCampaignCatalog::Module(20000+Tech("waf_jaeger_4"),0);CHECK(StealthFighter);CHECK(StealthFighter->Damage==44);
- const auto* BalancedBomber=FPaxCampaignCatalog::Module(Bomber->Id,1);CHECK(BalancedBomber);CHECK(BalancedBomber->Damage==76);
- const auto* BalancedFighter=FPaxCampaignCatalog::Module(StealthFighter->Id,1);CHECK(BalancedFighter);CHECK(BalancedFighter->Damage==40);
+ const auto* BalancedBomber=FPaxCampaignCatalog::Module(Bomber->Id,1);CHECK(BalancedBomber);CHECK(BalancedBomber->Damage==34);
+ const auto* BalancedFighter=FPaxCampaignCatalog::Module(StealthFighter->Id,1);CHECK(BalancedFighter);CHECK(BalancedFighter->Damage==18);
  const auto* Laser=FPaxCampaignCatalog::Module(20000+Tech("waf_laser_8"));CHECK(Laser);Stat=FPaxResearchCatalog::StatByKey("panzerDurchdringung");
  CHECK(std::any_of(Laser->Stats.begin(),Laser->Stats.end(),[&](const auto& V){return V.StatId==Stat->Id&&V.Value==10;}));
 }
@@ -224,13 +224,13 @@ void ResearchGoalAutomation()
  FPaxCampaignCommand C;C.Kind=EPaxCampaignCommandKind::ResearchControl;C.EmpireId=0;C.X=3;C.DefinitionId=Goal;
  CHECK(G.ApplyCommand(C));
  CHECK(G.FindEmpire(0)->ResearchGoalTechId==Goal);
- CHECK(G.GetState().Setup.ResearchGoalVersion==1);
+ CHECK(G.GetState().Setup.ResearchGoalVersion==2);
  CHECK(G.FindEmpire(0)->ResearchTechId==Path.front());
- CHECK(G.Serialize().at(8)==FPaxCampaign::ResearchGoalFormatVersion);
+ CHECK(G.Serialize().at(8)==FPaxCampaign::ResearchQueueFormatVersion);
  CHECK(G.ValidateState());
  G.AdvanceTicks(5);
  FPaxCampaign L;CHECK(FPaxCampaign::Deserialize(G.Serialize(),L));CHECK(L.StateHash()==G.StateHash());
- CHECK(L.FindEmpire(0)->ResearchGoalTechId==Goal);CHECK(L.GetState().Setup.ResearchGoalVersion==1);
+ CHECK(L.FindEmpire(0)->ResearchGoalTechId==Goal);CHECK(L.GetState().Setup.ResearchGoalVersion==2);
  G.AdvanceTicks(17);L.AdvanceTicks(17);CHECK(L.StateHash()==G.StateHash());
  std::vector<int32_t> Order;int32_t Guard=0;
  while(!G.HasTech(0,Goal)&&Guard++<1000)

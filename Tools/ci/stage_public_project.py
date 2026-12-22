@@ -56,61 +56,6 @@ STUDIO_AUDIO_FILES = tuple(f"{STUDIO_AUDIO_ROOT}/S_{cue}.uasset" for cue in STUD
 TITLE_COMBAT_CUES = ("TitleDefenseLaser", "TitleRaiderLaser", "TitleHullRupture")
 STUDIO_AUDIO_WITH_TITLE_FILES = STUDIO_AUDIO_FILES + tuple(
     f"{STUDIO_AUDIO_ROOT}/S_{cue}.uasset" for cue in TITLE_COMBAT_CUES)
-SURVIVAL_ROOT = "Content/Pax/Survival/"
-SURVIVAL_MAP = "Content/Pax/Maps/SectorSurvival.umap"
-SURVIVAL_SOURCE_ROOT = "Assets/Survival/"
-SURVIVAL_SOURCE_SCHEMAS = (
-    ("catalog.json", "catalogSha256", "pax-sector-survival-asset-catalog-v1"),
-    ("Models/manifest.json", "geometryManifestSha256", "pax-survival-geometry-v1"),
-    ("Audio/manifest.json", "audioManifestSha256", "pax-survival-audio-v1"),
-    ("LICENSE.txt", "licenseSha256", None),
-)
-SURVIVAL_RECEIPT = f"{SURVIVAL_SOURCE_ROOT}import-receipt.json"
-SURVIVAL_SOURCE_FILES = (
-    SURVIVAL_RECEIPT, *(SURVIVAL_SOURCE_ROOT + name for name, _, _ in SURVIVAL_SOURCE_SCHEMAS),
-)
-SURVIVAL_WEAPONS = (
-    "coil_lance", "fusillade", "ion_fan", "prism_beam", "arc_relay", "grav_torpedo",
-    "proxy_mine", "drone_ring", "plasma_bloom", "cryo_pulse", "shard_accelerator",
-    "gravity_well", "sunburst", "disruptor_needle", "aegis_nova",
-)
-SURVIVAL_RUNTIME_FILES = tuple(f"{SURVIVAL_ROOT}{name}.uasset" for name in (
-    *(f"Models/Players/{asset.format(player=player)}" for player in ("Terran", "Organic", "Crystal")
-      for asset in ("SM_Survival_{player}", "SK_Survival_{player}", "SK_Survival_{player}_Skeleton",
-                    "AN_Survival_{player}_Idle", "AN_Survival_{player}_Move")),
-    *(f"Models/Enemies/SM_Survival_Enemy_{key}" for key in (
-        "scrapper", "rift_runner", "corsair", "spore_bastion", "siege_brute",
-        "prism_sentinel", "relay_warden", "signal_wraith")),
-    *(f"Models/Weapons/SM_Survival_Weapon_{key}" for key in SURVIVAL_WEAPONS),
-    *(f"Models/Props/SM_Survival_Prop_{key}" for key in (
-        "cargo_vault", "power_relay", "broken_bulkhead", "crystal_spire", "mycelium_vent", "repair_anchor")),
-    *(f"Materials/M_Survival_{key}" for key in (
-        "Amber", "Ceramic", "Chitin", "Ember", "Frame", "Ion", "Mycelium", "Prism",
-        "Rust", "Salt", "Steel", "Venom", "Violet")),
-    *(f"Audio/S_Survival_{key}_{phase}" for key in SURVIVAL_WEAPONS for phase in ("Fire", "Hit")),
-    *(f"VFX/NS_Survival_{phase}_{family}" for family in ("Ballistic", "Electric", "Crystal", "Heavy")
-      for phase in ("Muzzle", "Impact")),
-    *(f"VFX/M_SurvivalFX_{key}" for key in ("Flash", "Needle", "Ring", "Shield", "Spark")),
-    "VFX/NS_Survival_Shield", "VFX/NS_Survival_Tracer", "VFX/NET_Survival_LocalCombat",
-))
-SURVIVAL_ENEMIES = (
-    "scrapper", "rift_runner", "corsair", "spore_bastion", "siege_brute",
-    "prism_sentinel", "relay_warden", "signal_wraith",
-)
-SURVIVAL_MOTIONS = ("Idle", "Move", "Attack", "Hit", "Death")
-# Keep the original profile for historical checkouts; newer stock adds authored
-# enemy animation and particle packages, never arbitrary files from the folder.
-SURVIVAL_CURRENT_RUNTIME_FILES = (*SURVIVAL_RUNTIME_FILES, *(
-    f"{SURVIVAL_ROOT}{name}.uasset" for name in (
-        *(f"Models/Enemies/{asset}" for enemy in SURVIVAL_ENEMIES
-          for asset in (f"SK_Survival_Enemy_{enemy}", f"SK_Survival_Enemy_{enemy}_Skeleton",
-                        *(f"AN_Survival_Enemy_{enemy}_{motion}" for motion in SURVIVAL_MOTIONS))),
-        *(f"VFX/NS_Survival_{phase}_{family}" for family in ("Ballistic", "Electric", "Crystal", "Heavy")
-          for phase in ("MuzzleDetail", "ImpactDetail", "Death", "Trail")),
-        "VFX/NS_Survival_Ambient_Dust",
-    )
-))
-SURVIVAL_RUNTIME_PROFILES = (SURVIVAL_RUNTIME_FILES, SURVIVAL_CURRENT_RUNTIME_FILES)
 MESHY_ATTRIBUTION = "Assets/Generated/Meshy/ATTRIBUTION.txt"
 MESHY_GROUPS = (
     ("gas-giant", "SystemAssets_20261127", "System_GasGiant_Meshy01", "Assets/Generated/Meshy/20261127-system-assets/prepared-gas-giant"),
@@ -375,18 +320,10 @@ def required_fallback_files(files, meshy_profile=None, title_raid_vfx_profile=No
     if ocean or OCEAN_WORLD_SOURCE in files:
         require(OCEAN_WORLD_SOURCE in files and ocean == set(OCEAN_WORLD_FILES),
                 "Public inputs contain an incomplete or unapproved ocean-world roster.")
-    survival_packages = {name for name in files if name.startswith(SURVIVAL_ROOT)}
-    survival_sources = {name for name in files if name.startswith(SURVIVAL_SOURCE_ROOT)}
-    survival = ()
-    if survival_packages or survival_sources or SURVIVAL_MAP in files:
-        roster = survival_runtime_profile(survival_packages)
-        require(survival_sources == set(SURVIVAL_SOURCE_FILES) and SURVIVAL_MAP in files,
-                "Public inputs contain an incomplete or unapproved Sector Survival roster.")
-        survival = (*roster, SURVIVAL_MAP)
     title_raid_vfx = title_raid_vfx_roster(meshy_profile, title_raid_vfx_profile)
     actual = {name for name in files if name.casefold().startswith(TITLE_RAID_VFX_ROOT.casefold())}
     require(actual == set(title_raid_vfx), "Public inputs must admit the exact title raid VFX dependencies.")
-    return (*REQUIRED_FALLBACKS, *(OCEAN_WORLD_FILES if ocean else ()), *title, *survival, *title_raid_vfx,
+    return (*REQUIRED_FALLBACKS, *(OCEAN_WORLD_FILES if ocean else ()), *title, *title_raid_vfx,
             *required_meshy_files(files, meshy_profile, meshy_debris_profile))
 
 
@@ -419,61 +356,6 @@ def files_in(root, directory, suffixes):
         check_path(root, item)
         if item.is_file() and item.suffix.lower() in suffixes:
             yield item.relative_to(root).as_posix()
-
-
-def survival_release_enabled(game_config):
-    versions = re.findall(r"(?im)^[ \t]*ProjectVersion[ \t]*=[ \t]*([^\s;]+)", game_config)
-    if not versions:
-        return False
-    version = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:[-+][\w.+-]+)?", versions[-1])
-    require(version is not None, f"Invalid public project version: {versions[-1]}")
-    return tuple(map(int, version.groups())) >= (0, 6, 9)
-
-
-def survival_runtime_profile(packages):
-    for roster in SURVIVAL_RUNTIME_PROFILES:
-        if set(packages) == set(roster):
-            return roster
-    raise ValueError("Public inputs contain an incomplete or unapproved Sector Survival roster.")
-
-
-def survival_input_files(root):
-    receipt_path = root / SURVIVAL_RECEIPT
-    check_path(root, receipt_path)
-    receipt = read_json(receipt_path)
-    require(isinstance(receipt, dict) and receipt.get("schema") == "pax-survival-unreal-import-v1"
-            and receipt.get("valid") is True, "Missing successful Sector Survival Unreal import.")
-
-    for leaf, tag, schema in SURVIVAL_SOURCE_SCHEMAS:
-        path = root / (SURVIVAL_SOURCE_ROOT + leaf)
-        check_path(root, path)
-        data = path.read_bytes()
-        require(data and receipt.get(tag) == digest(data), f"Survival provenance changed after import: {leaf}")
-        if schema:
-            manifest = json.loads(data)
-            require(isinstance(manifest, dict) and manifest.get("schema") == schema,
-                    f"Unrecognized Survival source manifest: {leaf}")
-
-    actual = set(files_in(root, SURVIVAL_ROOT, PACKAGE_SUFFIXES))
-    roster = survival_runtime_profile(actual)
-    catalog = read_json(root / (SURVIVAL_SOURCE_ROOT + "catalog.json"))
-    if catalog.get("meshPolicy", {}).get("enemyAnimations"):
-        require(roster == SURVIVAL_CURRENT_RUNTIME_FILES,
-                "The animated enemy catalogue requires the current Sector Survival roster.")
-    expected = set(roster)
-    records = receipt.get("runtimePackages")
-    require(isinstance(records, list) and len(records) == len(expected),
-            "Incomplete Sector Survival import package receipt.")
-    confirmed = set()
-    for record in records:
-        name = record.get("relativeFile") if isinstance(record, dict) else None
-        require(isinstance(name, str) and name in expected and name not in confirmed,
-                "Unexpected or duplicate path in Sector Survival import receipt.")
-        data = (root / name).read_bytes()
-        require(data and record.get("bytes") == len(data) and record.get("sha256") == digest(data),
-                f"Survival package changed after import: {name}")
-        confirmed.add(name)
-    return (*SURVIVAL_SOURCE_FILES, *roster)
 
 
 def cruisers_meshy_receipt_path(role, revision):
@@ -1665,14 +1547,8 @@ def inventory(root, include_debris=False):
     if (root / DEVICE_PROFILE_CONFIG).is_file():
         allowed.append(DEVICE_PROFILE_CONFIG)
     allowed.extend(files_in(root, "Source", {".cpp", ".h", ".inl", ".cs"}))
-    game_config = root / "Config/DefaultGame.ini"
-    check_path(root, game_config)
-    survival_enabled = survival_release_enabled(game_config.read_text(encoding="utf-8-sig"))
     for folder in STOCK_CONTENT:
-        allowed.extend(name for name in files_in(root, f"Content/Pax/{folder}", PACKAGE_SUFFIXES)
-                       if survival_enabled or name != SURVIVAL_MAP)
-    if survival_enabled:
-        allowed.extend(survival_input_files(root))
+        allowed.extend(files_in(root, f"Content/Pax/{folder}", PACKAGE_SUFFIXES))
     meshy_files, _ = meshy_input_files(root, True) if include_debris else meshy_input_files(root)
     allowed.extend(meshy_files)
     audio = {

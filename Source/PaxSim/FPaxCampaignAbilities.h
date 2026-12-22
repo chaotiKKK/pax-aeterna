@@ -12,7 +12,8 @@ enum class EPaxCampaignAbility : int32_t
     AnalyzePlanet=8000, Terraform, ConstructPlanet, Sabotage, StealTechnology,
     FleetSabotage, MindControl, BombardPlanet, DestroyPlanet, OfferContact,
     OfferTrade, OfferAlliance, OfferFederation, AcceptDiplomacy, DeclareWar,
-    ShareTechnology, ResourceTrade, FieldRepair, Resupply, InvadePlanet, IntegratePlanet
+    ShareTechnology, ResourceTrade, FieldRepair, Resupply, InvadePlanet, IntegratePlanet,
+    SendGift
 };
 struct FPaxCampaignAbilityDefinition
 {

@@ -51,35 +51,18 @@ FString GameLoginError(AGameModeBase& Mode,const FString& TravelAddress)
 }
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxLanRequestedModeAdmission,"Pax.Survival.Runtime.LanRequestedModeAdmission",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxLanRequestedModeAdmission,"Pax.Campaign.Runtime.LanRequestedModeAdmission",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FPaxLanRequestedModeAdmission::RunTest(const FString&)
 {
     using namespace PaxLanRequestedMode;
-    struct FCase
-    {
-        const TCHAR* ModeClass;
-        EMode Hosted;
-        EMode WrongMode;
-        const TCHAR* MismatchReason;
-    };
-    const FCase Cases[]={
-        {TEXT("/Script/PaxGame.PaxGalaxyGameMode"),EMode::Campaign,EMode::SectorSurvival,
-            TEXT("Dieser Host spielt eine Kampagne.")},
-        {TEXT("/Script/PaxGame.PaxSectorSurvivalGameMode"),EMode::SectorSurvival,EMode::Campaign,
-            TEXT("Dieser Host spielt Sector Survival.")}
-    };
     const FString Address(TEXT("127.0.0.1:7777"));
-    for(const FCase& Case:Cases)
-    {
-        FPaxModeAdmissionWorld Host(Case.ModeClass);
-        if(!TestNotNull(Case.ModeClass,Host.Mode))return false;
-        const FString Untagged=GameLoginError(*Host.Mode,Address);
-        TestEqual(TEXT("Matching menu tag preserves ordinary admission"),
-            GameLoginError(*Host.Mode,ForJoin(Address,Case.Hosted)),Untagged);
-        const FString WrongMode=GameLoginError(*Host.Mode,ForJoin(Address,Case.WrongMode));
-        TestTrue(TEXT("Opposite menu tag rejected before player travel"),WrongMode.Contains(Case.MismatchReason));
-        TestTrue(TEXT("Mode mismatch remains distinct from the CLI admission outcome"),WrongMode!=Untagged);
-    }
+    TestEqual(TEXT("Campaign join tag names the campaign mode"),
+        ForJoin(Address,EMode::Campaign),FString(TEXT("127.0.0.1:7777?PaxRequestedMode=Campaign")));
+    FPaxModeAdmissionWorld Host(TEXT("/Script/PaxGame.PaxGalaxyGameMode"));
+    if(!TestNotNull(TEXT("Campaign game mode"),Host.Mode))return false;
+    const FString Untagged=GameLoginError(*Host.Mode,Address);
+    TestEqual(TEXT("Campaign menu tag preserves ordinary admission"),
+        GameLoginError(*Host.Mode,ForJoin(Address,EMode::Campaign)),Untagged);
     return true;
 }

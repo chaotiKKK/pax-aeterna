@@ -75,12 +75,20 @@ void TerraformAndCooldown()
 void HumanDiplomacy()
 {
     auto G=Game();Grant(G,0);Grant(G,1);
-    auto C=Command(8011);C.X=1;CHECK(G.ApplyCommand(C));
+    // Offers climb one level at a time: at war only contact (8009) is allowed.
+    auto Skipped=Command(8011);Skipped.X=1;CHECK(!G.ApplyCommand(Skipped));
+    auto C=Command(8009);C.X=1;CHECK(G.ApplyCommand(C));
     CHECK(G.GetRelation(0,1)==EPaxCampaignRelation::War);CHECK(G.IsHostile(0,1));
     CHECK(G.GetState().Relations.size()==1);CHECK(G.GetState().Relations[0].PendingFromEmpireId==0);Roundtrip(G);
     auto Accept=Command(8013,1);Accept.X=0;CHECK(G.ApplyCommand(Accept));
+    CHECK(G.GetRelation(0,1)==EPaxCampaignRelation::Contact);CHECK(!G.IsHostile(0,1));Roundtrip(G);
+    auto Trade=Command(8010);Trade.X=1;CHECK(G.ApplyCommand(Trade));
+    Accept=Command(8013,1);Accept.X=0;CHECK(G.ApplyCommand(Accept));
+    CHECK(G.GetRelation(0,1)==EPaxCampaignRelation::Trade);
+    auto Alliance=Command(8011);Alliance.X=1;CHECK(G.ApplyCommand(Alliance));
+    Accept=Command(8013,1);Accept.X=0;CHECK(G.ApplyCommand(Accept));
     CHECK(G.GetRelation(0,1)==EPaxCampaignRelation::Alliance);CHECK(!G.IsHostile(0,1));Roundtrip(G);
-    C=Command(8014,1);C.X=0;CHECK(G.ApplyCommand(C));CHECK(G.IsHostile(0,1));Roundtrip(G);
+    auto War=Command(8014,1);War.X=0;CHECK(G.ApplyCommand(War));CHECK(G.IsHostile(0,1));Roundtrip(G);
 }
 void DiplomacyExpiry()
 {

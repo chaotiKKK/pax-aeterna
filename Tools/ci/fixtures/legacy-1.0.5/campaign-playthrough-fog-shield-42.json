@@ -1,0 +1,336 @@
+{
+  "schema": 1,
+  "seed": 42,
+  "systems": 8,
+  "race": 2,
+  "domainFormat": 14,
+  "finalTick": 3723,
+  "tableStateHash": "13552253079209200375",
+  "capturedPlanets": [
+    82,
+    83,
+    22
+  ],
+  "orders": [
+    {
+      "tick": 0,
+      "kind": 11,
+      "stage": "opening",
+      "label": "Arche nimmt Kurs auf Sol 3",
+      "planet": 13,
+      "ship": 2
+    },
+    {
+      "tick": 0,
+      "kind": 1,
+      "stage": "opening",
+      "label": "Planetare Werft auf Sol 2 bauen",
+      "planet": 12,
+      "definition": 2106
+    },
+    {
+      "tick": 0,
+      "kind": 14,
+      "stage": "opening",
+      "label": "Grenzwache zuweisen",
+      "definition": 1,
+      "ships": [
+        1
+      ]
+    },
+    {
+      "tick": 0,
+      "kind": 15,
+      "stage": "opening",
+      "label": "Grenzwache auf Schirm stellen",
+      "definition": 1,
+      "tactic": 2
+    },
+    {
+      "tick": 0,
+      "kind": 16,
+      "stage": "opening",
+      "label": "Grenzwache verteidigt Sol 2",
+      "planet": 12,
+      "definition": 1
+    },
+    {
+      "tick": 0,
+      "kind": 0,
+      "stage": "research",
+      "label": "Provinzverwaltung fuer neue Kolonien erforschen",
+      "definition": 1168
+    },
+    {
+      "tick": 420,
+      "kind": 0,
+      "stage": "research",
+      "label": "Fregattenrumpf als Voraussetzung erforschen",
+      "definition": 1115
+    },
+    {
+      "tick": 600,
+      "kind": 5,
+      "stage": "travel",
+      "label": "Arche in den Krisensektor senden",
+      "destination": 2,
+      "ships": [
+        2
+      ]
+    },
+    {
+      "tick": 651,
+      "kind": 25,
+      "stage": "empire",
+      "label": "Grenzsektor mit Handelskonvoi stabilisieren",
+      "definition": 2,
+      "ship": 2,
+      "destination": 2
+    },
+    {
+      "tick": 702,
+      "kind": 11,
+      "stage": "orbit",
+      "label": "Arche nach dem Konvoi zu Sol 3 steuern",
+      "planet": 13,
+      "ship": 2
+    },
+    {
+      "tick": 702,
+      "kind": 6,
+      "stage": "colony",
+      "label": "Sol 3 besiedeln",
+      "planet": 13,
+      "ship": 2
+    },
+    {
+      "tick": 960,
+      "kind": 0,
+      "stage": "research",
+      "label": "Truppenausbildung erforschen",
+      "definition": 1161
+    },
+    {
+      "tick": 1170,
+      "kind": 0,
+      "stage": "research",
+      "label": "Planetare Verteidigung erforschen",
+      "definition": 1162
+    },
+    {
+      "tick": 1590,
+      "kind": 0,
+      "stage": "research",
+      "label": "Landungstruppen erforschen",
+      "definition": 1163
+    },
+    {
+      "tick": 2490,
+      "kind": 0,
+      "stage": "research",
+      "label": "Bombenbucht erforschen",
+      "definition": 1256
+    },
+    {
+      "tick": 2730,
+      "kind": 0,
+      "stage": "research",
+      "label": "Bomberrumpf erforschen",
+      "definition": 1257
+    },
+    {
+      "tick": 3240,
+      "kind": 2,
+      "stage": "shipyard",
+      "label": "Distanzbomber entwerfen",
+      "hull": 3009,
+      "core": 11071,
+      "name": "Distanzbomber",
+      "modules": [
+        21257
+      ]
+    },
+    {
+      "tick": 3240,
+      "kind": 2,
+      "stage": "shipyard",
+      "label": "Landungskorvette entwerfen",
+      "hull": 3009,
+      "core": 11071,
+      "name": "Landungskorvette",
+      "modules": [
+        21163,
+        21200
+      ]
+    },
+    {
+      "tick": 3240,
+      "kind": 4,
+      "stage": "shipyard",
+      "label": "Startkorvette fuer Landungen umbauen",
+      "planet": 12,
+      "design": 7,
+      "ship": 1
+    },
+    {
+      "tick": 3260,
+      "kind": 3,
+      "stage": "shipyard",
+      "label": "Distanzbomber in Sol 2 bauen",
+      "planet": 12,
+      "design": 6
+    },
+    {
+      "tick": 3460,
+      "kind": 14,
+      "stage": "fleet",
+      "label": "Bomber und Landungskorvette gruppieren",
+      "definition": 2,
+      "ships": [
+        1,
+        6
+      ]
+    },
+    {
+      "tick": 3460,
+      "kind": 15,
+      "stage": "fleet",
+      "label": "Einsatzflotte auf Durchbruch stellen",
+      "definition": 2,
+      "tactic": 1
+    },
+    {
+      "tick": 3460,
+      "kind": 5,
+      "stage": "fleet",
+      "label": "Einsatzflotte nach System 4 senden",
+      "destination": 4,
+      "ships": [
+        1,
+        6
+      ]
+    },
+    {
+      "tick": 3481,
+      "kind": 7,
+      "stage": "battle",
+      "label": "Landungskorvette auf Schirm stellen",
+      "ship": 1,
+      "tactic": 2
+    },
+    {
+      "tick": 3481,
+      "kind": 9,
+      "stage": "battle",
+      "label": "Landungskorvette aus der Feuerlinie bewegen",
+      "ship": 1,
+      "x": -11000,
+      "y": -2500
+    },
+    {
+      "tick": 3482,
+      "kind": 7,
+      "stage": "battle",
+      "label": "Bomber haelt Stellung",
+      "ship": 6
+    },
+    {
+      "tick": 3521,
+      "kind": 15,
+      "stage": "report",
+      "label": "Nach Gefechtssieg Stellung halten",
+      "definition": 2
+    },
+    {
+      "tick": 3521,
+      "kind": 5,
+      "stage": "travel",
+      "label": "Einsatzflotte erreicht das gegnerische Heimatsystem",
+      "destination": 8,
+      "ships": [
+        1,
+        6
+      ]
+    },
+    {
+      "tick": 3541,
+      "kind": 18,
+      "stage": "orbit",
+      "label": "Anflug auf Kolonie 82",
+      "planet": 82,
+      "ship": 1
+    },
+    {
+      "tick": 3595,
+      "kind": 17,
+      "stage": "orbit",
+      "label": "Landung auf Kolonie 82",
+      "planet": 82,
+      "definition": 8019,
+      "ship": 1
+    },
+    {
+      "tick": 3615,
+      "kind": 15,
+      "stage": "orbit",
+      "label": "Einsatzflotte deckt die zweite Landung",
+      "definition": 2
+    },
+    {
+      "tick": 3615,
+      "kind": 18,
+      "stage": "orbit",
+      "label": "Anflug auf Kolonie 83",
+      "planet": 83,
+      "ship": 1
+    },
+    {
+      "tick": 3626,
+      "kind": 17,
+      "stage": "orbit",
+      "label": "Landung auf Kolonie 83",
+      "planet": 83,
+      "definition": 8019,
+      "ship": 1
+    },
+    {
+      "tick": 3646,
+      "kind": 5,
+      "stage": "travel",
+      "label": "Letzte gegnerische Kolonie anfliegen",
+      "destination": 6,
+      "ships": [
+        1,
+        6
+      ]
+    },
+    {
+      "tick": 3672,
+      "kind": 5,
+      "stage": "travel",
+      "label": "Letzte gegnerische Kolonie anfliegen",
+      "destination": 2,
+      "ships": [
+        1,
+        6
+      ]
+    },
+    {
+      "tick": 3692,
+      "kind": 18,
+      "stage": "orbit",
+      "label": "Anflug auf Kolonie 22",
+      "planet": 22,
+      "ship": 1
+    },
+    {
+      "tick": 3703,
+      "kind": 17,
+      "stage": "orbit",
+      "label": "Landung auf Kolonie 22",
+      "planet": 22,
+      "definition": 8019,
+      "ship": 1
+    }
+  ]
+}

@@ -463,7 +463,9 @@ bool FPaxCombatProjectileArrivalTest::RunTest(const FString&)
     TestTrue(TEXT("The fast projectile hits on a later frame"), Visible(Fixture.Pool(TEXT("HullImpactPool"))));
 
     Fixture.Session->SetSpeed(1);
-    Fixture.Visuals->AdvancePresentationForTesting(.25f);
+    // Let the preceding, deliberately longer impact finish before testing
+    // whether filling the projectile pool advances a new impact.
+    Fixture.Visuals->AdvancePresentationForTesting(.35f);
     Hit.Sequence = State.NextCombatShotSequence++;
     State.CombatShotJournal.push_back(Hit);
     Hit.bHit = false;
@@ -479,6 +481,55 @@ bool FPaxCombatProjectileArrivalTest::RunTest(const FString&)
     Fixture.Visuals->AdvancePresentationForTesting(.08f);
     Fixture.Visuals->AdvancePresentationForTesting(.08f);
     TestTrue(TEXT("A visual overflow does not discard a hit already in flight"), Visible(Fixture.Pool(TEXT("HullImpactPool"))));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxSeparatedHullShotAnchorsTest,
+    "Pax.Campaign.Feedback.Visual.SeparatedHullShotAnchors",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxSeparatedHullShotAnchorsTest::RunTest(const FString&)
+{
+    FCombatFeedbackVisualFixture Fixture;
+    if (!Fixture.Initialize(*this, 1, false)) { return false; }
+    auto& State = const_cast<FPaxCampaignState&>(Fixture.Session->GetCampaign()->GetState());
+    State.Ships[0].BattleX = State.Ships[1].BattleX = 0;
+    State.Ships[0].BattleY = State.Ships[1].BattleY = 0;
+    Fixture.Visuals->RefreshState();
+    FTransform Muzzle;
+    FVector Source, Target;
+    auto* SourceVisual = Fixture.ShipVisual(State.Ships[0].Id);
+    if (!TestTrue(TEXT("The separated visible ships and real muzzle are available"),
+        SourceVisual && SourceVisual->GetMuzzleTransform(0, Muzzle)
+        && Fixture.Visuals->GetShipWorldPosition(State.Ships[0].Id, Source)
+        && Fixture.Visuals->GetShipWorldPosition(State.Ships[1].Id, Target))) { return false; }
+    if (!TestTrue(TEXT("The coincident authority positions have distinct visual positions"),
+        FVector::Dist(Source, Target) > 1.)) { return false; }
+    FPaxCampaignShotRecord Shot;
+    Shot.Sequence = State.NextCombatShotSequence++; Shot.FireTick = State.Tick;
+    Shot.BattleId = Fixture.BattleId; Shot.SourceShipId = State.Ships[0].Id; Shot.SourceEmpireId = 0;
+    Shot.TargetShipId = State.Ships[1].Id; Shot.TargetEmpireId = 1; Shot.WeaponModuleId = Fixture.KineticId;
+    Shot.SourceX = Shot.SourceY = Shot.TargetX = Shot.TargetY = 0;
+    Shot.bHit = true; Shot.HullDamage = 1;
+    State.CombatShotJournal.push_back(Shot);
+    Fixture.Visuals->AdvancePresentationForTesting(0.f);
+    auto* ProjectilePool = Fixture.Pool();
+    const auto Starts = ReadPoolTransforms(ProjectilePool);
+    const bool bAtMuzzle = Starts.ContainsByPredicate([&](const FTransform& Transform)
+    {
+        return !Transform.GetScale3D().IsNearlyZero() && FVector::Dist(
+            ProjectilePool->GetComponentTransform().TransformPosition(Transform.GetLocation()), Muzzle.GetLocation()) < 2.;
+    });
+    TestTrue(TEXT("The recorded projectile starts at the displaced model's actual muzzle"), bAtMuzzle);
+    Fixture.Visuals->AdvancePresentationForTesting(.08f);
+    Fixture.Visuals->AdvancePresentationForTesting(.08f);
+    auto* ImpactPool = Fixture.Pool(TEXT("HullImpactPool"));
+    const auto Impacts = ReadPoolTransforms(ImpactPool);
+    const bool bAtTarget = Impacts.ContainsByPredicate([&](const FTransform& Transform)
+    {
+        return !Transform.GetScale3D().IsNearlyZero() && FVector::Dist(
+            ImpactPool->GetComponentTransform().TransformPosition(Transform.GetLocation()), Target) < 3.;
+    });
+    TestTrue(TEXT("The recorded impact lands at the displaced target's shot-time location"), bAtTarget);
     return true;
 }
 
@@ -1330,6 +1381,77 @@ bool FPaxCombatReadoutShapeDistinctionTest::RunTest(const FString&)
             ==Visuals->GetCombatReadoutMarkNameForTesting(1));
     TestEqual(TEXT("The shape distinction never mutates campaign authority"),
         Fixture.Session->GetCampaign()->StateHash(),Hash);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxLargeBattleOffscreenReadoutTest,
+    "Pax.Campaign.Feedback.Visual.LargeBattleOffscreenReadout",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxLargeBattleOffscreenReadoutTest::RunTest(const FString&)
+{
+    FCombatFeedbackVisualFixture Fixture;
+    if (!Fixture.Initialize(*this, 1, false, "sh_org_kokon")) { return false; }
+    auto* Visuals = Fixture.Visuals.Get();
+    auto& Domain = *const_cast<FPaxCampaign*>(Fixture.Session->GetCampaign());
+    auto* Battle = const_cast<FPaxCampaignBattle*>(Domain.FindBattle(Fixture.BattleId));
+    if (!TestNotNull(TEXT("Active battle exists"), Battle)) { return false; }
+    // Enlarge the roster for presentation only; no simulation tick consumes
+    // these extra IDs. The target and all readout code remain production paths.
+    while (Battle->ShipIds.size() < 12) { Battle->ShipIds.push_back(1); }
+    Visuals->SetBattleDistanceForTesting(20000.f);
+    const FVector Focus = Visuals->GetBattleFocusWorldPosition();
+    const auto* Camera = Visuals->GetBattleCamera();
+    if (!TestNotNull(TEXT("Battle camera exists"), Camera)) { return false; }
+    const uint64 Before = Domain.StateHash();
+    Visuals->SpawnCombatReadoutForTesting(Focus,TEXT("21"),
+        APaxCampaignVisualsActor::EPaxCombatReadoutKind::LightHit,2,21);
+    TestEqual(TEXT("Visible target retains its damage readout"),Visuals->GetActiveCombatReadoutCountForTesting(),1);
+    Visuals->SpawnCombatReadoutForTesting(Focus - Camera->GetRightVector()*100000.,TEXT("19"),
+        APaxCampaignVisualsActor::EPaxCombatReadoutKind::LightHit,1,19);
+    TestEqual(TEXT("Off-screen target cannot pile another number on the screen edge"),Visuals->GetActiveCombatReadoutCountForTesting(),1);
+    TestEqual(TEXT("Readout filtering does not change the simulation"),Domain.StateHash(),Before);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxLargeBattleReadoutSeparationTest,
+    "Pax.Campaign.Feedback.Visual.LargeBattleReadoutSeparation",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxLargeBattleReadoutSeparationTest::RunTest(const FString&)
+{
+    FCombatFeedbackVisualFixture Fixture;
+    if (!Fixture.Initialize(*this, 1, false, "sh_org_kokon")) { return false; }
+    auto* Visuals = Fixture.Visuals.Get();
+    auto& Domain = *const_cast<FPaxCampaign*>(Fixture.Session->GetCampaign());
+    auto* Battle = const_cast<FPaxCampaignBattle*>(Domain.FindBattle(Fixture.BattleId));
+    if (!TestNotNull(TEXT("Active battle exists"), Battle)) { return false; }
+    while (Battle->ShipIds.size() < 12) { Battle->ShipIds.push_back(1); }
+    Visuals->SetBattleDistanceForTesting(20000.f);
+    const FVector Focus = Visuals->GetBattleFocusWorldPosition();
+    const uint64 Before = Domain.StateHash();
+    for (int32 Index = 0; Index < 16; ++Index)
+        Visuals->SpawnCombatReadoutForTesting(Focus,FString::Printf(TEXT("%d"), 100 + Index),
+            Index == 0 ? APaxCampaignVisualsActor::EPaxCombatReadoutKind::CriticalHit
+                : APaxCampaignVisualsActor::EPaxCombatReadoutKind::LightHit, Index + 1, 0);
+    if (!TestEqual(TEXT("Sixteen simultaneous copies are active"), Visuals->GetActiveCombatReadoutCountForTesting(), 16)) { return false; }
+    auto Check = [this, Visuals](const TCHAR* Phase)
+    {
+        TArray<FBox2D> Visible;
+        for (int32 Index = 0; Index < Visuals->GetActiveCombatReadoutCountForTesting(); ++Index)
+        {
+            const FBox2D Box = Visuals->GetCombatReadoutScreenBoundsForTesting(Index);
+            if (!Box.bIsValid) { continue; } // Bounded overflow is hidden rather than overlapping.
+            for (const FBox2D& Other : Visible)
+                if (Box.Intersect(Other)) { AddError(FString::Printf(TEXT("Readouts overlap during %s"), Phase)); return false; }
+            Visible.Add(Box);
+        }
+        return TestTrue(FString::Printf(TEXT("Most hits remain readable during %s"), Phase), Visible.Num() >= 14);
+    };
+    if (!Check(TEXT("initial burst"))) { return false; }
+    Visuals->AdvancePresentationForTesting(.12f);
+    if (!Check(TEXT("animation"))) { return false; }
+    Visuals->OrbitBattle(17.f, -4.f);
+    if (!Check(TEXT("camera orbit"))) { return false; }
+    TestEqual(TEXT("Presentation layout preserves campaign authority"), Domain.StateHash(), Before);
     return true;
 }
 

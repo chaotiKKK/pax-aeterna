@@ -3,6 +3,7 @@
 #include "Engine/GameInstance.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/ComboBoxString.h"
+#include "Components/Border.h"
 #include "Components/EditableTextBox.h"
 #include "Components/Image.h"
 #include "Components/ScrollBox.h"
@@ -16,6 +17,7 @@
 #include "PaxCampaignSubsystem.h"
 #include "PaxResearchGraphWidget.h"
 #include "PaxShellActionButton.h"
+#include "FPaxResearchCatalog.h"
 
 namespace
 {
@@ -246,6 +248,44 @@ bool FPaxResearchVisibleLayoutTest::RunTest(const FString& Parameters)
         {
             TestTrue(TEXT("The current-research headline is centered at the top"),
                 FMath::Abs(BannerRect.GetCenter().X-960.)<=140. && BannerRect.Min.Y<140.);
+        }
+    }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxResearchBannerOpeningWidthTest,
+    "Pax.Campaign.UI.ResearchBannerOpeningWidth",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxResearchBannerOpeningWidthTest::RunTest(const FString&)
+{
+    UGameInstance* Instance=NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session=NewObject<UPaxCampaignSubsystem>(Instance);
+    FPaxCampaignSetup Setup; Setup.bExpandedCatalog=true; Setup.VisualStyle=0;
+    if (!TestTrue(TEXT("A new campaign starts"),Session->NewCampaign(Setup))) {return false;}
+    Session->SetAutoPauseMaskForTesting(0);
+    const auto* Tech=FPaxResearchCatalog::TechByKey("antrieb_unterlicht_2");
+    if (!TestNotNull(TEXT("The early nuclear drive exists"),Tech)) {return false;}
+    FPaxCampaignCommand Cmd; Cmd.Kind=EPaxCampaignCommandKind::Research; Cmd.EmpireId=0; Cmd.DefinitionId=Tech->Id;
+    if (!TestTrue(TEXT("The early drive is actually researchable"),Session->ApplyAuthorityCommand(Cmd,0).Ok())) {return false;}
+    auto* Shell=CreateWidget<UPaxAppShellWidget>(Instance,UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Campaign shell exists"),Shell)) {return false;}
+    Shell->BindCampaign(Session); Shell->SkipStudioIntro(); Shell->ShowScreen(EPaxAppScreen::Galaxy);
+    const TSharedRef<SWidget> Root=Shell->TakeWidget();
+    auto* Backdrop=Cast<UBorder>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchBackdrop")));
+    TestTrue(TEXT("The research headline has a visible dark backing over bright scenery"),
+        Backdrop&&Backdrop->GetBrushColor().A>=.8f);
+    for (const FVector2D Viewport : {FVector2D(1280,720),FVector2D(1440,810)})
+    {
+        const FGeometry Geometry=FGeometry::MakeRoot(Viewport,FSlateLayoutTransform());
+        for (int32 Frame=0;Frame<8;++Frame) {Shell->NativeTick(Geometry,.05f);Root->SlatePrepass(1.f);}
+        auto* Title=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("CurrentResearchTitle")));
+        FBox2D Bounds;
+        if (TestNotNull(TEXT("The active research title exists"),Title)
+            && TestTrue(TEXT("The title is arranged"),ActualBounds(Root,Title,Bounds,Viewport)))
+        {
+            TestTrue(TEXT("The full early project name is displayed on one line at desktop sizes"),
+                Title->GetText().ToString().Contains(TEXT("Nuklearer Impulsantrieb"))
+                && Bounds.GetSize().Y<=40. && TextInsideBounds(Title,Bounds));
         }
     }
     return true;

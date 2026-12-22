@@ -104,7 +104,7 @@ void UPaxHoloSystemWidget::BuildInstruments()
     Facts->AddChildToVerticalBox(Action(TEXT("Schließen"),TEXT("CloseStar"),0,TEXT("HoloCloseStar")));
     auto* ModePanel=Panel();auto* ModeSize=WidgetTree->ConstructWidget<USizeBox>();ModeSize->SetMinDesiredWidth(192);ModeSize->SetContent(ModePanel);Place(ModeSize,FVector2D(0,0),FVector2D(0,0),FVector2D(4,4));
     auto* Modes=WidgetTree->ConstructWidget<UVerticalBox>();ModePanel->SetContent(Modes);ScaleLabel=WidgetTree->ConstructWidget<UPaxTextBlock>(UPaxTextBlock::StaticClass(),TEXT("HoloScaleLabel"));FPaxUiTheme::ApplyText(ScaleLabel,11,true);ScaleLabel->SetAutoWrapText(true);Modes->AddChildToVerticalBox(ScaleLabel);
-    auto* CameraPanel=Panel();auto* CameraSize=WidgetTree->ConstructWidget<USizeBox>();CameraSize->SetWidthOverride(232);CameraSize->SetContent(CameraPanel);Place(CameraSize,FVector2D(0,1),FVector2D(0,1),FVector2D(4,-4));
+    auto* CameraPanel=Panel();auto* CameraSize=WidgetTree->ConstructWidget<USizeBox>();CameraSize->SetWidthOverride(244);CameraSize->SetContent(CameraPanel);Place(CameraSize,FVector2D(0,1),FVector2D(0,1),FVector2D(4,-4));
     auto* Cameras=WidgetTree->ConstructWidget<UHorizontalBox>();CameraPanel->SetContent(Cameras);
     const TCHAR* CameraNames[]={TEXT("Stern"),TEXT("Draufsicht"),TEXT("3D")};
     const TCHAR* CameraHints[]={TEXT("Zentralstern"),TEXT("Draufsicht"),TEXT("3D-Perspektive")};
@@ -119,7 +119,7 @@ void UPaxHoloSystemWidget::BuildInstruments()
         TouchSize->SetContent(Button);
         auto* Cell=Cameras->AddChildToHorizontalBox(TouchSize);
         Cell->SetSize(FSlateChildSize(Index==1?ESlateSizeRule::Automatic:ESlateSizeRule::Fill));
-        Cell->SetPadding(FMargin(1,0));
+        Cell->SetPadding(FMargin(3,0));
     }
     // Real action next to the close-up card: the planet itself remains clickable,
     // but the reduced telemetry card must still advertise where construction lives.

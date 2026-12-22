@@ -19,7 +19,7 @@ class PAXGAME_API APaxTitleSceneActor : public AActor
 public:
     enum class EAmbientPhase : uint8
     {
-        Quiet, TransportApproach, TransportDocked, TransportDeparture, RaiderApproach, Defense, RaiderRetreat
+        Quiet, RaiderApproach, Defense, RaiderRetreat
     };
 
     APaxTitleSceneActor();
@@ -27,6 +27,7 @@ public:
     virtual void Tick(float DeltaTime) override;
     virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
     void SetPresentationActive(bool bActive,bool bReducedMotion=false);
+    bool HasOrbitalScene() const;
     bool IsPresentationActive() const { return bPresentationActive; }
     double GetPresentationSeconds() const { return PresentationSeconds; }
     UCameraComponent* GetPresentationCamera() const { return Camera; }
@@ -34,19 +35,15 @@ public:
     UStaticMeshComponent* GetClouds() const { return Clouds; }
     UStaticMeshComponent* GetAtmosphere() const { return Atmosphere; }
     UStaticMeshComponent* GetStation() const { return Station; }
-    UStaticMeshComponent* GetTransport() const { return Transport; }
     UStaticMeshComponent* GetRaider() const { return Raider; }
     UStaticMeshComponent* GetDefensePulse() const { return DefensePulse; }
     EAmbientPhase GetAmbientPhase() const { return AmbientPhase; }
-    EAmbientPhase GetTrafficPhase() const { return TrafficPhase; }
 private:
     friend class FPaxStationMountedTitleCameraTest;
     void BuildScene();
     void UpdateScene();
     void UpdateFraming(double AspectRatio);
     void UpdateAmbientScene();
-    void UpdateCameraImpact(double RaidSeconds);
-    void AnimateDockedCargo(double CycleSeconds);
     void InitializeRaidVisuals();
     void AnimateRaid(double CycleSeconds, double PreviousCycleSeconds);
     void ClearRaidVisuals();
@@ -57,9 +54,8 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Clouds;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Atmosphere;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Station;
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> DefenseTurret;
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> SecondDefenseTurret;
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> Transport;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> DefenseCruiser;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> SecondDefenseCruiser;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Raider;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> WingRaider;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> RaiderExhaust;
@@ -85,10 +81,6 @@ private:
     double PresentationSeconds=0.;
     double LastRaidUpdateSeconds=0.;
     double FramedAspectRatio=0.;
-    FVector CameraBaseRelativeLocation=FVector::ZeroVector;
-    FRotator CameraBaseRelativeRotation=FRotator::ZeroRotator;
-    TOptional<FTransform> CargoDockPose;
     FPaxRigidDebrisPool RaidDebris;
     EAmbientPhase AmbientPhase=EAmbientPhase::Quiet;
-    EAmbientPhase TrafficPhase=EAmbientPhase::Quiet;
 };

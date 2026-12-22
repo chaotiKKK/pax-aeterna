@@ -71,9 +71,11 @@ FPaxSceneLights PaxSceneLighting::EnsureForWorld(UWorld* World)
 		Lights.Fill = EnsureFill(Owner, FillTag, TEXT("PaxFillLight"));
 		Lights.Rim = EnsureFill(Owner, RimTag, TEXT("PaxRimLight"));
 		// Direct fill remains reliable even when the captured sky is mostly black space.
-		Configure(Lights.Key, 22.0f, FLinearColor(1.0f, 0.94f, 0.86f), FRotator(-35.0f, 200.0f, 0.0f), true);
-		Configure(Lights.Fill, 9.0f, FLinearColor(0.55f, 0.72f, 1.0f), FRotator(-25.0f, 215.0f, 0.0f), false);
-		Configure(Lights.Rim, 14.0f, FLinearColor(0.75f, 0.85f, 1.0f), FRotator(-20.0f, 150.0f, 0.0f), false);
+		// A stronger cool fill and rim outline the silhouette of hulls against black
+		// space and keep dark plating readable during close combat.
+		Configure(Lights.Key, 23.0f, FLinearColor(1.0f, 0.94f, 0.86f), FRotator(-35.0f, 200.0f, 0.0f), true);
+		Configure(Lights.Fill, 13.0f, FLinearColor(0.55f, 0.72f, 1.0f), FRotator(-25.0f, 215.0f, 0.0f), false);
+		Configure(Lights.Rim, 22.0f, FLinearColor(0.78f, 0.88f, 1.0f), FRotator(-20.0f, 150.0f, 0.0f), false);
 	}
 
 	ASkyLight* Sky = nullptr;
@@ -93,7 +95,7 @@ FPaxSceneLights PaxSceneLighting::EnsureForWorld(UWorld* World)
 			Lights.Sky->SetMobility(EComponentMobility::Movable);
 			Lights.Sky->SourceType = ESkyLightSourceType::SLS_CapturedScene;
 			Lights.Sky->bLowerHemisphereIsBlack = false;
-			Lights.Sky->SetIntensity(1.8f);
+			Lights.Sky->SetIntensity(2.1f);
 			Lights.Sky->SetLightColor(FLinearColor(0.45f, 0.58f, 0.82f));
 			if (bNewSky || bCaptureSettingsChanged) { Lights.Sky->RecaptureSky(); }
 		}

@@ -66,6 +66,8 @@ FString ColonyBlockReason(const FPaxCampaign& Domain,int32 Player)
         if (Failure.IsEmpty()) {Failure=UTF8_TO_TCHAR(Result.Message.c_str());}
     }
     if (!bFreeWorld) {return FPaxLocalization::Translate(TEXT("Keine freie Welt im System der Arche."));}
+    if (Failure.Contains(TEXT("direkt benachbarten System")))
+    {return FPaxLocalization::Translate(TEXT("Neue Kolonien brauchen ein eigenes oder direkt benachbartes System."));}
     if (Failure.Contains(TEXT("Verwaltungskapazitaet")))
     {return FPaxLocalization::Translate(TEXT("Verwaltungskapazität reicht für keine weitere Kolonie."));}
     if (Failure.Contains(TEXT("Kolonietechnik")))
@@ -161,7 +163,7 @@ void UPaxAppShellWidget::BuildOpeningGoals(UOverlay* View)
         // Keep the expanded objectives above the command dock even on short
         // viewports and at large text sizes; long lists scroll inside the card.
         const float ScreenH = LastLayoutSize.Y > 200.f ? static_cast<float>(LastLayoutSize.Y) : 635.f;
-        const float BottomReserve = 310.f + 150.f * (GoalScale - 1.f);
+        const float BottomReserve = 365.f + 150.f * (GoalScale - 1.f);
         const float MaxPanelHeight = FMath::Max(140.f, ScreenH - BottomReserve);
         const float DetailsMax = FMath::Max(64.f, MaxPanelHeight - (75.f + 25.f * GoalScale));
         if (!FMath::IsNearlyEqual(OpeningGoalsDetailsSize->GetMaxDesiredHeight(), DetailsMax, .5f))
@@ -190,10 +192,12 @@ void UPaxAppShellWidget::BuildOpeningGoals(UOverlay* View)
     if (auto* Caption = Cast<UTextBlock>(OpeningGoalsToggle->GetContent()))
     {
         SetText(Caption, bComplete
-            ? FPaxLocalization::Format(TEXT("Startphase abgeschlossen · 3/3   %s"), bOpeningGoalsCollapsed ? TEXT("+") : TEXT("−"))
+            ? FPaxLocalization::Format(TEXT("Startphase · 3/3 ✓   %s"), bOpeningGoalsCollapsed ? TEXT("+") : TEXT("−"))
             : FPaxLocalization::Format(TEXT("Startziele · %d/3   %s"), Completed, bOpeningGoalsCollapsed ? TEXT("+") : TEXT("−")));
     }
-    const FText ToggleTip = FText::FromString(FPaxLocalization::Translate(bOpeningGoalsCollapsed ? TEXT("Startziele ausklappen") : TEXT("Startziele einklappen")));
+    const FString ToggleHint=FPaxLocalization::Translate(bOpeningGoalsCollapsed ? TEXT("Startziele ausklappen") : TEXT("Startziele einklappen"));
+    const FText ToggleTip = FText::FromString(bComplete
+        ? FPaxLocalization::Translate(TEXT("Startphase abgeschlossen"))+TEXT(" · ")+ToggleHint : ToggleHint);
     if (!OpeningGoalsToggle->GetToolTipText().EqualTo(ToggleTip)) { FPaxUiTheme::SetToolTipText(OpeningGoalsToggle, ToggleTip); }
     if (OpeningGoalsToggle->IsSelectionMarked() == bOpeningGoalsCollapsed)
     { FPaxUiTheme::ApplyButton(OpeningGoalsToggle, EPaxUiTone::Navigation, !bOpeningGoalsCollapsed); }
@@ -244,8 +248,10 @@ void UPaxAppShellWidget::BuildOpeningGoals(UOverlay* View)
         }
     }
     Plans[1].Summary = Project
-        ? FPaxLocalization::Format(TEXT("%s · %d FP · %s"),UTF8_TO_TCHAR(Project->Name.c_str()),
-            Domain->GetResearchCostFP(Player,Project->Id),*Duration(Domain->EstimateResearchTicks(Player,Project->Id)))
+        ? (Empire->ResearchTechId==0 && Domain->GetState().Setup.bExpandedCatalog
+            ? FPaxLocalization::Translate(TEXT("Wirtschaft, Flotte oder Kolonie vergleichen."))
+            : FPaxLocalization::Format(TEXT("%s · %d FP · %s"),UTF8_TO_TCHAR(Project->Name.c_str()),
+                Domain->GetResearchCostFP(Player,Project->Id),*Duration(Domain->EstimateResearchTicks(Player,Project->Id))))
         : FPaxLocalization::Translate(TEXT("Ein verfügbares Projekt im Forschungsbaum wählen."));
     Plans[1].Id = Project ? Project->Id : 0;
     if (!(Done&OpeningResearch) && !Project)

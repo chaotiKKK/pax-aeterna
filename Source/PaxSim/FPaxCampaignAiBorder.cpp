@@ -259,9 +259,10 @@ FPaxAiBorderReport FPaxCampaign::GetAiBorderReport(int32_t EmpireId) const
     Report.ScoutDistance = ScoutDistance == std::numeric_limits<int32_t>::max() ? -1 : ScoutDistance;
     Report.bScouted = Report.ScoutDistance >= 0 && Report.ScoutDistance <= 1;
     Report.OwnStrength = Report.CommittedFleetCount;
-    Report.bStrengthReady = Report.bScouted && (AiTreatsEqualStrengthAsReady(AiAggression)
+    const int32_t Difficulty = GetAiDifficultyFor(EmpireId);
+    Report.bStrengthReady = Report.bScouted && (AiTreatsEqualStrengthAsReady(Difficulty)
         ? Report.OwnStrength >= Report.TargetStrength
-        : Report.OwnStrength > Report.TargetStrength + AiAttackMarginFor(AiAggression));
+        : Report.OwnStrength > Report.TargetStrength + AiAttackMarginFor(Difficulty));
 
     for (const auto& Ship : State.Ships)
     {
@@ -365,9 +366,11 @@ void FPaxCampaign::AdvanceLegacyAiAttack(int32_t EmpireId)
 
 void FPaxCampaign::AdvanceAiBorderStrategy(int32_t EmpireId)
 {
-    if (State.Tick < static_cast<uint64_t>(AiScoutStartTickFor(AiAggression))) { return; }
+    if (State.Tick < static_cast<uint64_t>(AiScoutStartTickFor(GetAiDifficultyFor(EmpireId)))) { return; }
     const auto* Empire = FindEmpire(EmpireId);
     if (!Empire || !Empire->bAI) { return; }
+    // A measurement goal bot plays tall for research and economy and never raids.
+    if (IsGoalMeasurementBot(EmpireId)) { return; }
     const FPaxAiBorderReport Report = GetAiBorderReport(EmpireId);
     if (!Report.TargetSystemId || !Report.BorderSystemId) { return; }
 
@@ -384,7 +387,7 @@ void FPaxCampaign::AdvanceAiBorderStrategy(int32_t EmpireId)
     // The frontier force is paid through the normal shipyard job. Building an
     // existing warship design keeps the AI competent even before it has
     // unlocked a larger expanded hull.
-    const int32_t DesiredWarships = AiDesiredWarshipsFor(AiAggression, Report.TargetStrength);
+    const int32_t DesiredWarships = AiDesiredWarshipsFor(GetAiDifficultyFor(EmpireId), Report.TargetStrength);
     int32_t QueuedWarships = 0;
     for (const auto& Job : State.Jobs)
     {

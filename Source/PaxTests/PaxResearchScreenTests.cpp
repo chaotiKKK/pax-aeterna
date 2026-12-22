@@ -19,6 +19,71 @@
 #include "Misc/Paths.h"
 #include <algorithm>
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxFirstResearchChoicesTest, "Pax.Campaign.UI.FirstResearchChoices",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxFirstResearchChoicesTest::RunTest(const FString&)
+{
+    const char* RaceKeys[]={"ras_serie_1","ras_brut_1","ras_resonanz_1"};
+    for (int32 Scenario=0;Scenario<6;++Scenario)
+    {
+    const int32 RaceIndex=Scenario%3;
+    UGameInstance* Instance=NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session=NewObject<UPaxCampaignSubsystem>(Instance);
+    FPaxCampaignSetup Setup;Setup.bExpandedCatalog=true;Setup.PhysicalWorldVersion=1;
+    Setup.CombatFeedbackVersion=1;Setup.ResearchPacingVersion=1;
+    if (Scenario<3) {Setup.PlayerRace=*FPaxCampaignCatalog::RacePreset(2+RaceIndex);}
+    else {Setup.PlayerRace={-1,"Custom test species",{}};Setup.VisualStyle=RaceIndex;}
+    if (!TestTrue(TEXT("The opening campaign starts"),Session->NewCampaign(Setup))) {return false;}
+    auto* Shell=CreateWidget<UPaxAppShellWidget>(Instance,UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("The campaign shell exists"),Shell)) {return false;}
+    Shell->BindCampaign(Session);Shell->SkipStudioIntro();Shell->ShowScreen(EPaxAppScreen::Research);
+    const auto Root=Shell->TakeWidget();Root->SlatePrepass(1.f);
+    const auto* Domain=Session->GetCampaign();
+    auto* Panel=Shell->WidgetTree->FindWidget(TEXT("FirstResearchChoices"));
+    if (!TestTrue(TEXT("The first-research comparison is visible"),Panel&&Panel->IsVisible())) {return false;}
+    const char* Keys[]={"ind_bergbau_1","el_feuerleitung_1","bio_bevoelkerung_2",RaceKeys[RaceIndex]};
+    for (const char* Key:Keys)
+    {
+        const auto* Tech=FPaxResearchCatalog::TechByKey(Key);
+        if (!TestNotNull(TEXT("The proposed technology exists"),Tech)) {return false;}
+        auto* Choice=Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(FName(*FString::Printf(TEXT("FirstResearchChoice%d"),Tech->Id))));
+        if (!Domain->CanResearch(0,Tech->Id).Ok())
+        {
+            TestTrue(TEXT("The race-specific opening project is available"),Key!=RaceKeys[RaceIndex]);
+            TestNull(TEXT("Already researched or unavailable projects are not suggested"),Choice);
+            continue;
+        }
+        if (!TestTrue(FString::Printf(TEXT("Race %d project %s has a real selectable action (race key %s)"),RaceIndex+2,UTF8_TO_TCHAR(Key),UTF8_TO_TCHAR(Domain->GetEmpireRaceKey(0).c_str())),Domain->CanResearch(0,Tech->Id).Ok()&&Choice&&Choice->GetIsEnabled())) {return false;}
+        auto* Caption=Cast<UTextBlock>(Choice->GetContent());
+        auto* Benefit=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(FName(*FString::Printf(TEXT("FirstResearchBenefit%d"),Tech->Id))));
+        TestTrue(TEXT("Each direction displays its real FP cost and benefit"),Caption&&Benefit
+            && Caption->GetText().ToString().Contains(FString::FromInt(Domain->GetResearchCostFP(0,Tech->Id)))
+            && !Benefit->GetText().IsEmpty());
+        const uint64 Before=Domain->StateHash();
+        Choice->OnClicked.Broadcast();
+        TestEqual(TEXT("Comparing a proposal does not issue a research command"),Domain->StateHash(),Before);
+        auto* Start=Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("ResearchStart")));
+        TestTrue(TEXT("Selection exposes the matching real research action"),Start&&Start->Id==Tech->Id&&Start->GetIsEnabled());
+    }
+    for (int32 Other=0;Other<3;++Other)
+    {
+        if (Other==RaceIndex) {continue;}
+        const auto* Foreign=FPaxResearchCatalog::TechByKey(RaceKeys[Other]);
+        TestFalse(TEXT("A foreign race project is unavailable"),Domain->CanResearch(0,Foreign->Id).Ok());
+        TestNull(TEXT("A foreign race project is not suggested"),Shell->WidgetTree->FindWidget(FName(*FString::Printf(TEXT("FirstResearchChoice%d"),Foreign->Id))));
+    }
+    const auto* Chosen=FPaxResearchCatalog::TechByKey(RaceKeys[RaceIndex]);
+    auto* Choice=Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(FName(*FString::Printf(TEXT("FirstResearchChoice%d"),Chosen->Id))));
+    Choice->OnClicked.Broadcast();
+    auto* Start=Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("ResearchStart")));
+    if (!TestNotNull(TEXT("The chosen project has a start action"),Start)) {return false;}
+    Start->OnClicked.Broadcast();
+    TestEqual(TEXT("The selected research starts through the actual command"),Domain->FindEmpire(0)->ResearchTechId,Chosen->Id);
+    TestFalse(TEXT("The introductory comparison closes while research runs"),Panel->IsVisible());
+    }
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxResearchDependencyGraphTest, "Pax.Campaign.UI.ResearchDependencyGraph",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
