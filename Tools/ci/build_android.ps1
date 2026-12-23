@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Project = (Join-Path $PSScriptRoot '..\..\PaxAeterna.uproject'),
+    [string]$Project = '',
     [string]$Output,
     [string]$EngineRoot = $env:UE_ROOT,
     [string]$SdkRoot = $env:ANDROID_HOME,
@@ -51,6 +51,9 @@ function Test-Java21([string]$Path) {
         [bool](Select-String -LiteralPath $Release -Pattern '^JAVA_VERSION="21(?:\.|")' -Quiet)
 }
 
+if ([string]::IsNullOrWhiteSpace($Project)) {
+    $Project = Join-Path $PSScriptRoot '..\..\PaxAeterna.uproject'
+}
 Require-File $Project 'Unreal project'
 $Project = (Resolve-Path -LiteralPath $Project).Path
 if ([IO.Path]::GetExtension($Project) -ne '.uproject') { throw 'Provide the path to a .uproject file.' }

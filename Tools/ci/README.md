@@ -17,6 +17,28 @@ unabhängig vom aktuellen Arbeitsverzeichnis funktionieren.
 | Audio-Audit | `Tools\ci\audit_audio.ps1` | 66 Cues: Quell-WAV, Manifest, Unreal-Loader und nicht-stille Waveform in einem fail-closed Lauf |
 | Audio-Geräteprobe | `Tools\ci\test_audio_device.ps1` | Echte Wiedergabe aller 66 Cues über das lokale Audiogerät: 61 Ein-Schüsse, 5 Loops mit 2,5-s-Sustain, isoliertes `-UserDir` |
 
+## Kanonischer Baum und Build-Spiegel
+
+Kanonischer Baum für alle CI-, Build- und Release-Skripte ist `Development/Tools/ci/`.
+`Project/Tools/ci/` ist der Laufzeit-Spiegel für Builds über `Project/PaxAeterna.uproject`.
+Die im Skript `verify_build_release_mirror.ps1` gelisteten Build- und Release-Skripte
+sind in beiden Bäumen byte-gleich zu halten. Die entfernten Sector-Survival-Skripte
+`seal_survival_assets.py` und `test_survival_crossplay.py` dürfen in keinem der beiden
+Bäume liegen. Die Prüfung läuft aus beiden Bäumen gleich:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File Development/Tools/ci/verify_build_release_mirror.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File Project/Tools/ci/verify_build_release_mirror.ps1
+```
+
+Im sauberen Zustand meldet sie `PASS build/release mirror identical: 17 scripts`
+(Exit 0). Eine Abweichung, eine fehlende Kopie oder ein zurückgekehrtes Alt-Skript
+führt zu `FAIL ...` und Exit 1.
+
+Die Release-Tests `test_package_cook_maps.py`, `test_archive_windows_release.py` und
+`test_verify_public_cook.py` unter `Project/Tools/tests/` entsprechen ebenfalls dem
+Development-Stand; die früheren Sector-Survival-Tests wurden dort entfernt.
+
 ## Taktik-Balance-Guardrail
 
 Der Harness prüft alle Rassen aus `FPaxCampaignCatalog::ExpandedRaces()` als
