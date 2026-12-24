@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.0.12] – 2026-12-24
+
+- Echte Software-Mauszeiger im ganzen Spiel verdrahtet: Schaltflächen zeigen
+  Hand oder Sperrkreis, Auswahlfelder Hand, Textfelder `TextEditBeam`, der
+  Forschungsgraph die Greifhand (offen/geschlossen), das taktische Radar das
+  Zielkreuz und der Holo-Schalter die Hand. Die Optionen zeigen unter „Zeiger“
+  alle zwölf Cursor in einem 2×6-Raster ohne Nebenwirkung beim Klick;
+  Tooltips messen ihre Mindestbreite an der Schrift und bleiben einzeilig.
+- Koloniegründung meldet für unentdeckte Systeme zuerst „Das System muss zuerst
+  aufgeklaert werden.“ vor der Grenzprüfung.
+- Update-Prüfung: Ein gültiges Release ohne vollständiges Windows/Android-
+  Paketpaar (Windows-only) führt bei bereits aktueller Version nicht mehr zum
+  Fehlalarm „Die neueste Veröffentlichung konnte nicht geprüft werden“,
+  sondern zu „Version 1.0.12 ist aktuell.“ Ursache war das Windows-only-Release
+  v1.0.11 ohne Android-APK bei erreichbarer GitHub-API. Für eine neuere Version
+  bleibt ein vollständiges Paketpaar Voraussetzung für ein Update-Angebot.
+- Tests: vier Oberflächentests an die Planungsphase zu Spielbeginn angepasst;
+  neu `Pax.Campaign.FrontEnd.CursorWiring` und `Pax.Update.CurrentWithoutPair`
+  (504 Automationstests grün).
+
 ## [1.0.11] – 2026-12-23
 
 - Kolonieverwaltung (Profil „Kolonieverwaltung“, Save-Format 22): Kolonien
