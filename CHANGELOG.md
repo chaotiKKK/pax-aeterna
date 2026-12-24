@@ -2,6 +2,24 @@
 
 ## [1.0.11] – 2026-12-23
 
+- Kolonieverwaltung (Profil „Kolonieverwaltung“, Save-Format 22): Kolonien
+  führen eine Bauwarteschlange mit bis zu acht bezahlten Aufträgen. Laufende
+  Aufträge lassen sich stornieren und erstatten den noch nicht verbauten Anteil
+  der bezahlten Kosten. Optional baut eine Kolonie freie Bauplätze selbstständig
+  aus.
+- Entdeckungssignal (Profil „Entdeckung“, Save-Format 23): In Nachbarsystemen
+  beider Heimatwelten liegen einmalige Fundstellen. Erfasst ein eigenes Schiff
+  sie mit seinen Sensoren, kann es vor Ort wählen: Sensordaten klären alle
+  Schiffe im Zielsystem dauerhaft auf, der Materialvorrat liefert 80 Energie,
+  60 Legierungen und 15 Credits. Die Galaxiekarte zeigt Status, Kursoption und
+  Entscheidung; Chronik und Hinweise begleiten den Fund.
+- Stehende Befehle (Profil „Stehende Befehle“, Save-Format 24): Schiffe können
+  dauerhaft das nächste unbekannte System anfliegen, bis alle Systeme bekannt
+  sind. Das Ziel bleibt während Flug und Wartezeit reserviert; am Ziel schaltet
+  sich der Befehl selbst ab. Save/Load und LAN-Abgleich sind enthalten.
+- Autobau-Schwerpunkt (Save-Format 25): Pro Kolonie lässt sich der Schwerpunkt
+  Ausgewogen, Energie, Forschung, Industrie oder Wohnen setzen. Der Autobau
+  folgt dieser Wahl; die Oberfläche markiert den aktiven Schwerpunkt.
 - Sternenkarte logisch neu aufgebaut: deterministische Ringe für 8, 16 und 32
   Systeme; der Sprunggraph ist planar, zusammenhängend, gradbegrenzt und hält
   mindestens zwei Verbindungen pro System. Zusätzliche Kanten verkürzen Wege,
