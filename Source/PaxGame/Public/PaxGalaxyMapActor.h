@@ -107,6 +107,10 @@ public:
 	const TArray<int32>& GetFreePortFocusSystems() const { return FreePortFocusSystems; }
 	int32 GetFreePortFocusMarkerCount() const;
 
+	/** Persistent teal markers for unresolved discovery signals visible to the player. */
+	int32 GetDiscoveryMarkerCount() const;
+	const TArray<int32>& GetDiscoveryMarkerSystems() const { return DiscoveryMarkerSystems; }
+
 	/** Instanz-Komponente der Sterne. */
 	UInstancedStaticMeshComponent* GetStarsComponent() const { return StarsComponent; }
 
@@ -244,9 +248,16 @@ protected:
 	TArray<FTransform> FrontierMarkerBases;
 	uint64 FrontierFocusSignature = 0;
 	TObjectPtr<UMaterialInstanceDynamic> FrontierFocusMaterial;
+	UPROPERTY()
+	TObjectPtr<UInstancedStaticMeshComponent> DiscoveryMarkers;
+	TObjectPtr<UMaterialInstanceDynamic> DiscoveryMarkerMaterial;
+	TArray<int32> DiscoveryMarkerSystems;
+	TArray<FTransform> DiscoveryMarkerBases;
+	uint64 DiscoveryMarkerSignature = 0;
 	void RebuildAiBorderFocus();
 	void RebuildFrontierFocus();
 	void RebuildFreePortFocus();
+	void RefreshDiscoveryMarkers();
 
 	UPROPERTY()
 	TArray<int32> StarSystemIds;

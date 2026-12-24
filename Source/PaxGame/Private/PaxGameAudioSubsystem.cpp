@@ -59,7 +59,7 @@ namespace
         // SoundWave's own length, so these two columns must not drift apart. Duck values
         // are read by RefreshAtmosphere through DecideBedDuck; they never alter a cue's
         // bus, trim, duration or asset path.
-        {TEXT("Hover"),         EBus::UI,            -6.f, .022f, .055167, .18, .18, 0},
+        {TEXT("Hover"),         EBus::UI,            -8.f, .022f, .055167, .18, .18, 0},
         {TEXT("Click"),         EBus::UI,             0.f, .028f, .097125, .08, 0.,  2},
         {TEXT("Selection"),     EBus::UI,            -2.f, .022f, .379875, .22, .08, 3},
         {TEXT("OrderAccepted"), EBus::SFX,           -2.f, .016f, .289854, .10, .08, 3},
@@ -67,9 +67,9 @@ namespace
         // Focus is deliberately shorter than Hover and never consults the cursor.
         // Its lean repeat windows let a held direction tick across a real grid of
         // controls instead of turning into a machine-gun burst.
-        {TEXT("Focus"),         EBus::UI,            -8.f, .014f, .045, .045, .045, 1},
+        {TEXT("Focus"),         EBus::UI,            -9.5f, .014f, .045, .045, .045, 1},
         // A short back tick that lands with the surface, not with the click.
-        {TEXT("Close"),         EBus::UI,            -3.f, .018f, .089979, .12, .10, 4},
+        {TEXT("Close"),         EBus::UI,            -4.5f, .018f, .089979, .12, .10, 4},
         {TEXT("Research"),      EBus::Notifications, -1.f, 0.f,     .85, .30, .24, 3, .42f},
         {TEXT("Building"),      EBus::Notifications, -3.f, .015f,     .68, .24, .19, 1, .42f},
         {TEXT("Ship"),          EBus::Notifications, -2.f, 0.f,     .92, .28, .22, 2, .42f},
@@ -1356,6 +1356,8 @@ void UPaxGameAudioSubsystem::ObserveEvents(const FPaxCampaignState& State,int32 
         case EPaxCampaignEventKind::CampaignGoalWarning:Cue=EPaxAudioCue::Warning;break;
         case EPaxCampaignEventKind::DecisionEventOpened:Cue=EPaxAudioCue::Warning;break;
         case EPaxCampaignEventKind::DecisionEventResolved:Cue=EPaxAudioCue::Confirm;break;
+        case EPaxCampaignEventKind::DiscoverySiteFound:Cue=EPaxAudioCue::Warning;break;
+        case EPaxCampaignEventKind::DiscoveryResolved:Cue=EPaxAudioCue::Confirm;break;
         default:continue;
         }
         PlayCue(Cue,TEXT("CampaignEvent"),static_cast<int32>(Event.Sequence&0x7fffffff));

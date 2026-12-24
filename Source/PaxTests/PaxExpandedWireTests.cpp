@@ -38,6 +38,48 @@ bool FPaxExpandedCommandWireTest::RunTest(const FString&)
         SalvageWire.DefinitionId=7;
         TestFalse(TEXT("An unknown salvage decision is rejected"),SalvageWire.IsWellFormed());
     }
+    for(auto Choice:{EPaxDiscoveryChoice::SensorData,EPaxDiscoveryChoice::Materials})
+    {
+        FPaxCampaignCommand Source;
+        Source.Kind=EPaxCampaignCommandKind::Discovery;
+        Source.EmpireId=77;
+        Source.DefinitionId=static_cast<int32>(Choice);
+        Source.ShipId=3;
+        Source.DestinationSystemId=4;
+        auto DiscoveryWire=FPaxCampaignNetCommand::FromDomain(Source);
+        TestTrue(TEXT("Both discovery decisions are admitted"),DiscoveryWire.IsWellFormed());
+        const auto Received=DiscoveryWire.ToDomain(1);
+        TestTrue(TEXT("Discovery arguments and authoritative sender survive transport"),
+            Received.Kind==Source.Kind && Received.EmpireId==1 && Received.DefinitionId==Source.DefinitionId
+            && Received.ShipId==3 && Received.DestinationSystemId==4);
+        DiscoveryWire.ShipIds={3};
+        TestFalse(TEXT("Discovery cannot be requested as a group command"),DiscoveryWire.IsWellFormed());
+        DiscoveryWire.ShipIds.Reset();
+        DiscoveryWire.DefinitionId=7;
+        TestFalse(TEXT("An unknown discovery decision is rejected"),DiscoveryWire.IsWellFormed());
+    }
+    {
+        FPaxCampaignCommand Explore;
+        Explore.Kind=EPaxCampaignCommandKind::AutoExplore;
+        Explore.EmpireId=77;
+        Explore.ShipId=3;
+        Explore.DefinitionId=1;
+        auto ExploreWire=FPaxCampaignNetCommand::FromDomain(Explore);
+        TestTrue(TEXT("Persistent auto exploration is admitted"),ExploreWire.IsWellFormed());
+        const auto ReceivedExplore=ExploreWire.ToDomain(1);
+        TestTrue(TEXT("Auto exploration keeps the authoritative sender, ship and state"),
+            ReceivedExplore.Kind==Explore.Kind && ReceivedExplore.EmpireId==1
+            && ReceivedExplore.ShipId==3 && ReceivedExplore.DefinitionId==1);
+        ExploreWire.DefinitionId=2;
+        TestFalse(TEXT("An unknown auto-exploration state is rejected"),ExploreWire.IsWellFormed());
+        ExploreWire.DefinitionId=0;
+        ExploreWire.ShipId=0;
+        TestFalse(TEXT("Auto exploration requires a ship or fleet roster"),ExploreWire.IsWellFormed());
+        ExploreWire.ShipIds={3,4};
+        TestTrue(TEXT("A fleet roster can carry the same standing order"),ExploreWire.IsWellFormed());
+        ExploreWire.ShipId=3;
+        TestFalse(TEXT("A single ship and fleet roster cannot be mixed"),ExploreWire.IsWellFormed());
+    }
     FPaxCampaignCommand Design;Design.Kind=EPaxCampaignCommandKind::Design;Design.HullId=3056;Design.CoreId=11200;
     Design.Name="Urkristall";Design.ModuleIds.assign(42,21200);
     auto Wire=FPaxCampaignNetCommand::FromDomain(Design);

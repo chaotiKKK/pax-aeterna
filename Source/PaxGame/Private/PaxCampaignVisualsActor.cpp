@@ -1464,7 +1464,7 @@ void APaxCampaignVisualsActor::Tick(float DeltaSeconds)
 	}
 	else
 	{
-		PresentationDelta=FMath::Max(0.0f,DeltaSeconds)*Campaign->GetSpeed();
+		PresentationDelta=FMath::Max(0.0f,DeltaSeconds)*static_cast<float>(Campaign->GetSpeedFactor());
 		// Readout copy runs on real presentation time, so a 3x battle does not
 		// erase a number before it can be read. Pause freezes it by construction.
 		AdvanceCombatReadouts(FMath::Max(0.f,DeltaSeconds));

@@ -20,6 +20,7 @@ class UPaxAppShellWidget;
 class APaxShipPreviewActor;
 class APaxCampaignVisualsActor;
 class UPaxFleetSelectionWidget;
+class UPaxCursorWidget;
 class APaxFleetGlyphsActor;
 class APaxHoloTableActor;
 class APaxTitleSceneActor;
@@ -54,6 +55,9 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	bool IsCampaignMode() const;
 	UPaxAppShellWidget* GetAppShell() const { return AppShell; }
+	/** Registers the themed software cursors on the local viewport (once per local controller). */
+	void RegisterSoftwareCursors();
+	int32 GetSoftwareCursorWidgetCountForTesting() const { return SoftwareCursorWidgets.Num(); }
 	void SetCampaignEmpire(int32 EmpireId);
 	int32 GetCampaignEmpire() const { return CampaignEmpireId; }
 	void SendCampaignCommand(const FPaxCampaignCommand& Command);
@@ -280,6 +284,9 @@ private:
 	UPROPERTY() TObjectPtr<APaxShipPreviewActor> ShipPreview;
 	UPROPERTY() TObjectPtr<APaxCampaignVisualsActor> CampaignVisuals;
 	UPROPERTY() TObjectPtr<UPaxFleetSelectionWidget> FleetSelectionHud;
+	UPROPERTY() TArray<TObjectPtr<UPaxCursorWidget>> SoftwareCursorWidgets;
+	bool bSoftwareCursorsRegistered=false;
+	void UnregisterSoftwareCursors();
 	UPROPERTY() TObjectPtr<APaxFleetGlyphsActor> FleetGlyphs;
 	UPROPERTY() TObjectPtr<APaxHoloTableActor> HoloTable;
 	UPROPERTY() TObjectPtr<APaxTitleSceneActor> TitleScene;

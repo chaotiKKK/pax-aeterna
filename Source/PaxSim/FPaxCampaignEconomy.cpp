@@ -1,6 +1,7 @@
 #include "FPaxCampaignInternal.h"
 #include <set>
 #include <map>
+#include <initializer_list>
 using namespace PaxCampaignInternal;
 
 namespace
@@ -89,6 +90,41 @@ FPaxCampaignStock FPaxCampaign::GetBuildingCost(int32_t EmpireId,int32_t PlanetI
         }
     }
     return Cost;
+}
+int32_t FPaxCampaign::ChooseAutoBuildBuilding(int32_t EmpireId,int32_t PlanetId) const
+{
+    if(!State.Setup.bExpandedCatalog || State.Setup.ColonyManagementVersion!=1) return 0;
+    const auto* Planet=FindPlanet(PlanetId);
+    if(!Planet || Planet->OwnerEmpireId!=EmpireId || Planet->bDestroyed || !Planet->bAutoBuild) return 0;
+    for(const auto& J:State.Jobs) if(J.PlanetId==PlanetId&&J.Kind==EPaxCampaignJobKind::Building) return 0;
+    const auto TryPrefixes=[&](std::initializer_list<const char*> Prefixes)->int32_t
+    {
+        for(const char* Prefix:Prefixes)
+            for(const auto& B:FPaxResearchCatalog::Buildings())
+                if(B.Key.rfind(Prefix,0)==0 && CanBuilding(EmpireId,PlanetId,B.Id).Ok()) return B.Id;
+        return 0;
+    };
+    switch(Planet->AutoBuildFocus)
+    {
+    case static_cast<int32_t>(EPaxColonyAutoBuildFocus::Energy):
+        if(const int32_t Id=TryPrefixes({"pb_kraft_"})) return Id;
+        break;
+    case static_cast<int32_t>(EPaxColonyAutoBuildFocus::Research):
+        if(const int32_t Id=TryPrefixes({"pb_labor_"})) return Id;
+        break;
+    case static_cast<int32_t>(EPaxColonyAutoBuildFocus::Industry):
+        if(const int32_t Id=TryPrefixes({"pb_mine_","pb_fabrik_","pb_raffinerie_"})) return Id;
+        break;
+    case static_cast<int32_t>(EPaxColonyAutoBuildFocus::Housing):
+        if(const int32_t Id=TryPrefixes({"pb_wohn_"})) return Id;
+        break;
+    default:
+        break;
+    }
+    if(const int32_t Id=TryPrefixes({"pb_kraft_","pb_mine_","pb_labor_","pb_farm_","pb_wohn_"})) return Id;
+    for(const auto& B:FPaxResearchCatalog::Buildings())
+        if(CanBuilding(EmpireId,PlanetId,B.Id).Ok()) return B.Id;
+    return 0;
 }
 void FPaxCampaign::AdvanceExpandedEconomy()
 {

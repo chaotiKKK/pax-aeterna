@@ -53,6 +53,20 @@ namespace
     const FLinearColor DefenderBolt(.20f,.92f,1.0f);
     const FLinearColor RaiderBolt(1.0f,.26f,.075f);
     const FLinearColor RuptureColor(1.0f,.43f,.11f);
+    const FLinearColor ShuttleWarpColor(.24f,.82f,1.0f);
+    const FLinearColor FreighterWarpColor(1.0f,.62f,.24f);
+    const FLinearColor BeaconRed(1.0f,.22f,.16f);
+    const FLinearColor BeaconCyan(.20f,.82f,1.0f);
+    const FLinearColor BeaconAmber(1.0f,.68f,.28f);
+    constexpr double TitlePi = 3.14159265358979323846;
+
+    // Station-relative title offset in camera-aligned stage units (same scaling as
+    // the raid lanes). Positive Forward points away from the camera, positive
+    // Right to screen-right and positive Up to screen-top.
+    FVector TitleOffset(double Forward,double Right,double Up)
+    {
+        return CameraOrientation.RotateVector(FVector(Forward,Right,Up)*TrafficScale);
+    }
     struct FTitleShot
     {
         double FireAt;
@@ -221,6 +235,30 @@ APaxTitleSceneActor::APaxTitleSceneActor()
     for (auto* Light:{KeyLight.Get(),FillLight.Get()})
     {Light->SetLightingChannels(false,false,true);Light->SetVisibility(false);Light->SetAtmosphereSunLight(false);}
     Stars->SetCollisionEnabled(ECollisionEnabled::NoCollision);Stars->SetCastShadow(false);Stars->SetCanEverAffectNavigation(false);
+    auto ConfigureDisplayMesh=[this](UStaticMeshComponent* Mesh)
+    {
+        Mesh->SetupAttachment(StationFrame);
+        Mesh->SetMobility(EComponentMobility::Movable);
+        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Mesh->SetGenerateOverlapEvents(false);
+        Mesh->SetCanEverAffectNavigation(false);
+        Mesh->SetCastShadow(false);
+        Mesh->SetVisibility(false);
+    };
+    for (int32 Index=0;Index<BeaconCount;++Index)
+    {
+        auto* Beacon=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("TitleBeacon%d"),Index));
+        ConfigureDisplayMesh(Beacon);
+        BeaconMeshes.Add(Beacon);
+    }
+    for (int32 Index=0;Index<TrafficCount;++Index)
+    {
+        auto* Hull=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("TitleTraffic%dHull"),Index));
+        auto* Trail=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("TitleTraffic%dTrail"),Index));
+        auto* Flash=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("TitleTraffic%dFlash"),Index));
+        ConfigureDisplayMesh(Hull);ConfigureDisplayMesh(Trail);ConfigureDisplayMesh(Flash);
+        TrafficHullMeshes.Add(Hull);TrafficTrailMeshes.Add(Trail);TrafficFlashMeshes.Add(Flash);
+    }
     for (auto* Mesh : {Raider.Get(),WingRaider.Get(),RaiderExhaust.Get(),WingExhaust.Get(),
         DefenseCruiser.Get(),SecondDefenseCruiser.Get(),DefensePulse.Get(),SecondDefensePulse.Get(),RaiderPulse.Get(),DefensePulseCore.Get(),SecondDefensePulseCore.Get(),
         RaiderPulseCore.Get(),DefenseMuzzle.Get(),SecondDefenseMuzzle.Get(),
@@ -268,6 +306,8 @@ void APaxTitleSceneActor::BuildScene()
     Station->SetRelativeLocation(FVector::ZeroVector);
     Station->SetRelativeRotation(FRotator(19.,-135.,-18.));
     InitializeRaidVisuals();
+    InitializeTraffic();
+    InitializeBeacons();
     UpdateFraming(ReferenceAspectRatio);
 
     // Keep the solar wings and trusses legible independently of the Earth's terminator.
@@ -319,10 +359,12 @@ void APaxTitleSceneActor::UpdateScene()
 {
     const double T=PresentationSeconds;
     Planet->SetRelativeLocation(PlanetCenter);Clouds->SetRelativeLocation(PlanetCenter);Atmosphere->SetRelativeLocation(PlanetCenter);
-    Planet->SetRelativeRotation(FRotator(12.,-28.+T*.24,7.));
-    Clouds->SetRelativeRotation(FRotator(12.,-28.+T*.32,7.));
+    Planet->SetRelativeRotation(FRotator(12.,-28.+T*PlanetSpinDegreesPerSecond,7.));
+    Clouds->SetRelativeRotation(FRotator(12.,-28.+T*CloudSpinDegreesPerSecond,7.));
     Atmosphere->SetRelativeRotation(FRotator(12.,-28.,7.));
     UpdateAmbientScene();
+    UpdateTrafficScene(T);
+    UpdateBeacons(T);
 }
 
 void APaxTitleSceneActor::UpdateFraming(double AspectRatio)
@@ -430,6 +472,423 @@ void APaxTitleSceneActor::InitializeRaidVisuals()
     for (const int32 Faction:HullFactions)
         if (auto* Batch=RaidDebris.SetFactionMesh(*this,Faction,FallbackFragment))
             Batch->SetLightingChannels(false,true,true);
+}
+
+void APaxTitleSceneActor::InitializeTraffic()
+{
+    if (TrafficStates.Num()==TrafficCount || TrafficHullMeshes.Num()!=TrafficCount) {return;}
+    UStaticMesh* Sphere=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    UStaticMesh* Cylinder=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    auto LoadOptionalMesh=[](const FString& Path)->UStaticMesh*
+    {
+        if (Path.IsEmpty() || !FPackageName::DoesPackageExist(FPackageName::ObjectPathToPackageName(Path))) {return nullptr;}
+        return LoadObject<UStaticMesh>(nullptr,*Path);
+    };
+    // Existing Meshy cargo shuttle and the new Meshy title freighter; both keep
+    // their imported PBR materials instead of flat override colours.
+    UStaticMesh* ShuttleMesh=LoadOptionalMesh(TEXT("/Game/Pax/Meshy/TrafficAndArks/SM_MeshyTraffic_ISSCargoShuttle.SM_MeshyTraffic_ISSCargoShuttle"));
+    if (!ShuttleMesh) {ShuttleMesh=UPaxAssetLibrary::LoadShipMesh(0);}
+    UStaticMesh* FreighterMesh=LoadOptionalMesh(TEXT("/Game/Pax/TitleAssets/TitleTraffic/Meshes/SM_TitleFreighter.SM_TitleFreighter"));
+    if (!FreighterMesh) {FreighterMesh=ShuttleMesh;}
+
+    FTrafficState Shuttle;
+    Shuttle.ShipRadius=34.;
+    Shuttle.PhaseShift=0.;
+    Shuttle.WarpInPoint=TitleOffset(-520.,560.,700.);
+    Shuttle.ApproachStart=TitleOffset(-320.,470.,420.);
+    Shuttle.DockPoint=TitleOffset(-150.,380.,60.);
+    Shuttle.UndockStart=TitleOffset(-230.,430.,10.);
+    Shuttle.WarpOutPoint=TitleOffset(-420.,480.,-520.);
+    Shuttle.DepartEndPoint=FMath::Lerp(Shuttle.UndockStart,Shuttle.WarpOutPoint,.74);
+    Shuttle.ApproachBow=TitleOffset(0.,-42.,34.);
+    Shuttle.DepartBow=TitleOffset(0.,58.,-34.);
+    Shuttle.DockFacing=Shuttle.DockPoint.GetSafeNormal();
+    Shuttle.BankPhase=0.;
+
+    FTrafficState Freighter;
+    Freighter.Cycle=40.;
+    Freighter.PhaseShift=37.; // first warp-in 3 s after title start, while the shuttle is inbound
+    Freighter.WarpInEnd=1.25;Freighter.ApproachEnd=8.8;Freighter.DockedEnd=19.2;
+    Freighter.UndockEnd=20.5;Freighter.DepartEnd=27.2;Freighter.WarpOutEnd=28.4;
+    Freighter.ShipRadius=46.;
+    Freighter.WarpInPoint=TitleOffset(-560.,-520.,380.);
+    Freighter.ApproachStart=TitleOffset(-300.,-470.,260.);
+    Freighter.DockPoint=TitleOffset(-140.,-400.,-140.);
+    Freighter.UndockStart=TitleOffset(-210.,-450.,-190.);
+    Freighter.WarpOutPoint=TitleOffset(-520.,-560.,-560.);
+    Freighter.DepartEndPoint=FMath::Lerp(Freighter.UndockStart,Freighter.WarpOutPoint,.74);
+    Freighter.ApproachBow=TitleOffset(0.,30.,48.);
+    Freighter.DepartBow=TitleOffset(0.,-42.,46.);
+    Freighter.DockFacing=Freighter.DockPoint.GetSafeNormal();
+    Freighter.BankPhase=1.7;
+    TrafficStates={Shuttle,Freighter};
+
+    UStaticMesh* Hulls[TrafficCount]={ShuttleMesh,FreighterMesh};
+    const FLinearColor Tints[TrafficCount]={ShuttleWarpColor,FreighterWarpColor};
+    for (int32 Index=0;Index<TrafficCount;++Index)
+    {
+        UStaticMeshComponent* Hull=TrafficHullMeshes[Index].Get();
+        SetNormalizedMesh(Hull,Hulls[Index],nullptr,TrafficStates[Index].ShipRadius);
+        Hull->SetLightingChannels(false,true,true);
+        Hull->SetVisibility(false);
+        UStaticMeshComponent* Trail=TrafficTrailMeshes[Index].Get();
+        if (Trail)
+        {
+            auto* TrailMaterial=UPaxMaterialLibrary::CreateEmissiveMID(this,Tints[Index]*6.f,TEXT("Color"));
+            TrafficTrailMaterials.Add(TrailMaterial);
+            SetNormalizedMesh(Trail,Cylinder,TrailMaterial,1.);
+            Trail->SetVisibility(false);
+        }
+        UStaticMeshComponent* Flash=TrafficFlashMeshes[Index].Get();
+        if (Flash)
+        {
+            auto* FlashMaterial=UPaxMaterialLibrary::CreateStarInstance(this,Tints[Index],12.f);
+            TrafficFlashMaterials.Add(FlashMaterial);
+            SetNormalizedMesh(Flash,Sphere,FlashMaterial,1.);
+            Flash->SetVisibility(false);
+        }
+    }
+    ClearTrafficVisuals();
+}
+
+void APaxTitleSceneActor::InitializeBeacons()
+{
+    if (BeaconStates.Num()==BeaconMeshes.Num()) {return;}
+    if (!Station || !Station->GetStaticMesh()) {return;}
+    UStaticMesh* Sphere=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (!Sphere) {return;}
+    const FBoxSphereBounds Bounds=Station->GetStaticMesh()->GetBounds();
+    const FVector Extent=Bounds.BoxExtent;
+    int32 LongAxis=0;
+    if (Extent.Y>Extent.X && Extent.Y>=Extent.Z) {LongAxis=1;}
+    else if (Extent.Z>Extent.X && Extent.Z>Extent.Y) {LongAxis=2;}
+    const FTransform StationLocal=Station->GetRelativeTransform();
+    const auto StagePoint=[&](double LongFrac,double SideFrac,double UpFrac)
+    {
+        FVector Point=Bounds.Origin;
+        const int32 Axis1=(LongAxis+1)%3,Axis2=(LongAxis+2)%3;
+        Point[LongAxis]+=LongFrac*Extent[LongAxis];
+        Point[Axis1]+=SideFrac*Extent[Axis1];
+        Point[Axis2]+=UpFrac*Extent[Axis2];
+        return StationLocal.TransformPosition(Point);
+    };
+    struct FBeaconSpawn {double LongFrac,SideFrac,UpFrac;float Radius,Phase,Speed;int32 Tone;};
+    const FBeaconSpawn Spawns[10]={
+        {-0.93,0.06,0.08,2.9f,0.00f,1.05f,0}, {0.93,0.06,0.08,2.9f,0.47f,1.15f,0},
+        {-0.62,0.72,0.22,2.3f,0.22f,1.55f,1}, {0.62,0.72,0.22,2.3f,0.71f,1.40f,1},
+        {-0.62,-0.72,-0.22,2.3f,0.38f,1.70f,2}, {0.62,-0.72,-0.22,2.3f,0.84f,1.60f,2},
+        {-0.30,0.42,0.55,2.1f,0.13f,2.00f,1}, {0.30,0.42,0.55,2.1f,0.59f,1.85f,1},
+        {-0.05,-0.25,0.65,2.2f,0.31f,1.25f,2}, {0.08,0.25,-0.65,2.2f,0.78f,1.35f,0}
+    };
+    const FLinearColor Tones[3]={BeaconRed,BeaconCyan,BeaconAmber};
+    BeaconStates.Reset();
+    BeaconPulses.Init(0.f,BeaconMeshes.Num());
+    for (int32 Index=0;Index<BeaconMeshes.Num();++Index)
+    {
+        UStaticMeshComponent* Beacon=BeaconMeshes[Index];
+        FBeaconState State;
+        FLinearColor Color=BeaconCyan;
+        FVector Location=FVector::ZeroVector;
+        if (Index<10)
+        {
+            const FBeaconSpawn& Spawn=Spawns[Index];
+            State.Radius=Spawn.Radius;State.Phase=Spawn.Phase;State.Speed=Spawn.Speed;State.BaseIntensity=8.f;
+            Color=Tones[Spawn.Tone];
+            Location=StagePoint(Spawn.LongFrac,Spawn.SideFrac,Spawn.UpFrac);
+        }
+        else
+        {
+            // Two docking-bay beacons follow real traffic state instead of a fixed cycle.
+            const int32 Bay=Index-10;
+            State.Radius=2.6f;State.Phase=Bay*.37f;State.Speed=1.8f;State.BaseIntensity=10.f;
+            State.bBay=true;State.BayIndex=Bay;
+            Color=Bay==0?BeaconCyan:BeaconAmber;
+            if (TrafficStates.IsValidIndex(Bay))
+            {
+                Location=TrafficStates[Bay].DockPoint+TitleOffset(-40.,Bay==0?26.:-26.,Bay==0?18.:-16.);
+            }
+        }
+        auto* Material=UPaxMaterialLibrary::CreateStarInstance(this,Color,State.BaseIntensity);
+        SetNormalizedMesh(Beacon,Sphere,Material,State.Radius);
+        Beacon->SetRelativeLocation(Location);
+        Beacon->SetVisibility(false);
+        BeaconMaterials.Add(Material);
+        BeaconStates.Add(State);
+    }
+}
+
+void APaxTitleSceneActor::EvaluateTraffic(int32 Index,double Seconds,ETrafficPhase& OutPhase,double& OutProgress,
+    FVector& OutPosition,FVector& OutDirection,double& OutStretch,double& OutHullLength) const
+{
+    OutPhase=ETrafficPhase::Hidden;OutProgress=0.;OutStretch=0.;OutHullLength=0.;
+    if (!TrafficStates.IsValidIndex(Index))
+    {
+        OutPosition=FVector::ZeroVector;OutDirection=FVector::ForwardVector;return;
+    }
+    const FTrafficState& State=TrafficStates[Index];
+    double Local=FMath::Fmod(Seconds+State.PhaseShift,State.Cycle);
+    if (Local<0.) {Local+=State.Cycle;}
+    const auto Segment=[&](double Start,double End,ETrafficPhase Phase,const FVector& From,const FVector& To,const FVector& Bow)
+    {
+        if (Local<Start || Local>=End) {return false;}
+        OutPhase=Phase;
+        OutProgress=FMath::Clamp((Local-Start)/(End-Start),0.,1.);
+        const double Eased=FMath::SmoothStep(0.,1.,OutProgress);
+        OutPosition=FMath::Lerp(From,To,Eased)+Bow*FMath::Sin(Eased*TitlePi);
+        const double NextT=FMath::Min(1.,OutProgress+.015);
+        const double NextEased=FMath::SmoothStep(0.,1.,NextT);
+        const FVector Next=FMath::Lerp(From,To,NextEased)+Bow*FMath::Sin(NextEased*TitlePi);
+        OutDirection=(Next-OutPosition).GetSafeNormal();
+        if (OutDirection.IsNearlyZero()) {OutDirection=(To-From).GetSafeNormal();}
+        OutHullLength=FVector::Dist(From,To);
+        return true;
+    };
+    if (Local<State.WarpInEnd)
+    {
+        OutPhase=ETrafficPhase::WarpIn;
+        OutProgress=FMath::Clamp(Local/State.WarpInEnd,0.,1.);
+        const double Eased=FMath::SmoothStep(0.,1.,OutProgress);
+        OutPosition=FMath::Lerp(State.WarpInPoint,State.ApproachStart,Eased);
+        OutDirection=(State.ApproachStart-State.WarpInPoint).GetSafeNormal();
+        OutStretch=FMath::Square(1.-OutProgress);
+        OutHullLength=FVector::Dist(State.WarpInPoint,State.ApproachStart);
+    }
+    else if (Local<State.ApproachEnd)
+    {
+        Segment(State.WarpInEnd,State.ApproachEnd,ETrafficPhase::Approach,State.ApproachStart,State.DockPoint,State.ApproachBow);
+    }
+    else if (Local<State.DockedEnd)
+    {
+        OutPhase=ETrafficPhase::Docked;
+        OutProgress=FMath::Clamp((Local-State.ApproachEnd)/(State.DockedEnd-State.ApproachEnd),0.,1.);
+        OutPosition=State.DockPoint;
+        OutDirection=State.DockFacing;
+    }
+    else if (Local<State.UndockEnd)
+    {
+        Segment(State.DockedEnd,State.UndockEnd,ETrafficPhase::Undock,State.DockPoint,State.UndockStart,FVector::ZeroVector);
+    }
+    else if (Local<State.DepartEnd)
+    {
+        Segment(State.UndockEnd,State.DepartEnd,ETrafficPhase::Depart,State.UndockStart,State.DepartEndPoint,State.DepartBow);
+    }
+    else if (Local<State.WarpOutEnd)
+    {
+        OutPhase=ETrafficPhase::WarpOut;
+        OutProgress=FMath::Clamp((Local-State.DepartEnd)/(State.WarpOutEnd-State.DepartEnd),0.,1.);
+        OutPosition=FMath::Lerp(State.DepartEndPoint,State.WarpOutPoint,FMath::Pow(OutProgress,1.7));
+        OutDirection=(State.WarpOutPoint-State.DepartEndPoint).GetSafeNormal();
+        OutStretch=FMath::Square(OutProgress)*1.8;
+        OutHullLength=FVector::Dist(State.DepartEndPoint,State.WarpOutPoint);
+    }
+    else
+    {
+        OutPosition=State.WarpOutPoint;
+        OutDirection=(State.WarpOutPoint-State.DepartEndPoint).GetSafeNormal();
+    }
+}
+
+APaxTitleSceneActor::ETrafficPhase APaxTitleSceneActor::GetTrafficPhase(int32 Index) const
+{
+    ETrafficPhase Phase=ETrafficPhase::Hidden;double Progress=0.,Stretch=0.,Length=0.;
+    FVector Position=FVector::ZeroVector,Direction=FVector::ForwardVector;
+    EvaluateTraffic(Index,PresentationSeconds,Phase,Progress,Position,Direction,Stretch,Length);
+    return Phase;
+}
+
+double APaxTitleSceneActor::GetTrafficLocalTime(int32 Index) const
+{
+    if (!TrafficStates.IsValidIndex(Index)) {return 0.;}
+    const FTrafficState& State=TrafficStates[Index];
+    double Local=FMath::Fmod(PresentationSeconds+State.PhaseShift,State.Cycle);
+    if (Local<0.) {Local+=State.Cycle;}
+    return Local;
+}
+
+float APaxTitleSceneActor::GetTrafficBayActivity(int32 Index) const
+{
+    if (!TrafficStates.IsValidIndex(Index)) {return 0.f;}
+    ETrafficPhase Phase=ETrafficPhase::Hidden;double Progress=0.,Stretch=0.,Length=0.;
+    FVector Position=FVector::ZeroVector,Direction=FVector::ForwardVector;
+    EvaluateTraffic(Index,PresentationSeconds,Phase,Progress,Position,Direction,Stretch,Length);
+    if (Phase==ETrafficPhase::Docked) {return 1.f;}
+    if (Phase==ETrafficPhase::Approach && Progress>.78) {return static_cast<float>((Progress-.78)/.22*.65);}
+    if (Phase==ETrafficPhase::Undock) {return .9f;}
+    if (Phase==ETrafficPhase::Depart && Progress<.22) {return static_cast<float>((1.-Progress/.22)*.55);}
+    return 0.f;
+}
+
+void APaxTitleSceneActor::UpdateTrafficScene(double Seconds)
+{
+    if (!bPresentationActive || bReduceMotion || TrafficStates.Num()!=TrafficHullMeshes.Num())
+    {
+        ClearTrafficVisuals();
+        return;
+    }
+    const auto PlayWarp=[](APaxTitleSceneActor* Scene,int32 Index)
+    {
+        if (auto* Audio=UPaxGameAudioSubsystem::Get(Scene))
+        { Audio->PlayCue(EPaxAudioCue::JumpTransit,TEXT("TitleTrafficWarp"),Index); }
+    };
+    // Warp cues are edge-triggered on the cycle index so a jump of several
+    // seconds never fires a burst of stacked cues.
+    int64 WarpInCycle[TrafficCount]={0,0},WarpOutCycle[TrafficCount]={0,0};
+    for (int32 Index=0;Index<TrafficCount;++Index)
+    {
+        const FTrafficState& State=TrafficStates[Index];
+        WarpInCycle[Index]=static_cast<int64>(FMath::FloorToDouble((Seconds+State.PhaseShift)/State.Cycle));
+        WarpOutCycle[Index]=static_cast<int64>(FMath::FloorToDouble((Seconds+State.PhaseShift-State.DepartEnd)/State.Cycle));
+    }
+    if (!bTrafficAudioPrimed)
+    {
+        for (int32 Index=0;Index<TrafficCount;++Index)
+        { LastWarpInCycle[Index]=WarpInCycle[Index];LastWarpOutCycle[Index]=WarpOutCycle[Index]; }
+        bTrafficAudioPrimed=true;
+    }
+    else
+    {
+        for (int32 Index=0;Index<TrafficCount;++Index)
+        {
+            if (WarpInCycle[Index]>LastWarpInCycle[Index]) {PlayWarp(this,Index);}
+            else if (WarpOutCycle[Index]>LastWarpOutCycle[Index]) {PlayWarp(this,Index);}
+            LastWarpInCycle[Index]=WarpInCycle[Index];
+            LastWarpOutCycle[Index]=WarpOutCycle[Index];
+        }
+    }
+
+    for (int32 Index=0;Index<TrafficCount;++Index)
+    {
+        UStaticMeshComponent* Hull=TrafficHullMeshes[Index];
+        UStaticMeshComponent* Trail=TrafficTrailMeshes.IsValidIndex(Index)?TrafficTrailMeshes[Index].Get():nullptr;
+        UStaticMeshComponent* Flash=TrafficFlashMeshes.IsValidIndex(Index)?TrafficFlashMeshes[Index].Get():nullptr;
+        if (!Hull) {continue;}
+        ETrafficPhase Phase=ETrafficPhase::Hidden;double Progress=0.,Stretch=0.,HullLength=0.;
+        FVector Position=FVector::ZeroVector,Direction=FVector::ForwardVector;
+        EvaluateTraffic(Index,Seconds,Phase,Progress,Position,Direction,Stretch,HullLength);
+        const bool bHullVisible=Phase!=ETrafficPhase::Hidden && !(Phase==ETrafficPhase::WarpOut && Progress>=.78);
+        SetVisible(*Hull,bHullVisible);
+        if (bHullVisible)
+        {
+            const double MeshExtent=Hull->GetStaticMesh()?FMath::Max(1.,double(Hull->GetStaticMesh()->GetBounds().BoxExtent.GetMax())):50.;
+            const double BaseScale=TrafficStates[Index].ShipRadius/MeshExtent;
+            FRotator Rotation;
+            if (Phase==ETrafficPhase::Docked)
+            {
+                Rotation=FRotationMatrix::MakeFromX(TrafficStates[Index].DockFacing).Rotator();
+                Rotation.Yaw+=1.6*FMath::Sin(Seconds*.55+TrafficStates[Index].BankPhase);
+                Rotation.Roll+=1.1*FMath::Sin(Seconds*.42+TrafficStates[Index].BankPhase*1.7);
+            }
+            else
+            {
+                Rotation=FRotationMatrix::MakeFromX(Direction).Rotator();
+                if (Phase==ETrafficPhase::Approach || Phase==ETrafficPhase::Undock || Phase==ETrafficPhase::Depart)
+                {
+                    Rotation.Roll+=(Index==0?-1.:1.)*7.*FMath::Sin(Progress*TitlePi);
+                }
+            }
+            Hull->SetRelativeLocationAndRotation(Position,Rotation);
+            Hull->SetRelativeScale3D(FVector(BaseScale*(1.+1.5*Stretch),BaseScale,BaseScale));
+        }
+
+        bool bTrailVisible=false;double TrailLength=0.,TrailThickness=TrafficStates[Index].ShipRadius*.13;
+        switch (Phase)
+        {
+        case ETrafficPhase::WarpIn: bTrailVisible=bHullVisible;TrailLength=FMath::Lerp(260.,64.,Progress);break;
+        case ETrafficPhase::Approach: bTrailVisible=bHullVisible;TrailLength=44.+14.*FMath::Sin(Progress*TitlePi);break;
+        case ETrafficPhase::Undock: bTrailVisible=bHullVisible;TrailLength=34.;break;
+        case ETrafficPhase::Depart: bTrailVisible=bHullVisible;TrailLength=46.+110.*Progress*Progress;break;
+        case ETrafficPhase::WarpOut: bTrailVisible=bHullVisible;TrailLength=110.+190.*Progress;break;
+        default: break;
+        }
+        if (Trail)
+        {
+            SetVisible(*Trail,bTrailVisible&&Trail->GetStaticMesh()!=nullptr);
+            if (bTrailVisible && Trail->GetStaticMesh())
+            {
+                const FVector Behind=Position-Direction*(TrafficStates[Index].ShipRadius*.62+TrailLength*.5+4.);
+                const FBoxSphereBounds Bounds=Trail->GetStaticMesh()->GetBounds();
+                const double Radius=FMath::Max(1.,double(FMath::Min(Bounds.BoxExtent.X,Bounds.BoxExtent.Y)));
+                const double HalfLength=FMath::Max(1.,double(Bounds.BoxExtent.Z));
+                Trail->SetRelativeLocationAndRotation(Behind,FRotationMatrix::MakeFromZ(Direction).Rotator());
+                Trail->SetRelativeScale3D(FVector(TrailThickness/Radius,TrailThickness/Radius,TrailLength/(2.*HalfLength)));
+            }
+        }
+
+        bool bFlashVisible=false;double FlashRadius=0.,FlashIntensity=0.;
+        if (Phase==ETrafficPhase::WarpIn)
+        {
+            const double Age=Progress*TrafficStates[Index].WarpInEnd;
+            const double Ft=Age/.46;
+            if (Ft<1.)
+            {
+                bFlashVisible=true;
+                const double Grow=FMath::SmoothStep(0.,.4,Ft);
+                const double Fade=FMath::Pow(1.-Ft,1.6);
+                FlashRadius=FMath::Lerp(7.,40.,Grow)*(.75+.25*Fade);
+                FlashIntensity=2.+Fade*18.;
+            }
+        }
+        else if (Phase==ETrafficPhase::WarpOut && Progress>=.08)
+        {
+            bFlashVisible=true;
+            const double Ft=FMath::Clamp((Progress-.08)/.92,0.,1.);
+            const double Grow=FMath::SmoothStep(0.,.62,Ft);
+            const double Fade=1.-FMath::SmoothStep(.62,1.,Ft);
+            FlashRadius=FMath::Lerp(10.,62.,Grow);
+            FlashIntensity=1.5+Fade*22.;
+        }
+        if (Flash)
+        {
+            SetVisible(*Flash,bFlashVisible&&Flash->GetStaticMesh()!=nullptr);
+            if (bFlashVisible)
+            {
+                const double FlashExtent=Flash->GetStaticMesh()?FMath::Max(1.,double(Flash->GetStaticMesh()->GetBounds().BoxExtent.GetMax())):50.;
+                Flash->SetRelativeLocation(Phase==ETrafficPhase::WarpIn?TrafficStates[Index].WarpInPoint:TrafficStates[Index].WarpOutPoint);
+                Flash->SetRelativeScale3D(FVector(FlashRadius/FlashExtent));
+                if (TrafficFlashMaterials.IsValidIndex(Index) && TrafficFlashMaterials[Index])
+                { TrafficFlashMaterials[Index]->SetScalarParameterValue(TEXT("Intensity"),static_cast<float>(FlashIntensity)); }
+            }
+        }
+    }
+}
+
+void APaxTitleSceneActor::ClearTrafficVisuals()
+{
+    for (const TObjectPtr<UStaticMeshComponent>& Component : TrafficHullMeshes) {if (Component) {SetVisible(*Component,false);}}
+    for (const TObjectPtr<UStaticMeshComponent>& Component : TrafficTrailMeshes) {if (Component) {SetVisible(*Component,false);}}
+    for (const TObjectPtr<UStaticMeshComponent>& Component : TrafficFlashMeshes) {if (Component) {SetVisible(*Component,false);}}
+}
+
+void APaxTitleSceneActor::UpdateBeacons(double Seconds)
+{
+    if (!bPresentationActive) {return;}
+    for (int32 Index=0;Index<BeaconMeshes.Num() && Index<BeaconStates.Num();++Index)
+    {
+        UStaticMeshComponent* Beacon=BeaconMeshes[Index];
+        if (!Beacon || !Beacon->GetStaticMesh()) {continue;}
+        const FBeaconState& State=BeaconStates[Index];
+        const double Sine=FMath::Sin(2.*TitlePi*(Seconds*State.Speed+State.Phase));
+        const double Wave=.5+.5*Sine;
+        double Brightness;
+        if (State.bBay)
+        {
+            const double Activity=GetTrafficBayActivity(State.BayIndex);
+            const double Idle=.35+.25*Wave;
+            const double Active=.72+.56*(.5+.5*FMath::Sin(2.*TitlePi*(Seconds*2.6+State.Phase)));
+            Brightness=FMath::Lerp(Idle,Active,Activity);
+        }
+        else
+        {
+            Brightness=.08+.92*FMath::Pow(Wave,4.);
+        }
+        if (bReduceMotion) {Brightness=State.bBay?.55:.72;}
+        if (BeaconPulses.IsValidIndex(Index)) {BeaconPulses[Index]=static_cast<float>(Brightness);}
+        const double Extent=FMath::Max(1.,double(Beacon->GetStaticMesh()->GetBounds().BoxExtent.GetMax()));
+        Beacon->SetRelativeScale3D(FVector(State.Radius*(.8+.55*Brightness)/Extent));
+        SetVisible(*Beacon,true);
+        if (BeaconMaterials.IsValidIndex(Index) && BeaconMaterials[Index])
+        { BeaconMaterials[Index]->SetScalarParameterValue(TEXT("Intensity"),static_cast<float>(State.BaseIntensity*Brightness)); }
+    }
 }
 
 void APaxTitleSceneActor::ClearRaidVisuals()
@@ -630,8 +1089,10 @@ void APaxTitleSceneActor::SetPresentationActive(bool bActive,bool bReducedMotion
     SetActorHiddenInGame(!bActive);SetActorTickEnabled(bActive&&!bReducedMotion);
     KeyLight->SetVisibility(bActive);FillLight->SetVisibility(bActive);
     for (auto* LocalLight:TInlineComponentArray<UPointLightComponent*>(this)) {LocalLight->SetVisibility(bActive);}
-    if (bActive) {UpdateScene();}
+    for (const TObjectPtr<UStaticMeshComponent>& Beacon : BeaconMeshes) {if (Beacon) {Beacon->SetVisibility(bActive);}}
+    if (bActive) {bTrafficAudioPrimed=false;UpdateScene();}
     else {UpdateAmbientScene();}
+    if (!bActive || bReduceMotion) {ClearTrafficVisuals();}
 }
 void APaxTitleSceneActor::Tick(float DeltaTime)
 {

@@ -832,7 +832,7 @@ bool TickPlaythrough(float)
                 || Setup.FleetRoutingVersion != 0 || Setup.RangeTacticsVersion != 1 || Setup.EscortVersion != 1
                 || Setup.CombatBalanceVersion != 1                 || Setup.FrontierSectorVersion != 1 || Setup.FreePortVersion != 1
                 || Setup.GalaxyFogOfWarVersion != 1 || Setup.CampaignGoal != Current.CampaignGoal
-                || Setup.DecisionEventsVersion != Current.DecisionEventsVersion
+                || Setup.DecisionEventsVersion != Current.DecisionEventsVersion || Setup.ColonyManagementVersion != 1
                 || Setup.AstronomicalDaysPerSimSecondMillionths != FPaxCampaignSetup::CurrentAstronomicalDaysPerSimSecondMillionths)
             { return Finish(Current, Session, TEXT("Das Regelprofil oder der Fog-of-War-Start stimmt nicht mit dem Replay überein.")); }
         }
@@ -846,6 +846,7 @@ bool TickPlaythrough(float)
             Setup.ResearchPacingVersion = 1;
             Setup.CampaignGoal = Current.CampaignGoal;
             Setup.DecisionEventsVersion = Current.DecisionEventsVersion;
+            Setup.ColonyManagementVersion = 1;
             if (!Session->NewCampaign(Setup)) { return Finish(Current, Session, Session->GetLastError()); }
         }
         Session->SetAutoPauseMaskForTesting(0);
@@ -900,16 +901,16 @@ bool TickPlaythrough(float)
         if(!Current.bBatch)
         {
             SetObserverPerspective(Current,Session->GetCampaign()->GetState().PlayerEmpireId);
-            ShowStatus(Current,FString::Printf(TEXT("SPIELERANSICHT  ·  %02d:%02d Spielzeit  ·  %d×\n%s\n%s"),
-                static_cast<int32>(Seconds)/60,static_cast<int32>(Seconds)%60,Session->GetSpeed(),*Order.Label,*ClickPath(Order)));
+            ShowStatus(Current,FString::Printf(TEXT("SPIELERANSICHT  ·  %02d:%02d Spielzeit  ·  %s\n%s\n%s"),
+                static_cast<int32>(Seconds)/60,static_cast<int32>(Seconds)%60,*UPaxCampaignSubsystem::SpeedLabel(Session->GetSpeed()),*Order.Label,*ClickPath(Order)));
             Current.bCapturePerspectiveCheckpoint=bNewStage;
             Current.SpectatorPhase=ESpectatorPhase::PlayerHold;
             Current.NextActionTime=Now+1.5;
             Current.LastFrameTime=Now;
             return true;
         }
-        ShowStatus(Current, FString::Printf(TEXT("%02d:%02d Spielzeit  ·  %d×  ·  %s"),
-            static_cast<int32>(Seconds) / 60, static_cast<int32>(Seconds) % 60, Session->GetSpeed(), *Order.Label));
+        ShowStatus(Current, FString::Printf(TEXT("%02d:%02d Spielzeit  ·  %s  ·  %s"),
+            static_cast<int32>(Seconds) / 60, static_cast<int32>(Seconds) % 60, *UPaxCampaignSubsystem::SpeedLabel(Session->GetSpeed()), *Order.Label));
         if (Order.View == EView::Report)
         {
             Current.NextActionTime = Now + (Current.bBatch ? 0.25 : 4.);
@@ -928,7 +929,7 @@ bool TickPlaythrough(float)
         ? Current.Orders[Current.NextOrder].Tick : Current.FinalTick;
     if (!Current.Orders.IsValidIndex(Current.NextOrder) && Tick() == NextTick) { return Finish(Current, Session); }
     if (NextTick < Tick()) { return Finish(Current, Session, TEXT("Ein eingeplanter Befehl wurde übersprungen.")); }
-    const double ToBoundary = ((NextTick - Tick()) * FPaxCampaign::TickSeconds - Session->GetClockRemainder()) / Session->GetSpeed();
+    const double ToBoundary = ((NextTick - Tick()) * FPaxCampaign::TickSeconds - Session->GetClockRemainder()) / Session->GetSpeedFactor();
     Session->AdvanceForTesting(FMath::Min(Elapsed, ToBoundary));
     return true;
 }

@@ -73,7 +73,12 @@ bool FPaxCampaignNetCommand::IsWellFormed() const
 {
 	if (Kind < 0 || (Kind > static_cast<int32>(EPaxCampaignCommandKind::EscortShip)
 		&& Kind != static_cast<int32>(EPaxCampaignCommandKind::AutoResolve)
-		&& Kind != static_cast<int32>(EPaxCampaignCommandKind::DecisionEvent))
+		&& Kind != static_cast<int32>(EPaxCampaignCommandKind::DecisionEvent)
+		&& Kind != static_cast<int32>(EPaxCampaignCommandKind::CancelJob)
+		&& Kind != static_cast<int32>(EPaxCampaignCommandKind::ColonyAutoBuild)
+		&& Kind != static_cast<int32>(EPaxCampaignCommandKind::Discovery)
+		&& Kind != static_cast<int32>(EPaxCampaignCommandKind::AutoExplore)
+		&& Kind != static_cast<int32>(EPaxCampaignCommandKind::ColonyAutoBuildFocus))
 		|| Tactic < 0 || (Tactic > static_cast<int32>(EPaxCampaignTactic::Shield) && !IsRangeTactic(*this))
 		|| Name.Len() > 64 || ModuleIds.Num() > 64
 		|| ShipIds.Num() > FPaxCampaign::MaxCommandShips
@@ -86,6 +91,12 @@ bool FPaxCampaignNetCommand::IsWellFormed() const
 	if (Kind == static_cast<int32>(EPaxCampaignCommandKind::Salvage) &&
 		(ShipId == 0 || DestinationSystemId == 0 || !ShipIds.IsEmpty()
 		|| (DefinitionId != static_cast<int32>(EPaxSalvageChoice::Materials) && DefinitionId != static_cast<int32>(EPaxSalvageChoice::Research))))
+	{
+		return false;
+	}
+	if (Kind == static_cast<int32>(EPaxCampaignCommandKind::Discovery) &&
+		(ShipId == 0 || DestinationSystemId == 0 || !ShipIds.IsEmpty()
+		|| (DefinitionId != static_cast<int32>(EPaxDiscoveryChoice::SensorData) && DefinitionId != static_cast<int32>(EPaxDiscoveryChoice::Materials))))
 	{
 		return false;
 	}
@@ -126,6 +137,26 @@ bool FPaxCampaignNetCommand::IsWellFormed() const
 		if (Kind == static_cast<int32>(EPaxCampaignCommandKind::DecisionEvent)
 			&& (DefinitionId < 1 || DefinitionId > static_cast<int32>(FPaxCampaign::MaxDecisionEvents)
 				|| Revision < 1 || Revision > 3 || PlanetId || DesignId || ShipId
+				|| DestinationSystemId || TargetShipId || X || Y || !Name.IsEmpty()
+				|| !ModuleIds.IsEmpty() || !ShipIds.IsEmpty() || BattleId
+				|| HullId != 2 || CoreId != 6 || Tactic != 0)) { return false; }
+		if (Kind == static_cast<int32>(EPaxCampaignCommandKind::CancelJob)
+			&& (DefinitionId <= 0 || PlanetId || DesignId || Revision || ShipId
+				|| DestinationSystemId || TargetShipId || X || Y || !Name.IsEmpty()
+				|| !ModuleIds.IsEmpty() || !ShipIds.IsEmpty() || BattleId
+				|| HullId != 2 || CoreId != 6 || Tactic != 0)) { return false; }
+		if (Kind == static_cast<int32>(EPaxCampaignCommandKind::ColonyAutoBuild)
+			&& (PlanetId <= 0 || (DefinitionId != 0 && DefinitionId != 1) || DesignId || Revision || ShipId
+				|| DestinationSystemId || TargetShipId || X || Y || !Name.IsEmpty()
+				|| !ModuleIds.IsEmpty() || !ShipIds.IsEmpty() || BattleId
+				|| HullId != 2 || CoreId != 6 || Tactic != 0)) { return false; }
+		if (Kind == static_cast<int32>(EPaxCampaignCommandKind::AutoExplore)
+			&& ((DefinitionId != 0 && DefinitionId != 1) || PlanetId || DesignId || Revision
+				|| DestinationSystemId || TargetShipId || X || Y || !Name.IsEmpty()
+				|| !ModuleIds.IsEmpty() || BattleId || HullId != 2 || CoreId != 6 || Tactic != 0
+				|| ((ShipId == 0) == ShipIds.IsEmpty()))) { return false; }
+		if (Kind == static_cast<int32>(EPaxCampaignCommandKind::ColonyAutoBuildFocus)
+			&& (PlanetId <= 0 || DefinitionId > 4 || DesignId || Revision || ShipId
 				|| DestinationSystemId || TargetShipId || X || Y || !Name.IsEmpty()
 				|| !ModuleIds.IsEmpty() || !ShipIds.IsEmpty() || BattleId
 				|| HullId != 2 || CoreId != 6 || Tactic != 0)) { return false; }
@@ -289,6 +320,7 @@ void UPaxCampaignSubsystem::SetAuthorityPause(bool bPaused)
 {
 	if (IsNetworkClient()) { return; }
 	bUserPaused = bPaused;
+	if (!bPaused) { bPlanningPausePending = false; }
 	// A remote unpause request must not clear the host's mandatory decision event pause.
 	const bool bDecisionOpen = HasActiveGame() && Campaign.FindOpenDecisionEvent() != nullptr;
 	if (!bPaused && !bDecisionOpen) { bEventPaused = false; bDecisionEventPaused = false; EventPauseReason.Empty(); }

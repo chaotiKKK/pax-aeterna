@@ -6,6 +6,7 @@
 #include "FPaxResearchCatalog.h"
 #include "FPaxResearchGoalPlanner.h"
 #include "FPaxPhysicalWorld.h"
+#include "FPaxSimTypes.h"
 
 #ifndef PAXSIM_API
 #define PAXSIM_API
@@ -70,7 +71,8 @@ enum class EPaxCampaignEventKind : int32_t
     ResearchCompleted, BuildingCompleted, ShipCompleted, RefitCompleted,
     Colonized, Arrived, BattleStarted, BattleEnded, ShipDestroyed, FlagshipLost,
     AbilityExecuted, AbilityFailed, DiplomacyChanged, JumpDetected, FrontierCrisis, FrontierResolved,
-    FreePortDelivery, FreePortRaid, CampaignGoalWarning, DecisionEventOpened, DecisionEventResolved
+    FreePortDelivery, FreePortRaid, CampaignGoalWarning, DecisionEventOpened, DecisionEventResolved,
+    DiscoverySiteFound, DiscoveryResolved
 };
 enum EPaxOpeningMilestone : uint8_t { OpeningColony=1, OpeningResearch=2, OpeningShip=4 };
 
@@ -169,17 +171,22 @@ struct FPaxCampaignSetup
     int32_t CampaignGoal = 0; // 0 free, 1 supremacy, 2 research, 3 economy (format 19, expanded profile only).
     int32_t AiDifficulty = 1; // Rival AI level: 0 recruit, 1 officer, 2 admiral (format 19, expanded profile only).
     int32_t DecisionEventsVersion = 0; // Opt-in deterministic decision events (format 21, expanded profile only).
+    int32_t ColonyManagementVersion = 0; // Opt-in construction queue, order cancellation and colony auto-build (format 22, expanded profile only).
+    int32_t DiscoveryVersion = 0; // Opt-in sensor-uncovered discovery sites with one-time decisions (format 23, expanded profile only).
+    int32_t StandingOrdersVersion = 0; // Opt-in persistent standing orders with automatic exploration (format 24, expanded profile only).
     // Measurement only, never persisted and never set by gameplay: an AI-run player empire plays
     // tall for the research and economy goals during balance runs (see IsGoalMeasurementBot).
     bool bGoalMeasurementBot = false;
 };
 
+// Colony auto-build priority; Balanced keeps the original selection order.
+enum class EPaxColonyAutoBuildFocus : int32_t { Balanced = 0, Energy = 1, Research = 2, Industry = 3, Housing = 4 };
 enum class EPaxCampaignCommandKind : int32_t
 {
     Research, Building, Design, Ship, Refit, Move, Colonize, Tactic, Target, BattleMove, Retreat, Navigate, Attack,
     ResearchControl, FleetAssign, FleetTactic, DefendOrbit, Ability, SiegePlanet, Salvage,
     FleetRouteSet, FleetRouteResume, FleetRouteCancel, CeasePlanetAssault, EscortShip, FrontierSector, FreePort,
-    AutoResolve, DecisionEvent
+    AutoResolve, DecisionEvent, CancelJob, ColonyAutoBuild, Discovery, AutoExplore, ColonyAutoBuildFocus
 };
 enum class EPaxCampaignOrderKind : int32_t { None, Navigate, Attack };
 struct FPaxCampaignPoint { double X = 0.0, Y = 0.0; };
@@ -322,6 +329,8 @@ struct FPaxCampaignPlanet
     int32_t OreReserve = 10000;
     int32_t MaxDefense = 0;
     FPaxPhysicalPlanet Physical;
+    bool bAutoBuild = false; // Colony auto-build toggle of the colony management profile.
+    int32_t AutoBuildFocus = 0; // EPaxColonyAutoBuildFocus of the colony management profile.
 };
 struct FPaxCampaignDesign
 {
@@ -338,6 +347,7 @@ struct FPaxCampaignJob
     int32_t DefinitionId = 0, DesignId = 0, DesignRevision = 0, ShipId = 0;
     int32_t RemainingTicks = 0, TotalTicks = 0;
     int64_t ProgressRemainder = 0;
+    FPaxCampaignStock PaidCost; // Cost paid when the order was queued; used for the prorated refund.
 };
 struct FPaxCampaignShip
 {
@@ -366,6 +376,8 @@ struct FPaxCampaignShip
     bool bCloaked = false;
     int64_t SupplyFuelWork = 0, SupplyAmmoWork = 0;
     int32_t ShieldAdaptationPercent = 0; // learned during current battle, bounded by installed shield research
+    bool bAutoExplore = false; // Persistent standing order, executed deterministically in AdvanceOneTick.
+    int32_t AutoExploreTargetSystemId = 0; // Reserved unexplored destination while travelling or waiting.
 };
 enum class EPaxCampaignRelation : int32_t { War, Contact, Trade, Alliance, Federation };
 /** Last recorded relation change; stored in saves from format 20. */
@@ -502,6 +514,16 @@ struct FPaxCampaignSalvageSite
     uint64_t ClaimedTick = 0;
     uint8_t DiscoveredEmpiresMask = 0;
 };
+enum class EPaxDiscoveryChoice : int32_t { None, SensorData, Materials };
+/** One hidden sensor contact that becomes a one-time decision after a ship uncovers it. */
+struct FPaxCampaignDiscoverySite
+{
+    int32_t SystemId = 0;
+    int32_t ResolvedByEmpireId = -1;
+    EPaxDiscoveryChoice Choice = EPaxDiscoveryChoice::None;
+    uint64_t ResolvedTick = 0;
+    uint8_t DiscoveredEmpiresMask = 0;
+};
 enum class EPaxFrontierSectorState : int32_t { Pending, Open, Active, Resolved };
 enum class EPaxFrontierSectorChoice : int32_t { None, Evacuate, TradeRoute, DefendGate };
 /** One short frontier campaign whose outcome is decided by a real player order. */
@@ -611,6 +633,7 @@ struct FPaxCampaignState
     std::vector<FPaxCampaignBattleReport> BattleReports;
     std::vector<FPaxCampaignBattleReport> ActiveBattleReports; // Saved in-progress aggregates, not completed UI reports.
     std::vector<FPaxCampaignSalvageSite> SalvageSites;
+    std::vector<FPaxCampaignDiscoverySite> DiscoverySites;
     std::vector<FPaxFrontierSector> FrontierSectors; // Bounded short-campaign site list (0 or 1).
     std::vector<FPaxCampaignFreePort> FreePorts; // Bounded neutral harbor / trade corridor (0 or 1).
     int32_t GoalWarningLevel = 0; // Highest player goal warning already emitted: 0 none, 1 at 75 %, 2 at 90 %.
@@ -663,6 +686,10 @@ public:
     static constexpr int32_t CampaignGoalFormatVersion = 19; // Campaign goal, AI difficulty and goal warning level.
     static constexpr int32_t DiplomacyFormatVersion = 20; // Relation value, last delta, reason and change tick.
     static constexpr int32_t DecisionEventsFormatVersion = 21; // Deterministic decision events and their schedule cursor.
+    static constexpr int32_t ColonyManagementFormatVersion = 22; // Building queue, paid job costs and colony auto-build.
+    static constexpr int32_t DiscoveryFormatVersion = 23; // Sensor-uncovered discovery sites and their one-time decisions.
+    static constexpr int32_t StandingOrdersFormatVersion = 24; // Persistent standing fleet orders and automatic exploration.
+    static constexpr int32_t AutoBuildFocusFormatVersion = 25; // Per-colony auto-build focus in the colony management profile.
     static constexpr int32_t DiplomacyStartValue = 20;
     static constexpr int32_t DiplomacyMaxValue = 100;
     static constexpr int32_t DiplomacyContactThreshold = 20;
@@ -680,6 +707,7 @@ public:
     static constexpr int32_t GoalResearchTechs = 48;
     static constexpr int32_t GoalEconomyResources = 4000;
     static constexpr int32_t MaxResearchGoalQueue = 16;
+    static constexpr int32_t MaxBuildingQueue = 8;
     static constexpr uint32_t MaxDecisionEvents = 12;
     static constexpr uint64_t DecisionEventFirstTick = 300; // 30 simulated seconds at 10 Hz.
     static constexpr uint64_t DecisionEventFirstTickSpread = 200;
@@ -715,6 +743,8 @@ public:
     static constexpr uint32_t SalvageResearchDurationTicks = 1800; // Three simulated minutes at 10 Hz.
     static constexpr int64_t SalvageResearchRateBonus = 2000; // Hundredths of FP per simulated minute.
     static constexpr FPaxCampaignStock SalvageMaterialsReward{100,70,20,0};
+    static constexpr uint32_t MaxDiscoverySites = 2;
+    static constexpr FPaxCampaignStock DiscoveryMaterialsReward{80,60,15,0};
     static constexpr uint32_t MaxCombatShotRecords = 512;
     static constexpr uint32_t MaxBattleReports = 16;
     static constexpr uint32_t MaxBattleReportParticipants = 4096;
@@ -838,6 +868,8 @@ public:
     int64_t GetEffectiveStat(int32_t EmpireId, const std::string& Key, int32_t PlanetId = 0) const;
     int64_t GetResearchRateFPPerMinute(int32_t EmpireId) const; // hundredths of FP per simulated minute
     std::vector<FPaxCampaignSalvageSite> GetVisibleSalvageSites(int32_t EmpireId) const;
+    // Unresolved signals plus sites this empire already uncovered or resolved itself.
+    std::vector<FPaxCampaignDiscoverySite> GetVisibleDiscoverySites(int32_t EmpireId) const;
     uint32_t GetSalvageResearchTicksRemaining(int32_t EmpireId) const;
     int64_t GetResearchWork(int32_t EmpireId, int32_t TechId) const; // 24000 work = 1 FP
     int64_t GetResearchEtaTicks(int32_t EmpireId) const;
@@ -909,6 +941,9 @@ public:
     double GetSystemNavigationBound(int32_t SystemId) const;
     double GetPlanetApproachRadiusNavigation(int32_t PlanetId) const;
     FPaxCampaignPoint GetShipLocalPosition(int32_t ShipId, double TickFraction = 0.0) const;
+    // Cached deterministic jump graph of the current galaxy layout. Repeated neighbor
+    // and jump-range queries reuse it instead of rebuilding the planar route graph.
+    const std::vector<FSimRoute>& GetGalaxyRoutes() const;
     std::vector<int32_t> GetNeighborSystemIds(int32_t SystemId) const;
     std::vector<int32_t> GetSystemsWithinJumps(int32_t SystemId, int32_t MaxJumps) const;
     bool IsColonizationFrontier(int32_t EmpireId, int32_t SystemId) const;
@@ -950,6 +985,17 @@ public:
     FPaxCampaignResult DoResearchGoal(int32_t EmpireId, int32_t TechId);
     FPaxCampaignResult CanBuilding(int32_t EmpireId, int32_t PlanetId, int32_t BuildingId) const;
     FPaxCampaignResult DoBuilding(int32_t EmpireId, int32_t PlanetId, int32_t BuildingId);
+    FPaxCampaignResult CanCancelJob(int32_t EmpireId, int32_t JobId) const;
+    FPaxCampaignResult DoCancelJob(int32_t EmpireId, int32_t JobId);
+    FPaxCampaignStock GetCancelRefund(int32_t JobId) const;
+    FPaxCampaignResult CanColonyAutoBuild(int32_t EmpireId, int32_t PlanetId, int32_t Enable) const;
+    FPaxCampaignResult DoColonyAutoBuild(int32_t EmpireId, int32_t PlanetId, int32_t Enable);
+    FPaxCampaignResult CanColonyAutoBuildFocus(int32_t EmpireId, int32_t PlanetId, int32_t Focus) const;
+    FPaxCampaignResult DoColonyAutoBuildFocus(int32_t EmpireId, int32_t PlanetId, int32_t Focus);
+    FPaxCampaignResult CanAutoExplore(int32_t EmpireId, int32_t ShipId, int32_t Enable) const;
+    FPaxCampaignResult DoAutoExplore(int32_t EmpireId, int32_t ShipId, int32_t Enable);
+    int32_t GetAutoExploreNextSystem(int32_t ShipId) const;
+    int32_t ChooseAutoBuildBuilding(int32_t EmpireId, int32_t PlanetId) const;
     FPaxCampaignResult CanDesign(int32_t EmpireId, const std::string& Name, int32_t HullId, int32_t CoreId,
         const std::vector<int32_t>& Modules, int32_t ExistingDesignId = 0) const;
     FPaxCampaignResult DoDesign(int32_t EmpireId, const std::string& Name, int32_t HullId, int32_t CoreId,
@@ -1009,6 +1055,11 @@ private:
     FPaxCampaignResult ValidateSalvage() const;
     FPaxCampaignResult CanSalvage(const FPaxCampaignCommand& Command) const;
     FPaxCampaignResult DoSalvage(const FPaxCampaignCommand& Command);
+    std::vector<FPaxCampaignDiscoverySite> GetInitialDiscoverySites() const;
+    void AdvanceDiscoverySites();
+    FPaxCampaignResult ValidateDiscoverySites() const;
+    FPaxCampaignResult CanDiscovery(const FPaxCampaignCommand& Command) const;
+    FPaxCampaignResult DoDiscovery(const FPaxCampaignCommand& Command);
     FPaxCampaignResult CanFrontierSector(const FPaxCampaignCommand& Command) const;
     FPaxCampaignResult DoFrontierSector(const FPaxCampaignCommand& Command);
     void AdvanceFrontierSectors();
@@ -1034,6 +1085,7 @@ private:
 	void AdvanceLegacyAiAttack(int32_t EmpireId);
 	void AiEscortColonyMove(int32_t EmpireId, int32_t OriginSystemId, int32_t DestinationSystemId);
     void AdvanceFleets();
+    void AdvanceAutoExplore();
     FPaxCampaignResult CanFleetRouteCommand(const FPaxCampaignCommand& Command) const;
     FPaxCampaignResult DoFleetRouteCommand(const FPaxCampaignCommand& Command);
     FPaxCampaignResult ValidateFleetRoute(const FPaxCampaignFleet& Fleet) const;
@@ -1054,6 +1106,11 @@ private:
     FPaxCampaignResult ValidatePhysicalWorld() const;
     struct FStatsCache { int32_t EmpireId = -1, PlanetId = 0; uint64_t Epoch = 0; std::vector<FPaxResearchStatValue> Values; };
     mutable std::vector<FStatsCache> DerivedStatsCache;
+    void EnsureRouteCache() const;
+    mutable std::vector<FSimRoute> CachedRoutes;
+    mutable std::vector<std::vector<int32_t>> CachedNeighbors;
+    mutable uint64_t CachedRouteSignature = 0;
+    mutable bool bRouteCacheValid = false;
     std::vector<FPaxCampaignDiplomacyUsage> DiplomacyUsage; // Index = empire id; session-only counters.
     uint64_t DerivedStatsEpoch = 1;
     const std::vector<FPaxResearchStatValue>& CachedStats(int32_t EmpireId, int32_t PlanetId) const;

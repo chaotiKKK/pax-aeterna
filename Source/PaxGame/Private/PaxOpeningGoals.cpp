@@ -133,6 +133,7 @@ void UPaxAppShellWidget::BuildOpeningGoals(UOverlay* View)
 
         OpeningGoalsToggle = Button(Content, TEXT("Startziele"), TEXT("OpeningToggle"));
         if (Domain->GetState().Setup.SalvageVersion == 1) { BuildSalvageSignal(Content); }
+        if (Domain->GetState().Setup.DiscoveryVersion == 1) { BuildDiscoverySignal(Content); }
         OpeningGoalsDetails = WidgetTree->ConstructWidget<UVerticalBox>();
         auto* DetailsScroll = WidgetTree->ConstructWidget<UScrollBox>();
         DetailsScroll->SetConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible);

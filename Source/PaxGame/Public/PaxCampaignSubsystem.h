@@ -53,11 +53,24 @@ public:
 	EPaxCampaignOutcome GetOutcome() const { return CampaignOutcome; }
 	bool HasEnded() const { return CampaignOutcome != EPaxCampaignOutcome::Ongoing; }
 	bool IsPaused() const { return HasEnded() || bUserPaused || bMenuPaused || bEventPaused || bRemotePaused; }
+	/** Local shell marker for the optional planning pause after a new game starts. */
+	bool IsPlanningPausePending() const { return bPlanningPausePending; }
+	void SetPlanningPausePending(bool bPending) { bPlanningPausePending = bPending; }
 	FString GetPauseReason() const;
 	void SetUserPaused(bool bPaused);
 	void SetMenuPaused(bool bPaused);
 	void AcknowledgeEventPause();
+	/** Allowed tempo codes: 0 = 0.5x, 1 = 1x, 2 = 2x, 4 = 4x. */
+	static bool IsValidSpeed(int32 InSpeed) { return InSpeed == 0 || InSpeed == 1 || InSpeed == 2 || InSpeed == 4; }
+	/** Simulation multiplier for a tempo code; code 0 maps to 0.5x. */
+	static double SpeedFactor(int32 InSpeed) { return InSpeed == 0 ? 0.5 : static_cast<double>(InSpeed); }
+	/** Short display label such as "0,5×", "1×", "2×" or "4×". */
+	static FString SpeedLabel(int32 InSpeed);
+	/** Next tempo code of the header button: 4 -> 2 -> 1 -> 0.5x -> 4. */
+	static int32 NextSpeed(int32 InSpeed);
 	int32 GetSpeed() const { return Speed; }
+	/** Current simulation multiplier (0.5, 1, 2 or 4). */
+	double GetSpeedFactor() const { return SpeedFactor(Speed); }
 	void SetSpeed(int32 NewSpeed);
 	/** Presentation-only orbital time-lapse: 1x, 30x or 120x. Never touches simulation or saves. */
 	int32 GetPresentationOrbitScale() const { return PresentationOrbitScale; }
@@ -65,10 +78,10 @@ public:
 	FString GetTimeText() const;
 	bool GetAutoPause(int32 EventKind) const;
 	void SetAutoPause(int32 EventKind, bool bEnabled);
-	/** Standing exploration order for one own ship. Host/local only; runtime UX, not saved. */
+	/** Persistent standing exploration order for one own ship. Saved and LAN-synchronised. */
 	bool CanAutoExplore(int32 ShipId, FString* OutReason = nullptr) const;
 	bool SetAutoExplore(int32 ShipId, bool bEnabled);
-	bool IsAutoExploreEnabled(int32 ShipId) const { return AutoExploreShips.Contains(ShipId); }
+	bool IsAutoExploreEnabled(int32 ShipId) const;
 	/** Next unexplored system this ship would visit (0 when none or nothing is flagged). */
 	int32 GetAutoExploreNextSystem(int32 ShipId) const;
 
@@ -120,6 +133,7 @@ private:
 	double AutosaveElapsed = 0.0;
 	int32 PresentationOrbitScale = 30;
 	bool bUserPaused = false;
+	bool bPlanningPausePending = false;
 #if PLATFORM_WINDOWS && !UE_BUILD_SHIPPING
 	bool bPlaythroughControlsClock = false;
 #endif
@@ -148,12 +162,9 @@ private:
 	FTSTicker::FDelegateHandle TickHandle;
 	FDelegateHandle NetworkFailureHandle;
 	TSet<int32> RemoteEmpires;
-	TSet<int32> AutoExploreShips;
 
 	bool TickCampaign(float RealSeconds);
 	void AdvanceClock(double RealSeconds, int32 MaxTicks = INDEX_NONE);
-	int32 FindAutoExploreTarget(const FPaxCampaign& Domain, int32 ShipId, const TSet<int32>& Claimed) const;
-	bool AdvanceAutoExplore();
 	void AccumulateAutosave(double RealSeconds);
 	static FString FormatCampaignClock(const FPaxCampaign& Domain, double Remainder);
 	bool ProcessNewEvents();

@@ -86,6 +86,17 @@ namespace
         return Action == TEXT("PlanetSiege") || Action == TEXT("PlanetLand") || Action == TEXT("PlanetWar")
             || Action == TEXT("PlanetOrbit") || Action == TEXT("PlanetBombard") || Action == TEXT("PlanetCease");
     }
+    FString AutoBuildFocusLabel(int32 Focus)
+    {
+        switch (Focus)
+        {
+        case static_cast<int32>(EPaxColonyAutoBuildFocus::Energy): return TEXT("Energie");
+        case static_cast<int32>(EPaxColonyAutoBuildFocus::Research): return TEXT("Forschung");
+        case static_cast<int32>(EPaxColonyAutoBuildFocus::Industry): return TEXT("Industrie");
+        case static_cast<int32>(EPaxColonyAutoBuildFocus::Housing): return TEXT("Wohnen");
+        default: return TEXT("Ausgewogen");
+        }
+    }
     const TCHAR* SetupRaceLabel(int32 Basis)
     {
         const TCHAR* Names[]={TEXT("Terraner"),TEXT("Organische"),TEXT("Kristalline")};
@@ -132,6 +143,8 @@ namespace
         case EPaxCampaignEventKind::CampaignGoalWarning: return TEXT("Partieziel in Reichweite");
         case EPaxCampaignEventKind::DecisionEventOpened: return TEXT("Ereignis: Entscheidung nötig");
         case EPaxCampaignEventKind::DecisionEventResolved: return TEXT("Ereignis entschieden");
+        case EPaxCampaignEventKind::DiscoverySiteFound: return TEXT("Entdeckungsziel entdeckt");
+        case EPaxCampaignEventKind::DiscoveryResolved: return TEXT("Entdeckungsziel entschieden");
         default: return TEXT("Ereignis");
         }
     }
@@ -633,6 +646,7 @@ void UPaxAppShellWidget::HandleCampaignChanged()
     bPageDirty = true;
     RefreshHeader();
     RefreshSalvage();
+    RefreshDiscovery();
     if (Campaign && Campaign->IsNetworkClient() && !Campaign->IsCommandPending() && !Campaign->GetLastError().IsEmpty())
     {
         LastShellFeedback = Campaign->GetLastError();
@@ -653,6 +667,7 @@ void UPaxAppShellWidget::HandleClockChanged()
     }
     if (CurrentScreen == EPaxAppScreen::Empire) { RefreshFrontierPanel(); RefreshFreePortPanel(); RefreshDecisionEventPanel(); RefreshAiBorderPanel(); }
     if (SalvageContextSystem > 0) { RefreshSalvage(); }
+    if (CurrentScreen == EPaxAppScreen::Galaxy) { RefreshDiscovery(); }
     if (CurrentScreen == EPaxAppScreen::Fleet && FleetOrderReadout.IsValid() && Campaign)
     {
         if (const auto* Ship = Campaign->GetCampaign()->FindShip(SelectedShipId))
@@ -674,6 +689,7 @@ void UPaxAppShellWidget::HandleClockChanged()
 }
 void UPaxAppShellWidget::HandleCampaignReplaced()
 {
+    bPlanningPauseActive = false;
     bDecisionModalOpen = false; DecisionModalEventId = 0;
     DecisionEventScrollSize = nullptr; DecisionEventScrollCap = -1.f; DecisionEventScrollOwner.Reset();
     WorkspaceHistory.Reset();
@@ -1008,6 +1024,7 @@ void UPaxAppShellWidget::SetHoloContext(APaxGalaxyMapActor* Map,UPaxOrbitCameraC
         SetVisibilityIfChanged(GalaxyStandardContent, Holo && !ShipContext ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
         SetVisibilityIfChanged(InspectorFrame, bInspectorExpanded && (!Holo || ShipContext) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
         if (CurrentScreen == EPaxAppScreen::Galaxy && HoloSystemWidget->GetContextSystemId() != SalvageContextSystem) { RefreshSalvage(); }
+        if (CurrentScreen == EPaxAppScreen::Galaxy && HoloSystemWidget->GetContextSystemId() != DiscoveryContextSystem) { RefreshDiscovery(); }
     }
 }
 
@@ -1864,6 +1881,84 @@ void UPaxAppShellWidget::RefreshCampaignGoalStrip()
     FPaxUiTheme::SetToolTipText(CampaignGoalStrip, FText::FromString(Tip));
 }
 
+void UPaxAppShellWidget::BuildPlanningPause(UOverlay* View)
+{
+    if (PlanningPauseFrame || !View) { return; }
+    auto* Host=WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), TEXT("PlanningPauseOverlay"));
+    Host->SetVisibility(ESlateVisibility::Collapsed);
+    auto* Size=WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), TEXT("PlanningPauseSize"));
+    Size->SetWidthOverride(620.f);
+    auto* Card=WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("PlanningPauseCard"));
+    FPaxUiTheme::ApplyPanel(Card,true);
+    Card->SetPadding(FMargin(18,12,18,10));
+    auto* Column=WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("PlanningPauseContent"));
+    auto* Title=WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("PlanningPauseTitle"));
+    Title->SetText(FText::FromString(FPaxLocalization::Translate(TEXT("Planungsphase"))));
+    Title->SetFont(FPaxUiTheme::Font(19,true,true));
+    Title->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Amber()));
+    Title->SetVisibility(ESlateVisibility::HitTestInvisible);
+    Column->AddChildToVerticalBox(Title)->SetPadding(FMargin(0,0,0,4));
+    auto* Body=WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("PlanningPauseBody"));
+    Body->SetText(FText::FromString(FPaxLocalization::Translate(TEXT("Die Zeit steht still. Plane Forschung, Bauaufträge und die ersten Flottenbewegungen in Ruhe. „Zeit starten“ setzt die Simulation fort."))));
+    Body->SetFont(FPaxUiTheme::Font(13));
+    Body->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Ivory()));
+    Body->SetAutoWrapText(true);
+    Body->SetVisibility(ESlateVisibility::HitTestInvisible);
+    Column->AddChildToVerticalBox(Body)->SetPadding(FMargin(0,0,0,10));
+    auto* Actions=WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("PlanningPauseActions"));
+    Column->AddChildToVerticalBox(Actions);
+    auto* StartBox=WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), TEXT("PlanningPauseStartBox"));
+    StartBox->SetMinDesiredHeight(34.f);
+    StartBox->SetWidthOverride(190.f);
+    PlanningStartButton=WidgetTree->ConstructWidget<UPaxShellActionButton>(UPaxShellActionButton::StaticClass(), TEXT("PlanningPauseStart"));
+    PlanningStartButton->InitializeAction(TEXT("StartClock"),0,0);
+    FPaxUiTheme::ApplyButton(PlanningStartButton,FPaxUiTheme::ToneForAction(TEXT("StartClock")));
+    PlanningStartButton->Activated.BindUObject(this,&UPaxAppShellWidget::HandleAction);
+    auto* StartLabel=WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("PlanningPauseStartLabel"));
+    StartLabel->SetText(FText::FromString(FPaxLocalization::Translate(TEXT("Zeit starten"))));
+    StartLabel->SetFont(FPaxUiTheme::Font(13,true));
+    StartLabel->SetColorAndOpacity(FSlateColor::UseForeground());
+    StartLabel->SetJustification(ETextJustify::Center);
+    StartLabel->SetVisibility(ESlateVisibility::HitTestInvisible);
+    PlanningStartButton->SetContent(StartLabel);
+    if (auto* LabelSlot=Cast<UButtonSlot>(StartLabel->Slot))
+    {
+        LabelSlot->SetHorizontalAlignment(HAlign_Center);
+        LabelSlot->SetVerticalAlignment(VAlign_Center);
+        LabelSlot->SetPadding(FMargin(12,6));
+    }
+    FPaxUiTheme::SetToolTipText(PlanningStartButton,FText::FromString(FPaxLocalization::Translate(TEXT("Planung beenden und die Simulationszeit starten"))));
+    StartBox->SetContent(PlanningStartButton);
+    Actions->AddChildToHorizontalBox(StartBox);
+    auto* Hint=WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("PlanningPauseHint"));
+    Hint->SetText(FText::FromString(FPaxLocalization::Translate(TEXT("Leertaste: Pause/Fortsetzen"))));
+    Hint->SetFont(FPaxUiTheme::Font(12));
+    Hint->SetColorAndOpacity(FSlateColor(FPaxUiTheme::Secondary()));
+    Hint->SetVisibility(ESlateVisibility::HitTestInvisible);
+    auto* HintLayout=Actions->AddChildToHorizontalBox(Hint);
+    HintLayout->SetPadding(FMargin(14,0,0,0));
+    HintLayout->SetVerticalAlignment(VAlign_Center);
+    Card->SetContent(Column);
+    Size->SetContent(Card);
+    Host->SetContent(Size);
+    auto* ViewSlot=View->AddChildToOverlay(Host);
+    ViewSlot->SetHorizontalAlignment(HAlign_Center);
+    ViewSlot->SetVerticalAlignment(VAlign_Top);
+    ViewSlot->SetPadding(FMargin(0,96,0,0));
+    PlanningPauseFrame=Host;
+}
+
+void UPaxAppShellWidget::RefreshPlanningPause()
+{
+    const bool bEligible=Campaign && Campaign->HasActiveGame() && !Campaign->IsNetworkClient();
+    if (bEligible && Campaign->IsPlanningPausePending()) { bPlanningPauseActive=Campaign->IsPaused(); }
+    else { bPlanningPauseActive=false; }
+    const bool bShow=bPlanningPauseActive && Campaign && Campaign->HasActiveGame() && Campaign->IsNetworkSynchronized()
+        && Campaign->IsPaused() && !Campaign->HasEnded() && CurrentScreen >= EPaxAppScreen::Galaxy;
+    if (PlanningPauseFrame)
+    { SetVisibilityIfChanged(PlanningPauseFrame,bShow?ESlateVisibility::Visible:ESlateVisibility::Collapsed); }
+}
+
 void UPaxAppShellWidget::RefreshHeader()
 {
     if (!Header) { return; }
@@ -2081,13 +2176,25 @@ void UPaxAppShellWidget::RefreshHeader()
             FPaxUiTheme::SetToolTipText(PauseButton, Caption);
         }
     }
+    if (PauseButton)
+    {
+        const bool bPausedNow=Campaign->IsPaused() && !Campaign->HasEnded();
+        if (PauseButton->IsSelectionMarked()!=bPausedNow) { PauseButton->SetSelectionMarked(bPausedNow); }
+    }
+    if (ClockText)
+    {
+        const FLinearColor ClockColor=Campaign->HasEnded()?FPaxUiTheme::Coral()
+            : Campaign->IsPaused()?FPaxUiTheme::Amber():FPaxUiTheme::Ivory();
+        ClockText->SetColorAndOpacity(FSlateColor(ClockColor));
+    }
+    RefreshPlanningPause();
     if (TempoButton)
     {
         if (UWidget* Cell = TempoButton->GetParent(); Cell && Cell->GetParent())
         {
             SetVisibilityIfChanged(Cell->GetParent(), Campaign->HasEnded() ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
         }
-        SetTextIfChanged(Cast<UTextBlock>(TempoButton->GetContent()), FString::Printf(TEXT("%d×"), Campaign->GetSpeed()));
+        SetTextIfChanged(Cast<UTextBlock>(TempoButton->GetContent()), UPaxCampaignSubsystem::SpeedLabel(Campaign->GetSpeed()));
     }
     if (OrbitButton)
     {
@@ -2300,6 +2407,7 @@ void UPaxAppShellWidget::RefreshPage()
         BuildGalaxy();
         if (HoloSystemWidget) { HoloSystemWidget->Refresh(); }
         RefreshSalvage();
+        RefreshDiscovery();
         PageAge = 0;
         return;
     }
@@ -3170,11 +3278,32 @@ void UPaxAppShellWidget::RefreshPlanetInspector()
         const bool bSiege = Control->Action == TEXT("PlanetSiege");
         const bool bBombard = Control->Action == TEXT("PlanetBombard");
         const bool bLanding = Control->Action == TEXT("PlanetLand");
+        const bool bCancelJob = Control->Action == TEXT("CancelJob");
+        const bool bAutoBuild = Control->Action == TEXT("ColonyAutoBuild");
+        const bool bAutoBuildFocus = Control->Action == TEXT("ColonyAutoBuildFocus");
         FPaxCampaignCommand Cmd;
         FPaxCampaignResult Gate;
         if (IsPlanetAssaultAction(Control->Action))
         {
             Gate = PreparePlanetAssault(Control->Action, *Planet, Cmd);
+        }
+        else if (bCancelJob)
+        {
+            Cmd = Command(EPaxCampaignCommandKind::CancelJob);
+            Cmd.PlanetId = 0; Cmd.DefinitionId = Control->Id;
+            Gate = Domain->CanCommand(Cmd);
+        }
+        else if (bAutoBuild)
+        {
+            Cmd = Command(EPaxCampaignCommandKind::ColonyAutoBuild);
+            Cmd.PlanetId = Planet->Id; Cmd.DefinitionId = Planet->bAutoBuild ? 0 : 1;
+            Gate = Domain->CanCommand(Cmd);
+        }
+        else if (bAutoBuildFocus)
+        {
+            Cmd = Command(EPaxCampaignCommandKind::ColonyAutoBuildFocus);
+            Cmd.PlanetId = Planet->Id; Cmd.DefinitionId = Control->Aux;
+            Gate = Domain->CanCommand(Cmd);
         }
         else
         {
@@ -3186,9 +3315,37 @@ void UPaxAppShellWidget::RefreshPlanetInspector()
         }
         const bool Allowed = Gate.Ok();
         if (Control->GetIsEnabled() != Allowed) { Control->SetIsEnabled(Allowed); }
-        const auto* Caption = Cast<UTextBlock>(Control->GetContent());
+        if (bAutoBuildFocus)
+        {
+            const bool bSelected = Planet->AutoBuildFocus == Control->Aux;
+            if (Control->IsSelectionMarked() != bSelected) { FPaxUiTheme::ApplyButton(Control, EPaxUiTone::Navigation, bSelected); }
+        }
+        auto* Caption = Cast<UTextBlock>(Control->GetContent());
+        if (bAutoBuild && Caption)
+        {
+            const FString CaptionText = FPaxLocalization::Translate(Planet->bAutoBuild ? TEXT("Kolonie-Autobau: AN") : TEXT("Kolonie-Autobau: AUS"));
+            if (Caption->GetText().ToString() != CaptionText) { Caption->SetText(FText::FromString(CaptionText)); }
+        }
+        else if (bAutoBuildFocus && Caption)
+        {
+            const FString CaptionText = FPaxLocalization::Translate(AutoBuildFocusLabel(Control->Aux));
+            if (Caption->GetText().ToString() != CaptionText) { Caption->SetText(FText::FromString(CaptionText)); }
+        }
         const FString Label = Caption ? Caption->GetText().ToString() : FString();
         FString Feedback = Availability(Gate);
+        if (bAutoBuild && Gate.Ok())
+        {
+            Feedback = FPaxLocalization::Translate(Planet->bAutoBuild ? TEXT("Autobau ist eingeschaltet.") : TEXT("Autobau ist ausgeschaltet."));
+        }
+        else if (bAutoBuildFocus && Gate.Ok())
+        {
+            Feedback = FPaxLocalization::Format(TEXT("Autobau-Schwerpunkt: %s"), *FPaxLocalization::Translate(AutoBuildFocusLabel(Planet->AutoBuildFocus)));
+        }
+        else if (bCancelJob && Gate.Ok())
+        {
+            const FPaxCampaignStock Refund = Domain->GetCancelRefund(Control->Id);
+            Feedback = FPaxLocalization::Format(TEXT("Erstattung: %d Energie · %d Legierungen · %d Credits"), Refund.Energy, Refund.Alloys, Refund.Influence);
+        }
         if (bSiege)
         {
             int32 InOrbit = 0;
@@ -3270,21 +3427,37 @@ void UPaxAppShellWidget::RefreshPlanetJobs(const FPaxCampaign& Domain, int32 Pla
     {
         if (Job.PlanetId == PlanetId) { Jobs.Add(&Job); }
     }
+    const auto* Planet = Domain.FindPlanet(PlanetId);
+    const bool bCanManage = Domain.GetState().Setup.ColonyManagementVersion == 1 && Campaign && Planet && !Planet->bDestroyed
+        && Planet->OwnerEmpireId == Campaign->GetPlayerEmpireId();
+    bool bActiveBuildingSeen = false;
+    TArray<bool, TInlineAllocator<8>> QueuedFlags;
+    for (const FPaxCampaignJob* Job : Jobs)
+    {
+        const bool bBuilding = Job->Kind == EPaxCampaignJobKind::Building;
+        QueuedFlags.Add(bBuilding && bActiveBuildingSeen);
+        if (bBuilding) { bActiveBuildingSeen = true; }
+    }
     bool bChanged = PlanetJobReadouts.Num() != Jobs.Num() || Panel->GetChildrenCount() == 0;
     for (int32 Index = 0; !bChanged && Index < Jobs.Num(); ++Index)
     {
-        bChanged = PlanetJobReadouts[Index].Id != Jobs[Index]->Id;
+        bChanged = PlanetJobReadouts[Index].Id != Jobs[Index]->Id || PlanetJobReadouts[Index].bQueued != QueuedFlags[Index];
     }
     if (bChanged)
     {
         Panel->ClearChildren();
         PlanetJobReadouts.Reset();
         if (Jobs.IsEmpty()) { Text(Panel, TEXT("Keine laufenden Aufträge"), 12, true); }
-        for (const FPaxCampaignJob* Job : Jobs)
+        for (int32 Index = 0; Index < Jobs.Num(); ++Index)
         {
-            const auto* Building = Job->Kind == EPaxCampaignJobKind::Building ? FPaxCampaignCatalog::Building(Job->DefinitionId) : nullptr;
+            const FPaxCampaignJob* Job = Jobs[Index];
+            const bool bBuilding = Job->Kind == EPaxCampaignJobKind::Building;
+            const bool bQueued = QueuedFlags[Index];
+            const auto* Building = bBuilding ? FPaxCampaignCatalog::Building(Job->DefinitionId) : nullptr;
             const auto* Design = Building ? nullptr : Domain.FindDesign(Job->DesignId, Job->DesignRevision);
-            auto* Name = Text(Panel, Building ? CatalogDisplayName(*Building) : Design ? Ui(Design->Name) : FPaxLocalization::Translate(TEXT("Werftauftrag")), 14);
+            FString NameText = Building ? CatalogDisplayName(*Building) : Design ? Ui(Design->Name) : FPaxLocalization::Translate(TEXT("Werftauftrag"));
+            if (bQueued) { NameText += TEXT(" · ") + FPaxLocalization::Translate(TEXT("Warteschlange")); }
+            auto* Name = Text(Panel, NameText, 14);
             FPaxUiTheme::ApplyText(Name, 14, false, true);
             auto* Remaining = Text(Panel, TEXT(""), 12, true);
             FPaxUiTheme::ApplyMetric(Remaining, EPaxUiMetric::Work, 12);
@@ -3294,7 +3467,12 @@ void UPaxAppShellWidget::RefreshPlanetJobs(const FPaxCampaign& Domain, int32 Pla
             Height->SetHeightOverride(8);
             Height->SetContent(Progress);
             Panel->AddChildToVerticalBox(Height)->SetPadding(FMargin(0, 1, 0, 9));
-            PlanetJobReadouts.Add({Job->Id, Remaining, Progress});
+            PlanetJobReadouts.Add({Job->Id, bQueued, Remaining, Progress});
+            if (bCanManage)
+            {
+                auto* Cancel = Button(Panel, TEXT("Auftrag stornieren"), TEXT("CancelJob"), Job->Id);
+                PlanetCommands.Add(Cancel);
+            }
         }
     }
     for (int32 Index = 0; Index < Jobs.Num(); ++Index)
@@ -3485,6 +3663,35 @@ void UPaxAppShellWidget::BuildPlanet()
         return;
     }
     Heading(Detail, TEXT("Bauaufträge"), TEXT(""));
+    if (State.Setup.ColonyManagementVersion == 1 && Planet->OwnerEmpireId == Campaign->GetPlayerEmpireId())
+    {
+        auto* AutoBuild = Button(Detail, Planet->bAutoBuild ? TEXT("Kolonie-Autobau: AN") : TEXT("Kolonie-Autobau: AUS"),
+            TEXT("ColonyAutoBuild"), Planet->Id, 0, TEXT("ColonyAutoBuild"));
+        FPaxUiTheme::ApplyButton(AutoBuild, EPaxUiTone::Navigation, Planet->bAutoBuild);
+        PlanetCommands.Add(AutoBuild);
+        Text(Detail, TEXT("Autobau-Schwerpunkt"), 12, true);
+        const auto AddFocusRow = [&](int32 First, int32 Last)
+        {
+            auto* FocusRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+            Detail->AddChildToVerticalBox(FocusRow)->SetPadding(FMargin(0, 0, 0, 2));
+            for (int32 Focus = First; Focus < Last; ++Focus)
+            {
+                auto* FocusButton = Button(nullptr, AutoBuildFocusLabel(Focus), TEXT("ColonyAutoBuildFocus"), Planet->Id, Focus);
+                FPaxUiTheme::ApplyButton(FocusButton, EPaxUiTone::Navigation, Planet->AutoBuildFocus == Focus);
+                if (auto* FocusCaption = Cast<UTextBlock>(FocusButton->GetContent()))
+                {
+                    FocusCaption->SetJustification(ETextJustify::Center);
+                    if (auto* Content = Cast<UButtonSlot>(FocusCaption->Slot)) { Content->SetPadding(FMargin(3, 4)); }
+                }
+                PlanetCommands.Add(FocusButton);
+                auto* Cell = FocusRow->AddChildToHorizontalBox(FocusButton->GetParent());
+                Cell->SetPadding(FMargin(0, 0, 2, 0));
+                Cell->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+            }
+        };
+        AddFocusRow(0, 1);
+        AddFocusRow(1, 5);
+    }
     PlanetJobsPanel = WidgetTree->ConstructWidget<UVerticalBox>();
     Detail->AddChildToVerticalBox(PlanetJobsPanel.Get())->SetPadding(FMargin(0, 1, 0, 10));
     Heading(Detail, TEXT("Anlagen"), TEXT(""));
@@ -4778,8 +4985,16 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
         }
         const bool Ok = Host ? Campaign->HostCampaign(Setup) : Campaign->NewCampaign(Setup);
         NotifyResult(Ok, Host ? Campaign->GetNetworkStatus() : TEXT("Neue Kampagne gestartet."));
-        if (Ok && (Action == TEXT("StartNow") || Action == TEXT("HostNow")))
-        { if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("NewGame")); } }
+        if (Ok)
+        {
+            if (Action == TEXT("StartNow") || Action == TEXT("HostNow"))
+            { if (auto* Audio = UPaxGameAudioSubsystem::Get(this)) { Audio->NotifyConfirm(TEXT("NewGame")); } }
+            // Interactive starts (AskStart/StartNow/AskHost/HostNow) open in a planning
+            // pause; direct subsystem calls stay unpaused.
+            Campaign->SetPlanningPausePending(true);
+            Campaign->SetUserPaused(true);
+            bPlanningPauseActive = true;
+        }
         if (Ok) { ReturnScreen = EPaxAppScreen::Galaxy; ShowScreen(EPaxAppScreen::Galaxy); }
         else { CloseModal(); SetNewGameFeedback(Campaign->GetLastError()); }
         return;
@@ -4851,7 +5066,21 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
     {
         ToggleCampaignPause(); return;
     }
-    if (Action == TEXT("Speed")) { Campaign->SetSpeed(Campaign->GetSpeed() == 1 ? 2 : Campaign->GetSpeed() == 2 ? 4 : 1); RefreshHeader(); return; }
+    if (Action == TEXT("StartClock"))
+    {
+        if (Campaign && Campaign->HasActiveGame() && Campaign->IsNetworkSynchronized())
+        {
+            Campaign->SetPlanningPausePending(false);
+            bPlanningPauseActive = false;
+            if (auto* PC = Cast<APaxGalaxyPlayerController>(GetOwningPlayer())) { PC->RequestCampaignPause(false); }
+            else if (!Campaign->IsNetworkClient()) { Campaign->SetAuthorityPause(false); }
+            RefreshPlanningPause();
+            RefreshHeader();
+            NotifyResult(true, TEXT("Simulation gestartet."));
+        }
+        return;
+    }
+    if (Action == TEXT("Speed")) { Campaign->SetSpeed(UPaxCampaignSubsystem::NextSpeed(Campaign->GetSpeed())); RefreshHeader(); return; }
     if (Action == TEXT("OrbitScale"))
     {
         const int32 Scale = Campaign->GetPresentationOrbitScale();
@@ -5048,6 +5277,26 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
             }
         }
         DesignNameInput = nullptr; OnDraftDesignChanged.Broadcast(); Refresh(); return;
+    }
+    if (Action == TEXT("CancelJob")) { auto Cmd = Command(EPaxCampaignCommandKind::CancelJob); Cmd.PlanetId = 0; Cmd.DefinitionId = Id; Submit(Cmd); return; }
+    if (Action == TEXT("ColonyAutoBuild"))
+    {
+        const auto* Domain = Campaign ? Campaign->GetCampaign() : nullptr;
+        const int32 PlanetId = Id > 0 ? Id : SelectedPlanetId;
+        const auto* Planet = Domain ? Domain->FindPlanet(PlanetId) : nullptr;
+        auto Cmd = Command(EPaxCampaignCommandKind::ColonyAutoBuild);
+        Cmd.PlanetId = PlanetId; Cmd.DefinitionId = (Planet && Planet->bAutoBuild) ? 0 : 1;
+        Submit(Cmd); return;
+    }
+    if (Action == TEXT("ColonyAutoBuildFocus"))
+    {
+        const auto* Domain = Campaign ? Campaign->GetCampaign() : nullptr;
+        const int32 PlanetId = Id > 0 ? Id : SelectedPlanetId;
+        const auto* Planet = Domain ? Domain->FindPlanet(PlanetId) : nullptr;
+        if (Planet && Planet->AutoBuildFocus == Aux) { return; }
+        auto Cmd = Command(EPaxCampaignCommandKind::ColonyAutoBuildFocus);
+        Cmd.PlanetId = PlanetId; Cmd.DefinitionId = Aux;
+        Submit(Cmd); return;
     }
     if (Action == TEXT("Build")) { auto Cmd = Command(EPaxCampaignCommandKind::Building); Cmd.DefinitionId = Id; Submit(Cmd); }
     else if (Action == TEXT("Research")) { auto Cmd = Command(EPaxCampaignCommandKind::Research); Cmd.DefinitionId = Id; Submit(Cmd); }

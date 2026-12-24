@@ -580,6 +580,11 @@ private:
     void RefreshPlanetDirectory();
     bool NavigateWorkspaceBack();
     void BuildOpeningGoals(UOverlay* View);
+    void BuildPlanningPause(UOverlay* View);
+    void RefreshPlanningPause();
+    bool bPlanningPauseActive=false;
+    UPROPERTY() TObjectPtr<USizeBox> PlanningPauseFrame;
+    UPROPERTY() TObjectPtr<UPaxShellActionButton> PlanningStartButton;
     bool HandleOpeningAction(FName Action,int32 Id);
     bool bOpeningGoalsCollapsed=false;
     bool bOpeningGoalsChainFinished=false;
@@ -602,6 +607,21 @@ private:
     UPROPERTY() TObjectPtr<UPaxShellActionButton> SalvageMaterials;
     UPROPERTY() TObjectPtr<UPaxShellActionButton> SalvageResearch;
     UPROPERTY() TObjectPtr<UTextBlock> SalvageResearchHint;
+    void BuildDiscoverySignal(UVerticalBox* Content);
+    void BuildDiscovery(UOverlay* View);
+    void RefreshDiscovery();
+    void HandleDiscoveryAction(UPaxShellActionButton* Control);
+    int32 DiscoveryContextSystem = 0;
+    UPROPERTY() TObjectPtr<USizeBox> DiscoveryFrame;
+    UPROPERTY() TObjectPtr<UVerticalBox> DiscoveryOptions;
+    UPROPERTY() TObjectPtr<UVerticalBox> DiscoveryChoices;
+    UPROPERTY() TObjectPtr<UTextBlock> DiscoveryStatus;
+    UPROPERTY() TObjectPtr<UPaxShellActionButton> DiscoverySignal;
+    UPROPERTY() TObjectPtr<UTextBlock> DiscoverySignalHint;
+    UPROPERTY() TObjectPtr<UPaxShellActionButton> DiscoveryNavigate;
+    UPROPERTY() TObjectPtr<UTextBlock> DiscoveryNavigateHint;
+    UPROPERTY() TObjectPtr<UPaxShellActionButton> DiscoveryMaterials;
+    UPROPERTY() TObjectPtr<UPaxShellActionButton> DiscoverySensorData;
     void BuildPlanet();
     TArray<int32> PlanetInspectorKey() const;
     void RefreshPlanetInspector();
@@ -613,6 +633,7 @@ private:
     struct FPlanetJobReadout
     {
         int32 Id = 0;
+        bool bQueued = false;
         TWeakObjectPtr<UTextBlock> Remaining;
         TWeakObjectPtr<UProgressBar> Progress;
     };

@@ -148,6 +148,7 @@ FPaxCampaignResult FPaxCampaign::DoFleetCommand(const FPaxCampaignCommand& C)
         for(int32_t Id:Ids)
         {
             auto* Ship=Find(State.Ships,Id);
+            Ship->bAutoExplore=false;Ship->AutoExploreTargetSystemId=0;
             if(State.Setup.PhysicalWorldVersion==1)SetFleetFormation(*Ship,Row,true);
             ++Row;DoNavigate(C.EmpireId,Id,0,0,C.PlanetId,FindPlanet(C.PlanetId)->SystemId);Ship->DefensePlanetId=C.PlanetId;
         }
@@ -180,7 +181,7 @@ FPaxCampaignResult FPaxCampaign::DoFleetCommand(const FPaxCampaignCommand& C)
         if(C.Kind==EPaxCampaignCommandKind::FleetTactic)S->EscortTargetShipId=0;
         SetFleetFormation(*S,Row,State.Setup.PhysicalWorldVersion==1);++Row;
         if(C.Kind==EPaxCampaignCommandKind::DefendOrbit)
-        {DoNavigate(C.EmpireId,Id,0,0,C.PlanetId,FindPlanet(C.PlanetId)->SystemId);S->DefensePlanetId=C.PlanetId;}
+        {S->bAutoExplore=false;S->AutoExploreTargetSystemId=0;DoNavigate(C.EmpireId,Id,0,0,C.PlanetId,FindPlanet(C.PlanetId)->SystemId);S->DefensePlanetId=C.PlanetId;}
     }
     State.Fleets.erase(std::remove_if(State.Fleets.begin(),State.Fleets.end(),[](const auto& F){return F.ShipIds.empty();}),State.Fleets.end());
     return {EPaxCampaignError::None,{},C.DefinitionId};
@@ -201,6 +202,7 @@ void FPaxCampaign::AdvanceFleets()
             for(int32_t Id:F.ShipIds)
             {
                 auto* S=Find(State.Ships,Id);
+                if(S->bAutoExplore){++Row;continue;}
                 const bool Defending=S->DefensePlanetId==P->Id&&S->NavigationPlanetId==P->Id&&S->OrderKind==EPaxCampaignOrderKind::Navigate;
                 const bool Changed=State.Setup.PhysicalWorldVersion==1&&(Defending||S->OrderKind==EPaxCampaignOrderKind::None)
                     &&SetFleetFormation(*S,Row,true);
@@ -211,7 +213,7 @@ void FPaxCampaign::AdvanceFleets()
         }
     }
     State.Fleets.erase(std::remove_if(State.Fleets.begin(),State.Fleets.end(),[](const auto& F){return F.ShipIds.empty();}),State.Fleets.end());
-    for(auto& S:State.Ships)if(S.DefensePlanetId&&S.Hull>0&&!S.TransitTicks&&!S.BattleId&&S.OrderKind==EPaxCampaignOrderKind::None)
+    for(auto& S:State.Ships)if(S.DefensePlanetId&&!S.bAutoExplore&&S.Hull>0&&!S.TransitTicks&&!S.BattleId&&S.OrderKind==EPaxCampaignOrderKind::None)
     {
         const auto* P=FindPlanet(S.DefensePlanetId);
         if(!P||P->bDestroyed||P->OwnerEmpireId!=S.OwnerEmpireId){S.DefensePlanetId=0;continue;}

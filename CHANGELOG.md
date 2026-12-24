@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.0.11] – 2026-12-23
+
+- Sternenkarte logisch neu aufgebaut: deterministische Ringe für 8, 16 und 32
+  Systeme; der Sprunggraph ist planar, zusammenhängend, gradbegrenzt und hält
+  mindestens zwei Verbindungen pro System. Zusätzliche Kanten verkürzen Wege,
+  ohne Routen zu kreuzen; die Heimatwelten liegen getrennt (8 Systeme: ab 3,
+  16: ab 4, 32: ab 7 Sprünge). Routen werden als ruhige, leicht gekrümmte Bögen
+  gezeichnet.
+- Routenabfragen (Nachbarn, Reichweite in Sprüngen) nutzen einen Cache je
+  Sternenkonfiguration statt den Graphen pro Abfrage neu zu bauen. Die
+  Starttrennung bricht früh ab, wenn die Heimatwelten schon weit genug entfernt
+  sind.
+- Titelschirm lebt: Erde und Wolken drehen sichtbar (1,15°/s bzw. 1,55°/s),
+  zwölf Stationslichter blinken in Rot, Cyan und Amber. Zwei Frachter (Shuttle
+  und neuer Meshy-Titel-Frachter) fliegen einen kompletten Zyklus: Warp-in mit
+  Blitz, Unterlicht-Anflug, Andocken an einer Bucht mit aktivem Buchtlicht,
+  Ablegen, Abflug und Warp-out, bei dem der Blitz das Schiff verdeckt. Kein
+  Schiff erscheint oder verschwindet ohne Warp; Sprünge erhalten einen
+  gedämpften Sprung-Sound. Reduzierte Bewegung blendet den Verkehr aus und hält
+  die Lichter ruhig.
+- Planungsphase zu Spielbeginn: Ein interaktiver Start (Neues Spiel oder
+  LAN-Host) öffnet pausiert mit einer Planungskarte über der Galaxie.
+  „Zeit starten“ (oder Leertaste) setzt die Simulation fort. Forschung und
+  erste Befehle lassen sich vorher in Ruhe planen; direkte Subsystem-Starts,
+  geladene Partien und manuelle Pausen bleiben unverändert.
+- Eigene Mauszeiger im Spiel: zwölf abgestimmte Software-Cursor für Standard,
+  Hand, Text, Zielkreuz, Greifen, Sperrkreis und Größenänderung, mit ruhigem
+  Kontrast, dunkler Kontur und zentriertem Hotspot.
+- UI und Töne nachgeschärft: Pausen-Schaltfläche ist im Pausenzustand markiert,
+  die Uhr wechselt auf Amber (Ende: Koralle), die Planungskarte nutzt das
+  Amber/Cyan-Schema. Hover, Focus und Close wurden auf −8, −9,5 und −4,5 dB
+  abgesenkt, damit Klick und Bestätigung klarer führen.
+
 ## [1.0.10] – 2026-12-22
 
 - Kampagnenexpansion folgt der Grenze eigener Systeme: Neue Kolonien entstehen im eigenen oder einem direkt benachbarten System. Pro Flug sind maximal drei Systemverbindungen möglich; längere Flüge dauern entsprechend länger. Neue Partien setzen Heimatwelten nach Möglichkeit weiter auseinander. Die KI berücksichtigt dieselben Regeln.

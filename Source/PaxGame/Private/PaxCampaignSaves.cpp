@@ -143,7 +143,7 @@ bool UPaxCampaignSubsystem::DecodeEnvelope(const TArray<uint8>& Bytes, FPaxCampa
 		|| Checksum != FCrc::MemCrc32(Bytes.GetData() + 20, Bytes.Num() - 20)) { return false; }
 	Reader << Remainder << StoredSpeed << Mask << Flags << ReasonLength;
 	if (Reader.IsError() || !FMath::IsFinite(Remainder) || Remainder < 0.0 || Remainder >= FPaxCampaign::TickSeconds
-		|| (StoredSpeed != 1 && StoredSpeed != 2 && StoredSpeed != 4) || (Mask & ~ValidAutoPauseMask) != 0 || Flags > 3
+		|| !IsValidSpeed(StoredSpeed) || (Mask & ~ValidAutoPauseMask) != 0 || Flags > 3
 		|| ReasonLength > 512 || Reader.TotalSize() - Reader.Tell() != int64(ReasonLength) + DomainLength) { return false; }
 	TArray<ANSICHAR> ReasonBytes;
 	ReasonBytes.SetNumZeroed(ReasonLength + 1);
@@ -404,6 +404,7 @@ bool UPaxCampaignSubsystem::LoadSlot(int32 Slot, bool bUpgradeForPlay)
 	AutosaveElapsed = 0.0;
 	PlayerEmpireId = Campaign.GetState().PlayerEmpireId;
 	bMenuPaused = bRemotePaused = bCommandPending = false;
+	bPlanningPausePending = false;
 	bConnectionLost = false;
 	LastError.Empty(); NotifyReplaced(); PublishNetworkSnapshot();
 	if (bUsedBackup)

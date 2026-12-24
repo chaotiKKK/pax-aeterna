@@ -829,10 +829,10 @@ void UPaxAppShellWidget::RefreshResearchProgress()
         else
         {
             const int64 GameSeconds=FMath::CeilToInt64(Ticks*FPaxCampaign::TickSeconds);
-            const int64 WallSeconds=FMath::CeilToInt64(Ticks*FPaxCampaign::TickSeconds/FMath::Max(1,Campaign->GetSpeed()));
-            Eta=FPaxLocalization::Format(TEXT("%s · %lld:%02lld Spielzeit · %lld:%02lld bei %d×"),
+            const int64 WallSeconds=FMath::CeilToInt64(Ticks*FPaxCampaign::TickSeconds/Campaign->GetSpeedFactor());
+            Eta=FPaxLocalization::Format(TEXT("%s · %lld:%02lld Spielzeit · %lld:%02lld bei %s"),
                 IsActiveProject?*FPaxLocalization::Translate(TEXT("Verbleibend")):*FPaxLocalization::Translate(TEXT("Voraussichtliche Dauer")),GameSeconds/60,GameSeconds%60,
-                WallSeconds/60,WallSeconds%60,Campaign->GetSpeed());
+                WallSeconds/60,WallSeconds%60,*UPaxCampaignSubsystem::SpeedLabel(Campaign->GetSpeed()));
         }
     }
     if (ResearchEta) {ResearchEta->SetText(FText::FromString(Eta));}

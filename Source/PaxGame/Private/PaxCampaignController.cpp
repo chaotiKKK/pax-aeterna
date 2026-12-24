@@ -4,6 +4,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
@@ -21,6 +22,7 @@
 #include "PaxShipPreviewActor.h"
 #include "PaxSystemDetail.h"
 #include "PaxFleetSelectionWidget.h"
+#include "PaxCursorWidget.h"
 #include "PaxFleetGlyphsActor.h"
 #include "PaxHoloTableActor.h"
 #include "PaxHoloSystemWidget.h"
@@ -44,9 +46,43 @@ UPaxCampaignSubsystem* APaxGalaxyPlayerController::CampaignSession() const
 	return Instance ? Instance->GetSubsystem<UPaxCampaignSubsystem>() : nullptr;
 }
 
+void APaxGalaxyPlayerController::RegisterSoftwareCursors()
+{
+	if (bSoftwareCursorsRegistered || !IsLocalController()) { return; }
+	UWorld* World=GetWorld();
+	UGameViewportClient* Viewport=World?World->GetGameViewport():nullptr;
+	if (!Viewport) { return; }
+	for (EMouseCursor::Type Type: UPaxCursorWidget::ThemedCursorTypes())
+	{
+		UPaxCursorWidget* Cursor=CreateWidget<UPaxCursorWidget>(this,UPaxCursorWidget::StaticClass());
+		if (!Cursor) { continue; }
+		Cursor->SetCursorType(Type);
+		Viewport->SetSoftwareCursorWidget(Type,Cursor);
+		SoftwareCursorWidgets.Add(Cursor);
+	}
+	bSoftwareCursorsRegistered=SoftwareCursorWidgets.Num()>0;
+	UE_LOG(LogTemp,Display,TEXT("PAX_SOFTWARE_CURSORS registered=%d"),SoftwareCursorWidgets.Num());
+}
+
+void APaxGalaxyPlayerController::UnregisterSoftwareCursors()
+{
+	if (!bSoftwareCursorsRegistered) { return; }
+	if (UWorld* World=GetWorld())
+	{
+		if (UGameViewportClient* Viewport=World->GetGameViewport())
+		{
+			for (EMouseCursor::Type Type: UPaxCursorWidget::ThemedCursorTypes())
+			{ Viewport->SetSoftwareCursorWidget(Type,static_cast<UUserWidget*>(nullptr)); }
+		}
+	}
+	SoftwareCursorWidgets.Reset();
+	bSoftwareCursorsRegistered=false;
+}
+
 void APaxGalaxyPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+	if (IsLocalController()) { RegisterSoftwareCursors(); }
 	if (!IsCampaignMode()) { return; }
 	bAutoManageActiveCameraTarget = false;
 	if (UPaxCampaignSubsystem* Session = CampaignSession())
@@ -200,6 +236,7 @@ bool APaxGalaxyPlayerController::ApplyKeyboardCamera(float DeltaSeconds)
 
 void APaxGalaxyPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (IsLocalController()) { UnregisterSoftwareCursors(); }
 	ResetPhysicalSystemPreload();
 	FCoreDelegates::ApplicationWillDeactivateDelegate.RemoveAll(this);
 	FCoreDelegates::ApplicationHasReactivatedDelegate.RemoveAll(this);

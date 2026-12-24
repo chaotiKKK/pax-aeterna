@@ -281,7 +281,11 @@ bool FPaxCampaign::CanDetectGalaxyShip(int32_t EmpireId,const FPaxCampaignShip& 
     if(!State.bActive||Target.Hull<=0)return false;
     if(State.Setup.GalaxyFogOfWarVersion!=1)return true;
     if(Target.OwnerEmpireId==EmpireId)return true;
-    if(Target.TransitTicks>0||!IsSystemDiscovered(EmpireId,Target.SystemId))return false;
+    if(Target.TransitTicks>0)return false;
+    if(State.Setup.DiscoveryVersion==1)
+        for(const auto& Site:State.DiscoverySites)
+            if(Site.ResolvedByEmpireId==EmpireId && Site.Choice==EPaxDiscoveryChoice::SensorData && Site.SystemId==Target.SystemId)return true;
+    if(!IsSystemDiscovered(EmpireId,Target.SystemId))return false;
     const FPaxCampaignShip* StoredTarget=FindShip(Target.Id);
     const FPaxCampaignPoint TargetPosition=StoredTarget?GetShipLocalPosition(Target.Id):FPaxCampaignPoint{double(Target.LocalX),double(Target.LocalY)};
     for(const auto& Observer:State.Ships)

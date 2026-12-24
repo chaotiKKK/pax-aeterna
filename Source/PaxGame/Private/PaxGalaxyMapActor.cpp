@@ -82,6 +82,11 @@ APaxGalaxyMapActor::APaxGalaxyMapActor()
 	FreePortMarkers->SetMobility(EComponentMobility::Movable);
 	FreePortMarkers->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	FreePortMarkers->SetCastShadow(false);
+	DiscoveryMarkers = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("DiscoveryMarkers"));
+	DiscoveryMarkers->SetupAttachment(MapRoot);
+	DiscoveryMarkers->SetMobility(EComponentMobility::Movable);
+	DiscoveryMarkers->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	DiscoveryMarkers->SetCastShadow(false);
 
 	// Einzige Asset-Abhaengigkeit: Engine-Basis-Form (Regel: keine eigenen Assets).
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -92,6 +97,7 @@ APaxGalaxyMapActor::APaxGalaxyMapActor()
 		if (AiBorderMarkers) { AiBorderMarkers->SetStaticMesh(SphereMesh.Object); }
 		if (FrontierMarkers) { FrontierMarkers->SetStaticMesh(SphereMesh.Object); }
 		if (FreePortMarkers) { FreePortMarkers->SetStaticMesh(SphereMesh.Object); }
+		if (DiscoveryMarkers) { DiscoveryMarkers->SetStaticMesh(SphereMesh.Object); }
 	}
 	else
 	{
@@ -253,6 +259,7 @@ void APaxGalaxyMapActor::BindCampaign(UPaxCampaignSubsystem* InCampaign)
 	SetAiBorderFocus({}, false);
 	SetFrontierFocus({}, false);
 	SetFreePortFocus({}, false);
+	RefreshDiscoveryMarkers();
 	// Campaign presentation uses the simulation clock. Existing route shaders are
 	// deliberately static instead of retaining an unrelated wall-time panner.
 	if (UMaterialInstanceDynamic* MID = Cast<UMaterialInstanceDynamic>(RouteMaterial)) { MID->SetScalarParameterValue(TEXT("Speed"), 0.f); }
@@ -371,18 +378,20 @@ void APaxGalaxyMapActor::BuildRoutes()
 	RouteMaterial = UPaxMaterialLibrary::CreateRouteInstance(this,
         Expanded ? FLinearColor(.16f,.93f,1.62f) : FLinearColor(.12f,.42f,.64f), .12f);
 
-	// Dasselbe deterministische Generatormuster wie BuildGalaxy -> Ids decken sich mit StarSystemIds.
-	std::vector<FSimSystem> Systems;
+	// Campaigns reuse the cached deterministic route graph of their current layout;
+	// the standalone map falls back to the same generator for the seeded galaxy.
+	std::vector<FSimRoute> GeneratedRoutes;
+	const std::vector<FSimRoute>* RouteSource = nullptr;
 	if (Campaign && Campaign->HasActiveGame())
 	{
-		for (const FPaxCampaignSystem& System : Campaign->GetCampaign()->GetState().Systems)
-		{
-			FSimSystem Item; Item.Id = System.Id; Item.Name = System.Name; Item.PositionX = System.X; Item.PositionY = System.Y;
-			Systems.push_back(Item);
-		}
+		RouteSource = &Campaign->GetCampaign()->GetGalaxyRoutes();
 	}
-	else { Systems = FGalaxyGenerator::Generate(GalaxySeed, StarSystemIds.Num()); }
-	const std::vector<FSimRoute> Routes = FGalaxyGenerator::GenerateRoutes(Systems);
+	else
+	{
+		GeneratedRoutes = FGalaxyGenerator::GenerateRoutes(FGalaxyGenerator::Generate(GalaxySeed, StarSystemIds.Num()));
+		RouteSource = &GeneratedRoutes;
+	}
+	const std::vector<FSimRoute>& Routes = *RouteSource;
 	for (const FSimRoute& Route : Routes)
 	{
 		bool bRouteVisible=true;
@@ -406,9 +415,12 @@ void APaxGalaxyMapActor::BuildRoutes()
 		SplineMesh->SetForwardAxis(ESplineMeshAxis::Z);
 		const FVector Direction = (ToPos - FromPos).GetSafeNormal();
 		const float Length = FVector::Dist(FromPos, ToPos);
-		const FVector Tangent = Direction * Length;
-		SplineMesh->SetStartAndEnd(FromPos, Tangent, ToPos, Tangent);
-		const float RouteWidth = IsPhysicalSystemModel() ? 1.85f : 1.f;
+		// Shallow, consistent arc gives each lane a readable curve while both
+		// endpoints stay exactly on their star centres.
+		const FVector LeftNormal(-Direction.Y, Direction.X, 0.f);
+		const FVector Bow = LeftNormal * (Length * .11f);
+		SplineMesh->SetStartAndEnd(FromPos, Direction * Length + Bow, ToPos, Direction * Length - Bow);
+		const float RouteWidth = IsPhysicalSystemModel() ? 1.85f : 1.3f;
 		SplineMesh->SetStartScale(FVector2D(RouteWidth));
 		SplineMesh->SetEndScale(FVector2D(RouteWidth));
 		SplineMesh->SetMaterial(0, RouteMaterial);
@@ -539,6 +551,7 @@ void APaxGalaxyMapActor::MarkNavigationDirty()
     if (!Campaign || !Campaign->HasActiveGame()) {return;}
     const auto& Domain=*Campaign->GetCampaign();
     const auto& State=Domain.GetState();
+    RefreshDiscoveryMarkers();
     if (State.Setup.PhysicalWorldVersion!=1&&ObserverEmpireOverride<0) {return;}
     const int32 Player=GetObserverEmpireId();
     struct FColonyControl { int32 Own=0, Hostile=0, Contact=0; };
@@ -652,6 +665,52 @@ int32 APaxGalaxyMapActor::GetFrontierFocusMarkerCount() const
 int32 APaxGalaxyMapActor::GetFreePortFocusMarkerCount() const
 {
     return FreePortMarkers ? FreePortMarkers->GetInstanceCount() : 0;
+}
+
+int32 APaxGalaxyMapActor::GetDiscoveryMarkerCount() const
+{
+    return DiscoveryMarkers ? DiscoveryMarkers->GetInstanceCount() : 0;
+}
+
+void APaxGalaxyMapActor::RefreshDiscoveryMarkers()
+{
+    if (!DiscoveryMarkers) { return; }
+    TArray<int32> Systems;
+    if (Campaign && Campaign->HasActiveGame())
+    {
+        const auto& Domain = *Campaign->GetCampaign();
+        if (Domain.GetState().Setup.DiscoveryVersion == 1)
+        {
+            const int32 Player = GetObserverEmpireId();
+            for (const auto& Site : Domain.GetVisibleDiscoverySites(Player))
+                if (Site.ResolvedByEmpireId < 0) { Systems.AddUnique(Site.SystemId); }
+        }
+    }
+    uint64 Signature = 1469598103934665603ull;
+    const auto Mix = [&Signature](uint64 Value) { Signature = (Signature ^ Value) * 1099511628211ull; };
+    Mix(Systems.Num());
+    for (const int32 Id : Systems) { Mix(static_cast<uint64>(Id)); }
+    if (Signature == DiscoveryMarkerSignature) { return; }
+    DiscoveryMarkerSignature = Signature;
+    DiscoveryMarkerSystems = MoveTemp(Systems);
+    DiscoveryMarkers->ClearInstances();
+    DiscoveryMarkerBases.Reset();
+    if (DiscoveryMarkerSystems.IsEmpty()) { return; }
+    if (!DiscoveryMarkerMaterial)
+    {
+        DiscoveryMarkerMaterial = UPaxMaterialLibrary::CreateRouteInstance(this, FLinearColor(.30f, .95f, .72f), .46f);
+    }
+    const FTransform MapTransform = GetActorTransform();
+    for (const int32 Id : DiscoveryMarkerSystems)
+    {
+        FVector Local = MapTransform.InverseTransformPosition(FindStarPositionById(Id));
+        Local.Z += 360.f;
+        FTransform Marker(Local);
+        Marker.SetScale3D(FVector(108.f));
+        DiscoveryMarkerBases.Add(Marker);
+        DiscoveryMarkers->AddInstance(Marker, true);
+    }
+    DiscoveryMarkers->SetMaterial(0, DiscoveryMarkerMaterial);
 }
 
 void APaxGalaxyMapActor::SetFrontierFocus(const TArray<int32>& SystemIds, bool bVisible)
@@ -1171,6 +1230,15 @@ void APaxGalaxyMapActor::Tick(float DeltaSeconds)
         FTransform Transform = FreePortMarkerBases.Last();
         Transform.SetScale3D(Transform.GetScale3D() * (1.f + .22f * FMath::Sin(static_cast<float>(GetWorld()->GetRealTimeSeconds()) * 5.2f)));
         FreePortMarkers->UpdateInstanceTransform(FreePortMarkerBases.Num() - 1, Transform, false, true, true);
+    }
+    if (DiscoveryMarkers && PaxUiMotion::MotionEnabled() && !IsHidden())
+    {
+        for (int32 Index = 0; Index < DiscoveryMarkerBases.Num(); ++Index)
+        {
+            FTransform Transform = DiscoveryMarkerBases[Index];
+            Transform.SetScale3D(Transform.GetScale3D() * (1.f + .14f * FMath::Sin(static_cast<float>(GetWorld()->GetRealTimeSeconds()) * 4.8f + Index)));
+            DiscoveryMarkers->UpdateInstanceTransform(Index, Transform, false, true, true);
+        }
     }
     if (JumpPreviewHovered && StarsComponent && PaxUiMotion::MotionEnabled() && !IsHidden())
     {

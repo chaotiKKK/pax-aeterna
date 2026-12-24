@@ -39,6 +39,8 @@
 
 #include "FPaxSimTypes.h"      // aus PaxSim
 #include "FGalaxyGenerator.h"  // aus PaxSim
+#include "FPaxCampaign.h"      // aus PaxSim
+#include <algorithm>
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
@@ -124,6 +126,103 @@ bool FPaxGalaxyMapRoutesTest::RunTest(const FString& Parameters)
 
     Map->BuildRoutes(); // Idempotenz
     TestEqual(TEXT("Idempotenz"), Map->GetRouteSplineMeshes().Num(), static_cast<int32>(Routes.size()));
+    return true;
+}
+
+// Ring layout and planar jump graph: connected, degree-capped, non-crossing routes,
+// cached queries and separated home systems for every supported galaxy size.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxGalaxyRouteGraphTest, "Pax.GalaxyMap.RouteGraph",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxGalaxyRouteGraphTest::RunTest(const FString& Parameters)
+{
+    const int32 Sizes[] = {8, 16, 32};
+    for (const int32 Count : Sizes)
+    {
+        FPaxCampaignSetup Setup;
+        Setup.Seed = 42; Setup.SystemCount = Count; Setup.bExpandedCatalog = true;
+        Setup.PhysicalWorldVersion = Setup.CombatFeedbackVersion = Setup.ResearchPacingVersion = 1;
+        Setup.PlayerRace = *FPaxCampaignCatalog::RacePreset(2);
+        FPaxCampaign Campaign;
+        const FPaxCampaignResult Result = Campaign.NewGame(Setup);
+        if (!TestTrue(*FString::Printf(TEXT("%d-system campaign starts"), Count), Result.Ok())) { return false; }
+        const std::vector<FSimRoute>& Routes = Campaign.GetGalaxyRoutes();
+        const std::vector<FSimRoute>& Repeated = Campaign.GetGalaxyRoutes();
+        TestTrue(TEXT("Route queries reuse the cached graph storage"), Routes.data() == Repeated.data() && !Routes.empty());
+        TestTrue(*FString::Printf(TEXT("%d-system home origins are separated"), Count),
+            Campaign.GetSystemsWithinJumps(1, 1).size() >= 2);
+
+        const std::vector<FSimSystem> Systems = FGalaxyGenerator::Generate(42, Count);
+        TestEqual(TEXT("Generator keeps the requested system count"), static_cast<int32>(Systems.size()), Count);
+        std::vector<std::vector<int32>> Neighbors(Count + 1);
+        int32 UniqueEdges = 0;
+        for (size_t Index = 0; Index < Routes.size(); ++Index)
+        {
+            const FSimRoute& Route = Routes[Index];
+            const bool bValid = Route.FromSystemId >= 1 && Route.ToSystemId <= Count && Route.FromSystemId < Route.ToSystemId;
+            if (!TestTrue(TEXT("Route joins two valid systems in canonical order"), bValid)) { return false; }
+            bool bDuplicate = false;
+            for (size_t Prior = 0; Prior < Index; ++Prior)
+            { if (Routes[Prior].FromSystemId == Route.FromSystemId && Routes[Prior].ToSystemId == Route.ToSystemId) { bDuplicate = true; break; } }
+            if (!TestTrue(TEXT("Route list has no duplicate edge"), !bDuplicate)) { return false; }
+            Neighbors[Route.FromSystemId].push_back(Route.ToSystemId);
+            Neighbors[Route.ToSystemId].push_back(Route.FromSystemId);
+            ++UniqueEdges;
+        }
+        TestTrue(TEXT("Planar route graph has more edges than a bare tree"), UniqueEdges >= Count && UniqueEdges <= Count * 2);
+        const int32 MaxDegree = Count == 8 ? 3 : 4;
+        for (int32 SystemId = 1; SystemId <= Count; ++SystemId)
+        {
+            TestTrue(*FString::Printf(TEXT("System %d keeps at least two routes"), SystemId), Neighbors[SystemId].size() >= 2);
+            TestTrue(*FString::Printf(TEXT("System %d respects the degree cap"), SystemId), static_cast<int32>(Neighbors[SystemId].size()) <= MaxDegree);
+            const std::vector<int32> Query = Campaign.GetNeighborSystemIds(SystemId);
+            std::vector<int32> SortedQuery = Query, SortedNeighbors = Neighbors[SystemId];
+            std::sort(SortedQuery.begin(), SortedQuery.end());
+            std::sort(SortedNeighbors.begin(), SortedNeighbors.end());
+            TestTrue(TEXT("Cached neighbor query matches the route list"), SortedQuery == SortedNeighbors);
+            const std::vector<int32> OneJump = Campaign.GetSystemsWithinJumps(SystemId, 1);
+            std::vector<int32> SortedOneJump = OneJump;
+            std::sort(SortedOneJump.begin(), SortedOneJump.end());
+            TestTrue(TEXT("One jump reaches exactly every direct neighbor and never the origin itself"),
+                SortedOneJump == SortedNeighbors && SortedOneJump == SortedQuery
+                && std::find(OneJump.begin(), OneJump.end(), SystemId) == OneJump.end());
+        }
+        // Breadth-first reachability and home hop separation (system 1 to system Count).
+        std::vector<int32> Distance(Count + 1, -1);
+        std::vector<int32> Queue = {1}; Distance[1] = 0;
+        for (size_t Head = 0; Head < Queue.size(); ++Head)
+        {
+            for (const int32 Next : Neighbors[Queue[Head]])
+            { if (Distance[Next] < 0) { Distance[Next] = Distance[Queue[Head]] + 1; Queue.push_back(Next); } }
+        }
+        TestEqual(TEXT("Every star system is reachable from the first home system"), static_cast<int32>(Queue.size()), Count);
+        const int32 HomeHops = Distance[Count];
+        const int32 MinimumHomeHops = Count == 8 ? 3 : Count == 16 ? 4 : 7;
+        TestTrue(*FString::Printf(TEXT("Home systems are separated by %d hops"), HomeHops), HomeHops >= MinimumHomeHops);
+        // Planar routes: no two edges without a shared endpoint may cross.
+        const auto Orientation = [&Systems](int32 A, int32 B, int32 C)
+        {
+            return (double(Systems[B - 1].PositionX) - double(Systems[A - 1].PositionX)) * (double(Systems[C - 1].PositionY) - double(Systems[A - 1].PositionY))
+                - (double(Systems[B - 1].PositionY) - double(Systems[A - 1].PositionY)) * (double(Systems[C - 1].PositionX) - double(Systems[A - 1].PositionX));
+        };
+        int32 Crossings = 0;
+        for (size_t A = 0; A < Routes.size(); ++A)
+        {
+            for (size_t B = A + 1; B < Routes.size(); ++B)
+            {
+                const FSimRoute& First = Routes[A]; const FSimRoute& Second = Routes[B];
+                if (First.FromSystemId == Second.FromSystemId || First.FromSystemId == Second.ToSystemId
+                    || First.ToSystemId == Second.FromSystemId || First.ToSystemId == Second.ToSystemId) { continue; }
+                const double O1 = Orientation(First.FromSystemId, First.ToSystemId, Second.FromSystemId);
+                const double O2 = Orientation(First.FromSystemId, First.ToSystemId, Second.ToSystemId);
+                const double O3 = Orientation(Second.FromSystemId, Second.ToSystemId, First.FromSystemId);
+                const double O4 = Orientation(Second.FromSystemId, Second.ToSystemId, First.ToSystemId);
+                constexpr double Epsilon = 1e-12;
+                if (O1 * O2 < -Epsilon && O3 * O4 < -Epsilon) { ++Crossings; }
+            }
+        }
+        TestEqual(TEXT("Route graph stays planar for the generated star positions"), Crossings, 0);
+    }
     return true;
 }
 

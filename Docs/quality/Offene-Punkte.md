@@ -1,5 +1,7 @@
 # Offene Punkte — Pax Aeterna
 
+> Aktueller, nach Nutzen und Aufwand sortierter Verbesserungskatalog (Stand 23.12.2026): [2026-12-23-verbesserungskatalog.md](2026-12-23-verbesserungskatalog.md).
+
 ## 1. Dezember 2026 — Werftfilter und Taktikmatrix
 
 Die Modullisten-Bedienung der Werft hat jetzt fünf Rollenfilter (Alle, Waffen, Schutz, Antrieb, Spezial) mit echten Katalogzahlen, sichtbarer Seitenangabe und einem sauberen Rücksprung auf Seite 1 beim Filterwechsel. Der Filter bleibt nur auf der Werft lokal; ein Forschungslink auf ein bestimmtes Modul setzt ihn vor der Navigation zurück. Geprüft mit `Pax.Campaign.UI.ShipyardModuleFilter` und `Pax.Campaign.UI.UnlockNavigation.EquipmentContext` (je 1/1 Success, `Saved/Automation/ShipyardFilter-*`).

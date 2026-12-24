@@ -178,6 +178,25 @@ bool FPaxLanSnapshotUiStabilityTest::RunTest(const FString&)
     TestEqual(TEXT("Clock-only metadata still updates on the client"), Client->GetSpeed(), 2);
     TestEqual(TEXT("Changing only the pace does not replace the workspace"), Changes, BeforeTempo);
 
+    Host->SetAuthoritySpeed(0);
+    if (!ApplyHostUpdate(TEXT("Host half tempo change"))) { return false; }
+    TestEqual(TEXT("Half tempo reaches the client as tempo code 0"), Client->GetSpeed(), 0);
+    TestTrue(TEXT("Half tempo maps to a 0.5x multiplier on the client"), FMath::IsNearlyEqual(Client->GetSpeedFactor(), 0.5, 1.e-12));
+    TestEqual(TEXT("Half tempo stays a clock-only update without a workspace refresh"), Changes, BeforeTempo);
+    Shell->NativeTick(Geometry, .6f);
+    auto* ClientTempo = CompactAction(Shell, TEXT("Speed"));
+    if (!TestNotNull(TEXT("The client header exposes the real tempo button"), ClientTempo)) { return false; }
+    const auto* ClientTempoLabel = Cast<UTextBlock>(ClientTempo->GetContent());
+    TestTrue(TEXT("The client header shows 0,5× after the host half-tempo snapshot"),
+        ClientTempoLabel && ClientTempoLabel->GetText().ToString() == FPaxLocalization::Translate(TEXT("0,5×")));
+    Host->SetAuthoritySpeed(3);
+    if (!ApplyHostUpdate(TEXT("Invalid host tempo ignored"))) { return false; }
+    TestEqual(TEXT("An unsupported host tempo leaves the synced half tempo unchanged"), Client->GetSpeed(), 0);
+    Host->SetAuthoritySpeed(2);
+    if (!ApplyHostUpdate(TEXT("Host restores normal tempo"))) { return false; }
+    TestEqual(TEXT("Restoring the host tempo reaches the client"), Client->GetSpeed(), 2);
+    TestEqual(TEXT("Restoring the tempo stays a clock-only update"), Changes, BeforeTempo);
+
     Client->ReceiveCommandResult(false, TEXT("Test rejection"));
     TestEqual(TEXT("The real command result still sends its own notification"), Changes, BeforeTempo + 1);
     if (!ApplyHostUpdate(TEXT("Command rejection reconciliation"))) { return false; }
@@ -212,6 +231,43 @@ bool FPaxLanSnapshotUiStabilityTest::RunTest(const FString&)
         TestTrue(*FString::Printf(TEXT("Live %s remains the same interactive object"), Page.Action),
             CompactAction(Shell, Page.Action, Page.Id) == Before);
     }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCampaignTempoControlTest, "Pax.Campaign.UI.TempoControl",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxCampaignTempoControlTest::RunTest(const FString&)
+{
+    auto* Instance = NewObject<UGameInstance>(GetTransientPackage());
+    auto* Session = NewObject<UPaxCampaignSubsystem>(Instance);
+    FPaxCampaignSetup Setup;
+    Setup.Seed = 23;
+    if (!TestTrue(TEXT("Campaign starts for the tempo control"), Session->NewCampaign(Setup))) { return false; }
+    auto* Shell = CreateWidget<UPaxAppShellWidget>(Instance, UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Campaign shell"), Shell)) { return false; }
+    Shell->BindCampaign(Session);
+    Shell->SkipStudioIntro();
+    const auto Geometry = FGeometry::MakeRoot(FVector2D(1280, 720), FSlateLayoutTransform());
+    Shell->TakeWidget();
+    Shell->NativeTick(Geometry, .1f);
+    auto* Tempo = CompactAction(Shell, TEXT("Speed"));
+    if (!TestNotNull(TEXT("The header exposes the real tempo button"), Tempo)) { return false; }
+    const auto Label = [Tempo]() -> FString
+    {
+        const auto* Text = Cast<UTextBlock>(Tempo->GetContent());
+        return Text ? Text->GetText().ToString() : FString();
+    };
+    TestEqual(TEXT("A new campaign shows 1×"), Label(), FString(TEXT("1×")));
+    const int32 ExpectedTempo[] = {0, 4, 2, 1};
+    for (int32 Index = 0; Index < UE_ARRAY_COUNT(ExpectedTempo); ++Index)
+    {
+        Tempo->OnClicked.Broadcast();
+        TestEqual(TEXT("The real tempo button cycles through the supported codes"), Session->GetSpeed(), ExpectedTempo[Index]);
+        TestEqual(TEXT("The real tempo button paints the selected tempo"), Label(), UPaxCampaignSubsystem::SpeedLabel(ExpectedTempo[Index]));
+    }
+    Tempo->OnClicked.Broadcast();
+    TestEqual(TEXT("One click from 1× selects half speed"), Session->GetSpeed(), 0);
+    TestEqual(TEXT("The header shows the half-speed label"), Label(), FPaxLocalization::Translate(TEXT("0,5×")));
     return true;
 }
 

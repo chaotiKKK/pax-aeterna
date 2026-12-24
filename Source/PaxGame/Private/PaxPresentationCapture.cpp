@@ -2487,7 +2487,7 @@ bool CaptureTick(float)
             }
             else if (C.bSoak||C.Mode==TEXT("Confirm")||C.bCampaignRequested||!IsFrontendCapture(C.Mode))
             {
-                FPaxCampaignSetup Setup;Setup.bExpandedCatalog=true;Setup.PhysicalWorldVersion=1;Setup.SystemCount=IsCombatCapture(C)?8:32;Setup.PlayerRace=*FPaxCampaignCatalog::RacePreset(2);
+                FPaxCampaignSetup Setup;Setup.bExpandedCatalog=true;Setup.ColonyManagementVersion=1;Setup.PhysicalWorldVersion=1;Setup.SystemCount=IsCombatCapture(C)?8:32;Setup.PlayerRace=*FPaxCampaignCatalog::RacePreset(2);
                 if(IsCombatCapture(C)){Setup.Seed=C.Seed;Setup.CombatFeedbackVersion=1;Setup.RangeTacticsVersion=1;Setup.EscortVersion=1;Setup.CombatBalanceVersion=1;}
                 else if(!C.bSoak){Setup.CombatFeedbackVersion=1;Setup.ResearchPacingVersion=1;}
                 if (IsNavigationCapture(C)) { Setup.SalvageVersion = 1; }

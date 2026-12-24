@@ -53,6 +53,7 @@ struct FDriver
     uint64 RouteHash = 0, RouteGeneration = 0;
     uint64 FreeTravelGeneration = 0;
     int32 FeatureStage = 0;
+    bool bAutoBuildFocusSent = false;
     FString Rejection;
 
     static constexpr int32 HostWaitTerminalRejection = 11;
@@ -289,9 +290,16 @@ struct FDriver
         for (int32 Id : Ids)
         {
             const auto* Ship = Campaign.FindShip(Id);
+            if (Ship->bAutoExplore) { continue; }
             if (Ship->OrderKind != EPaxCampaignOrderKind::Navigate || Ship->NavigationPlanetId != OwnedPlanet(Campaign, 1)) { return false; }
         }
         return true;
+    }
+    static bool AnyAutoExplore(const FPaxCampaign& Campaign, int32 Owner)
+    {
+        for (const auto& Ship : Campaign.GetState().Ships)
+            if (Ship.OwnerEmpireId == Owner && Ship.Hull > 0 && Ship.bAutoExplore) { return true; }
+        return false;
     }
     int32 TestBuilding() const
     {
@@ -328,7 +336,7 @@ struct FDriver
         if(FeatureStage==3)
         {
             if(!Fleet || Fleet->DefensePlanetId!=OwnedPlanet(Campaign,1))return true;
-            if(!bExpanded){FeatureStage=8;return true;}
+            if(!bExpanded){FeatureStage=10;return true;}
             const auto* Tech=FPaxResearchCatalog::TechByKey("ind_bergbau_1");
             if(!Tech)return Fail(TEXT("Expanded research fixture missing"),Session);
             C={};C.Kind=EPaxCampaignCommandKind::Research;C.DefinitionId=Tech->Id;
@@ -351,6 +359,33 @@ struct FDriver
             C.X=2;if(!Session->SubmitCommand(C))return Fail(TEXT("Research cancel RPC submission failed"),Session);++FeatureStage;return true;
         }
         if(FeatureStage==7 && !Campaign.FindEmpire(1)->ResearchTechId)++FeatureStage;
+        if(FeatureStage==8)
+        {
+            for(const int32 Id:OwnedShips(Campaign,1))
+            {
+                const auto* Ship=Campaign.FindShip(Id);
+                if(!Ship||Ship->Hull<=0)continue;
+                FPaxCampaignCommand Auto;Auto.Kind=EPaxCampaignCommandKind::AutoExplore;Auto.EmpireId=1;Auto.ShipId=Id;Auto.DefinitionId=1;
+                if(!Campaign.CanCommand(Auto).Ok())continue;
+                if(!Session->SubmitCommand(Auto))return Fail(TEXT("AutoExplore RPC submission failed"),Session);
+                ++FeatureStage;return true;
+            }
+            return Fail(TEXT("No client ship can start persistent auto exploration"),Session);
+        }
+        if(FeatureStage==9)
+        {
+            if(!AnyAutoExplore(Campaign,1))return true;
+            const int32 FocusPlanetId=OwnedPlanet(Campaign,1);
+            if(!bAutoBuildFocusSent)
+            {
+                FPaxCampaignCommand Focus;Focus.Kind=EPaxCampaignCommandKind::ColonyAutoBuildFocus;Focus.EmpireId=0;Focus.PlanetId=FocusPlanetId;Focus.DefinitionId=2;
+                if(!Session->SubmitCommand(Focus))return Fail(TEXT("ColonyAutoBuildFocus RPC submission failed"),Session);
+                bAutoBuildFocusSent=true;return true;
+            }
+            const auto* FocusPlanet=Campaign.FindPlanet(FocusPlanetId);
+            if(!FocusPlanet || FocusPlanet->AutoBuildFocus!=2)return true;
+            ++FeatureStage;
+        }
         return true;
     }
     FPaxCampaignCommand MakeTerminalChallenge(const FPaxCampaign& Campaign) const
@@ -689,7 +724,7 @@ struct FDriver
         }
         Session->SetAutoPauseMaskForTesting(0);
         Session->SetAuthorityPause(false);
-        Session->AdvanceForTesting(FPaxCampaign::TickSeconds / Session->GetSpeed());
+        Session->AdvanceForTesting(FPaxCampaign::TickSeconds / Session->GetSpeedFactor());
         Session->SetAuthorityPause(true);
         if (!ReadEscortOrder(Campaign))
         { return Fail(TEXT("The controlled encounter did not create a live assignable escort"), Session); }
@@ -1010,6 +1045,7 @@ struct FDriver
         {
             if (World->GetNetMode() != NM_Standalone) { return Fail(TEXT("Host must start in a standalone game world; driver opens listen travel itself"), Session); }
             FPaxCampaignSetup Setup; Setup.Seed = 711869; Setup.SystemCount = 8;Setup.bExpandedCatalog=bExpanded;
+            Setup.ColonyManagementVersion=bExpanded?1:0;
             Setup.CombatFeedbackVersion=bCombatFeedback?1:0;
             Setup.ResearchPacingVersion=bReleaseProfile?1:0;
             Setup.SalvageVersion=bSalvage?1:0;
@@ -1065,7 +1101,9 @@ struct FDriver
             if (!NamedDesign(Campaign, "LAN.Client.Design", 1) || !NamedDesign(Campaign, "LAN.Host.Design", 0)
                 || !BuildingJob(Campaign, 1, OwnedPlanet(Campaign, 1), TestBuilding())
                 || !BuildingJob(Campaign, 0, OwnedPlanet(Campaign, 0), TestBuilding())
-                || !NavigationGroup(Campaign) || !Campaign.GetFleet(1,3) || Campaign.GetFleet(1,3)->DefensePlanetId!=OwnedPlanet(Campaign,1)) { return Fail(TEXT("Real client commands changed the wrong owner or did not create the expected jobs/design/fleet/defence order"), Session); }
+                || !NavigationGroup(Campaign) || (bExpanded && !AnyAutoExplore(Campaign,1))
+                || (bExpanded && (!Campaign.FindPlanet(OwnedPlanet(Campaign,1)) || Campaign.FindPlanet(OwnedPlanet(Campaign,1))->AutoBuildFocus!=2))
+                || !Campaign.GetFleet(1,3) || Campaign.GetFleet(1,3)->DefensePlanetId!=OwnedPlanet(Campaign,1)) { return Fail(TEXT("Real client commands changed the wrong owner or did not create the expected jobs/design/fleet/defence/auto-build focus order"), Session); }
             BaselineHash = Hash;
             if (!Mark(TEXT("owner_verified"), TEXT("Both players own their commands; atomic planet-navigation group and forged Domain.EmpireId passed real RPC ownership"), Session)) { return false; }
             Next(5); return true;
@@ -1168,7 +1206,7 @@ struct FDriver
                 bGroupSent = true; return true;
             }
             if (!NavigationGroup(Campaign)) { return true; }
-            if(FeatureStage<8){if(!ExpandedFeatures(Session))return false;return true;}
+            if(FeatureStage<10){if(!ExpandedFeatures(Session))return false;return true;}
             if (!Mark(TEXT("owner_accepted"), TEXT("RPC-created design, Building and an atomic selected-ship planet order belong to Empire1 despite forged Empire0 input"), Session)) { return false; }
             Next(5); return true;
         }

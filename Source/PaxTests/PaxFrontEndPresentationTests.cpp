@@ -15,6 +15,8 @@
 #include "PaxGameUserSettings.h"
 #include "PaxShipVisualCatalog.h"
 #include "PaxTitleSceneActor.h"
+#include "PaxCursorWidget.h"
+#include "Engine/GameInstance.h"
 #include "Kismet/GameplayStatics.h"
 #include "SceneView.h"
 #include "Materials/Material.h"
@@ -625,3 +627,4 @@ bool FPaxStationMountedTitleCameraTest::RunTest(const FString&)
     }
     World->DestroyWorld(false);return true;
 }
+

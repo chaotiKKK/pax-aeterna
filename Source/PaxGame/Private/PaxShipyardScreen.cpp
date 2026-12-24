@@ -137,8 +137,20 @@ void UPaxAppShellWidget::BuildShipyard()
         }
         for (const auto& Job : State.Jobs)
         {
-            if (Job.OwnerEmpireId == Player) { ShipyardJobReadouts.Add(Job.Id, Text(Orders, YardJobLabel(*Domain,Job), 14, true,
-                FName(*FString::Printf(TEXT("ShipyardJob%d"),Job.Id)))); }
+            if (Job.OwnerEmpireId != Player) { continue; }
+            ShipyardJobReadouts.Add(Job.Id, Text(Orders, YardJobLabel(*Domain,Job), 14, true,
+                FName(*FString::Printf(TEXT("ShipyardJob%d"),Job.Id))));
+            if (State.Setup.ColonyManagementVersion == 1)
+            {
+                auto CancelCmd = Command(EPaxCampaignCommandKind::CancelJob);
+                CancelCmd.PlanetId = 0; CancelCmd.DefinitionId = Job.Id;
+                const auto CancelResult = Domain->CanCommand(CancelCmd);
+                const auto Refund = Domain->GetCancelRefund(Job.Id);
+                const FString Reason = CancelResult.Ok()
+                    ? FPaxLocalization::Format(TEXT("Erstattung: %d Energie · %d Legierungen · %d Credits"), Refund.Energy, Refund.Alloys, Refund.Influence)
+                    : Availability(CancelResult);
+                Button(Orders, TEXT("Auftrag stornieren"), TEXT("CancelJob"), Job.Id, 0, NAME_None, CancelResult.Ok(), Reason);
+            }
         }
         return;
     }

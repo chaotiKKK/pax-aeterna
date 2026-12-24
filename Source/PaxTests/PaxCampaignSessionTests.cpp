@@ -141,6 +141,60 @@ bool FPaxPhysicalClockSpeedTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxHalfSpeedTest, "Pax.Campaign.Session.HalfSpeed",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPaxHalfSpeedTest::RunTest(const FString&)
+{
+    auto* Half = TestCampaign();
+    auto* Normal = TestCampaign();
+    FPaxCampaignSetup Setup;
+    Setup.Seed = 20261223;
+    if (!TestTrue(TEXT("Half-speed campaign starts"), Half->NewCampaign(Setup))
+        || !TestTrue(TEXT("Normal-speed control starts"), Normal->NewCampaign(Setup))) { return false; }
+    DisableEventPauses(Half); DisableEventPauses(Normal);
+    if (!TestTrue(TEXT("Both AI factions stay passive for the timing comparison"),
+        Half->SetEmpireAIForTesting(1, false).Ok() && Normal->SetEmpireAIForTesting(1, false).Ok())) { return false; }
+    TestEqual(TEXT("A new campaign starts at 1x"), Half->GetSpeed(), 1);
+    TestEqual(TEXT("The header button reaches half speed in one click from 1x"), UPaxCampaignSubsystem::NextSpeed(1), 0);
+    TestEqual(TEXT("The header button continues 0.5x -> 4x"), UPaxCampaignSubsystem::NextSpeed(0), 4);
+    TestEqual(TEXT("The header button continues 4x -> 2x"), UPaxCampaignSubsystem::NextSpeed(4), 2);
+    TestEqual(TEXT("The header button continues 2x -> 1x"), UPaxCampaignSubsystem::NextSpeed(2), 1);
+    Half->SetSpeed(0);
+    TestEqual(TEXT("Half speed is stored as tempo code 0"), Half->GetSpeed(), 0);
+    TestTrue(TEXT("Half speed maps to a 0.5x simulation multiplier"), FMath::IsNearlyEqual(Half->GetSpeedFactor(), 0.5, 1.e-12));
+    TestEqual(TEXT("Half speed has a readable label"), UPaxCampaignSubsystem::SpeedLabel(0), FPaxLocalization::Translate(TEXT("0,5×")));
+    for (int32 Unsupported : {3, 8, -1})
+    {
+        Normal->SetSpeed(Unsupported);
+        TestEqual(TEXT("An unsupported tempo value keeps the current speed"), Normal->GetSpeed(), 1);
+    }
+
+    // 0.5x over 1.0 s real time must equal 1x over 0.5 s real time.
+    const uint64 ExpectedTicks = static_cast<uint64>(FMath::RoundToInt(0.5 / FPaxCampaign::TickSeconds));
+    Half->AdvanceForTesting(1.0);
+    Normal->SetSpeed(1);
+    Normal->AdvanceForTesting(0.5);
+    TestEqual(TEXT("Half speed advances the expected fixed ticks in 1.0 s of real time"), Half->GetCampaign()->GetState().Tick, ExpectedTicks);
+    TestEqual(TEXT("The 1x control advances the same ticks in 0.5 s"), Normal->GetCampaign()->GetState().Tick, ExpectedTicks);
+    TestEqual(TEXT("Half speed and the shorter 1x run reach the same domain state"), Half->GetCampaign()->StateHash(), Normal->GetCampaign()->StateHash());
+
+    // Save and load the half-speed state through the real envelope.
+    auto* Loader = TestCampaign();
+    const FString Directory = FPaths::ProjectSavedDir() / TEXT("QualityUpgrade/CampaignTests") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+    Half->SetSaveDirectoryForTesting(Directory); Loader->SetSaveDirectoryForTesting(Directory);
+    Half->AdvanceForTesting(0.1);
+    const uint64 SavedHash = Half->GetCampaign()->StateHash();
+    const double SavedRemainder = Half->GetClockRemainder();
+    if (!TestTrue(TEXT("Half speed saves to the real envelope"), Half->SaveSlot(1))
+        || !TestTrue(TEXT("Half speed loads in an independent subsystem"), Loader->LoadSlot(1))) { return false; }
+    TestEqual(TEXT("Half speed survives the save roundtrip"), Loader->GetSpeed(), 0);
+    TestTrue(TEXT("Loaded half speed keeps 0.5x, remainder and state"),
+        FMath::IsNearlyEqual(Loader->GetSpeedFactor(), 0.5, 1.e-12)
+        && FMath::IsNearlyEqual(Loader->GetClockRemainder(), SavedRemainder, 1.e-9)
+        && Loader->GetCampaign()->StateHash() == SavedHash);
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCampaignSaveTest, "Pax.Campaign.Session.SaveRoundtrip",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FPaxCampaignSaveTest::RunTest(const FString& Parameters)

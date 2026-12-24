@@ -106,6 +106,9 @@ void UPaxAppShellWidget::BuildShell()
     Setup.FrontierSectorVersion = 0;
     Setup.FreePortVersion = 1;
     Setup.DecisionEventsVersion = 1;
+    Setup.ColonyManagementVersion = 1;
+    Setup.DiscoveryVersion = 1;
+    Setup.StandingOrdersVersion = 1;
     if(const auto* Race=FPaxCampaignCatalog::RacePreset(2)){Setup.PlayerRace=*Race;Setup.VisualStyle=0;}
     if(Draft.Name.empty()){Draft.Name="Spitze I";Draft.ModuleIds={1};}
     auto* Overlay=WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass(),TEXT("AppShellRoot"));WidgetTree->RootWidget=Overlay;
@@ -164,7 +167,7 @@ void UPaxAppShellWidget::BuildShell()
         if (auto* Caption = Cast<UTextBlock>(Control->GetContent())) { Caption->SetJustification(ETextJustify::Center); }
         return Control;
     };
-    PauseButton=TopAction(TEXT("Pause"),TEXT("Pause"),94);TempoButton=TopAction(TEXT("1×"),TEXT("Speed"),40);FPaxUiTheme::SetToolTipText(TempoButton, FText::FromString(TEXT("Simulationstempo 1× / 2× / 4×")));
+    PauseButton=TopAction(TEXT("Pause"),TEXT("Pause"),94);TempoButton=TopAction(TEXT("1×"),TEXT("Speed"),40);FPaxUiTheme::SetToolTipText(TempoButton, FText::FromString(TEXT("Simulationstempo 0,5× / 1× / 2× / 4×")));
     OrbitButton=TopAction(TEXT("Bahn 30×"),TEXT("OrbitScale"),76);FPaxUiTheme::SetToolTipText(OrbitButton, FText::FromString(TEXT("Orbitaler Zeitraffer 1× / 30× / 120×. Nur Darstellung – Simulation, Spielstand und Balance bleiben unverändert.")));
     FPaxUiTheme::SetToolTipText(TopAction(TEXT("Auswahl"),TEXT("Inspector"),72), FText::FromString(TEXT("Inspektor für die Kartenauswahl öffnen oder schließen")));
     // The banner remains a real research shortcut. A dark backing keeps its
@@ -419,6 +422,7 @@ void UPaxAppShellWidget::BuildShell()
     FPaxUiTheme::SetToolTipText(HelpButton,FText::FromString(FPaxLocalization::Translate(TEXT("Hilfe und Steuerung öffnen · F1"))));
     FooterBalance->SetContent(FooterRight);
     BuildPaxTacticalHud(this,Overlay,Campaign);
+    BuildPlanningPause(Overlay);
     ModalLayer = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass(), TEXT("ShellConfirmationLayer"));
     auto* ConfirmationLayout = Overlay->AddChildToOverlay(ModalLayer);
     ConfirmationLayout->SetHorizontalAlignment(HAlign_Fill);
@@ -681,6 +685,8 @@ void UPaxAppShellWidget::UpdateCompactLayout(const FVector2D& Size)
         if (auto* GuardBody = Cast<UTextBlock>(WidgetTree->FindWidget(TEXT("StartupGuardDiagnosis"))))
         { GuardBody->SetWrapTextAt(FMath::Max(240.f, GuardWidth - 28.f)); }
     }
+    if (auto* PauseSize = Cast<USizeBox>(WidgetTree ? WidgetTree->FindWidget(TEXT("PlanningPauseSize")) : nullptr))
+    { PauseSize->SetWidthOverride(FMath::Clamp(FMath::RoundToFloat(620.f * Scale), 300.f, FMath::Max(300.f, static_cast<float>(Size.X) - 56.f))); }
     if (auto* QuickJumpBox = Cast<USizeBox>(QuickJumpFooterHost)) { QuickJumpBox->SetWidthOverride(FMath::RoundToFloat(92.f * Scale)); }
     if (auto* HelpBox = Cast<USizeBox>(HelpFooterHost)) { HelpBox->SetWidthOverride(FMath::RoundToFloat(36.f * Scale)); }
     if (CurrentResearchTitle) { CurrentResearchTitle->SetWrapTextAt(FMath::Max(240.f, static_cast<float>(Size.X) - 120.f)); }
@@ -742,6 +748,7 @@ void UPaxAppShellWidget::BuildGalaxy()
             Layout->SetVerticalAlignment(VAlign_Fill);
         }
         BuildSalvage(GalaxyView);
+        BuildDiscovery(GalaxyView);
         InspectorFrame=WidgetTree->ConstructWidget<UPaxHullPanel>(UPaxHullPanel::StaticClass(),TEXT("CampaignInspector"));FPaxUiTheme::ApplyPanel(InspectorFrame);InspectorFrame->SetPadding(FMargin(8));
         auto* Scroll=WidgetTree->ConstructWidget<UScrollBox>();Scroll->SetConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible);
         Scrolls.Add(EPaxAppScreen::Galaxy, Scroll);

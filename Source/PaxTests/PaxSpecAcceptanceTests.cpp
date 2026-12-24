@@ -200,7 +200,7 @@ bool FPaxSpecSaveAcceptanceTest::RunTest(const FString&)
 	TArray<float> SaveSeconds;
 	SaveSeconds.Reserve(100);
 	const int32 SystemCounts[] = {8, 16, 32};
-	const int32 Speeds[] = {1, 2, 4};
+	const int32 Speeds[] = {0, 1, 2, 4};
 
 	for (int32 Index = 0; Index < 100; ++Index)
 	{
@@ -212,7 +212,7 @@ bool FPaxSpecSaveAcceptanceTest::RunTest(const FString&)
 		Session->SetAutoPauseMaskForTesting(0);
 		Session->SetEmpireAIForTesting(1, false);
 		Session->SetUserPaused(false);
-		Session->SetSpeed(Speeds[Random.RandRange(0, 2)]);
+		Session->SetSpeed(Speeds[Random.RandRange(0, 3)]);
 		Session->AdvanceForTesting(double(Random.FRandRange(0.03f, 2.5f)));
 		if (Random.RandRange(0, 2) == 0) { Session->SetUserPaused(true); }
 

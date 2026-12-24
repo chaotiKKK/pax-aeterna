@@ -294,7 +294,23 @@ bool FPaxExpandedResearchFlowTest::RunTest(const FString& Parameters)
     Session->SetAutoPauseMaskForTesting(0);
     Session->SetEmpireAIForTesting(1,false);
     for(int32 Tick=0;Tick<8192&&!Session->GetCampaign()->HasTech(0,Foundation->Id);++Tick)
-    { Session->AdvanceForTesting(FPaxCampaign::TickSeconds); }
+    {
+        // The default New Game profile opens decision events, which pause the clock
+        // until answered. Resolve each open card so research can finish.
+        if (const auto* Open=Session->GetCampaign()->FindOpenDecisionEvent())
+        {
+            const auto* Definition=Session->GetCampaign()->GetDecisionEventDefinition(Open->EventId);
+            if (Definition && !Definition->Options.empty())
+            {
+                FPaxCampaignCommand Answer;
+                Answer.Kind=EPaxCampaignCommandKind::DecisionEvent;
+                Answer.EmpireId=Session->GetPlayerEmpireId(); Answer.DefinitionId=Open->EventId;
+                Answer.Revision=Definition->Options.front().Id;
+                Session->SubmitCommand(Answer);
+            }
+        }
+        Session->AdvanceForTesting(FPaxCampaign::TickSeconds);
+    }
     Shell->Refresh();
     TestTrue(TEXT("The original node's project completes through the real research clock"),Session->GetCampaign()->HasTech(0,Foundation->Id));
     TestEqual(TEXT("A completed technology fills its entire green node"),Graph->GetProjectProgress(Foundation->Id),1.f);

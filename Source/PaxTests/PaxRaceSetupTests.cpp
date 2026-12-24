@@ -4,6 +4,7 @@
 #include "Blueprint/WidgetTree.h"
 #include "Components/ComboBoxString.h"
 #include "Components/EditableTextBox.h"
+#include "Components/TextBlock.h"
 #include "PaxAppShellWidget.h"
 #include "PaxCampaignSubsystem.h"
 #include "PaxShellActionButton.h"
@@ -96,6 +97,58 @@ bool FPaxNewGameRaceSetupTest::RunTest(const FString& Parameters)
     for (const auto& Planet:Session->GetCampaign()->GetState().Planets)
     { if (Planet.OwnerEmpireId==0&&!Planet.bDestroyed) {++FrontierColonies;} }
     TestEqual(TEXT("The enabled frontier scenario adds exactly one second colony"),FrontierColonies,2);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxPlanningPauseTest,"Pax.Campaign.UI.PlanningPause",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+
+bool FPaxPlanningPauseTest::RunTest(const FString& Parameters)
+{
+    UGameInstance* Instance=NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session=NewObject<UPaxCampaignSubsystem>(Instance);
+    auto* Shell=CreateWidget<UPaxAppShellWidget>(Instance,UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Actual shell for the planning pause"),Shell)) {return false;}
+    Shell->BindCampaign(Session);Shell->ShowScreen(EPaxAppScreen::NewGame);
+    auto FindAction=[Shell](FName Action)->UPaxShellActionButton*
+    {
+        TArray<UWidget*> Widgets;Shell->WidgetTree->GetAllWidgets(Widgets);
+        for (UWidget* Widget:Widgets)
+        {auto* Button=Cast<UPaxShellActionButton>(Widget);if (Button&&Button->Action==Action) {return Button;}}
+        return nullptr;
+    };
+    auto* Start=FindAction(TEXT("AskStart"));
+    if (!TestNotNull(TEXT("Real start action"),Start)) {return false;}
+    Start->OnClicked.Broadcast();
+    if (!TestTrue(TEXT("Interactive start creates the campaign"),Session->HasActiveGame())) {return false;}
+    TestTrue(TEXT("Interactive start opens paused for planning"),Session->IsPaused());
+    TestTrue(TEXT("Planning marker is set on the session"),Session->IsPlanningPausePending());
+    TestEqual(TEXT("Planning opens on the galaxy workspace"),Shell->GetScreen(),EPaxAppScreen::Galaxy);
+    auto* Overlay=Shell->WidgetTree->FindWidget(TEXT("PlanningPauseOverlay"));
+    if (!TestNotNull(TEXT("Planning card exists in the shell"),Overlay)) {return false;}
+    TestTrue(TEXT("Planning card is visible while time is paused"),Overlay->IsVisible());
+    auto* PauseTitle=Cast<UTextBlock>(Shell->WidgetTree->FindWidget(TEXT("PlanningPauseTitle")));
+    TestTrue(TEXT("The planning body explains the pause"),PauseTitle&&!PauseTitle->GetText().ToString().IsEmpty());
+    auto* StartClock=FindAction(TEXT("StartClock"));
+    if (!TestNotNull(TEXT("Planning card offers the start-time action"),StartClock)) {return false;}
+    TestTrue(TEXT("Start-time action is enabled"),StartClock->GetIsEnabled());
+    StartClock->OnClicked.Broadcast();
+    TestFalse(TEXT("Start time resumes the campaign clock"),Session->IsPaused());
+    TestFalse(TEXT("Start time clears the planning marker"),Session->IsPlanningPausePending());
+    TestFalse(TEXT("Planning card hides after time starts"),Overlay->IsVisible());
+    auto* Pause=FindAction(TEXT("Pause"));
+    if (!TestNotNull(TEXT("Header keeps its manual pause control"),Pause)) {return false;}
+    Pause->OnClicked.Broadcast();
+    TestTrue(TEXT("Manual pause still works after planning"),Session->IsPaused());
+    TestFalse(TEXT("A manual pause does not reopen the planning card"),Overlay->IsVisible());
+    Pause->OnClicked.Broadcast();
+    TestFalse(TEXT("Manual pause toggles back to running time"),Session->IsPaused());
+    // Direct subsystem starts keep their unpaused default for tests and LAN clients.
+    FPaxCampaignSetup Setup;Setup.bExpandedCatalog=true;Setup.PhysicalWorldVersion=Setup.CombatFeedbackVersion=Setup.ResearchPacingVersion=1;
+    Setup.PlayerRace=*FPaxCampaignCatalog::RacePreset(2);
+    TestTrue(TEXT("Direct campaign start succeeds"),Session->NewCampaign(Setup));
+    TestFalse(TEXT("Direct NewCampaign stays unpaused"),Session->IsPaused());
+    TestFalse(TEXT("Direct NewCampaign sets no planning marker"),Session->IsPlanningPausePending());
     return true;
 }
 

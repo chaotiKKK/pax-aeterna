@@ -156,6 +156,8 @@ namespace
         case EPaxCampaignEventKind::CampaignGoalWarning: return TEXT("Partieziel in Reichweite");
         case EPaxCampaignEventKind::DecisionEventOpened: return TEXT("Ereignis: Entscheidung nötig");
         case EPaxCampaignEventKind::DecisionEventResolved: return TEXT("Ereignis entschieden");
+        case EPaxCampaignEventKind::DiscoverySiteFound: return TEXT("Entdeckungsziel entdeckt");
+        case EPaxCampaignEventKind::DiscoveryResolved: return TEXT("Entdeckungsziel entschieden");
         default: return TEXT("Ereignis");
         }
     }
@@ -344,6 +346,12 @@ namespace
             }
             return FString::Printf(TEXT("Entschieden: %s."), *Title);
         }
+        case EPaxCampaignEventKind::DiscoverySiteFound:
+            return Where.IsEmpty() ? TEXT("Ein Schiff hat ein Entdeckungsziel in Sensorreichweite aufgedeckt.")
+                : FString::Printf(TEXT("Ein Schiff hat in %s ein Entdeckungsziel aufgedeckt."), *Where);
+        case EPaxCampaignEventKind::DiscoveryResolved:
+            return Where.IsEmpty() ? TEXT("Entdeckungsziel entschieden.")
+                : FString::Printf(TEXT("Entdeckungsziel in %s entschieden."), *Where);
         default:
             return FString::Printf(TEXT("Ereignis #%d"), Event.EntityId);
         }
