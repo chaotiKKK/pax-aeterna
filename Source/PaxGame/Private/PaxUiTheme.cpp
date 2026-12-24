@@ -19,6 +19,9 @@
 #include "Engine/Texture2D.h"
 #include "Engine/Engine.h"
 #include "PaxGameUserSettings.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Rendering/SlateRenderer.h"
 
 namespace
 {
@@ -124,6 +127,10 @@ namespace
             {TEXT("Fenstermodus"),TEXT("Window mode")},{TEXT("Grafikqualität"),TEXT("Graphics quality")},
             {TEXT("Aktive Anzeige laden"),TEXT("Load active display")},{TEXT("Oberfläche"),TEXT("Interface")},{TEXT("OBERFLÄCHE"),TEXT("INTERFACE")},
             {TEXT("Menüanimation reduzieren"),TEXT("Reduce menu animation")},{TEXT("Kanten-Scrollen"),TEXT("Edge scrolling")},
+            {TEXT("Zeiger"),TEXT("Pointers")},
+            {TEXT("Eigene Zeiger für Aktion, Text, Ziel, Karte und Größenänderung. Zeiger auf ein Feld führen."),TEXT("Dedicated pointers for action, text, target, map and resizing. Hover a field to preview.")},
+            {TEXT("Standard"),TEXT("Default")},{TEXT("Aktion"),TEXT("Action")},{TEXT("Ziel"),TEXT("Target")},{TEXT("Karte"),TEXT("Map")},
+            {TEXT("Ziehen"),TEXT("Drag")},{TEXT("Vier-Wege"),TEXT("Four-way")},{TEXT("Breite"),TEXT("Width")},{TEXT("Höhe"),TEXT("Height")},
             {TEXT("Kanten-Scrollen · an"),TEXT("Edge scrolling · on")},{TEXT("Kanten-Scrollen · aus"),TEXT("Edge scrolling · off")},
             {TEXT("Audio"),TEXT("Audio")},{TEXT("AUDIO"),TEXT("AUDIO")},{TEXT("Ereignispause"),TEXT("Event pause")},
             {TEXT("EREIGNISPAUSE"),TEXT("EVENT PAUSE")},{TEXT("Gefechtsfeedback"),TEXT("Combat feedback")},
@@ -1170,6 +1177,7 @@ void FPaxUiTheme::ApplyInput(UEditableTextBox* Input)
     // UE 5.8's setter retains &InStyle in an existing Slate text box. Rebind
     // to the persistent UWidget-owned copy before this local Style expires.
     Input->SetWidgetStyle(Input->GetWidgetStyle());
+    Input->SetCursor(EMouseCursor::TextEditBeam);
 }
 
 void FPaxUiTheme::ApplyChoice(UComboBoxString* Choice)
@@ -1189,6 +1197,7 @@ void FPaxUiTheme::ApplyChoice(UComboBoxString* Choice)
     Item.SetActiveHoveredBrush(Surface(Steel(),Cyan(),2));Item.SetInactiveHoveredBrush(Surface(Steel(),Cyan(),2));
     Item.SetTextColor(FSlateColor(Ivory()));Item.SetSelectedTextColor(FSlateColor(Cyan()));
     Choice->SetItemStyle(Item);Choice->SetContentPadding(FMargin(7,4));
+    Choice->SetCursor(EMouseCursor::Hand);
 }
 
 void FPaxUiTheme::ApplyProgress(UProgressBar* Progress,EPaxUiMetric Metric)
@@ -1257,7 +1266,28 @@ bool FPaxUiTheme::MeshyMenuBackground(FSlateBrush& Out)
 
 TSharedRef<SWidget> FPaxUiTheme::MakeToolTipContent(const TAttribute<FText>& Text)
 {
+    // The tooltip presenter arranges its child at the child's desired width. A
+    // wrapped text block can collapse to a narrow first-pass width and split even
+    // short captions like "Fortsetzen" mid-word, so keep the box at least as wide
+    // as its widest source line (up to the 360 px tooltip cap).
+    const TAttribute<FOptionalSize> MinWidth = TAttribute<FOptionalSize>::CreateLambda([Text]() -> FOptionalSize
+    {
+        const FText Value = Text.Get();
+        if (Value.IsEmptyOrWhitespace() || !FSlateApplication::IsInitialized()) { return FOptionalSize(48.f); }
+        FSlateRenderer* Renderer = FSlateApplication::Get().GetRenderer();
+        if (!Renderer) { return FOptionalSize(48.f); }
+        const FSlateFontInfo Font = FPaxUiTheme::Font(14);
+        TArray<FString> Lines;
+        Value.ToString().ParseIntoArrayLines(Lines);
+        double Widest = 0.;
+        for (const FString& Line : Lines)
+        {
+            if (!Line.IsEmpty()) { Widest = FMath::Max(Widest, Renderer->GetFontMeasureService()->Measure(Line, Font).X); }
+        }
+        return FOptionalSize(static_cast<float>(FMath::Clamp(Widest + 26., 48., 360.)));
+    });
     return SNew(SBox)
+        .MinDesiredWidth(MinWidth)
         .MaxDesiredWidth(360.f)
         [
             SNew(SBorder)

@@ -8,6 +8,12 @@
 #include "Widgets/SWidget.h"
 #include "PaxTitleSceneActor.h"
 #include "PaxCursorWidget.h"
+#include "PaxShellActionButton.h"
+#include "PaxAppShellWidget.h"
+#include "PaxCampaignSubsystem.h"
+#include "PaxUiTheme.h"
+#include "Blueprint/WidgetTree.h"
+#include "Input/CursorReply.h"
 
 // Title-station traffic is analytic: every ship must warp in, fly sublight to
 // its bay, dock, undock, depart and warp out without spawning or despawning.
@@ -176,5 +182,60 @@ bool FPaxThemedCursorTest::RunTest(const FString&)
         const FVector2D Size=Root->GetDesiredSize();
         TestTrue(TEXT("Software cursor provides the engine a stable 48px layout box"),Size.X>=47.5&&Size.Y>=47.5);
     }
+    return true;
+}
+
+// The twelve themed glyphs are only useful when the real Slate widgets ask for
+// their cursor types. Buttons must request Hand (SlashedCircle while disabled),
+// the Options pointer preview must expose every themed type, and short tooltips
+// must keep their single-line width instead of splitting words.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxCursorWiringTest,"Pax.Campaign.FrontEnd.CursorWiring",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FPaxCursorWiringTest::RunTest(const FString&)
+{
+    UGameInstance* Instance=NewObject<UGameInstance>(GetTransientPackage());
+    UPaxCampaignSubsystem* Session=NewObject<UPaxCampaignSubsystem>(Instance);
+    UPaxAppShellWidget* Shell=CreateWidget<UPaxAppShellWidget>(Instance,UPaxAppShellWidget::StaticClass());
+    if (!TestNotNull(TEXT("Actual shell for cursor wiring"),Shell)) {return false;}
+    Shell->BindCampaign(Session);
+    Shell->SkipStudioIntro();
+    Shell->ShowScreen(EPaxAppScreen::Options);
+    TArray<UWidget*> Widgets;
+    Shell->WidgetTree->GetAllWidgets(Widgets);
+    TMap<int32,UPaxShellActionButton*> Preview;
+    UPaxShellActionButton* Plain=nullptr;
+    for (UWidget* Widget : Widgets)
+    {
+        auto* Control=Cast<UPaxShellActionButton>(Widget);
+        if (!Control) {continue;}
+        if (Control->Action==TEXT("CursorPreview")) {Preview.Add(Control->Id,Control);}
+        if (Control->Action==TEXT("ApplyOptions")) {Plain=Control;}
+    }
+    const TArray<EMouseCursor::Type>& Types=UPaxCursorWidget::ThemedCursorTypes();
+    TestEqual(TEXT("Options exposes one pointer preview field per themed cursor"),Preview.Num(),Types.Num());
+    for (int32 Index=0;Index<Types.Num();++Index)
+    {
+        UPaxShellActionButton* Cell=Preview.FindRef(Index);
+        if (!TestNotNull(*FString::Printf(TEXT("Pointer preview %d exists"),Index),Cell)) {continue;}
+        const TOptional<EMouseCursor::Type> Override=Cell->GetCursorOverride();
+        TestTrue(TEXT("Pointer preview overrides its themed cursor"),Override.IsSet()&&Override.GetValue()==Types[Index]);
+        const FCursorReply Reply=Cell->TakeWidget()->OnCursorQuery(FGeometry(),FPointerEvent());
+        TestTrue(TEXT("Pointer preview field reports its themed cursor to Slate"),Reply.GetCursorType()==Types[Index]);
+    }
+    if (TestNotNull(TEXT("Enabled action button found"),Plain))
+    {
+        TestTrue(TEXT("Enabled buttons ask Slate for the themed hand"),
+            Plain->TakeWidget()->OnCursorQuery(FGeometry(),FPointerEvent()).GetCursorType()==EMouseCursor::Hand);
+        Plain->SetIsEnabled(false);
+        TestTrue(TEXT("Disabled buttons ask Slate for the slashed circle"),
+            Plain->TakeWidget()->OnCursorQuery(FGeometry(),FPointerEvent()).GetCursorType()==EMouseCursor::SlashedCircle);
+        Plain->SetIsEnabled(true);
+    }
+    const TSharedRef<SWidget> ShortTip=FPaxUiTheme::MakeToolTipContent(TAttribute<FText>(FText::FromString(TEXT("Fortsetzen"))));
+    ShortTip->SlatePrepass(1.f);
+    TestTrue(TEXT("Short tooltip keeps enough width for its caption"),ShortTip->GetDesiredSize().X>=84.f);
+    const TSharedRef<SWidget> LongTip=FPaxUiTheme::MakeToolTipContent(TAttribute<FText>(FText::FromString(FString::ChrN(80,TEXT('W')))));
+    LongTip->SlatePrepass(1.f);
+    TestTrue(TEXT("Long tooltip respects the 360px cap"),LongTip->GetDesiredSize().X<=360.5f);
     return true;
 }

@@ -391,11 +391,30 @@ void UPaxUpdateSubsystem::FinishCheck(FHttpRequestPtr Request, FHttpResponsePtr 
     }
     CheckRequest.Reset();
     const TSharedPtr<FPaxUpdateReleaseBuffer, ESPMode::ThreadSafe> Buffer = MoveTemp(CheckBuffer);
-    FPaxUpdateRelease Candidate;
+    const FString Payload = Buffer ? Buffer->Read() : FString();
     if (!bConnected || !Response || Response->GetResponseCode() != EHttpResponseCodes::Ok
         || !Response->GetEffectiveURL().Equals(PaxUpdate::LatestReleaseUrl, ESearchCase::CaseSensitive)
-        || !Buffer || !PaxUpdate::TryParseLatestRelease(Buffer->Read(), Candidate))
+        || !Buffer || Payload.IsEmpty())
     {
+        Fail(LOCTEXT("CheckUnavailable", "Die neueste Veröffentlichung konnte nicht geprüft werden. Bitte versuche es erneut."));
+        return;
+    }
+
+    FPaxUpdateRelease Candidate;
+    if (!PaxUpdate::TryParseLatestRelease(Payload, Candidate))
+    {
+        // A published release can omit one platform package (for example a
+        // Windows-only hotfix). Such a release is valid metadata: when the
+        // installed build is already at or above that version, it is current.
+        // Only an incomplete package pair for a newer version stays an error.
+        FString PublishedTag;
+        FPaxUpdateVersion PublishedVersion;
+        if (PaxUpdate::TryParsePublishedVersion(Payload, PublishedTag, PublishedVersion)
+            && !PublishedVersion.IsNewerThan(LocalVersion))
+        {
+            State = EPaxUpdateState::Current;
+            return;
+        }
         Fail(LOCTEXT("CheckUnavailable", "Die neueste Veröffentlichung konnte nicht geprüft werden. Bitte versuche es erneut."));
         return;
     }

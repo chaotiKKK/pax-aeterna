@@ -13,6 +13,7 @@
 #include "PaxUiStyle.h"
 #include "PaxUiTheme.h"
 #include "PaxUiGlyph.h"
+#include "PaxCursorWidget.h"
 #include "PaxUpdateSubsystem.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/ScopeExit.h"
@@ -3009,6 +3010,32 @@ void UPaxAppShellWidget::BuildOptions()
     OptionValues.Add(TEXT("Language"), InterfaceRow[0]);
     OptionValues.Add(TEXT("TextScale"), InterfaceRow[1]);
     OptionValues.Add(TEXT("FrameRate"), InterfaceRow[2]);
+    Heading(OptionsCard, TEXT("Zeiger"), TEXT("Eigene Zeiger für Aktion, Text, Ziel, Karte und Größenänderung. Zeiger auf ein Feld führen."));
+    {
+        const TArray<EMouseCursor::Type>& CursorTypes = UPaxCursorWidget::ThemedCursorTypes();
+        const TCHAR* CursorLabels[] = {
+            TEXT("Standard"), TEXT("Aktion"), TEXT("Text"), TEXT("Ziel"), TEXT("Karte"), TEXT("Ziehen"),
+            TEXT("Gesperrt"), TEXT("Vier-Wege"), TEXT("Breite"), TEXT("Höhe"), TEXT("Diag. ↘"), TEXT("Diag. ↙")};
+        static_assert(UE_ARRAY_COUNT(CursorLabels) == 12, "Pointer preview must label every themed cursor type.");
+        for (int32 Row = 0; Row < 2; ++Row)
+        {
+            TArray<TPair<FString, FName>> Choices;
+            for (int32 Column = 0; Column < 6; ++Column)
+            {
+                Choices.Add(TPair<FString, FName>(CursorLabels[Row * 6 + Column], FName(TEXT("CursorPreview"))));
+            }
+            const TArray<UPaxShellActionButton*> PreviewRow = AddOptionRow(OptionsCard, Choices);
+            for (int32 Column = 0; Column < PreviewRow.Num(); ++Column)
+            {
+                const int32 TypeIndex = Row * 6 + Column;
+                UPaxShellActionButton* Cell = PreviewRow[Column];
+                Cell->InitializeAction(TEXT("CursorPreview"), TypeIndex, 0);
+                Cell->SetCursorOverride(CursorTypes.IsValidIndex(TypeIndex) ? CursorTypes[TypeIndex] : EMouseCursor::Default);
+                // Hovering the field is the preview, so it needs no duplicate text bubble.
+                FPaxUiTheme::SetToolTipText(Cell, FText::GetEmpty());
+            }
+        }
+    }
     Heading(OptionsCard, TEXT("Audio"), FString());
     for (int32 Bus = 0; Bus < static_cast<int32>(EPaxAudioBus::Count); ++Bus)
     {
@@ -4430,6 +4457,8 @@ void UPaxAppShellWidget::HandleAction(UPaxShellActionButton* Control)
     const FName Action = Control->Action;
     const int32 Id = Control->Id;
     const int32 Aux = Control->Aux;
+    // Pointer preview fields demonstrate their own cursor on hover and change nothing.
+    if (Action == TEXT("CursorPreview")) { return; }
     if (Action == TEXT("StartupSafeGraphics"))
     {
         FString Error;

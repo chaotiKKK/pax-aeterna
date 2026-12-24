@@ -221,6 +221,11 @@ bool FPaxExpandedResearchFlowTest::RunTest(const FString& Parameters)
     auto* Start=Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("StartCampaign")));
     if (!TestNotNull(TEXT("Actual setup start action"),Start)) {return false;}Start->OnClicked.Broadcast();
     if (!TestTrue(TEXT("New game creates the expanded ruleset"),Session->HasActiveGame()&&Session->GetCampaign()->GetState().Setup.bExpandedCatalog)) {return false;}
+    auto* StartClock=Find(TEXT("StartClock"));
+    if (!TestNotNull(TEXT("Planning card offers the start-time action"),StartClock)) {return false;}
+    TestTrue(TEXT("Interactive start opens paused for planning"),Session->IsPaused()&&Session->IsPlanningPausePending());
+    StartClock->OnClicked.Broadcast();
+    TestFalse(TEXT("Planning start resumes the campaign clock"),Session->IsPaused());
     TestEqual(TEXT("Selected crystalline style reaches the campaign state"),Session->GetCampaign()->GetState().Setup.VisualStyle,2);
     Shell->ShowScreen(EPaxAppScreen::Research);
     auto* Search=Cast<UEditableTextBox>(Shell->WidgetTree->FindWidget(TEXT("ResearchSearch")));
@@ -783,6 +788,11 @@ bool FPaxResearchGoalStartFlowTest::RunTest(const FString& Parameters)
     if (!TestTrue(TEXT("New game start opens the strategy page without freezing"),
         Session->HasActiveGame() && Shell->GetScreen() == EPaxAppScreen::Galaxy)) { return false; }
     TestTrue(TEXT("New game start returns within the responsiveness budget"), StartSeconds < 5.);
+    auto* StartClock=Find(TEXT("StartClock"));
+    if (!TestNotNull(TEXT("Planning card offers the start-time action"),StartClock)) { return false; }
+    TestTrue(TEXT("Interactive start opens paused for planning"),Session->IsPaused()&&Session->IsPlanningPausePending());
+    StartClock->OnClicked.Broadcast();
+    TestFalse(TEXT("Planning start resumes the campaign clock"),Session->IsPaused());
     if (!TestTrue(TEXT("Started campaign uses the expanded research catalog"),
         Session->GetCampaign()->GetState().Setup.bExpandedCatalog)) { return false; }
     Session->SetAutoPauseMaskForTesting(0);

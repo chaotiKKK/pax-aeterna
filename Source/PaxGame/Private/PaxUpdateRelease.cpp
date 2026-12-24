@@ -193,6 +193,47 @@ bool PaxUpdate::TryParseLatestRelease(const FString& Json, FPaxUpdateRelease& Ou
     return true;
 }
 
+bool PaxUpdate::TryParsePublishedVersion(const FString& Json, FString& OutTag, FPaxUpdateVersion& OutVersion)
+{
+    OutTag.Reset();
+    OutVersion = {};
+    if (Json.IsEmpty() || Json.Len() > MaxReleaseResponseBytes)
+    {
+        return false;
+    }
+
+    TSharedPtr<FJsonObject> Root;
+    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
+    if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+    {
+        return false;
+    }
+
+    FString Tag;
+    FString ReleaseUrl;
+    FString Published;
+    FDateTime PublishedAt;
+    bool bDraft = true;
+    bool bPreview = true;
+    FPaxUpdateVersion Version;
+    const TArray<TSharedPtr<FJsonValue>>* Assets = nullptr;
+    if (!Root->TryGetBoolField(TEXT("draft"), bDraft) || bDraft
+        || !Root->TryGetBoolField(TEXT("prerelease"), bPreview) || bPreview
+        || !Root->TryGetStringField(TEXT("tag_name"), Tag)
+        || !Tag.StartsWith(TEXT("v"), ESearchCase::CaseSensitive)
+        || !FPaxUpdateVersion::TryParse(FStringView(Tag).RightChop(1), Version)
+        || !Root->TryGetStringField(TEXT("html_url"), ReleaseUrl)
+        || !ReleaseUrl.Equals(FString(ReleaseRoot) + TEXT("tag/") + Tag, ESearchCase::CaseSensitive)
+        || !Root->TryGetStringField(TEXT("published_at"), Published) || !FDateTime::ParseIso8601(*Published, PublishedAt)
+        || !Root->TryGetArrayField(TEXT("assets"), Assets) || !Assets)
+    {
+        return false;
+    }
+    OutTag = MoveTemp(Tag);
+    OutVersion = Version;
+    return true;
+}
+
 EPaxUpdatePartialPlan PaxUpdate::PlanDownloadResume(int64 PartialSize, int64 ExpectedSize, int64& OutOffset)
 {
     OutOffset = 0;

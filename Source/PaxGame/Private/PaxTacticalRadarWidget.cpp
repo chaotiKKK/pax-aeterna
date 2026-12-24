@@ -49,6 +49,7 @@ void UPaxTacticalRadarWidget::Refresh()
     const auto& Domain=*Campaign->GetCampaign();const auto& State=Domain.GetState();const int32 Player=Campaign->GetPlayerEmpireId();
     const auto* Battle=Shell->GetScreen()==EPaxAppScreen::Battle?Domain.FindBattle(Shell->GetSelectedBattleId()):nullptr;
     ActiveBattle=Battle&&Battle->bActive?Battle->Id:0;
+    SetCursor(bMovementTargeting&&ActiveBattle?EMouseCursor::Crosshairs:EMouseCursor::Default);
     FBox2D Bounds(ForceInit);
     if(ActiveBattle)
     {for(const auto& Ship:State.Ships)if(PaxTacticalContacts::Visible(Domain,Player,Ship,ActiveBattle))Bounds+=FVector2D(Ship.BattleX,Ship.BattleY);}

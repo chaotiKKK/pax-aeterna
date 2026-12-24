@@ -6,6 +6,7 @@
 #include "PaxUiTheme.h"
 #include "Components/ButtonSlot.h"
 #include "Widgets/Input/SButton.h"
+#include "Input/CursorReply.h"
 
 namespace
 {
@@ -15,6 +16,15 @@ public:
     void Construct(const SButton::FArguments& Args,UPaxShellActionButton* InOwner)
     {
         Owner=InOwner;SButton::Construct(Args);SetCanTick(false);
+    }
+    virtual FCursorReply OnCursorQuery(const FGeometry& Geometry,const FPointerEvent& Event) const override
+    {
+        if(const UPaxShellActionButton* Button=Owner.Get())
+        {
+            const TOptional<EMouseCursor::Type> Override=Button->GetCursorOverride();
+            if(Override.IsSet()){return FCursorReply::Cursor(Override.GetValue());}
+        }
+        return FCursorReply::Cursor(IsEnabled()?EMouseCursor::Hand:EMouseCursor::SlashedCircle);
     }
     virtual void OnMouseEnter(const FGeometry& Geometry,const FPointerEvent& Event) override
     {SButton::OnMouseEnter(Geometry,Event);Animate(true);}

@@ -7,6 +7,7 @@
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Input/Events.h"
+#include "Input/CursorReply.h"
 #include "Input/Reply.h"
 #include "InputCoreTypes.h"
 #include "Layout/Clipping.h"
@@ -376,6 +377,11 @@ private:
 
     FReply OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override { return MovePointer(Geometry, Event); }
     FReply OnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event) override { return EndPointer(Geometry, Event); }
+    FCursorReply OnCursorQuery(const FGeometry& Geometry, const FPointerEvent& Event) const override
+    {
+        if (bPointerDown) { return FCursorReply::Cursor(bMoved ? EMouseCursor::GrabHandClosed : EMouseCursor::GrabHand); }
+        return FCursorReply::Cursor(HoveredId ? EMouseCursor::Hand : EMouseCursor::GrabHand);
+    }
     int32 FindTouch(uint32 Id) const
     {
         return TouchContacts.IndexOfByPredicate([Id](const FTouchContact& Touch) { return Touch.Id == Id; });

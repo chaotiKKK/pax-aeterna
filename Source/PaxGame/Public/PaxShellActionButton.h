@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Components/Button.h"
 #include "Input/Reply.h"
+#include "GenericPlatform/ICursor.h"
 #include "PaxShellActionButton.generated.h"
 
 /**
@@ -43,6 +44,10 @@ public:
     bool UsesMeshyFace() const { return bUseMeshyFace; }
     void SetSelectionMarked(bool bValue) { bSelectionMarked=bValue; }
     bool IsSelectionMarked() const { return bSelectionMarked; }
+    /** Themed pointer shown while hovered; unset uses Hand/SlashedCircle from the enabled state. */
+    void SetCursorOverride(EMouseCursor::Type InCursor) { CursorOverride=InCursor; }
+    void ClearCursorOverride() { CursorOverride.Reset(); }
+    TOptional<EMouseCursor::Type> GetCursorOverride() const { return CursorOverride; }
     /** Runs the click multicast once for a press the shell held through a lock. */
     void BroadcastUserAction();
 private:
@@ -50,6 +55,7 @@ private:
     FReply SlateHandleUserClicked();
     bool bSelectionMarked=false;
     bool bUseMeshyFace=true;
+    TOptional<EMouseCursor::Type> CursorOverride;
     UFUNCTION() void DispatchAction();
     UFUNCTION() void DispatchHover();
     UFUNCTION() void DispatchPressDown();

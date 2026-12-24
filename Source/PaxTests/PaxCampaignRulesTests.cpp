@@ -528,6 +528,11 @@ bool FPaxCampaignGoalUiRulesTest::RunTest(const FString&)
     TestEqual(TEXT("Goal becomes a campaign rule"), Session->GetCampaign()->GetState().Setup.CampaignGoal, 2);
     TestEqual(TEXT("Difficulty becomes a campaign rule"), Session->GetCampaign()->GetState().Setup.AiDifficulty, 0);
     TestEqual(TEXT("The rival AI reads the stored difficulty"), Session->GetCampaign()->GetAiDifficultyFor(1), 0);
+    auto* StartClock = FindShellAction(Shell.Get(), TEXT("StartClock"));
+    if (!TestNotNull(TEXT("Planning card offers the start-time action"), StartClock)) { return false; }
+    TestTrue(TEXT("Interactive start opens paused for planning"), Session->IsPaused() && Session->IsPlanningPausePending());
+    StartClock->OnClicked.Broadcast();
+    TestFalse(TEXT("Planning start resumes the campaign clock"), Session->IsPaused());
     Session->SetAutoPauseMaskForTesting(0);
     Shell->ShowScreen(EPaxAppScreen::Galaxy);
     Shell->Refresh();

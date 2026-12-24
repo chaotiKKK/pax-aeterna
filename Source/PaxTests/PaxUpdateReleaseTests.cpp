@@ -87,6 +87,47 @@ bool FPaxUpdateReleaseTest::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxUpdateCurrentWithoutPairTest, "Pax.Update.CurrentWithoutPair",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FPaxUpdateCurrentWithoutPairTest::RunTest(const FString&)
+{
+    const FString WindowsOnly = Feed(Asset(TEXT("Windows.zip"), 610000000, TestDigest));
+    FPaxUpdateRelease Release;
+    TestFalse(TEXT("A Windows-only feed never yields an installable pair"), PaxUpdate::TryParseLatestRelease(WindowsOnly, Release));
+    FString Tag;
+    FPaxUpdateVersion Latest;
+    if (!TestTrue(TEXT("A published Windows-only release still exposes its identity"),
+        PaxUpdate::TryParsePublishedVersion(WindowsOnly, Tag, Latest)))
+    {
+        return false;
+    }
+    TestEqual(TEXT("Published tag is kept"), Tag, FString(TEXT("v1.10.2")));
+    TestEqual(TEXT("Published version maps to the store code"), Latest.GetVersionCode(), 1010002);
+    FPaxUpdateVersion Equal;
+    FPaxUpdateVersion Older;
+    FPaxUpdateVersion::TryParse(TEXT("1.10.2"), Equal);
+    FPaxUpdateVersion::TryParse(TEXT("1.0.12"), Older);
+    TestFalse(TEXT("An installed equal version is current, not an error"), Latest.IsNewerThan(Equal));
+    TestTrue(TEXT("A newer published version still needs a complete package pair"), Latest.IsNewerThan(Older));
+
+    const TArray<FString> Invalid = {
+        Feed(Asset(TEXT("Windows.zip"), 610000000, TestDigest), true),
+        Feed(Asset(TEXT("Windows.zip"), 610000000, TestDigest), false, true),
+        WindowsOnly.Replace(TEXT("https://github.com/"), TEXT("https://github.com.example.invalid/")),
+        WindowsOnly.Replace(TEXT("\"published_at\":\"2026-12-17T11:00:00Z\""), TEXT("\"published_at\":null")),
+        TEXT("[{}]"), TEXT("{"),
+    };
+    for (const FString& Bad : Invalid)
+    {
+        FString BadTag = TEXT("unchanged");
+        FPaxUpdateVersion BadVersion;
+        TestFalse(TEXT("Invalid release metadata is still rejected"), PaxUpdate::TryParsePublishedVersion(Bad, BadTag, BadVersion));
+        TestTrue(TEXT("Rejected metadata clears the tag"), BadTag.IsEmpty());
+    }
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPaxUpdateDownloadResumeTest, "Pax.Update.DownloadResume",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

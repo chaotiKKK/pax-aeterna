@@ -46,6 +46,10 @@ namespace PaxUpdate
     /** Parse one published GitHub release. On any failure OutRelease is empty. */
     PAXGAME_API bool TryParseLatestRelease(const FString& Json, FPaxUpdateRelease& OutRelease);
 
+    /** Parse only the published release identity (tag, version) without requiring both platform packages.
+     *  Validates draft, prerelease, canonical tag URL, publish date and asset list. On failure the outputs are cleared. */
+    PAXGAME_API bool TryParsePublishedVersion(const FString& Json, FString& OutTag, FPaxUpdateVersion& OutVersion);
+
     /** Classify an existing partial download before a new transfer starts. */
     PAXGAME_API EPaxUpdatePartialPlan PlanDownloadResume(int64 PartialSize, int64 ExpectedSize, int64& OutOffset);
 

@@ -1027,8 +1027,8 @@ FPaxCampaignResult FPaxCampaign::CanColonize(int32_t EmpireId,int32_t PlanetId,i
     auto Result=ActiveEmpire(*this,EmpireId); if (!Result) return Result;
     const auto* Planet=FindPlanet(PlanetId); const auto* Ship=FindShip(ColonyShipId);
     if (!Planet || Planet->OwnerEmpireId!=-1) return Fail(EPaxCampaignError::InvalidTarget,"Planet ist bereits besiedelt.");
-    if (!IsColonizationFrontier(EmpireId,Planet->SystemId)) return Fail(EPaxCampaignError::NoRoute,"Neue Kolonien muessen in einem eigenen oder direkt benachbarten System liegen.");
     if(State.Setup.GalaxyFogOfWarVersion==1 && !IsSystemDiscovered(EmpireId,Planet->SystemId)) return Fail(EPaxCampaignError::Locked,"Das System muss zuerst aufgeklaert werden.");
+    if (!IsColonizationFrontier(EmpireId,Planet->SystemId)) return Fail(EPaxCampaignError::NoRoute,"Neue Kolonien muessen in einem eigenen oder direkt benachbarten System liegen.");
     if (!Ship || Ship->OwnerEmpireId!=EmpireId) return Fail(EPaxCampaignError::NotOwner,"Kein eigenes Kolonieschiff.");
     if (ShipJob(State,ColonyShipId)) return Fail(EPaxCampaignError::Busy,"Die Arche wird bereits in der Werft umgebaut.");
     const auto* Design=FindDesign(Ship->DesignId,Ship->DesignRevision);

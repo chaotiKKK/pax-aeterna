@@ -143,7 +143,7 @@ void UPaxHoloSystemWidget::BuildInstruments()
     for(int32 Row=0;Row<2;++Row)
     {auto* Line=WidgetTree->ConstructWidget<UHorizontalBox>();LayerRows->AddChildToVerticalBox(Line);
         for(int32 Column=0;Column<2;++Column)
-        {const int32 Index=Row*2+Column;auto* Toggle=WidgetTree->ConstructWidget<UCheckBox>(UCheckBox::StaticClass(),FName(*FString::Printf(TEXT("HoloLayer%d"),Index)));Toggle->SetWidgetStyle(LayerStyle());Toggle->SetContent(Label(LayerNames[Index],11));Toggle->SetIsChecked(bLayers[Index]);LayerControls.Add(Toggle);auto* Cell=Line->AddChildToHorizontalBox(Toggle);Cell->SetSize(FSlateChildSize(ESlateSizeRule::Fill));Cell->SetPadding(FMargin(1));}}
+        {const int32 Index=Row*2+Column;auto* Toggle=WidgetTree->ConstructWidget<UCheckBox>(UCheckBox::StaticClass(),FName(*FString::Printf(TEXT("HoloLayer%d"),Index)));Toggle->SetWidgetStyle(LayerStyle());Toggle->SetCursor(EMouseCursor::Hand);Toggle->SetContent(Label(LayerNames[Index],11));Toggle->SetIsChecked(bLayers[Index]);LayerControls.Add(Toggle);auto* Cell=Line->AddChildToHorizontalBox(Toggle);Cell->SetSize(FSlateChildSize(ESlateSizeRule::Fill));Cell->SetPadding(FMargin(1));}}
     LayerMenuPanel->SetVisibility(ESlateVisibility::Collapsed);
     LayerControls[0]->OnCheckStateChanged.AddDynamic(this,&UPaxHoloSystemWidget::ChangeOrbits);LayerControls[1]->OnCheckStateChanged.AddDynamic(this,&UPaxHoloSystemWidget::ChangeResources);LayerControls[2]->OnCheckStateChanged.AddDynamic(this,&UPaxHoloSystemWidget::ChangeSensors);LayerControls[3]->OnCheckStateChanged.AddDynamic(this,&UPaxHoloSystemWidget::ChangeVectors);
 }

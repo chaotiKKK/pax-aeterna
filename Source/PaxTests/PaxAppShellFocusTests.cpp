@@ -50,6 +50,11 @@ bool FPaxCampaignStartFocusTest::RunTest(const FString& Parameters)
     Start->OnClicked.Broadcast();Window->SlatePrepass(1.f);
     TestTrue(TEXT("Click starts a real campaign and opens the strategy page"),Session->HasActiveGame()&&Shell->GetScreen()==EPaxAppScreen::Galaxy);
     TestFalse(TEXT("Hidden setup button loses focus after entering strategy"),Start->HasAnyUserFocus()||Start->HasFocusedDescendants());
+    auto* StartClock=Cast<UPaxShellActionButton>(Shell->WidgetTree->FindWidget(TEXT("PlanningPauseStart")));
+    if (!TestNotNull(TEXT("Planning card offers the start-time action"),StartClock)) {return false;}
+    TestTrue(TEXT("Interactive start opens paused for planning"),Session->IsPaused()&&Session->IsPlanningPausePending());
+    StartClock->OnClicked.Broadcast();Window->SlatePrepass(1.f);
+    TestFalse(TEXT("Starting the planning clock resumes the campaign"),Session->IsPaused());
     const FKeyEvent Space(EKeys::SpaceBar,FModifierKeysState(),0,false,0,0);
     App.ProcessKeyDownEvent(Space);App.ProcessKeyUpEvent(Space);
     auto* Modal=Cast<UBorder>(Shell->WidgetTree->FindWidget(TEXT("ShellConfirmation")));
